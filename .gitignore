@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+dist/
+*.log
+.env.local
+.DS_Store
+.reviews/
+test-results/
+playwright-report/
+.claude/worktrees/

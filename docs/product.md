@@ -1,0 +1,111 @@
+# Agent Hub: product brief
+
+This file records what the owner decided. Change it only when the owner decides something new.
+
+## The problem
+
+Many non-technical people have learned to build their own agents as folders, with the tutorial at `triunitystudios.com/blog/your-first-agent/`. They use them through a general chat app (Claude, ChatGPT, Antigravity). They ask for three things that those apps do not give them: use from the phone, an interface made for their agents, and safety for their data.
+
+## The answer
+
+A program runs on the person's computer, starts with it, and serves a web app. The computer stays on at home and works as the server. The person opens the web app on that computer, or on a phone, and manages every agent there.
+
+The focus is the management of several specialised agents. It is not a personal assistant: no calendar, no tasks, no cases.
+
+## An agent
+
+An agent is any folder. A new agent that Agent Hub creates has:
+
+- `AGENTS.md`: who the agent is, its goal, how it behaves, and the list of its skills with their paths.
+- `CLAUDE.md`: one line, `@AGENTS.md`.
+- `memory/`: what the agent remembers.
+- `skills/<name>/`: one procedure each, with `SKILL.md`, scripts and example outputs.
+- `exports/`: what the agent has made for the person.
+- `index.html` (optional): the agent's own panel.
+
+Compatibility:
+
+- Agent Hub also reads the older layout of the tutorial: `data/` as memory, and skills in `.agents/skills/`, `.claude/skills/` and `.claude/commands/`.
+- No AI app finds a root `skills/` folder by itself. So Agent Hub keeps pointer files in `.agents/skills/<name>/SKILL.md` and `.claude/skills/<name>/SKILL.md`: name, description, and one line that says to follow `skills/<name>/SKILL.md`. The agent then also works in the vendor's own app. When the organisation of the person blocks those folders, Agent Hub skips the pointers and shows no error.
+- A folder with no `AGENTS.md` gets a warning that the person can ignore.
+- A real agent that must work unchanged: a job-search agent that has only `CLAUDE.md`, `.claude/commands`, hooks, and outputs in Markdown, HTML, PDF and XLSX.
+
+## The AI behind an agent
+
+Four engines, each driven through the vendor's own program, which keeps its own login:
+
+| Engine | Interface |
+|---|---|
+| Claude Code | Claude Agent SDK |
+| ChatGPT | `codex app-server` |
+| Antigravity | `agy acp` (Agent Client Protocol) |
+| Pi | `pi --mode rpc`, for OpenRouter and API keys |
+
+Agent Hub installs the program, guides the login, and checks that it works. Before the Claude adapter is built, check Anthropic's current terms for subscription use through the Agent SDK.
+
+## Permissions
+
+- Inside its own folder, an agent acts without asking.
+- Outside it, the agent asks. Each question offers "Do not ask again" for that kind of action, for that agent.
+- Each agent has a "full trust" switch in its settings.
+- Do not obstruct the person. Security matters less here than flow.
+
+## Screens
+
+- **Setup:** fully guided, in numbered parts with few steps each. One choice per step. Progress is visible. A long step shows that it is alive. An error says what happened and what to do. Examples of agents appear at the side to give ideas (a teacher's class helper, a gym routine tracker, recipes, knot-bracelet patterns, invoices, exam correction, appointment schedules). Avoid medical diagnosis as an example.
+- **My agents:** a grid of agents, with unread marks and a "working" state. Create an agent, or add an existing folder.
+- **An agent:** the list of chats at the side. Tabs for the panel, the chat and the files. The files view marks each kind with its own icon: the agent's information, its memory, its skills, its exports. Skills can be started with one tap from the chat.
+- **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent.
+- **Agent settings:** name, colour, engine, trust, backup.
+- **Settings:** everything from setup, changeable. A red mark shows when something is broken, with a guided fix.
+- **Open on another device:** the address in large type, copy and share buttons, and a QR code.
+- **Help:** short pages.
+- Notifications when a chat finishes. Unread marks. No notifications page.
+
+Style: "Cercano": soft, rounded, large type, light shadows, Nunito. Light and dark themes that follow the system. Each agent has its own colour.
+
+Languages: English, Spanish and Catalan, chosen from the device.
+
+## Access from other devices
+
+- On the same computer, the person uses the local address, which is fastest.
+- From outside, Tailscale, with a guided setup on the computer and on the phone, and pairing with a code or a QR code.
+- The web app installs on the phone as an app (PWA). Native Android and Windows apps may come later.
+
+## The port
+
+- The default port is 7460. Eva uses 7420 and Galaxy uses 7433.
+- At install, when the port is taken, Agent Hub picks the next free one and keeps it. The port never changes by itself after that, because people bookmark the address.
+- When the port is taken at a later start, Agent Hub shows a clear error in the tray icon and explains how to change the port.
+
+## Backups
+
+- **Folders:** the person picks one or more folders: a second disk, a Google Drive, OneDrive or Dropbox folder, a network folder. Each gets a live copy of every agent, updated shortly after each change, replacing the earlier copy. A `history/` folder beside it gets one compressed copy per agent per day, for the last 14 days.
+- **GitHub:** a private repository, with a guided setup that starts from creating the account.
+- Backups can be switched per agent, with one general switch.
+- **Restore:** a simple "Restore an agent from a backup" action, which also moves agents to a new computer.
+
+## The desktop
+
+- Windows first, then Linux. macOS later.
+- Starts at login with no window and no administrator rights. A supervisor restarts it after a crash. Only one instance runs.
+- A tray icon on Windows shows the state: starting, running, working, needs you, stopped.
+- An option keeps the computer awake.
+- The executable has its own icon.
+- Install: one PowerShell line in the README, plus a guide with pictures for people who have never opened PowerShell.
+
+## Development
+
+- Red-green TDD, one folder per feature, `bun run check` as the gate.
+- Pull requests merge by themselves when the checks pass. Each merge to `main` publishes a signed release.
+- Installed copies update themselves when no chat is working.
+- A person asks a cloud session for a change, and the `make-change` skill takes it from issue to release.
+
+## Where the parts come from
+
+Two sibling projects of the owner hold working code for most of this:
+
+- **Eva** (`guplem/eva`): the engine port and the Claude and Pi adapters, Tailscale access, device login, QR, web push, signed self-update, the supervisor, autostart, the Windows tray, the guided Claude login, the sandbox for embedded pages.
+- **Galaxy** (`Galtea-AI/galaxy`): the layout with one folder per feature, the event stream, the check scripts, the release on each push.
+
+Copy modules, not the whole of either.
