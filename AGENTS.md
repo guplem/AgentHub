@@ -39,7 +39,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## GitHub
 
 - Labels: `auto-developing` (an agent works on it now), `waiting-for-human-check` (an agent wrote it, no person checked it), `requires-human-intervention` (only a person can do the next step).
-- The ruleset "Requirements for merge" on `main` requires a pull request, the `check` job, and no force push. It asks for zero approvals: the checks and the sub-agent reviews are the review.
+- The ruleset "Requirements for merge" on `main` requires a pull request, the `check` job, and no force push. It asks for zero approvals: the checks and the sub-agent reviews are the review. `.github/rulesets/requirements-for-merge.json` is its copy: change both together.
 - Pull requests merge with a merge commit, through GitHub auto-merge.
 
 ## Commands
