@@ -46,18 +46,17 @@ function ToastView({
 }): ReactNode {
   const t = useT(messages);
   useEffect(() => {
+    // An error stays until the person closes it, so a slow reader never loses it.
+    if (item.kind === "error") return;
     const timer = setTimeout(() => {
       onDismiss(item.id);
     }, hideAfterMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [item.id, onDismiss]);
+  }, [item.id, item.kind, onDismiss]);
   return (
-    <div
-      role={item.kind === "error" ? "alert" : "status"}
-      className={cx("ui-toast", `ui-toast--${item.kind}`)}
-    >
+    <div className={cx("ui-toast", `ui-toast--${item.kind}`)}>
       <Icon name={kindIcon[item.kind]} size={22} className="ui-toast__icon" />
       <p className="ui-toast__text">{item.text}</p>
       <Button
@@ -85,10 +84,19 @@ export function ToastProvider({ children }: { readonly children: ReactNode }): R
     setItems((current) => [...current.slice(-3), { id, kind, text }]);
   }, []);
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
+  const region = useRef<HTMLDivElement>(null);
+  // The list is a popover, so it sits in the top layer above an open dialog. Showing it again after
+  // each new toast moves it above a dialog that opened later.
+  useEffect(() => {
+    const element = region.current;
+    if (element === null || typeof element.showPopover !== "function") return;
+    if (element.matches(":popover-open")) element.hidePopover();
+    if (items.length > 0) element.showPopover();
+  }, [items]);
   return (
     <ToastContext value={api}>
       {children}
-      <div className="ui-toasts">
+      <div ref={region} className="ui-toasts" popover="manual" aria-live="polite" role="status">
         {items.map((item) => (
           <ToastView key={item.id} item={item} onDismiss={dismiss} />
         ))}
