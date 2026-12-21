@@ -11,40 +11,54 @@ if (binaryArg === undefined || version === undefined) {
 }
 const binary = resolve(binaryArg);
 
-function fail(message: string): never {
-  console.error(`Smoke test failed: ${message}`);
+class SmokeFailure extends Error {}
+
+const printed = Bun.spawnSync([binary, "version"], { stdout: "pipe" }).stdout.toString().trim();
+if (printed !== version) {
+  console.error(`Smoke test failed: version printed "${printed}", expected "${version}"`);
   process.exit(1);
 }
 
-const printed = Bun.spawnSync([binary, "version"], { stdout: "pipe" }).stdout.toString().trim();
-if (printed !== version) fail(`version printed "${printed}", expected "${version}"`);
-
+const free = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
+const port = String(free.port);
+await free.stop(true);
 const home = mkdtempSync(join(tmpdir(), "agenthub-smoke-"));
-const port = "7480";
 const server = Bun.spawn([binary, "run"], {
   env: { ...process.env, AGENTHUB_HOME: home, AGENTHUB_PORT: port, AGENTHUB_ENGINE: "fake" },
   stdout: "inherit",
   stderr: "inherit",
 });
-try {
-  const base = `http://127.0.0.1:${port}`;
-  let ping: unknown = null;
-  for (let attempt = 0; attempt < 60 && ping === null; attempt += 1) {
+const base = `http://127.0.0.1:${port}`;
+
+async function check(): Promise<void> {
+  let ping: { version?: string; fakeEngine?: boolean } | null = null;
+  for (let attempt = 0; attempt < 120 && ping === null; attempt += 1) {
+    if (server.exitCode !== null)
+      throw new SmokeFailure(`the server stopped with code ${String(server.exitCode)}`);
     ping = await fetch(`${base}/api/system/ping`).then(
-      (r) => (r.ok ? (r.json() as Promise<unknown>) : null),
+      (response) =>
+        response.ok ? (response.json() as Promise<{ version?: string; fakeEngine?: boolean }>) : null,
       () => null,
     );
-    if (ping === null) await Bun.sleep(500);
+    if (ping === null) await Bun.sleep(250);
   }
-  const answer = ping as { version?: string; fakeEngine?: boolean } | null;
-  if (answer?.version !== version || answer.fakeEngine !== true)
-    fail(`ping answered ${JSON.stringify(ping)}`);
+  if (ping === null || ping.version !== version || ping.fakeEngine !== true) {
+    throw new SmokeFailure(`ping answered ${JSON.stringify(ping)}`);
+  }
   const page = await (await fetch(`${base}/`)).text();
-  if (!page.includes('id="root"')) fail("the page has no root element");
+  if (!page.includes('id="root"')) throw new SmokeFailure("the page has no root element");
   const icon = await fetch(`${base}/assets/icons/icon-192.png`);
-  if (!(icon.headers.get("content-type") ?? "").includes("image/png"))
-    fail("the manifest icon is not served");
+  if (!(icon.headers.get("content-type") ?? "").includes("image/png")) {
+    throw new SmokeFailure("the manifest icon is not served");
+  }
+}
+
+try {
+  await check();
   console.log(`Smoke test passed for ${binaryArg} ${version}.`);
+} catch (error) {
+  console.error(`Smoke test failed: ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
 } finally {
   server.kill();
   await server.exited;
