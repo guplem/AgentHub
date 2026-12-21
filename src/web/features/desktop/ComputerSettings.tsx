@@ -2,15 +2,18 @@ import { useState, type ReactNode } from "react";
 import { DesktopSettingsView } from "../../../shared/desktop.ts";
 import { api, useApi } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Card, Toggle, useToast } from "../../app/ui/index.ts";
+import { Button, Card, Toggle, useToast } from "../../app/ui/index.ts";
+import { isThisComputer } from "./this-computer.ts";
 import { messages } from "./messages.ts";
 
-// The settings of Agent Hub as a program on this computer, for the settings page.
-export function ComputerSettings(): ReactNode {
+// The settings of Agent Hub as a program on this computer. A change comes only from the computer
+// itself: a phone that turned keep-awake off could not reach the sleeping computer again.
+export function ComputerSettings({ heading = true }: { readonly heading?: boolean }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const loaded = useApi("/api/desktop/settings", DesktopSettingsView);
   const [saving, setSaving] = useState(false);
+  const here = isThisComputer(window.location.hostname);
   const settings = loaded.data;
   const setKeepAwake = (keepAwake: boolean): void => {
     setSaving(true);
@@ -28,19 +31,28 @@ export function ComputerSettings(): ReactNode {
   return (
     <Card>
       <div className="stack">
-        <h2 className="page__heading">{t("title")}</h2>
+        {heading && <h2 className="page__heading">{t("title")}</h2>}
+        {loaded.error !== null && settings === undefined && (
+          <>
+            <p className="page__note">{t("loadFailed")}</p>
+            <Button variant="secondary" onClick={loaded.reload}>
+              {t("retry")}
+            </Button>
+          </>
+        )}
         {settings !== undefined && (
           <Toggle
             label={t("keepAwake")}
             description={t("keepAwakeText")}
             checked={settings.keepAwake}
-            disabled={saving}
+            disabled={saving || !here || (!settings.keepAwakeAvailable && !settings.keepAwake)}
             onChange={setKeepAwake}
           />
         )}
-        {settings?.keepAwake === true && !settings.keepAwakeAvailable && (
+        {settings !== undefined && !settings.keepAwakeAvailable && (
           <p className="page__note">{t("keepAwakeMissing")}</p>
         )}
+        {settings !== undefined && !here && <p className="page__note">{t("onlyHere")}</p>}
       </div>
     </Card>
   );

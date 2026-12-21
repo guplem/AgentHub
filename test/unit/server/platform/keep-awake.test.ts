@@ -12,7 +12,7 @@ test("Windows asks SetThreadExecutionState through a hidden PowerShell that wait
 
 test("Linux holds a systemd-inhibit sleep lock while Agent Hub runs, when systemd is there", () => {
   const command = keepAwakeCommand("linux", {}, () => true);
-  expect(command?.slice(0, 2)).toEqual(["systemd-inhibit", "--what=sleep:idle"]);
+  expect(command?.slice(0, 2)).toEqual(["systemd-inhibit", "--what=sleep"]);
   expect(command?.at(-1)).toContain('tail --pid="$AGENTHUB_AWAKE_FOR"');
   expect(keepAwakeCommand("linux", {}, (name) => name !== "systemd-inhibit")).toBeNull();
   expect(keepAwakeCommand("darwin", {}, () => true)).toBeNull();

@@ -13,7 +13,7 @@ function ComputerPage(): ReactNode {
   return (
     <section className="page">
       <h1 className="page__title">{t("title")}</h1>
-      <ComputerSettings />
+      <ComputerSettings heading={false} />
     </section>
   );
 }

@@ -40,7 +40,7 @@ export function keepAwakeCommand(
   if (platform === "linux" && hasProgram("systemd-inhibit") && hasProgram("tail")) {
     return [
       "systemd-inhibit",
-      "--what=sleep:idle",
+      "--what=sleep",
       "--who=Agent Hub",
       "--why=Agent Hub keeps your agents reachable",
       "--mode=block",
@@ -54,31 +54,41 @@ export function keepAwakeCommand(
 
 export interface KeepAwake {
   readonly stop: () => void;
+  // Settles when the helper ends, also by itself: a blocked PowerShell or a refused lock.
+  readonly ended: Promise<void>;
 }
 
-export type KeepAwakeStarter = (pid: number) => KeepAwake | null;
+export interface KeepAwakeStarter {
+  // False where Agent Hub cannot keep this computer awake at all.
+  readonly available: boolean;
+  readonly start: (pid: number) => KeepAwake | null;
+}
 
 // Starts the helper, or returns null where it cannot run.
 export function systemKeepAwake(env: Env): KeepAwakeStarter {
-  return (pid) => {
-    const command = keepAwakeCommand(process.platform, env, (name) => Bun.which(name) !== null);
-    if (command === null) return null;
-    try {
-      const child = Bun.spawn(command, {
-        env: { ...(env as Record<string, string>), AGENTHUB_AWAKE_FOR: String(pid) },
-        stdin: "ignore",
-        stdout: "ignore",
-        stderr: "ignore",
-        windowsHide: true,
-      });
-      child.unref();
-      return {
-        stop: () => {
-          child.kill();
-        },
-      };
-    } catch {
-      return null;
-    }
+  const command = keepAwakeCommand(process.platform, env, (name) => Bun.which(name) !== null);
+  return {
+    available: command !== null,
+    start: (pid) => {
+      if (command === null) return null;
+      try {
+        const child = Bun.spawn(command, {
+          env: { ...(env as Record<string, string>), AGENTHUB_AWAKE_FOR: String(pid) },
+          stdin: "ignore",
+          stdout: "ignore",
+          stderr: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+        return {
+          stop: () => {
+            child.kill();
+          },
+          ended: child.exited.then(() => undefined),
+        };
+      } catch {
+        return null;
+      }
+    },
   };
 }

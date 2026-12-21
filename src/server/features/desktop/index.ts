@@ -36,19 +36,25 @@ function supervisorAlive(services: Services): boolean {
   return Number.isSafeInteger(pid) && pid > 0 && isProcessAlive(pid);
 }
 
+// A helper that does nothing and never ends.
+const demoKeepAwake: KeepAwakeStarter = {
+  available: true,
+  start: () => ({ stop: () => undefined, ended: new Promise<void>(() => undefined) }),
+};
+
 // `startKeepAwake` is a seam for the tests: the real one starts a helper program.
 export function createDesktopFeature(
   startKeepAwake: (services: Services) => KeepAwakeStarter = (services) => systemKeepAwake(services.env),
 ): ServerFeature {
   // The demo keeps nothing awake: it is a test of the screens, not of the computer.
-  let demo = false;
+  const demos = new WeakSet<Services>();
   const settings = desktopSettings((services) =>
-    demo ? () => ({ stop: () => undefined }) : startKeepAwake(services),
+    demos.has(services) ? demoKeepAwake : startKeepAwake(services),
   );
   return {
     name: "desktop",
-    demo: () => {
-      demo = true;
+    demo: (services) => {
+      demos.add(services);
     },
     start: settings.start,
     stop: settings.stop,

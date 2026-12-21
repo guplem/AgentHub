@@ -17,18 +17,20 @@ export const DesktopStatus = z.object({
 export type DesktopStatus = z.infer<typeof DesktopStatus>;
 
 // The settings of Agent Hub as a program on this computer.
+// Each field has a default, so a file from an older Agent Hub still reads when a field is added.
 export const DesktopSettings = z.object({
   // Keeps the computer from sleeping while Agent Hub runs. Off by default.
-  keepAwake: z.boolean(),
+  keepAwake: z.boolean().default(false),
 });
 export type DesktopSettings = z.infer<typeof DesktopSettings>;
 
 // The settings, and what this computer can do.
 export const DesktopSettingsView = DesktopSettings.extend({
-  // False where Agent Hub cannot keep the computer awake, such as Linux with no systemd.
+  // False where Agent Hub cannot keep the computer awake, such as Linux with no systemd, or when
+  // the helper stopped by itself, such as a PowerShell that the computer blocks.
   keepAwakeAvailable: z.boolean(),
 });
 export type DesktopSettingsView = z.infer<typeof DesktopSettingsView>;
 
-export const DesktopSettingsChange = DesktopSettings.partial();
+export const DesktopSettingsChange = z.object({ keepAwake: z.boolean().optional() });
 export type DesktopSettingsChange = z.infer<typeof DesktopSettingsChange>;
