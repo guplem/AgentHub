@@ -1,0 +1,69 @@
+import { expect, test } from "bun:test";
+import { commandStaysInside, decideApproval, isInside } from "../../../../src/server/engine/permissions.ts";
+
+test("a path inside the folder, or the folder itself, is inside", () => {
+  expect(isInside("/home/ana/agents/class", "/home/ana/agents/class", "linux")).toBe(true);
+  expect(isInside("/home/ana/agents/class", "memory/notes.md", "linux")).toBe(true);
+  expect(isInside("/home/ana/agents/class", "/home/ana/agents/class/exports/a.pdf", "linux")).toBe(true);
+});
+
+test("a path that climbs out, or a sibling with the same start, is outside", () => {
+  expect(isInside("/home/ana/agents/class", "../gym/notes.md", "linux")).toBe(false);
+  expect(isInside("/home/ana/agents/class", "/home/ana/agents/classic/x", "linux")).toBe(false);
+  expect(isInside("/home/ana/agents/class", "/etc/passwd", "linux")).toBe(false);
+});
+
+test("a file whose name starts with two dots stays inside", () => {
+  expect(isInside("/home/ana/agents/class", "..notes", "linux")).toBe(true);
+});
+
+test("Windows ignores case and takes either slash", () => {
+  expect(isInside("C:\\Users\\Ana\\Agents\\Class", "c:/users/ana/agents/class/memory/a.md", "win32")).toBe(
+    true,
+  );
+  expect(isInside("C:\\Users\\Ana\\Agents\\Class", "D:\\Class\\a.md", "win32")).toBe(false);
+});
+
+test("a command with no outside path stays inside", () => {
+  expect(commandStaysInside("/a/agent", "ls -la memory && cat notes.md", "linux")).toBe(true);
+  expect(commandStaysInside("/a/agent", "python3 skills/report/make.py /a/agent/exports", "linux")).toBe(
+    true,
+  );
+});
+
+test("a command that names an outside path, the home folder or climbs out does not", () => {
+  expect(commandStaysInside("/a/agent", "cat /etc/hosts", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "cp notes.md ~/Desktop", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "rm -rf ../other", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", 'type "C:\\Windows\\win.ini"', "win32")).toBe(false);
+});
+
+test("Windows flags such as /s are not paths", () => {
+  expect(commandStaysInside("C:\\agent", "dir /s /b", "win32")).toBe(true);
+});
+
+test("full trust and a remembered kind allow; anything else asks", () => {
+  expect(decideApproval({ fullTrust: true }, [], "run-command")).toBe("allow");
+  expect(decideApproval({ fullTrust: false }, ["write-outside"], "write-outside")).toBe("allow");
+  expect(decideApproval({ fullTrust: false }, ["write-outside"], "network")).toBe("ask");
+});
+
+test("the root folder, operators and home variables are outside", () => {
+  expect(commandStaysInside("/a/agent", "rm -rf /", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "echo x >/etc/hosts", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "cat a;cat /etc/passwd", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "ls $HOME/x", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "ls ${HOME}/x", "linux")).toBe(false);
+  expect(commandStaysInside("C:\\agent", "dir %USERPROFILE%\\Desktop", "win32")).toBe(false);
+  expect(commandStaysInside("/a/agent", "tool --out=/tmp/x", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "cat memory/../../x", "linux")).toBe(false);
+});
+
+test("a quoted path with spaces inside the folder stays inside", () => {
+  const folder = "C:\\Users\\Ann\\My Agent";
+  expect(commandStaysInside(folder, 'type "C:\\Users\\Ann\\My Agent\\notes.txt"', "win32")).toBe(true);
+});
+
+test("a home path is never inside", () => {
+  expect(isInside("/home/ana", "~/x", "linux")).toBe(false);
+});

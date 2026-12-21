@@ -2,6 +2,9 @@ import { defineMessages } from "./i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    unreachableTitle: "Your computer cannot be reached",
+    unreachableText:
+      "Check that it is on and connected to the internet. On a phone, check that the Tailscale app says Connected. This page connects again by itself.",
     appName: "Agent Hub",
     navigation: "Main menu",
     connecting: "Connecting to your computer…",
@@ -13,6 +16,9 @@ export const messages = defineMessages({
     navCount: "{count} new",
   },
   es: {
+    unreachableTitle: "No se puede llegar a tu ordenador",
+    unreachableText:
+      "Comprueba que está encendido y conectado a internet. En un móvil, comprueba que la app de Tailscale dice Connected. Esta página se vuelve a conectar sola.",
     appName: "Agent Hub",
     navigation: "Menú principal",
     connecting: "Conectando con tu ordenador…",
@@ -24,6 +30,9 @@ export const messages = defineMessages({
     navCount: "{count} nuevos",
   },
   ca: {
+    unreachableTitle: "No es pot arribar al teu ordinador",
+    unreachableText:
+      "Comprova que està encès i connectat a internet. En un mòbil, comprova que l'app de Tailscale diu Connected. Aquesta pàgina es torna a connectar sola.",
     appName: "Agent Hub",
     navigation: "Menú principal",
     connecting: "Connectant amb el teu ordinador…",

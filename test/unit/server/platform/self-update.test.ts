@@ -125,3 +125,16 @@ test("old leftovers go, and a file that cannot go gets a unique name", () => {
 test("the release folder answers a missing file as unreachable", async () => {
   expect((await failure(() => checkRelease(source()))).reason).toBe("offline");
 });
+
+test("the new files of earlier failed tries go, and a person's own files stay", () => {
+  const folder = join(root, "bin");
+  writeFileSync(join(folder, "agenthub.new-123"), "");
+  writeFileSync(join(folder, "agenthub.new-notes"), "");
+  asideName(exe);
+  expect(readdirSync(folder).sort()).toEqual([
+    "SHA256SUMS",
+    "SHA256SUMS.sig",
+    "agenthub",
+    "agenthub.new-notes",
+  ]);
+});

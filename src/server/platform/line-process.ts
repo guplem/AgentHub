@@ -58,6 +58,8 @@ export const systemLineProcessStarter: LineProcessStarter = (command, options) =
       stdin: "ignore",
       stdout: "pipe",
       stderr: "pipe",
+      // No console window flashes for the child on Windows.
+      windowsHide: true,
       // Its own process group, so a hard stop reaches its children too.
       detached: process.platform !== "win32",
     });
