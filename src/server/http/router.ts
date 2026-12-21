@@ -114,7 +114,11 @@ function matchPath(pattern: string, pathname: string): Record<string, string> | 
     const actual = have[index] ?? "";
     if (part.startsWith(":")) {
       if (actual === "") return null;
-      params[part.slice(1)] = decodeURIComponent(actual);
+      try {
+        params[part.slice(1)] = decodeURIComponent(actual);
+      } catch {
+        return null;
+      }
     } else if (part !== actual) {
       return null;
     }

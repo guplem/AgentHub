@@ -37,3 +37,8 @@ test("a handler that returns nothing answers 204, and an HttpError keeps its sta
   expect(gone?.status).toBe(404);
   expect(await gone?.json()).toEqual({ error: "No such agent" });
 });
+
+test("a path with a broken escape matches no route", async () => {
+  const route = createRouter([get("/api/agents/:id", ({ params }) => params.id)]);
+  expect(await route(request("GET", "/api/agents/%E0%A4%A"))).toBeNull();
+});
