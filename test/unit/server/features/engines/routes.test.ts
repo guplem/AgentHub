@@ -128,7 +128,7 @@ test("the default engine is kept and announced", async () => {
 
 test("without the fake engine, an engine with no adapter is not available, and reset is refused", async () => {
   const realHome = await mkdtemp(join(tmpdir(), "agenthub-engines-real-"));
-  const real = await startApp({ env: { AGENTHUB_HOME: realHome, AGENTHUB_PORT: "0" } });
+  const real = await startApp({ env: { AGENTHUB_HOME: realHome, AGENTHUB_PORT: "0" }, adapters: [] });
   try {
     const list = EngineList.parse(await (await fetch(`${real.url}/api/engines`)).json());
     expect(list.engines.find((engine) => engine.name === "codex")?.available).toBe(false);

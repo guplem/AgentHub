@@ -2,7 +2,7 @@ import type { HTMLBundle, Server } from "bun";
 import { readConfig, type Env } from "./config.ts";
 import * as registry from "./features/index.ts";
 import { adapters } from "./engine/adapters.ts";
-import { createEngineRegistry } from "./engine/registry.ts";
+import { createEngineRegistry, type EngineAdapter } from "./engine/registry.ts";
 import { accessChecks } from "./http/access.ts";
 import { createEventBus } from "./http/bus.ts";
 import { localHosts } from "./http/guard.ts";
@@ -16,6 +16,8 @@ import { jsonStore } from "./state/store.ts";
 
 export interface StartOptions {
   readonly env: Env;
+  // The engine adapters, for a test: the real ones when absent.
+  readonly adapters?: readonly EngineAdapter[];
   readonly webPage?: HTMLBundle;
   readonly webFiles?: Readonly<Record<string, string>>;
   readonly build?: BuildInfo;
@@ -69,7 +71,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     paths,
     build: options.build ?? buildInfo(),
     bus: createEventBus(),
-    engines: createEngineRegistry(options.env, adapters),
+    engines: createEngineRegistry(options.env, options.adapters ?? adapters),
     now: () => new Date(),
     store: (name, schema, initial) => jsonStore(paths.stateFile(name), schema, initial),
     allowHost: extraHosts.allow,
