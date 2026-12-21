@@ -16,6 +16,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 - `src/server/http/` router, Host/Origin guard, event bus, WebSocket `/api/events`.
 - `src/server/state/` data home paths, atomic file writes, the JSON store.
 - `src/server/platform/` build info, and later the code that touches the system.
+- `src/server/engine/` the engine registry, `FakeEngine`, `runGuardedTurn`, and later one folder per real adapter. `src/shared/engine-port.ts` and `engine-events.ts` hold the port.
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
 - `src/server/cli/commands/<name>.ts` one `agenthub` command. `commands/index.ts` lists them.
@@ -24,7 +25,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 - `src/shared/agent-colors.ts` the agent colours. `docs/design/` the Cercano mockup.
 - `assets/icon/` the app icon source and the Windows `.ico`. `bun run icons` makes the raster files from the SVG.
 - `src/server/main.ts` is the binary entry.
-- `test/unit/` mirrors `src` and `scripts`. `test/repo/` checks the repository itself.
+- `test/unit/` mirrors `src` and `scripts`. `test/repo/` checks the repository itself. `test/e2e/` holds the demo server, the Playwright specs (`*.e2e.ts`) and the named screens (`screens/`).
 
 ## Server
 
@@ -52,7 +53,7 @@ Create `src/server/cli/commands/<name>.ts` that exports `command: Command`, and 
 
 - **Every change follows the `make-change` skill**, however small: issue, branch, failing test first, pull request, review by sub-agents, auto-merge. Only the person can tell you to skip it.
 - **Work test first (red-green).** Write a failing test, make it pass, then clean up. A bug fix starts with a test that reproduces the bug. Visual code with no logic is exempt: keep it thin and move logic into a module that a test can reach.
-- **`bun run check` is the gate.** It must pass before every push. It runs types, eslint, prettier, the layer rules, the file size check, the texts check, the commit titles, dead code (knip) and the unit tests. Lefthook runs the fast part before each push. CI runs it in the `gate` job, the unit tests on Windows in the `windows` job, and the `check` job fails when any job it needs failed. `main` requires `check`: add each new CI job to its `needs`. Fix every failing check, also one that your change did not cause, in its own commit. Treat a flaky test as a bug.
+- **`bun run check` is the gate.** It must pass before every push. It runs types, eslint, prettier, the layer rules, the file size check, the texts check, the commit titles, dead code (knip) and the unit tests. Lefthook runs the fast part before each push. CI runs it in the `gate` job, the unit tests on Windows in the `windows` job, the browser specs in the `e2e` job, and the `check` job fails when any job it needs failed. `main` requires `check`: add each new CI job to its `needs`. Fix every failing check, also one that your change did not cause, in its own commit. Treat a flaky test as a bug.
 - **Never push to `main`.** A ruleset refuses it. Never bypass the ruleset.
 - **Write every commit title as a conventional commit.** Follow the `write-commit` skill. The titles will pick the release version.
 - **Keep the code modular.** One folder per feature. A feature reaches another feature only through its public entry file. Put a type that crosses the wire in a shared schema.
@@ -81,6 +82,20 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Pull requests merge with a merge commit, through GitHub auto-merge.
 - Three repository settings live only in GitHub, under Settings, General, Pull Requests. The owner set them by hand: only merge commits are allowed, auto-merge is allowed, and a merged branch is deleted. An agent session cannot change them or the ruleset. When one must change, give the owner the steps.
 
+## Engines
+
+- The port is Eva's shape (`src/shared/engine-port.ts`): `runTurn` streams `EngineEvent`s and ends with exactly one `turn_finished` or `turn_failed`; `requestApproval` and `askQuestions` wait for the person. Never handle a person's AI credentials: an adapter starts the vendor's program, which keeps its own login.
+- Run every turn through `runGuardedTurn` (`src/server/engine/turn.ts`). It numbers the events (`seq`) and adds the single end event when an adapter forgets it or throws.
+- `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks a script: "tool", "approval", "question", "fail", or a plain reply.
+- Add a real adapter in `src/server/engine/<name>/index.ts` that exports an `EngineAdapter`, and list it in `src/server/engine/adapters.ts`.
+
+## Demo, browser tests and captures
+
+- `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*` and refuses a folder that holds data it did not make. Port 7461, or `AGENTHUB_DEMO_PORT`.
+- A server feature writes its example data in its optional `demo(services)` hook, which runs only for the demo, before `start`.
+- `bun run e2e` runs the Playwright specs against the demo. Wait for what the page shows (`await expect(locator).toBeVisible()`), never for a time. In a cloud session Chromium is pre-installed: never run `playwright install`.
+- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--out <folder>`. Add the screens of your area in its own file there.
+
 ## Web
 
 - The style is Cercano (`docs/design/cercano-reference.html`). Use only the tokens of `src/web/app/styles/tokens.css`, so light and dark both work. `theme.ts` sets `data-theme` on `<html>`.
@@ -108,4 +123,5 @@ Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<nam
 - `bun run check`: the gate. `bun run check:fast` skips dead code and the tests.
 - `bun test`: the unit tests. `bun run format`: fix the formatting.
 - `bun run texts`: find texts outside the catalogues. `bun run icons`: make the icon files from the SVG (needs Playwright's Chromium).
+- `bun run demo`: the app with the fake engine and example data. `bun run e2e`: the browser specs. `bun run capture`: the screenshots.
 - `bun run start`: run the server from the source. `bun src/server/main.ts version` prints the version.
