@@ -179,3 +179,26 @@
 .backups-wrap {
   overflow-wrap: anywhere;
 }
+
+/* The code to type on GitHub: large, so it reads well from another screen. */
+.backups-code {
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-size: clamp(30px, 10vw, 44px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.backups-place__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}

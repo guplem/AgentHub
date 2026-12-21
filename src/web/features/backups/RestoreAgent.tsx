@@ -12,7 +12,8 @@ import { useAgo, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { dayText, goBack, noChoices, restoreBody, stepCount, stepOf } from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
-import { AgentStep, CopyStep, LoadFailed, ToStep, WhereStep } from "./RestoreSteps.tsx";
+import { AgentStep, CopyStep, LoadFailed, WhereStep } from "./RestoreSteps.tsx";
+import { ToStep } from "./RestoreTo.tsx";
 import { errorKey } from "./words.ts";
 
 const stepTitles = { where: "stepWhere", agent: "stepAgent", copy: "stepCopy", to: "stepTo" } as const;

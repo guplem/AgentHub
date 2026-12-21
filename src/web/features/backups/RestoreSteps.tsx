@@ -1,32 +1,24 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { AgentDefaults, AgentList, type Agent } from "../../../shared/agents.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   FoundBackup,
   type BackupsView,
   type FoundAgent,
-  type RestoreBody,
   type RestoreSource,
 } from "../../../shared/backups.ts";
-import { api, useApi } from "../../app/api.ts";
+import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
-import {
-  AgentAvatar,
-  Button,
-  Card,
-  Dialog,
-  EmptyState,
-  Icon,
-  Spinner,
-  type IconName,
-} from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Card, EmptyState, Icon, Spinner, type IconName } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
-import { dayText, matchingAgent } from "./restore-flow.ts";
+import { githubMessages } from "./github-messages.ts";
+import { GitHubConnect } from "./GitHub.tsx";
+import { useGitHub } from "./use-github.ts";
+import { dayText } from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { folderName } from "./words.ts";
 
-function Option({
+export function Option({
   icon,
   title,
   note,
@@ -49,7 +41,7 @@ function Option({
   );
 }
 
-const mark = (name: IconName): ReactNode => (
+export const mark = (name: IconName): ReactNode => (
   <span className="backups-place__icon">
     <Icon name={name} size={22} />
   </span>
@@ -80,20 +72,45 @@ export function WhereStep({
   readonly onPick: (source: RestoreSource) => void;
 }): ReactNode {
   const t = useT(restoreMessages);
+  const tGitHub = useT(githubMessages);
   const [picking, setPicking] = useState(false);
+  const github = useGitHub();
+  const [joining, setJoining] = useState(false);
+  const connected =
+    view?.places.some((place) => place.kind === "github" && place.problem !== "signed-out") === true;
+  // Once GitHub is there, the person goes on by themselves.
+  const pick = useRef(onPick);
+  useEffect(() => {
+    pick.current = onPick;
+  });
+  useEffect(() => {
+    if (joining && connected && github.status?.state === "idle") pick.current({ kind: "github" });
+  }, [joining, connected, github.status?.state]);
   return (
     <div className="backups-options">
-      {view?.places.map((place) => (
+      {connected ? (
         <Option
-          key={place.id}
-          icon={mark("drive")}
-          title={folderName(place.path)}
-          note={place.path}
+          icon={mark("cloud")}
+          title={tGitHub("name")}
+          note={tGitHub("restoreText")}
           onClick={() => {
-            onPick({ kind: "folder", path: place.path });
+            onPick({ kind: "github" });
           }}
         />
-      ))}
+      ) : null}
+      {view?.places
+        .filter((place) => place.kind === "folder")
+        .map((place) => (
+          <Option
+            key={place.id}
+            icon={mark("drive")}
+            title={folderName(place.path)}
+            note={place.path}
+            onClick={() => {
+              onPick({ kind: "folder", path: place.path });
+            }}
+          />
+        ))}
       <Option
         icon={mark("folder-open")}
         title={t("otherFolder")}
@@ -102,6 +119,21 @@ export function WhereStep({
           setPicking(true);
         }}
       />
+      {!connected && !joining && github.status !== undefined && github.status.state !== "not-ready" && (
+        <Option
+          icon={mark("cloud")}
+          title={tGitHub("name")}
+          note={tGitHub("restoreText")}
+          onClick={() => {
+            setJoining(true);
+          }}
+        />
+      )}
+      {!connected && joining && (
+        <Card>
+          <GitHubConnect login={github} />
+        </Card>
+      )}
       <FolderPickerDialog
         open={picking}
         start={null}
@@ -236,142 +268,6 @@ export function CopyStep({
           }}
         />
       ))}
-    </div>
-  );
-}
-
-// Step 4: a new agent, or in place of the one that is there.
-export function ToStep({
-  agent,
-  when,
-  error,
-  onStart,
-}: {
-  readonly agent: FoundAgent;
-  // The chosen copy, in words.
-  readonly when: string;
-  readonly error: string | null;
-  readonly onStart: (to: RestoreBody["to"]) => void;
-}): ReactNode {
-  const t = useT(restoreMessages);
-  const agents = useApi("/api/agents", AgentList);
-  const defaults = useApi("/api/agents/defaults", AgentDefaults);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
-  const [asking, setAsking] = useState<Agent | null>(null);
-  const [placing, setPlacing] = useState(false);
-  if (agents.data === undefined || defaults.data === undefined) {
-    if (agents.error === null && defaults.error === null) return <Spinner />;
-    return (
-      <LoadFailed
-        onRetry={() => {
-          agents.reload();
-          defaults.reload();
-        }}
-      />
-    );
-  }
-  const parent = chosen ?? defaults.data.parent;
-  const same = matchingAgent(
-    agent,
-    agents.data.map((entry) => entry.agent),
-  );
-  return (
-    <div className="backups-options">
-      {same !== null && (
-        <Option
-          icon={<AgentAvatar color={same.color} icon={same.icon} />}
-          title={t("over", { name: same.name })}
-          note={t("overText", { name: same.name })}
-          onClick={() => {
-            setAsking(same);
-          }}
-        />
-      )}
-      <Option
-        icon={mark("plus")}
-        title={t("asNew")}
-        note={t("asNewText", { parent })}
-        onClick={() => {
-          setPlacing(true);
-        }}
-      />
-      {error !== null && (
-        <p className="backups-place__bad" role="alert">
-          {error}
-        </p>
-      )}
-      <Dialog
-        open={placing && !picking}
-        title={t("parentTitle")}
-        onClose={() => {
-          setPlacing(false);
-        }}
-        actions={
-          <>
-            <Button
-              icon="folder"
-              onClick={() => {
-                setPicking(true);
-              }}
-            >
-              {t("changeParent")}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                setPlacing(false);
-                onStart({ kind: "new", parent });
-              }}
-            >
-              {t("restore")}
-            </Button>
-          </>
-        }
-      >
-        <p className="backups-wrap">{t("asNewText", { parent })}</p>
-      </Dialog>
-      <FolderPickerDialog
-        open={picking}
-        start={parent}
-        title={t("parentTitle")}
-        onClose={() => {
-          setPicking(false);
-        }}
-        onPick={(path) => {
-          setPicking(false);
-          setChosen(path);
-        }}
-      />
-      <Dialog
-        open={asking !== null}
-        title={t("overTitle", { name: asking?.name ?? "" })}
-        onClose={() => {
-          setAsking(null);
-        }}
-        actions={
-          <>
-            <Button
-              onClick={() => {
-                setAsking(null);
-              }}
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              onClick={() => {
-                if (asking !== null) onStart({ kind: "over", agentId: asking.id });
-                setAsking(null);
-              }}
-            >
-              {t("overYes")}
-            </Button>
-          </>
-        }
-      >
-        <p>{t("overAsk", { name: asking?.name ?? "", when })}</p>
-      </Dialog>
     </div>
   );
 }

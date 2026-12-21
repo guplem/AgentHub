@@ -36,6 +36,7 @@ export const tones: Readonly<Record<BackupState, { readonly tone: Tone; readonly
   off: { tone: "calm", icon: "info" },
 };
 
+// The keys of the texts of a folder. GitHub has its own words for its problems (`githubKey`).
 export type PlaceKey =
   | "place-ok"
   | "place-waiting"
@@ -48,9 +49,20 @@ export type PlaceKey =
 
 export function placeKey(place: BackupPlace): PlaceKey {
   if (place.problem === "offline") return place.lastCopyAt === null ? "place-offline-never" : "place-offline";
-  if (place.problem !== null) return `place-${place.problem}`;
+  if (place.problem === "full" || place.problem === "changed") return `place-${place.problem}`;
+  if (place.problem !== null) return "place-cannot-write";
   if (place.copying !== null && place.copying.total > 0) return "place-copying";
   return place.lastCopyAt === null ? "place-waiting" : "place-ok";
+}
+
+type GitHubProblem = Exclude<NonNullable<BackupPlace["problem"]>, "full">;
+export type GitHubKey = `place-${GitHubProblem}` | "place-offline-never";
+
+// The words of a problem with GitHub, or null when there is none.
+export function githubKey(place: BackupPlace): GitHubKey | null {
+  if (place.kind !== "github" || place.problem === null) return null;
+  if (place.problem === "offline" && place.lastCopyAt === null) return "place-offline-never";
+  return `place-${place.problem === "full" ? "cannot-write" : place.problem}`;
 }
 
 // The copy to show at the top while one runs: the one with the most left to do.

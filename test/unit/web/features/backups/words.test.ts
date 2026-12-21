@@ -5,6 +5,7 @@ import {
   copyingNow,
   errorKey,
   folderName,
+  githubKey,
   placeKey,
 } from "../../../../../src/web/features/backups/words.ts";
 
@@ -34,6 +35,7 @@ function place(change: Partial<BackupPlace> = {}): BackupPlace {
     id: "1",
     kind: "folder",
     path: "/disk",
+    link: null,
     problem: null,
     copying: null,
     waiting: false,
@@ -74,4 +76,14 @@ test("an unknown error gets the general text", () => {
   expect(errorKey(new Error("holds-agent"))).toBe("error-holds-agent");
   expect(errorKey(new Error("HTTP 500"))).toBe("failed");
   expect(errorKey(null)).toBe("failed");
+});
+
+test("GitHub has its own words for its problems", () => {
+  expect(githubKey(place({ problem: "changed" }))).toBeNull();
+  expect(githubKey(place({ kind: "github" }))).toBeNull();
+  expect(githubKey(place({ kind: "github", problem: "signed-out" }))).toBe("place-signed-out");
+  expect(githubKey(place({ kind: "github", problem: "offline", lastCopyAt: null }))).toBe(
+    "place-offline-never",
+  );
+  expect(githubKey(place({ kind: "github", problem: "full" }))).toBe("place-cannot-write");
 });

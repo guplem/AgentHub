@@ -43,6 +43,7 @@ export function demoSetup(inherited: Readonly<Record<string, string | undefined>
   env["AGENTHUB_PORT"] = inherited["AGENTHUB_DEMO_PORT"] ?? "7461";
   env["AGENTHUB_ENGINE"] = "fake";
   env["AGENTHUB_TAILSCALE"] = "fake";
+  env["AGENTHUB_GITHUB"] = "fake";
   env["AGENTHUB_FAKE_DELAY_MS"] = inherited["AGENTHUB_DEMO_DELAY_MS"] ?? "40";
   return { env, home, temporary: given === undefined || given === "" };
 }

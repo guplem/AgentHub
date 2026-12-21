@@ -77,3 +77,37 @@ test("the person restores over an agent after a clear question, and sees the saf
   await page.getByRole("button", { name: "Restore another agent" }).click();
   await expect(page.locator(".ui-steps__title", { hasText: "Where is the backup?" })).toBeVisible();
 });
+
+test("the person connects GitHub with a code, sees the agents there, and takes it away", async ({ page }) => {
+  const answer = async (login: string): Promise<void> => {
+    expect((await page.request.post("/api/backups/github/fake", { data: { login } })).ok()).toBe(true);
+  };
+  await answer("waiting");
+  await page.goto(path);
+  await page.getByRole("button", { name: "I do not have one" }).click();
+  await expect(page.getByRole("link", { name: "Open GitHub to make an account" })).toHaveAttribute(
+    "href",
+    "https://github.com/signup",
+  );
+  await page.getByRole("button", { name: "I have my account now" }).click();
+  await expect(page.getByText("WDJB-MJHT")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open GitHub", exact: true })).toHaveAttribute(
+    "href",
+    "https://github.com/login/device",
+  );
+  await answer("approved");
+  const place = page.getByRole("listitem").filter({ hasText: "ana/agent-hub-backup" });
+  await expect(place).toContainText("Up to date");
+  await expect(page.getByText("Also keep a copy on the internet")).toHaveCount(0);
+
+  await page.goto(`${path}/restore`);
+  await page.getByRole("button", { name: "GitHub" }).click();
+  await expect(page.getByRole("button", { name: "Class helper" })).toBeVisible();
+
+  await page.goto(path);
+  await place.getByRole("button", { name: "Remove GitHub" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Stop copying" }).click();
+  await expect(place).toHaveCount(0);
+  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
+  await answer("waiting");
+});

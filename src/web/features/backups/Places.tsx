@@ -6,7 +6,10 @@ import { useT } from "../../app/i18n/index.ts";
 import { Button, Dialog, Icon, useToast } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { messages } from "./messages.ts";
-import { errorKey, folderName, placeKey } from "./words.ts";
+import { githubMessages } from "./github-messages.ts";
+import { GitHubOffer } from "./GitHub.tsx";
+import { useGitHub } from "./use-github.ts";
+import { errorKey, folderName, githubKey, placeKey } from "./words.ts";
 
 interface PartProps {
   readonly view: BackupsView;
@@ -17,12 +20,15 @@ function PlaceRow({
   place,
   onChange,
   onRemove,
+  onSignIn,
 }: {
   readonly place: BackupPlace;
   readonly onChange: (view: BackupsView) => void;
   readonly onRemove: () => void;
+  readonly onSignIn: () => void;
 }): ReactNode {
   const t = useT(messages);
+  const tGitHub = useT(githubMessages);
   const toast = useToast();
   const ago = useAgo();
   const [busy, setBusy] = useState(false);
@@ -39,32 +45,48 @@ function PlaceRow({
       },
     );
   };
-  const name = folderName(place.path);
-  const needs = place.problem !== null && place.problem !== "offline";
+  const online = place.kind === "github";
+  const name = online ? tGitHub("name") : folderName(place.path);
+  const calm = place.problem === null || place.problem === "offline" || place.problem === "slow";
+  const when = { when: place.lastCopyAt === null ? "" : ago(place.lastCopyAt) };
+  const words = githubKey(place);
+  const signIn = online && (place.problem === "signed-out" || place.problem === "changed");
+  const startAgain = !online && place.problem === "changed";
   return (
     <li className="backups-place" data-problem={place.problem ?? "none"}>
-      <span className={`backups-place__icon${needs ? " backups-place__icon--bad" : ""}`}>
-        <Icon name={needs ? "warning" : "drive"} size={22} />
+      <span className={`backups-place__icon${calm ? "" : " backups-place__icon--bad"}`}>
+        <Icon name={calm ? (online ? "cloud" : "drive") : "warning"} size={22} />
       </span>
       <div className="backups-place__text">
         <p className="backups-place__name">{name}</p>
         <p className="backups-place__path">{place.path}</p>
-        <p className={needs ? "backups-place__bad" : "page__note"}>
-          {t(placeKey(place), { when: place.lastCopyAt === null ? "" : ago(place.lastCopyAt) })}
+        <p className={calm ? "page__note" : "backups-place__bad"}>
+          {words === null ? t(placeKey(place), when) : tGitHub(words, when)}
         </p>
-        {place.problem !== null && (
+        {place.link !== null && !signIn && (
+          <a href={place.link} target="_blank" rel="noreferrer" className="backups-place__link">
+            {tGitHub("open")}
+            <Icon name="external-link" size={16} />
+          </a>
+        )}
+        {signIn && (
+          <div>
+            <Button size="sm" variant="primary" onClick={onSignIn}>
+              {tGitHub("signIn")}
+            </Button>
+          </div>
+        )}
+        {place.problem !== null && !signIn && (
           <div>
             <Button
               size="sm"
               icon="refresh"
               busy={busy}
               onClick={() => {
-                send(
-                  place.problem === "changed" ? `/api/backups/places/${place.id}/again` : "/api/backups/now",
-                );
+                send(startAgain ? `/api/backups/places/${place.id}/again` : "/api/backups/now");
               }}
             >
-              {place.problem === "changed" ? t("startAgain") : t("retry")}
+              {startAgain ? t("startAgain") : t("retry")}
             </Button>
           </div>
         )}
@@ -84,7 +106,11 @@ function PlaceRow({
 // The places that hold the copies: add one, remove one, and what each one needs.
 export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
   const t = useT(messages);
+  const tGitHub = useT(githubMessages);
   const toast = useToast();
+  const github = useGitHub();
+  const nameOf = (place: BackupPlace): string =>
+    place.kind === "github" ? tGitHub("name") : folderName(place.path);
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +131,7 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
     setRemoving(null);
     try {
       onChange(await api.delete(`/api/backups/places/${place.id}`, BackupsView));
-      toast.show("success", t("removed", { name: folderName(place.path) }));
+      toast.show("success", t("removed", { name: nameOf(place) }));
     } catch {
       toast.show("error", t("failed"));
     }
@@ -120,6 +146,7 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
               key={place.id}
               place={place}
               onChange={onChange}
+              onSignIn={github.connect}
               onRemove={() => {
                 setRemoving(place);
               }}
@@ -145,6 +172,7 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
         </Button>
       </div>
       <p className="page__note">{t("placesHint")}</p>
+      <GitHubOffer view={view} login={github} />
       <FolderPickerDialog
         open={picking}
         start={null}
@@ -180,7 +208,11 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
           </>
         }
       >
-        {removing !== null && <p>{t("removeText", { name: folderName(removing.path) })}</p>}
+        {removing !== null && (
+          <p>
+            {removing.kind === "github" ? tGitHub("removeText") : t("removeText", { name: nameOf(removing) })}
+          </p>
+        )}
       </Dialog>
     </div>
   );

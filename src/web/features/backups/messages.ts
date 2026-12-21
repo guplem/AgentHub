@@ -73,6 +73,8 @@ export const messages = defineMessages({
     "agent-half-restored":
       "A restore of this agent broke off, so its good copy stays as it is. Restore it again.",
     "agent-inside-place": "It lives inside the backup itself, so it is not copied.",
+    skippedSecret: "Files with passwords stay only on this computer",
+    "skipped-secret": "{path}: it holds a password, so it does not go to the internet.",
     skippedOne: "1 file is not copied yet",
     skippedMany: "{count} files are not copied yet",
     "skipped-busy": "{path}: open in another program. Close it, and it is copied.",
@@ -158,6 +160,8 @@ export const messages = defineMessages({
     "agent-half-restored":
       "La recuperación de este agente se quedó a medias, así que su copia buena no se toca. Recupéralo otra vez.",
     "agent-inside-place": "Vive dentro de la propia copia de seguridad, así que no se copia.",
+    skippedSecret: "Los archivos con contraseñas se quedan solo en este ordenador",
+    "skipped-secret": "{path}: contiene una contraseña, así que no va a internet.",
     skippedOne: "1 archivo aún no está copiado",
     skippedMany: "{count} archivos aún no están copiados",
     "skipped-busy": "{path}: abierto en otro programa. Ciérralo y se copiará.",
@@ -244,6 +248,8 @@ export const messages = defineMessages({
     "agent-half-restored":
       "La recuperació d'aquest agent va quedar a mitges, així que la seva còpia bona no es toca. Recupera'l una altra vegada.",
     "agent-inside-place": "Viu dins de la mateixa còpia de seguretat, així que no es copia.",
+    skippedSecret: "Els fitxers amb contrasenyes es queden només en aquest ordinador",
+    "skipped-secret": "{path}: conté una contrasenya, així que no va a internet.",
     skippedOne: "1 fitxer encara no està copiat",
     skippedMany: "{count} fitxers encara no estan copiats",
     "skipped-busy": "{path}: obert en un altre programa. Tanca'l i es copiarà.",
