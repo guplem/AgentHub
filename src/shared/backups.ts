@@ -173,6 +173,8 @@ export const RestoreProblem = z.enum([
   "damaged",
   "bad-parent",
   "interrupted",
+  "no-internet",
+  "signed-out",
 ]);
 export type RestoreProblem = z.infer<typeof RestoreProblem>;
 
@@ -190,6 +192,8 @@ export const RestoreStatus = z.object({
   canCancel: z.boolean(),
   // True when the agent now holds a mix of old and restored files.
   halfDone: z.boolean(),
+  // True when the backup never holds some kinds of files, such as passwords, so a new agent misses them.
+  leftOut: z.boolean(),
   // Files that could not be brought back.
   skipped: z.array(z.string()),
   problem: RestoreProblem.nullable(),

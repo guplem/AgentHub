@@ -15,13 +15,28 @@ export const recordPath = (folder: string): string => `${recordsFolder}/${folder
 export class Remote {
   readonly repo: RepositoryName;
   readonly api: GitHubApi;
+  // The bytes that GitHub took, also those that no commit names yet, so a copy that GitHub made wait
+  // does not send them again.
+  readonly sent = new Set<string>();
   #known: Known | null = null;
   // The records by the name of their bytes, which never change.
   readonly #records = new Map<string, CopyRecord | null>();
 
-  constructor(api: GitHubApi, repo: RepositoryName) {
+  #uploads: number[] = [];
+  readonly sleep: (ms: number) => Promise<void>;
+
+  constructor(api: GitHubApi, repo: RepositoryName, sleep: (ms: number) => Promise<void>) {
+    this.sleep = sleep;
     this.api = api;
     this.repo = repo;
+  }
+
+  // Leaves this much time between two uploads. The first ones of a quiet time go at once.
+  async pace(everyMs: number): Promise<void> {
+    const now = Date.now();
+    this.#uploads = this.#uploads.filter((at) => now - at < 60_000);
+    if (this.#uploads.length >= 30) await this.sleep(everyMs);
+    this.#uploads.push(Date.now());
   }
 
   forget(): void {
@@ -46,7 +61,10 @@ export class Remote {
     const files: RemoteTree = new Map(on.files);
     for (const change of changes) {
       if (change.sha === null) files.delete(change.path);
-      else files.set(change.path, { sha: change.sha ?? blobName(change.content ?? ""), mode: change.mode });
+      else {
+        clearWay(files, change.path);
+        files.set(change.path, { sha: change.sha ?? blobName(change.content ?? ""), mode: change.mode });
+      }
     }
     this.#known = { ...made, files };
     return this.#known;
@@ -79,6 +97,14 @@ export class Remote {
     for (const folder of folders) found.push({ folder, record: await this.record(known, folder) });
     return found;
   }
+}
+
+// A file takes the place of a folder with its name, and a folder the place of a file, as in git.
+export function clearWay(files: RemoteTree, path: string): void {
+  const parts = path.split("/");
+  for (let count = 1; count < parts.length; count += 1) files.delete(parts.slice(0, count).join("/"));
+  if (files.has(path)) return;
+  for (const other of [...files.keys()]) if (other.startsWith(`${path}/`)) files.delete(other);
 }
 
 // The name that git gives to these bytes.

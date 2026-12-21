@@ -12,14 +12,23 @@ import { largestFile } from "./config.ts";
 import { blobName, recordPath, recordText, type Known, type Remote } from "./remote.ts";
 
 // Files that hold passwords. They stay on this computer and in the backup folders.
-const secretNames =
-  /^(\.env(\..+)?|id_(rsa|dsa|ecdsa|ed25519)|.+\.(pem|key|pfx|p12)|\.npmrc|\.netrc|\.pgpass)$/i;
-const exampleNames = /^\.env\.(example|sample|template)$/i;
+const secretNames = [
+  /^\.env(\..+)?$|\.env$|^\.envrc$/i,
+  /^id_(rsa|dsa|ecdsa|ed25519)[^.]*$/i,
+  /\.(pem|key|pfx|p12|kdbx|keystore|jks)$/i,
+  /^\.(npmrc|netrc|pgpass|pypirc|git-credentials|htpasswd)$/i,
+  /^(credentials?|tokens?|secrets?|service[-_]?account|client[-_]secret)([-_. ].*)?\.(json|ya?ml|toml|ini|txt)$/i,
+  /^credentials$/i,
+];
+const exampleNames = /\.(example|sample|template)$/i;
 
 export function isSecret(path: string): boolean {
   const name = path.split("/").at(-1) ?? "";
-  return secretNames.test(name) && !exampleNames.test(name);
+  return secretNames.some((names) => names.test(name)) && !exampleNames.test(name);
 }
+
+// True for a file that never goes to GitHub, so a restore from there must not take it for removed.
+export const staysHere = (path: string, size: number): boolean => isSecret(path) || size > largestFile;
 
 export interface CopyOptions {
   readonly signal: AbortSignal;
@@ -35,6 +44,10 @@ export interface CopyOptions {
 const mostText = 2 * 1024 * 1024;
 const mostBytes = 40 * 1024 * 1024;
 const largestText = 256 * 1024;
+const mostUploads = 40;
+const mostRemoved = 200;
+// GitHub takes about 80 saves in a minute. Slower from the start is faster than being made to wait.
+const uploadEveryMs = 800;
 
 async function nameOf(
   agent: Agent,
@@ -105,6 +118,8 @@ async function planOf(
     }
   }
   const removed: string[] = [];
+  // Windows finds "Notes.md" when only "notes.md" is there, so a rename of capitals looks still there.
+  const keptNames = new Set([...keep].map((path) => path.toLowerCase()));
   const holds = [...scan.unread, ...scan.away];
   const own = old === undefined ? [] : [`${old.folder}/`];
   for (const at of known.files.keys()) {
@@ -116,11 +131,16 @@ async function planOf(
     // A file that stays out now, such as one that became a secret, goes from GitHub too.
     const left = skipped.find((file) => file.path === path);
     if (stays || waits || left?.reason === "busy") continue;
-    if (keep.has(path) || left !== undefined || (await isGone(agent.folder, path))) removed.push(at);
+    const renamed = !scan.files.has(path) && keptNames.has(path.toLowerCase());
+    if (keep.has(path) || left !== undefined || renamed || (await isGone(agent.folder, path)))
+      removed.push(at);
   }
   if (old !== undefined && old.folder !== folder) removed.push(recordPath(old.folder));
   return { folder, changed, removed, skipped };
 }
+
+// Marks a save that is only a part of a copy, so a restore never offers it as a whole day.
+export const partMark = " …";
 
 // Copies one agent. Gives the files that were left out.
 async function copyOnce(
@@ -166,12 +186,20 @@ async function copyOnce(
   let batch: TreeChange[] = before === null ? [first] : [];
   let texts = 0;
   let bytes = 0;
+  let uploads = 0;
   let done = 0;
+  const flush = async (): Promise<void> => {
+    known = await remote.save(known, batch, message + partMark);
+    batch = [];
+    texts = 0;
+    bytes = 0;
+    uploads = 0;
+  };
   options.onProgress(0, total);
   for (const { path, mode, name } of plan.changed) {
     if (options.signal.aborted) throw new Stopped();
     const at = `${folder}/${path}`;
-    if (have.has(name)) batch.push({ path: at, mode, sha: name });
+    if (have.has(name) || remote.sent.has(name)) batch.push({ path: at, mode, sha: name });
     else {
       const content = await readFile(fullPath(agent.folder, path)).catch(() => null);
       const steady = content !== null && blobName(content) === name;
@@ -183,23 +211,36 @@ async function copyOnce(
           batch.push({ path: at, mode, content: plain });
           texts += content.length;
         } else {
+          await remote.pace(uploadEveryMs);
           const sha = await remote.api.upload(remote.repo, content, options.signal);
           if (sha === null) skipped.push({ path, reason: "too-big" });
-          else batch.push({ path: at, mode, sha });
+          else {
+            remote.sent.add(sha);
+            batch.push({ path: at, mode, sha });
+          }
           bytes += content.length;
+          uploads += 1;
         }
       }
     }
     done += 1;
     options.onProgress(done, total);
-    if (texts > mostText || bytes > mostBytes || batch.length >= 500) {
-      known = await remote.save(known, batch, message);
-      batch = [];
-      texts = 0;
-      bytes = 0;
-    }
+    if (texts > mostText || bytes > mostBytes || uploads >= mostUploads || batch.length >= 500) await flush();
   }
-  const gone = plan.removed.map((path): TreeChange => ({ path, mode: "100644", sha: null }));
+  // What a new file or folder took the place of is gone with the save. GitHub refuses to remove a
+  // file that is not there, so the new files go first when the two meet.
+  const meet = plan.removed.some((old) =>
+    batch.some((change) => change.path.startsWith(`${old}/`) || old.startsWith(`${change.path}/`)),
+  );
+  if (meet) await flush();
+  let gone: TreeChange[] = [];
+  for (const path of plan.removed.filter((old) => known.files.has(old))) {
+    gone.push({ path, mode: "100644", sha: null });
+    if (gone.length < mostRemoved) continue;
+    batch.push(...gone);
+    gone = [];
+    await flush();
+  }
   // The record comes with the last commit, so a copy that broke off is not taken for a whole one.
   batch = batch.filter((change) => change !== first);
   await remote.save(

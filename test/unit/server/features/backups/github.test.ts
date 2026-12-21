@@ -159,7 +159,27 @@ test("files with passwords stay on the computer, and the page says so", async ()
     ["keys/id_rsa", "secret"],
   ]);
   expect(isSecret("a/server.PEM")).toBe(true);
-  expect(isSecret("environment.md")).toBe(false);
+  for (const name of [
+    "credentials.json",
+    "token.json",
+    "secrets.yaml",
+    "service-account.json",
+    ".git-credentials",
+    ".pypirc",
+    ".envrc",
+    "prod.env",
+    "id_ed25519_work",
+  ])
+    expect([name, isSecret(name)]).toEqual([name, true]);
+  for (const name of [
+    "environment.md",
+    "env.md",
+    "id_rsa.pub",
+    "my token.md",
+    "secretary.json",
+    ".env.example",
+  ])
+    expect([name, isSecret(name)]).toEqual([name, false]);
 });
 
 test("a repository that became public gets nothing more", async () => {
@@ -192,6 +212,8 @@ test("GitHub's own wait is kept", () => {
   expect(answer(429)).toBe(60_000);
   expect(answer(403)).toBeNull();
   expect(answer(500)).toBeNull();
+  const quiet = new Response("", { status: 403, headers: { "x-ratelimit-remaining": "4000" } });
+  expect(waitAsked(quiet, 0, "You have exceeded a secondary rate limit.")).toBe(60_000);
 });
 
 test("another computer that saves at the same time loses nothing", async () => {
@@ -319,4 +341,134 @@ test("the words of a commit are in the language of the computer", () => {
   expect(commitMessage({ AGENTHUB_LANG: "es" })("Clase", 3)).toBe("Clase: 3 archivos guardados");
   expect(commitMessage({ AGENTHUB_LANG: "ca" })("Clase", 1)).toBe("Clase: 1 fitxer desat");
   expect(commitMessage({ AGENTHUB_LANG: "en" })("Clase", 0)).toBe("Clase: details saved");
+});
+
+const photos = (count: number): Record<string, string> =>
+  Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [`fotos/${String(index)}.png`, `\0${String(index)}`]),
+  );
+
+test("many photos arrive although GitHub makes the copy wait, and none goes up twice", async () => {
+  const usual = github.fetch;
+  let left = 25;
+  github.fetch = (url, init) => {
+    if (init.method === "POST" && url.endsWith("/git/blobs")) {
+      if (left === 0) {
+        left = 25;
+        return Promise.resolve(Response.json({}, { status: 403, headers: { "retry-after": "0.05" } }));
+      }
+      left -= 1;
+    }
+    return usual(url, init);
+  };
+  await hub.addAgent("Clase", photos(100));
+  await connect();
+  await hub.until(safe);
+  expect(Object.keys(saved()).filter((path) => path.startsWith("Clase/fotos/"))).toHaveLength(100);
+  expect(github.calls.filter((call) => call === "POST /git/blobs")).toHaveLength(100);
+}, 30_000);
+
+test("a restore from GitHub waits and goes on, and says when there is no internet", async () => {
+  const agent = await hub.addAgent("Clase", photos(30));
+  await connect();
+  await hub.until(safe);
+  const usual = github.fetch;
+  let reads = 0;
+  github.fetch = (url, init) => {
+    if (!url.includes("/git/blobs/")) return usual(url, init);
+    reads += 1;
+    if (reads === 5) return Promise.reject(new Error("a hole in the connection"));
+    if (reads === 9) return Promise.resolve(Response.json({}, { status: 429 }));
+    return usual(url, init);
+  };
+  const folder = await restoreFromGitHub(null);
+  expect(await read(folder)).toEqual(await read(agent.folder));
+  // The list of agents is known before the connection goes.
+  await hub.call("POST", "/api/backups/restore/find", { kind: "github" });
+  github.fetch = (url, init) =>
+    url.includes("/git/blobs/") ? Promise.reject(new Error("no network")) : usual(url, init);
+  while (!hub.app.services.activity.isIdle()) await Bun.sleep(5);
+  const begun = await hub.call("POST", "/api/backups/restore", {
+    source: { kind: "github" },
+    key: "Clase",
+    day: null,
+    to: { kind: "over", agentId: agent.id },
+  });
+  expect(begun.status).toBe(200);
+  const ended = async (): Promise<RestoreStatus> =>
+    RestoreStatus.parse(await (await hub.call("GET", "/api/backups/restore")).json());
+  while ((await ended()).state === "running") await Bun.sleep(10);
+  expect(await ended()).toMatchObject({ state: "failed", problem: "no-internet" });
+  expect(Object.keys(await read(agent.folder))).toHaveLength(30);
+}, 30_000);
+
+test("a restore from GitHub over an agent keeps the files that never went there", async () => {
+  const agent = await connected();
+  await put(agent.folder, { ".env": "KEY=1", "extra.md": "x" });
+  await hub.until((view) => safe(view) && "Clase/extra.md" in saved());
+  const body = {
+    source: { kind: "github" },
+    key: "Clase",
+    day: null,
+    to: { kind: "over", agentId: agent.id },
+  };
+  await hub.call("POST", "/api/backups/restore", body);
+  await hub.until(async () => {
+    const answer = await hub.call("GET", "/api/backups/restore");
+    return RestoreStatus.parse(await answer.json()).state === "done";
+  });
+  expect(await read(agent.folder)).toMatchObject({ ".env": "KEY=1", "extra.md": "x", ...files });
+});
+
+test("a busy day does not hide the days before it", async () => {
+  const agent = await hub.addAgent("Clase", files);
+  github.now = () => new Date(Date.now() - 3 * 24 * 60 * 60_000);
+  await connect();
+  await hub.until(safe);
+  github.now = () => new Date();
+  const repo = github.repositories.get(repository)!;
+  const send = async (path: string, body: object, method = "POST"): Promise<string> => {
+    const init = { method, headers: { authorization: `Bearer ${fakeToken}` }, body: JSON.stringify(body) };
+    const url = `https://api.github.com/repos/ana/${repository}${path}`;
+    return ((await (await github.fetch(url, init)).json()) as { sha: string }).sha;
+  };
+  for (let count = 0; count < 105; count += 1) {
+    const entry = { path: "Clase/a.md", mode: "100644", type: "blob", content: String(count) };
+    const tree = await send("/git/trees", { base_tree: repo.commits.get(repo.head)!.tree, tree: [entry] });
+    const sha = await send("/git/commits", { message: "Clase", tree, parents: [repo.head] });
+    await send("/git/refs/heads/main", { sha }, "PATCH");
+  }
+  const answer = await hub.call("POST", "/api/backups/restore/find", { kind: "github" });
+  const [found] = FoundBackup.parse(await answer.json()).agents;
+  expect(found?.agentId).toBe(agent.id);
+  expect(found?.days).toHaveLength(2);
+}, 30_000);
+
+test("an empty private repository gets its first commit, and is used", async () => {
+  github.repositories.set(repository, { name: repository, private: true, head: "", commits: new Map() });
+  await connected();
+  expect(saved()["Clase/AGENTS.md"]).toBe("Hola, soy Clase");
+});
+
+test("a folder that becomes a file, and a file that becomes a folder, both arrive", async () => {
+  const agent = await hub.addAgent("Clase", { "notas/a.md": "a", lista: "l", "AGENTS.md": "x" });
+  await connect();
+  await hub.until(safe);
+  await rm(join(agent.folder, "notas"), { recursive: true });
+  await rm(join(agent.folder, "lista"));
+  await put(agent.folder, { notas: "file", "lista/b.md": "b" });
+  await hub.until((view) => safe(view) && "Clase/lista/b.md" in saved() && saved()["Clase/notas"] === "file");
+  const names = Object.keys(saved()).filter((path) => path.startsWith("Clase/"));
+  expect(names.sort()).toEqual(["Clase/AGENTS.md", "Clase/lista/b.md", "Clase/notas"]);
+});
+
+test("signing in again clears the question at once, also with no agent to copy", async () => {
+  const agent = await connected();
+  github.broken = () => Response.json({}, { status: 401 });
+  await hub.call("POST", "/api/backups/now", {});
+  await hub.until((view) => view.places[0]?.problem === "signed-out");
+  await hub.call("PATCH", `/api/agents/${agent.id}`, { backup: false });
+  github.broken = null;
+  const view = await connect();
+  expect(view.places[0]?.problem).toBeNull();
 });

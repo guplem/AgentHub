@@ -4,26 +4,48 @@ import { dirname } from "node:path";
 import type { FoundAgent } from "../../../../shared/backups.ts";
 import { insidePath } from "../../agents/index.ts";
 import { dayOf } from "../place.ts";
-import { Stopped } from "../problems.ts";
+import { PlaceFailure, Stopped } from "../problems.ts";
 import { fullPath } from "../scan.ts";
 import type { CopySource } from "../sources.ts";
+import { partMark, staysHere } from "./copy.ts";
 import { blobName, recordPath, recordText, type Known, type Remote } from "./remote.ts";
 
 const mostDays = 30;
+const mostPages = 10;
 const atOnce = 4;
 
 export function githubSource(remote: Remote): CopySource {
   // The commit at the end of each day, by agent folder.
   const daysOf = async (folder: string): Promise<Map<string, string>> => {
     const days = new Map<string, string>();
-    for (const { sha, at } of await remote.api.commitsOf(remote.repo, folder)) {
-      const day = dayOf(new Date(at));
-      if (!days.has(day) && days.size < mostDays) days.set(day, sha);
+    for (let page = 1; page <= mostPages && days.size < mostDays; page += 1) {
+      const commits = await remote.api.commitsOf(remote.repo, folder, page);
+      for (const { sha, at, message } of commits) {
+        const day = dayOf(new Date(at));
+        if (!message.endsWith(partMark) && !days.has(day) && days.size < mostDays) days.set(day, sha);
+      }
+      if (commits.length < 100) break;
     }
     return days;
   };
+  // A long restore meets GitHub's limits and small holes in the connection. It waits and goes on with
+  // the same file.
+  const patiently = async <T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await work();
+      } catch (error) {
+        if (!(error instanceof PlaceFailure)) throw error;
+        if (error.reason === "slow") await remote.sleep(error.retryAfterMs ?? 60_000);
+        else if (error.reason === "offline" && attempt < 5) await remote.sleep(attempt * 2_000);
+        else throw error;
+        if (signal.aborted) throw new Stopped();
+      }
+    }
+  };
   return {
     root: null,
+    staysHere,
     list: async () => {
       const known = await remote.now();
       const found: FoundAgent[] = [];
@@ -61,7 +83,7 @@ export function githubSource(remote: Remote): CopySource {
           // A name from Linux that Windows does not take.
           if (full === null) skipped.push(path);
           else {
-            const bytes = await remote.api.download(remote.repo, file.sha);
+            const bytes = await patiently(options.signal, () => remote.api.download(remote.repo, file.sha));
             if (blobName(bytes) !== file.sha) throw new Error("GitHub sent other bytes than it keeps.");
             await mkdir(fullPath(dirname(full)), { recursive: true });
             await writeFile(fullPath(full), bytes, { mode: file.mode === "100755" ? 0o755 : 0o644 });

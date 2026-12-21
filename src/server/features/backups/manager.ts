@@ -267,6 +267,7 @@ export class BackupManager {
     const place = this.#mustFind(id);
     place.status.opened = false;
     place.forget();
+    place.worker.clearProblem();
     place.worker.mark(this.#ids(), true);
     return this.view();
   }

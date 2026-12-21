@@ -1,7 +1,7 @@
 // Brings an agent back from a copy. The copy first arrives whole in a new folder beside its place, so
 // a backup that goes away in the middle changes nothing. What an agent held before is kept in a
 // safety copy, and put back when the restore cannot end.
-import { mkdir, readdir, rename, rm, rmdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rename, rmdir } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
@@ -10,7 +10,6 @@ import {
   type FoundAgent,
   type FoundBackup,
   type RestoreBody,
-  type RestoreProblem,
   type RestoreSource,
   type RestoreStatus,
 } from "../../../shared/backups.ts";
@@ -21,15 +20,10 @@ import { backupError, type BackupManager } from "./manager.ts";
 import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
-import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
+import { PlaceFailure, Stopped } from "./problems.ts";
+import { exists, freeFolder, problemOf, removeFolder, RestoreFailure } from "./restore-files.ts";
 import { fullPath, realOf, scanFolder, within } from "./scan.ts";
 import { folderSource, type CopySource } from "./sources.ts";
-
-class RestoreFailure extends Error {
-  constructor(readonly reason: RestoreProblem) {
-    super(reason);
-  }
-}
 
 const idle: RestoreStatus = {
   state: "idle",
@@ -40,6 +34,7 @@ const idle: RestoreStatus = {
   safetyCopy: null,
   canCancel: false,
   halfDone: false,
+  leftOut: false,
   skipped: [],
   problem: null,
 };
@@ -49,29 +44,6 @@ const Replacing = z.object({ agentId: z.string(), name: z.string(), safetyCopy: 
 type Replacing = z.infer<typeof Replacing>;
 
 const stagePrefix = ".agent-hub-restore-";
-
-const exists = async (path: string): Promise<boolean> =>
-  (await stat(fullPath(path)).catch(() => null)) !== null;
-
-const removeFolder = (path: string): Promise<void> =>
-  rm(fullPath(path), { recursive: true, force: true }).catch(() => undefined);
-
-// `parent/name`, or `parent/name (2)` and so on when that is taken.
-async function freeFolder(parent: string, name: string): Promise<string> {
-  for (let count = 1; ; count += 1) {
-    const folder = join(parent, count === 1 ? name : `${name} (${count})`);
-    if (!(await exists(folder))) return folder;
-  }
-}
-
-function problemOf(error: unknown): RestoreProblem {
-  if (error instanceof RestoreFailure) return error.reason;
-  if (error instanceof AgentFailure) return "source-gone";
-  if (error instanceof PlaceFailure) return error.reason === "full" ? "full" : "cannot-write";
-  const code = codeOf(error);
-  if (code === "ENOSPC" || code === "EDQUOT") return "full";
-  return ["EACCES", "EPERM", "EROFS", "ENOENT", "ENOTDIR"].includes(code) ? "cannot-write" : "damaged";
-}
 
 interface Job {
   readonly source: CopySource;
@@ -228,7 +200,13 @@ export class Restorer {
     if (day === null && !known && skipped.length === 0) {
       await source.adopt(copy.key, added.id).catch(() => undefined);
     }
-    this.#set({ ...this.status, state: "done", agentId: added.id, skipped });
+    this.#set({
+      ...this.status,
+      state: "done",
+      agentId: added.id,
+      skipped,
+      leftOut: source.staysHere !== null,
+    });
   }
 
   async #over(job: Job, agent: Agent): Promise<void> {
@@ -240,7 +218,17 @@ export class Restorer {
       const before = await scanFolder(agent.folder).catch(() => null);
       this.#set({ ...this.status, canCancel: false });
       if (before === null || before.files.size === 0) await this.#fill(stage, agent);
-      else await this.#replace(stage, agent, parent);
+      else {
+        if (job.source.staysHere !== null) {
+          for (const [path, { size }] of before.files) {
+            if (!job.source.staysHere(path, size) || (await exists(join(stage, path)))) continue;
+            // The copy never held this file, so the agent keeps the one it has.
+            await mkdir(fullPath(dirname(join(stage, path))), { recursive: true });
+            await copyFile(fullPath(agent.folder, path), fullPath(stage, path));
+          }
+        }
+        await this.#replace(stage, agent, parent);
+      }
       this.#set({ ...this.status, state: "done", agentId: agent.id });
     } finally {
       await removeFolder(stage);
@@ -357,6 +345,11 @@ export class Restorer {
       );
       await Promise.race([quiet, Bun.sleep(2_000)]);
       await removeFolder(stage);
+      // GitHub has its own reasons. A folder that failed is about this computer, or is gone.
+      if (source.root === null && error instanceof PlaceFailure) {
+        if (error.reason === "offline") throw new RestoreFailure("no-internet");
+        throw new RestoreFailure(error.reason === "signed-out" ? "signed-out" : "source-gone");
+      }
       if (error instanceof Stopped) {
         void quiet.then(() => removeFolder(stage));
         throw error;

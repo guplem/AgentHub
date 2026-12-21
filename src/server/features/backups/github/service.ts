@@ -51,7 +51,7 @@ export class GitHubService {
     const key = `${repo.owner}/${repo.name}/${repo.branch}`;
     let remote = this.#remotes.get(key);
     if (remote === undefined) {
-      remote = new Remote(this.#api, repo);
+      remote = new Remote(this.#api, repo, this.#options.sleep);
       this.#remotes.set(key, remote);
     }
     return remote;
@@ -91,7 +91,11 @@ export class GitHubService {
       const name = count === 1 ? repositoryName : `${repositoryName}-${String(count)}`;
       const found = await this.#api.repository(user, name);
       if (found === null) return this.#create(name);
-      if (found.private) return { owner: found.owner, name: found.name, branch: found.branch };
+      if (!found.private) continue;
+      const repo = { owner: found.owner, name: found.name, branch: found.branch };
+      // The person made it by hand and left it empty, or the first commit never came.
+      if ((await this.#api.head(repo)) === null) await this.#api.firstFile(repo, this.#options.description);
+      return repo;
     }
     throw new PlaceFailure("public");
   }
@@ -102,6 +106,7 @@ export class GitHubService {
     for (let attempt = 0; attempt < 10 && (await this.#api.head(repo)) === null; attempt += 1) {
       await this.#options.sleep(500);
     }
+    if ((await this.#api.head(repo)) === null) await this.#api.firstFile(repo, this.#options.description);
     return repo;
   }
 

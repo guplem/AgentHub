@@ -38,13 +38,20 @@ export interface RepositoryName {
   readonly branch: string;
 }
 
+export interface ListedCommit {
+  readonly sha: string;
+  readonly at: string;
+  readonly message: string;
+}
+
 // Another computer saved something at the same time.
 export class Behind extends Error {}
 
 const minuteMs = 60_000;
 
-// How long GitHub asks to wait, or null when the answer is not about waiting.
-export function waitAsked(response: Response, now: number): number | null {
+// How long GitHub asks to wait, or null when the answer is not about waiting. `text` is the body: the
+// limit on many saves in a short time can come with no header.
+export function waitAsked(response: Response, now: number, text = ""): number | null {
   if (response.status !== 403 && response.status !== 429) return null;
   const after = Number(response.headers.get("retry-after") ?? "");
   if (after > 0) return after * 1000;
@@ -52,7 +59,7 @@ export function waitAsked(response: Response, now: number): number | null {
     const reset = Number(response.headers.get("x-ratelimit-reset") ?? "") * 1000;
     return Math.max(minuteMs, reset - now);
   }
-  return response.status === 429 ? minuteMs : null;
+  return response.status === 429 || /rate limit/i.test(text) ? minuteMs : null;
 }
 
 export class GitHubApi {
@@ -85,6 +92,12 @@ export class GitHubApi {
     const body = { name, description, private: true, auto_init: true, has_issues: false, has_wiki: false };
     const made = await this.#json("POST", "/user/repos", Repository, body);
     return { owner: made.owner.login, name: made.name, branch: made.default_branch };
+  }
+
+  // Gives an empty repository its first commit. Nothing else works in one without it.
+  async firstFile(repo: RepositoryName, text: string): Promise<void> {
+    const body = { message: "Agent Hub", content: Buffer.from(text).toString("base64") };
+    await this.#read(await this.#call("PUT", `${at(repo)}/contents/README.md`, body));
   }
 
   // The newest commit, or null when the repository is gone.
@@ -123,7 +136,11 @@ export class GitHubApi {
     const accept = "application/vnd.github.raw+json";
     const response = await this.#call("GET", `${at(repo)}/git/blobs/${sha}`, undefined, accept);
     if (!response.ok) await this.#read(response);
-    return new Uint8Array(await response.arrayBuffer());
+    try {
+      return new Uint8Array(await response.arrayBuffer());
+    } catch {
+      throw new PlaceFailure("offline");
+    }
   }
 
   // Null when GitHub does not take a file of this size.
@@ -159,14 +176,17 @@ export class GitHubApi {
     return { commit: made.sha, tree: tree.sha };
   }
 
-  // The commits that changed `path`, newest first, with their times.
-  async commitsOf(repo: RepositoryName, path: string): Promise<{ sha: string; at: string }[]> {
+  // One page of the commits that changed `path`, newest first. A page of fewer than 100 is the last.
+  async commitsOf(repo: RepositoryName, path: string, page: number): Promise<ListedCommit[]> {
     const Listed = z.array(
-      z.object({ sha: z.string(), commit: z.object({ committer: z.object({ date: z.string() }) }) }),
+      z.object({
+        sha: z.string(),
+        commit: z.object({ message: z.string(), committer: z.object({ date: z.string() }) }),
+      }),
     );
-    const query = new URLSearchParams({ path, sha: repo.branch, per_page: "100" });
+    const query = new URLSearchParams({ path, sha: repo.branch, per_page: "100", page: String(page) });
     const list = await this.#json("GET", `${at(repo)}/commits?${query.toString()}`, Listed);
-    return list.map((item) => ({ sha: item.sha, at: item.commit.committer.date }));
+    return list.map(({ sha, commit }) => ({ sha, at: commit.committer.date, message: commit.message }));
   }
 
   async #json<T>(method: string, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
@@ -175,8 +195,12 @@ export class GitHubApi {
 
   // The answer as JSON. An error answer becomes the problem of the place.
   async #read(response: Response): Promise<unknown> {
-    if (response.ok) return response.json();
-    const wait = waitAsked(response, Date.now());
+    if (response.ok) {
+      return response.json().catch(() => {
+        throw new PlaceFailure("offline");
+      });
+    }
+    const wait = waitAsked(response, Date.now(), await response.text().catch(() => ""));
     if (wait !== null) throw new PlaceFailure("slow", wait);
     if (response.status === 401) throw new PlaceFailure("signed-out");
     if (response.status >= 500) throw new PlaceFailure("offline");
@@ -193,7 +217,9 @@ export class GitHubApi {
   ): Promise<Response> {
     const token = await this.#token();
     if (token === null) throw new PlaceFailure("signed-out");
-    const limit = AbortSignal.timeout(5 * minuteMs);
+    const sent = body === undefined ? undefined : JSON.stringify(body);
+    // A large file on a slow line takes long: at least 50 KB in a second.
+    const limit = AbortSignal.timeout(5 * minuteMs + (sent?.length ?? 0) / 50);
     try {
       return await this.#fetch(`https://api.github.com${path}`, {
         method,
@@ -204,7 +230,7 @@ export class GitHubApi {
           "user-agent": "agent-hub",
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(sent === undefined ? {} : { body: sent }),
         signal: signal === undefined ? limit : AbortSignal.any([limit, signal]),
       });
     } catch {

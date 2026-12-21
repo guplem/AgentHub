@@ -1,7 +1,7 @@
 // A GitHub in memory, for the tests, the demo and the captures (`AGENTHUB_GITHUB=fake`). It answers
 // the calls of `login.ts` and `api.ts` as GitHub does.
 import type { RemoteTree } from "./api.ts";
-import { blobName } from "./remote.ts";
+import { blobName, clearWay } from "./remote.ts";
 import type { Fetch } from "./login.ts";
 
 interface FakeCommit {
@@ -87,15 +87,24 @@ export function fakeGitHub(): FakeGitHub {
     body: Body,
   ): Response => {
     if (path === "") return say(about(repo));
+    if (path === "/contents/README.md") {
+      const readme = { sha: save(Buffer.from(body.content ?? "", "base64")), mode: "100644" };
+      repo.head = addCommit(repo, saveTree(new Map([["README.md", readme]])), null, "Agent Hub");
+      return say({}, 201);
+    }
+    if (repo.head === "") return say({ message: "Git Repository is empty." }, 409);
     if (path === "/git/ref/heads/main") return say({ object: { sha: repo.head } });
     if (path === "/git/blobs") return say({ sha: save(Buffer.from(body.content ?? "", "base64")) }, 201);
     if (path === "/git/trees" && method === "POST") {
       const files: RemoteTree = new Map(trees.get(body.base_tree ?? ""));
-      for (const entry of body.tree as TreeEntry[]) {
+      // GitHub does not say in which order it works, so the removals come last: the hardest case.
+      const entries = body.tree as TreeEntry[];
+      for (const entry of [...entries].sort((a, b) => Number(a.sha === null) - Number(b.sha === null))) {
         if (entry.sha === null && !files.delete(entry.path)) return say({ message: "no such file" }, 422);
         if (entry.sha === null) continue;
         const sha = entry.sha ?? save(new TextEncoder().encode(entry.content));
         if (!blobs.has(sha)) return say({ message: "no such blob" }, 422);
+        clearWay(files, entry.path);
         files.set(entry.path, { sha, mode: entry.mode });
       }
       return say({ sha: saveTree(files) }, 201);
@@ -122,10 +131,12 @@ export function fakeGitHub(): FakeGitHub {
         const commit: FakeCommit | undefined = repo.commits.get(sha);
         if (commit === undefined) break;
         const before = commit.parent === null ? "[]" : under(repo.commits.get(commit.parent)?.tree ?? "");
-        if (under(commit.tree) !== before) list.push({ sha, commit: { committer: { date: commit.at } } });
+        if (under(commit.tree) !== before)
+          list.push({ sha, commit: { message: commit.message, committer: { date: commit.at } } });
         sha = commit.parent;
       }
-      return say(list);
+      const page = Number(query.get("page") ?? "1");
+      return say(list.slice((page - 1) * 100, page * 100));
     }
     const [, kind, name = ""] = /^\/git\/(commits|trees|blobs)\/(\w+)$/.exec(path) ?? [];
     if (kind === "commits") return say({ sha: name, tree: { sha: repo.commits.get(name)?.tree ?? "" } });
