@@ -83,3 +83,10 @@ test("two reads of a broken file both start again", async () => {
   const store = jsonStore(join(dir, "c.json"), Counter, () => ({ count: 0 }));
   expect(await Promise.all([store.read(), store.read()])).toEqual([{ count: 0 }, { count: 0 }]);
 });
+
+test("a write queued between two reads of a broken file is kept", async () => {
+  await writeFile(join(dir, "c.json"), "not json");
+  const store = jsonStore(join(dir, "c.json"), Counter, () => ({ count: 0 }));
+  await Promise.all([store.read(), store.write({ count: 7 }), store.read()]);
+  expect(await store.read()).toEqual({ count: 7 });
+});
