@@ -37,3 +37,16 @@ test("a text in a ternary or a logical expression is found", () => {
 test("each finding has its line", () => {
   expect(findLooseTexts("page.tsx", "const a = (\n  <p>\n    Hi\n  </p>\n);")[0]?.line).toBe(3);
 });
+
+test("comparisons are code, not text", () => {
+  expect(scan('const a = <p>{kind === "error" && <b />}{status !== "ready" ? t("a") : null}</p>;')).toEqual(
+    [],
+  );
+});
+
+test("a template with values is a loose text", () => {
+  expect(scan("const a = <p title={`Hello ${name}`}>{`Hi ${name}, welcome`}</p>;")).toEqual([
+    "Hello",
+    "Hi , welcome",
+  ]);
+});

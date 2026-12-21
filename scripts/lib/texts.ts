@@ -27,12 +27,34 @@ export interface LooseText {
   readonly text: string;
 }
 
-// The literal strings an expression can give: through ternaries, `&&`, `||`, `??` and parentheses.
-function literals(node: ts.Node): ts.StringLiteralLike[] {
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node];
+interface Piece {
+  readonly node: ts.Node;
+  readonly text: string;
+}
+
+// The strings an expression can show: literals and the text of templates, through ternaries,
+// parentheses, `+`, `||`, `??` and the value side of `&&`. Comparisons show nothing.
+function literals(node: ts.Node): Piece[] {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+    return [{ node, text: node.text }];
+  if (ts.isTemplateExpression(node)) {
+    return [
+      { node, text: [node.head.text, ...node.templateSpans.map((span) => span.literal.text)].join(" ") },
+    ];
+  }
   if (ts.isParenthesizedExpression(node)) return literals(node.expression);
   if (ts.isConditionalExpression(node)) return [...literals(node.whenTrue), ...literals(node.whenFalse)];
-  if (ts.isBinaryExpression(node)) return [...literals(node.left), ...literals(node.right)];
+  if (ts.isBinaryExpression(node)) {
+    const operator = node.operatorToken.kind;
+    if (operator === ts.SyntaxKind.AmpersandAmpersandToken) return literals(node.right);
+    if (
+      operator === ts.SyntaxKind.BarBarToken ||
+      operator === ts.SyntaxKind.QuestionQuestionToken ||
+      operator === ts.SyntaxKind.PlusToken
+    ) {
+      return [...literals(node.left), ...literals(node.right)];
+    }
+  }
   return [];
 }
 
@@ -53,11 +75,11 @@ export function findLooseTexts(file: string, source: string): LooseText[] {
       const value = node.initializer;
       if (value !== undefined && ts.isStringLiteral(value)) add(value, value.text);
       else if (value !== undefined && ts.isJsxExpression(value) && value.expression !== undefined) {
-        for (const literal of literals(value.expression)) add(literal, literal.text);
+        for (const piece of literals(value.expression)) add(piece.node, piece.text);
       }
       return;
     } else if (ts.isJsxExpression(node) && node.expression !== undefined && !ts.isJsxAttribute(node.parent)) {
-      for (const literal of literals(node.expression)) add(literal, literal.text);
+      for (const piece of literals(node.expression)) add(piece.node, piece.text);
     }
     ts.forEachChild(node, visit);
   };
