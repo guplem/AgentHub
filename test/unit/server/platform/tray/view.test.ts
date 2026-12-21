@@ -108,7 +108,7 @@ describe("trayView", () => {
     }
   });
 
-  test("the alert is on exactly for a taken port, a failure and a wait", () => {
+  test("the alert is on for a taken port, a failure, a wait, and a server that does not answer", () => {
     const phases: TrayPhase[] = [
       { kind: "starting" },
       { kind: "running" },
@@ -121,13 +121,10 @@ describe("trayView", () => {
     for (const phase of phases) {
       for (const answer of [null, status("idle")]) {
         const view = trayView({ phase, status: answer, language: "en", canChangePort: true });
-        expect(view.alert).toBe(red.has(phase.kind));
+        const silent = phase.kind === "running" && answer === null;
+        expect(view.alert).toBe(red.has(phase.kind) || silent);
       }
     }
-    // A running server that does not answer is only a red badge, not an alert.
-    expect(
-      trayView({ phase: { kind: "running" }, status: null, language: "en", canChangePort: true }).alert,
-    ).toBe(false);
   });
 
   test("a taken port offers no other port when the port is fixed", () => {
@@ -210,4 +207,21 @@ describe("trayView", () => {
       expect(view.tooltip).toContain("7461");
     }
   });
+});
+
+test("with AGENTHUB_PORT, a taken port says to close the other program, and offers no other address", () => {
+  const view = trayView({
+    phase: { kind: "port_taken", port: 7460 },
+    status: null,
+    language: "en",
+    canChangePort: false,
+  });
+  expect(view.tooltip).toContain("Close the other program");
+  expect(view.portAction).toBe(false);
+});
+
+test("a server that does not answer shows the alert mark too", () => {
+  expect(
+    trayView({ phase: { kind: "running" }, status: null, language: "en", canChangePort: true }).alert,
+  ).toBe(true);
 });

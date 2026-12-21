@@ -18,6 +18,7 @@ const portStartWaitMs = 90_000;
 // A script that ends by itself starts again after a pause, a few times: never in a tight loop.
 const trayRestartPauseMs = 5_000;
 const trayRestarts = 3;
+const trayHealthyMs = 60 * 60_000;
 
 export interface TrayActions {
   readonly restart: () => void;
@@ -126,12 +127,22 @@ export function startSupervisorTray(
     state.tray = tray;
     if (tray === null) return;
     tray.setPhase(state.phase);
-    void tray.ended.then(async () => {
-      if (isClosed() || state.restarts >= trayRestarts) return;
-      state.restarts += 1;
-      await context.system.sleep(trayRestartPauseMs);
-      if (!isClosed()) show();
-    });
+    const startedAt = Date.now();
+    void tray.ended
+      .then(async () => {
+        // An icon that ran for an hour earns its restarts back: an Explorer restart once a week
+        // must not use them up.
+        if (Date.now() - startedAt > trayHealthyMs) state.restarts = 0;
+        if (isClosed() || state.restarts >= trayRestarts) return;
+        state.restarts += 1;
+        await context.system.sleep(trayRestartPauseMs);
+        if (!isClosed()) show();
+      })
+      .catch((error: unknown) => {
+        actions.log(
+          `The tray icon did not start again: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
   };
   show();
   return {

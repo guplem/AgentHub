@@ -94,12 +94,13 @@ $restartItem.add_Click({ Send-Line 'restart' })
 $quitItem = $menu.Items.Add('Quit')
 $quitItem.add_Click({ Send-Line 'quit' })
 $notifyIcon.ContextMenuStrip = $menu
-# The default action: a left click opens Agent Hub, as many tray apps do, or offers another address
-# when the port is taken. A double click also opens it, once.
+# The default action: a left click opens Agent Hub, as many tray apps do. A double click also
+# opens it, once.
 $notifyIcon.add_MouseClick({
   param($sender, $click)
   if ($click.Button -ne [System.Windows.Forms.MouseButtons]::Left) { return }
-  if ($openItem.Enabled) { Send-Line 'open' } elseif ($portItem.Visible) { Send-Line 'port' }
+  # Only Open: a stray click must never change a saved setting such as the port.
+  if ($openItem.Enabled) { Send-Line 'open' }
 })
 
 $icons = @{}

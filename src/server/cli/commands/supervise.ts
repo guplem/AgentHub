@@ -95,6 +95,8 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
   });
   function onRequest(action: SupervisorAction): void {
     log.line(`The supervisor got a ${action} request.`);
+    // A restart after Quit changes nothing: the supervisor ends.
+    if (state.quit) return;
     // The icon shows the change at once: the old server can take a while to stop.
     tray?.setPhase(action === "stop" ? { kind: "stopped" } : { kind: "starting" });
     if (action === "stop") {

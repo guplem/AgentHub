@@ -61,7 +61,7 @@ export function trayView(input: TrayInput): TrayView {
     canOpen: boolean,
     portAction = false,
   ): TrayView => {
-    const alert = background === red;
+    const alert = background === red || badge === red;
     const tooltip = `Agent Hub: ${words}`;
     return {
       background,
@@ -75,7 +75,13 @@ export function trayView(input: TrayInput): TrayView {
   };
   const phase = input.phase;
   if (phase.kind === "port_taken")
-    return view(say("portTaken", { port: phase.port }), red, null, false, input.canChangePort);
+    return view(
+      say(input.canChangePort ? "portTaken" : "portTakenFixed", { port: phase.port }),
+      red,
+      null,
+      false,
+      input.canChangePort,
+    );
   if (phase.kind === "failed") return view(say("failedSettings"), red, null, false);
   if (phase.kind === "stopped") return view(say("stopped"), grey, null, false);
   if (phase.kind === "waiting") {
