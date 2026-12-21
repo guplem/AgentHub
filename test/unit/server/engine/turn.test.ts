@@ -11,7 +11,7 @@ function engine(run: () => AsyncIterable<EngineEvent>): EnginePort {
   };
 }
 
-const request = {} as TurnRequest;
+const request = { signal: new AbortController().signal } as TurnRequest;
 const finished: EngineEvent = { kind: "turn_finished", engineSessionId: "s1", usage: null };
 
 async function collect(port: EnginePort): Promise<TurnEvent[]> {
@@ -63,4 +63,36 @@ test("an engine that throws ends the turn with its reason", async () => {
   );
   const last = events.at(-1);
   expect(last?.kind === "turn_failed" && last.reason).toBe("the program closed");
+});
+
+test("an error after the end adds no second end event", async () => {
+  const events = await collect(
+    engine(async function* () {
+      try {
+        yield finished;
+      } finally {
+        // eslint-disable-next-line no-unsafe-finally
+        throw new Error("cleanup failed");
+      }
+    }),
+  );
+  expect(events.map((event) => event.kind)).toEqual(["turn_finished"]);
+});
+
+test("a stop ends the turn at once, even when the engine ignores it", async () => {
+  const controller = new AbortController();
+  const port = engine(async function* () {
+    yield { kind: "text_delta", text: "Hi" };
+    await new Promise(() => undefined);
+  });
+  const events: TurnEvent[] = [];
+  for await (const event of runGuardedTurn(port, { signal: controller.signal } as TurnRequest, {
+    turnId: "t1",
+  })) {
+    events.push(event);
+    controller.abort();
+  }
+  const last = events.at(-1);
+  expect(events.map((event) => event.kind)).toEqual(["text_delta", "turn_failed"]);
+  expect(last?.kind === "turn_failed" && last.stopped).toBe(true);
 });
