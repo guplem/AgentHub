@@ -1,0 +1,88 @@
+import { useRef, useState, type ReactNode } from "react";
+import { Agent, AgentList } from "../../../../shared/agents.ts";
+import { api } from "../../../app/api.ts";
+import { FolderPicker } from "../../../app/folders/FolderPicker.tsx";
+import { useT } from "../../../app/i18n/index.ts";
+import { Link, useRouter } from "../../../app/router.tsx";
+import { Button, Card, Icon, useToast } from "../../../app/ui/index.ts";
+import { agentPath } from "../paths.ts";
+import { errorKey } from "./logic.ts";
+import { messages } from "./messages.ts";
+
+// "Add a folder I already have": the person goes to the folder of an agent and adds it.
+export function AddPage(): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const { navigate } = useRouter();
+  const [folder, setFolder] = useState<string | null>(null);
+  // The picker reports the home folder when it opens. "Add" waits until the person goes somewhere.
+  const [moved, setMoved] = useState(false);
+  const reports = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // The agent that already lives in the chosen folder, to open it instead.
+  const [existing, setExisting] = useState<Agent | null>(null);
+  const add = async (): Promise<void> => {
+    if (folder === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const agent = await api.post("/api/agents/add", { folder }, Agent);
+      toast.show("success", t("added", { name: agent.name }));
+      navigate(agentPath(agent.id));
+    } catch (failure) {
+      setBusy(false);
+      const key = errorKey(failure);
+      setError(t(key));
+      if (key === "error-already-added") {
+        const list = await api.get("/api/agents", AgentList).catch(() => []);
+        const same = (path: string): string => path.replace(/[\\/]+$/, "").toLowerCase();
+        setExisting(list.find((entry) => same(entry.agent.folder) === same(folder))?.agent ?? null);
+      }
+    }
+  };
+  return (
+    <section className="page agents-add">
+      <Link to="/" className="agent-page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
+      <h1 className="page__title">{t("addTitle")}</h1>
+      <p>{t("addText")}</p>
+      <Card>
+        <FolderPicker
+          value={folder}
+          onChange={(path) => {
+            setError(null);
+            setExisting(null);
+            setFolder(path);
+            reports.current += 1;
+            if (reports.current > 1) setMoved(true);
+          }}
+        />
+      </Card>
+      {error !== null && (
+        <p className="agents-create__error" role="alert">
+          {error}
+        </p>
+      )}
+      {existing !== null && (
+        <Link to={agentPath(existing.id)} className="agent-page__back">
+          {t("openIt", { name: existing.name })}
+          <Icon name="chevron-right" size={18} />
+        </Link>
+      )}
+      <div className="agents-create__actions">
+        <Button
+          variant="primary"
+          icon="plus"
+          busy={busy}
+          disabled={folder === null || !moved}
+          onClick={() => void add()}
+        >
+          {t("addButton")}
+        </Button>
+      </div>
+    </section>
+  );
+}

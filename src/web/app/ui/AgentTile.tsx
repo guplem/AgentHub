@@ -78,18 +78,20 @@ export function AgentTile({
 
 export interface NewAgentTileProps {
   readonly label: string;
+  // The icon above the label. A plus by default.
+  readonly icon?: IconName;
   readonly onClick?: () => void;
   readonly className?: string;
 }
 
-export function NewAgentTile({ label, onClick, className }: NewAgentTileProps): ReactNode {
+export function NewAgentTile({ label, icon = "plus", onClick, className }: NewAgentTileProps): ReactNode {
   return (
     <button
       type="button"
       className={cx("ui-agent-tile", "ui-agent-tile--new", className)}
       {...(onClick === undefined ? {} : { onClick })}
     >
-      <Icon name="plus" size={28} />
+      <Icon name={icon} size={28} />
       <span className="ui-agent-tile__name">{label}</span>
     </button>
   );

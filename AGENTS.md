@@ -120,6 +120,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - `agenthub supervise` runs `agenthub run` as a child (`platform/supervisor.ts`, from Eva): it starts it again after a crash (5 s, then up to 30 s), at once on code 4. It ends on 0 and 3, and parks on 2 and 5 until a restart request. One supervisor runs per home (`state/supervisor.lock`); the command line reaches it through one file per request in `state/supervisor/` ("stop" or "restart"), since Windows has no signal for that; `agenthub start` wakes it only when it is parked. Its output and the server's go to `logs/agenthub.log`.
 - `agenthub start`, `stop`, `restart` and `open` share `src/server/cli/lifecycle.ts`. `start` runs the supervisor hidden: on Windows through `Start-Process` and `conhost --headless` (`platform/background.ts`), never as a direct child, which would give conhost an input and stop it.
 - `agenthub service install` (`platform/autostart.ts`, from Eva) starts Agent Hub at sign-in with no administrator: on Windows a `HKCU\...\Run` value named `AgentHub` that runs `conhost --headless agenthub supervise`; on Linux the systemd user unit `agenthub.service`. It also stores the port at install: 7460, or the next free one.
+- On Windows, `agenthub supervise` shows a tray icon (`platform/tray/`, from Eva): `view.ts` decides the colour, badge, tooltip (63 characters at most) and menu in three languages; `tray.ps1` only draws it, reads each view from a file (Windows PowerShell never reads the input pipe of Bun), and hides its icon at the end. Menu: Open Agent Hub (also a click), Use another port (when it is taken), Restart, Quit. `AGENTHUB_TRAY=0` turns it off.
 - Mark busy work with `services.activity.mark("working")`, and a question for the person with `mark("needs_you")`; call the undo when it ends. The tray shows it, and an update waits for `activity.isIdle()`.
 - The command line and the tray speak the language of the system (`src/server/platform/texts.ts`, `AGENTHUB_LANG` first). Put the texts of a command in `src/server/cli/messages/<name>.ts`.
 
@@ -135,6 +136,8 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Notifications: call `notify(services, message)` from `src/server/features/remote/index.ts` with `url` (a page of the app) and `texts` in the three languages; each device reads its own language. Each push is empty and signed with a VAPID key kept in the `remote.push` store; it wakes the service worker, which reads the newest notice of its device. Pushes go only to the browsers' push services.
 - The service worker is served from `/api/remote/sw.js` with `Service-Worker-Allowed: /`, behind the device check. It keeps the app's own files for a page that opens offline, and never an `/api` answer. The web feature also exports `NotificationsSwitch`.
 - In the demo, a request with `X-Forwarded-For` acts as a phone through Tailscale.
+
+- The setting "Keep this computer awake" (`desktop.settings` store, `platform/keep-awake.ts`) starts a helper that ends with Agent Hub: a hidden PowerShell with `SetThreadExecutionState` on Windows, `systemd-inhibit` on Linux. The web piece is `src/web/features/desktop/`, which Settings embeds.
 
 ## Demo, browser tests and captures
 
@@ -155,6 +158,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 1. Create `src/web/features/<name>/index.tsx` that exports `feature: WebFeature` with `id: "<name>"`, a `path` and a `Page`. Add `nav` (label, icon, order) to show it in the menu.
 2. Add one line to `src/web/features/index.ts`, sorted by name.
 3. Call the server with `api` or `useApi` (`src/web/app/api.ts`), and listen to events with `useEvent` (`src/web/app/events.tsx`).
+
+### Add to the agents screens
+
+The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Another feature adds to it through the `agent` field of its own `WebFeature` (`src/web/app/feature.ts`), so its usual line in `features/index.ts` is the only registry line:
+
+- `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). Its `Panel` gets the agent, the layout of its folder and the rest of the address.
+- `side`: a list at the side of the agent page, such as the chats.
+- `useBadges`: a hook that gives `{ unread, working, lastActivityAt }` by agent id. Return the same object while nothing changes. The tiles and the navigation show the sum of all features.
+- `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.
+
+`useAgents`, `useAgentDetail` and `agentPath` come from the feature's `index.tsx`. The folder picker (`src/web/app/folders/`) is for any feature that asks the person for a folder. `Markdown` in the kit shows Markdown safely, with links and pictures of the agent's folder through `resolveLink` and `resolveImage`.
 
 ### Add a text
 

@@ -1,0 +1,229 @@
+/* The agents screens: "My agents", one agent, its files and settings, and creating an agent. */
+
+.agents-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .agents-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+/* One agent: a header on a phone, a side column on a wide screen. */
+.agent-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.agent-page__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.agent-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  min-height: 40px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.agent-page__back:hover {
+  color: var(--text);
+}
+
+.agent-page__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.agent-page__names {
+  flex: 1;
+  min-width: 0;
+}
+
+.agent-page__name {
+  font-size: var(--text-xl);
+  overflow-wrap: anywhere;
+}
+
+.agent-page__folder {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.agent-page__settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.agent-page__settings:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.agent-page__settings-text {
+  display: none;
+}
+
+.agent-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.agent-page__warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.agent-page__warning {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+}
+
+.agent-page__warning svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--agent-ink, var(--accent));
+}
+
+.agent-page__panel {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .agent-page {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+
+  .agent-page__side {
+    position: sticky;
+    top: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+  }
+
+  .agent-page__who {
+    flex-wrap: wrap;
+  }
+
+  .agent-page__settings {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0 var(--space-3);
+  }
+
+  .agent-page__settings-text {
+    display: inline;
+  }
+}
+
+/* A row of round choices: colours and pictures. */
+.agents-round {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.agents-round__label {
+  font-weight: 700;
+}
+
+.agents-round__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.agents-round__item {
+  display: inline-flex;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.agents-round__item[aria-checked="true"] {
+  border-color: var(--swatch-ink);
+}
+
+.agents-round__swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--swatch-bg);
+  color: var(--swatch-ink);
+  box-shadow: inset 0 0 0 2px var(--swatch-ink);
+}
+
+.agents-round__swatch--icon {
+  box-shadow: none;
+}
+
+/* Agent settings. */
+.agents-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.agents-settings__name {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.agents-settings__name .ui-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.agents-settings__label {
+  font-weight: 700;
+}
+
+.agents-settings__path {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

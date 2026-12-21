@@ -1,0 +1,19 @@
+import { expect, test } from "bun:test";
+import { mergeBadges, totalUnread } from "../../../../src/web/app/agent-badges.ts";
+
+test("adds the unread counts, keeps working from any feature, and the latest activity", () => {
+  const merged = mergeBadges([
+    { a: { unread: 2, lastActivityAt: "2026-12-20T10:00:00.000Z" }, b: { working: true } },
+    { a: { unread: 1, working: false, lastActivityAt: "2026-12-21T08:10:00.000Z" }, c: { unread: -3 } },
+  ]);
+  expect(merged).toEqual({
+    a: { unread: 3, working: false, lastActivityAt: "2026-12-21T08:10:00.000Z" },
+    b: { unread: 0, working: true, lastActivityAt: null },
+    c: { unread: 0, working: false, lastActivityAt: null },
+  });
+  expect(totalUnread(merged)).toBe(3);
+});
+
+test("no feature gives no badges", () => {
+  expect(mergeBadges([])).toEqual({});
+});

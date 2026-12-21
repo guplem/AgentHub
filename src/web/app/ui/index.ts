@@ -13,6 +13,7 @@ export { Choice, type ChoiceItem, type ChoiceProps } from "./Choice.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, iconNames, type IconName, type IconProps } from "./Icon.tsx";
+export { Markdown, type MarkdownProps } from "./Markdown.tsx";
 export { Progress, Steps, type ProgressProps, type StepsProps } from "./Progress.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
 export { TabPanel, Tabs, type TabItem, type TabPanelProps, type TabsProps } from "./Tabs.tsx";

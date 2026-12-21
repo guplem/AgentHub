@@ -14,3 +14,12 @@ test("home owns only the root, so an unknown address matches nothing", () => {
   expect(matchRoute(features, "/nowhere")).toBeNull();
   expect(matchRoute(features, "/agentsx")).toBeNull();
 });
+
+test("a feature may own more than one path, and the rest counts from the path that matched", () => {
+  const agents = { path: "/", paths: ["/agents"] };
+  const withAgents = [agents, { path: "/settings" }];
+  expect(matchRoute(withAgents, "/")).toEqual({ feature: agents, rest: "/" });
+  expect(matchRoute(withAgents, "/agents/abc/files")).toEqual({ feature: agents, rest: "/abc/files" });
+  expect(matchRoute(withAgents, "/agents")).toEqual({ feature: agents, rest: "/" });
+  expect(matchRoute(withAgents, "/other")).toBeNull();
+});

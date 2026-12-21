@@ -2,6 +2,9 @@ import { defineMessages } from "../../app/i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    markdown: "Markdown",
+    markdownSample:
+      "# Weekly plan\n\nRead the **notes** and visit [the guide](https://example.com).\n\n- Warm up\n- Main set\n  - Squats\n  - Lunges\n\n- [x] Buy mats\n- [ ] Book the room\n\n| Day | Group |\n| --- | --- |\n| Mon | A |\n| Tue | B |\n\n> Keep it simple.\n\n```\nrest 30 s\n```",
     title: "Component kit",
     intro: "Every building block of the app, in all its looks and states.",
     buttons: "Buttons",
@@ -64,12 +67,19 @@ export const messages = defineMessages({
     agentRecipes: "Home recipes",
     agentBracelets: "Knot bracelets",
     agentInvoices: "Invoices",
+    folderPicker: "Folder picker",
+    pickFolder: "Choose a folder",
+    pickedFolder: "Chosen folder: {path}",
+    pickedNone: "No folder chosen yet.",
     agentPatients: "Patient notes",
     agentReading: "Reading club",
     agentTrips: "Trip ideas",
     avatars: "Avatars",
   },
   es: {
+    markdown: "Markdown",
+    markdownSample:
+      "# Plan semanal\n\nLee las **notas** y visita [la guía](https://example.com).\n\n- Calentar\n- Parte principal\n  - Sentadillas\n  - Zancadas\n\n- [x] Comprar colchonetas\n- [ ] Reservar la sala\n\n| Día | Grupo |\n| --- | --- |\n| Lun | A |\n| Mar | B |\n\n> Mantenlo simple.\n\n```\ndescanso 30 s\n```",
     title: "Piezas de la app",
     intro: "Todas las piezas de la app, con todos sus aspectos y estados.",
     buttons: "Botones",
@@ -132,12 +142,19 @@ export const messages = defineMessages({
     agentRecipes: "Recetas de casa",
     agentBracelets: "Pulseras de nudos",
     agentInvoices: "Facturas",
+    folderPicker: "Selector de carpetas",
+    pickFolder: "Elegir una carpeta",
+    pickedFolder: "Carpeta elegida: {path}",
+    pickedNone: "Aún no has elegido ninguna carpeta.",
     agentPatients: "Notas de pacientes",
     agentReading: "Club de lectura",
     agentTrips: "Ideas de viajes",
     avatars: "Avatares",
   },
   ca: {
+    markdown: "Markdown",
+    markdownSample:
+      "# Pla setmanal\n\nLlegeix les **notes** i visita [la guia](https://example.com).\n\n- Escalfar\n- Part principal\n  - Esquats\n  - Gambades\n\n- [x] Comprar màrfegues\n- [ ] Reservar la sala\n\n| Dia | Grup |\n| --- | --- |\n| Dl | A |\n| Dt | B |\n\n> Fes-ho simple.\n\n```\ndescans 30 s\n```",
     title: "Peces de l'app",
     intro: "Totes les peces de l'app, amb tots els seus aspectes i estats.",
     buttons: "Botons",
@@ -200,6 +217,10 @@ export const messages = defineMessages({
     agentRecipes: "Receptes de casa",
     agentBracelets: "Polseres de nusos",
     agentInvoices: "Factures",
+    folderPicker: "Selector de carpetes",
+    pickFolder: "Tria una carpeta",
+    pickedFolder: "Carpeta triada: {path}",
+    pickedNone: "Encara no has triat cap carpeta.",
     agentPatients: "Notes de pacients",
     agentReading: "Club de lectura",
     agentTrips: "Idees de viatges",

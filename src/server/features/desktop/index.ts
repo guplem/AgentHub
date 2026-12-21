@@ -5,7 +5,9 @@ import type { DesktopStatus } from "../../../shared/desktop.ts";
 import { get, HttpError, post } from "../../http/router.ts";
 import { isProcessAlive } from "../../platform/instance-lock.ts";
 import { supervisedVariable } from "../../platform/supervisor.ts";
+import { systemKeepAwake, type KeepAwakeStarter } from "../../platform/keep-awake.ts";
 import type { ExitReason, ServerFeature, Services } from "../../services.ts";
+import { desktopSettings } from "./settings.ts";
 
 // Long enough for the answer to leave before the server stops.
 const exitDelayMs = 100;
@@ -34,22 +36,46 @@ function supervisorAlive(services: Services): boolean {
   return Number.isSafeInteger(pid) && pid > 0 && isProcessAlive(pid);
 }
 
-export const feature: ServerFeature = {
-  name: "desktop",
-  routes: (services) => {
-    const startedAt = services.now().toISOString();
-    return [
-      get("/api/desktop/status", ({ request }): DesktopStatus => ({
-        app: "agenthub",
-        version: services.build.version,
-        port: Number(new URL(request.url).port || services.config.port),
-        activity: services.activity.state(),
-        supervised: supervisorAlive(services),
-        pid: process.pid,
-        startedAt,
-      })),
-      exitRoute(services, "/api/desktop/quit", "quit"),
-      exitRoute(services, "/api/desktop/restart", "restart"),
-    ];
-  },
+// A helper that does nothing and never ends.
+const demoKeepAwake: KeepAwakeStarter = {
+  available: true,
+  start: () => ({ stop: () => undefined, ended: new Promise<void>(() => undefined) }),
 };
+
+// `startKeepAwake` is a seam for the tests: the real one starts a helper program.
+export function createDesktopFeature(
+  startKeepAwake: (services: Services) => KeepAwakeStarter = (services) => systemKeepAwake(services.env),
+): ServerFeature {
+  // The demo keeps nothing awake: it is a test of the screens, not of the computer.
+  const demos = new WeakSet<Services>();
+  const settings = desktopSettings((services) =>
+    demos.has(services) ? demoKeepAwake : startKeepAwake(services),
+  );
+  return {
+    name: "desktop",
+    demo: (services) => {
+      demos.add(services);
+    },
+    start: settings.start,
+    stop: settings.stop,
+    routes: (services) => {
+      const startedAt = services.now().toISOString();
+      return [
+        get("/api/desktop/status", ({ request }): DesktopStatus => ({
+          app: "agenthub",
+          version: services.build.version,
+          port: Number(new URL(request.url).port || services.config.port),
+          activity: services.activity.state(),
+          supervised: supervisorAlive(services),
+          pid: process.pid,
+          startedAt,
+        })),
+        exitRoute(services, "/api/desktop/quit", "quit"),
+        exitRoute(services, "/api/desktop/restart", "restart"),
+        ...settings.routes(services),
+      ];
+    },
+  };
+}
+
+export const feature: ServerFeature = createDesktopFeature();
