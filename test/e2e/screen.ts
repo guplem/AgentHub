@@ -5,7 +5,8 @@ import type { Page } from "@playwright/test";
 export interface Screen {
   readonly name: string;
   readonly path: string;
-  // Brings the page to the state to capture, such as opening a dialog. Runs after the page loads.
+  // Brings the page to the state to capture: waits for what the data shows, opens a dialog.
+  // Runs after the page and its fonts load.
   readonly prepare?: (page: Page) => Promise<void>;
   // Captures the whole page height instead of one screen.
   readonly fullPage?: boolean;
