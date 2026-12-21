@@ -66,8 +66,8 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
   const features = options.features ?? serverFeatures;
   const started: ServerFeature[] = [];
   const stopStarted = async (): Promise<void> => {
-    for (const feature of started.reverse()) await feature.stop?.(services);
-    started.length = 0;
+    const stopping = started.splice(0).reverse();
+    for (const feature of stopping) await feature.stop?.(services);
   };
   let server: Server<unknown>;
   try {
