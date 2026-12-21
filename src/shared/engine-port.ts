@@ -1,0 +1,59 @@
+// The engine port: what the core asks of an engine adapter. Four adapters will implement it, each
+// driving the vendor's own program, which keeps its own login: Claude Code (Agent SDK), Codex
+// (`codex app-server`), Antigravity (`agy acp`) and Pi (`pi --mode rpc`). Shape from Eva.
+import type { EngineEvent, EngineQuestion, QuestionAnswer } from "./engine-events.ts";
+
+export const engineNames = ["claude-code", "codex", "antigravity", "pi"] as const;
+export type EngineName = (typeof engineNames)[number];
+
+// Where the turn's history comes from.
+export type TurnHistory =
+  // A new conversation.
+  | { readonly kind: "new" }
+  // Continue the engine's own conversation.
+  | { readonly kind: "continue"; readonly engineSessionId: string };
+
+export interface ApprovalRequest {
+  readonly requestId: string;
+  readonly toolName: string;
+  // A short line a person understands, such as "Write to Documents/notes.txt".
+  readonly summary: string;
+  // The kind of action, for "Do not ask again" per agent, such as "write-outside".
+  readonly actionKind: string;
+}
+
+export type ApprovalAnswer = "allow" | "deny";
+
+// `declined`: the person chose not to answer. `expired`: nobody answered in time, or the turn stopped.
+export type QuestionsOutcome = readonly QuestionAnswer[] | "declined" | "expired";
+
+export interface TurnRequest {
+  // The agent's folder: the engine works there and acts inside it without asking.
+  readonly agentFolder: string;
+  readonly history: TurnHistory;
+  readonly prompt: string;
+  // The agent's "full trust" switch: the engine asks nothing, also outside the folder.
+  readonly fullTrust: boolean;
+  // The whole environment of the engine process.
+  readonly environment: Readonly<Record<string, string>>;
+  // Asks the person about an action outside the folder, and waits for the answer.
+  readonly requestApproval: (request: ApprovalRequest) => Promise<ApprovalAnswer>;
+  // Shows the model's questions to the person and waits for the answers.
+  readonly askQuestions: (questions: readonly EngineQuestion[]) => Promise<QuestionsOutcome>;
+  readonly signal: AbortSignal;
+}
+
+// Whether the vendor's program is ready, for setup and settings.
+export interface EngineStatus {
+  readonly installed: boolean;
+  readonly loggedIn: boolean;
+  readonly version: string | null;
+}
+
+export interface EnginePort {
+  readonly name: EngineName;
+  // Runs one turn. The stream ends with exactly one `turn_finished` or `turn_failed`;
+  // `runGuardedTurn` enforces it for every adapter.
+  runTurn(request: TurnRequest): AsyncIterable<EngineEvent>;
+  status(): Promise<EngineStatus>;
+}
