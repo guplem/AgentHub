@@ -79,3 +79,24 @@ export const RemoteStatus = z.object({
 export type RemoteStatus = z.infer<typeof RemoteStatus>;
 
 export const remoteStatusChanged = defineEvent("remote.status.changed", RemoteStatus);
+
+// A notification on the person's devices. `url` is the page that a tap opens, such as a chat.
+export const PushNotice = z.object({
+  title: z.string(),
+  body: z.string(),
+  url: z.string().startsWith("/"),
+  // Notices with the same tag replace one another, such as the notices of one chat.
+  tag: z.string().optional(),
+});
+export type PushNotice = z.infer<typeof PushNotice>;
+
+export const PushSubscriptionBody = z.object({
+  endpoint: z.string().max(2000),
+  keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(200) }),
+});
+export type PushSubscriptionBody = z.infer<typeof PushSubscriptionBody>;
+
+export const PushEndpointBody = z.object({ endpoint: z.string().max(2000) });
+
+export const PushInfo = z.object({ publicKey: z.string(), subscribed: z.boolean() });
+export type PushInfo = z.infer<typeof PushInfo>;

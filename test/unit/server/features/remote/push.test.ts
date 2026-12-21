@@ -1,0 +1,126 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { createPublicKey, verify } from "node:crypto";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  isPushEndpoint,
+  StoredPush,
+  WebPush,
+  type PushRequest,
+} from "../../../../../src/server/features/remote/push.ts";
+import { jsonStore } from "../../../../../src/server/state/store.ts";
+
+let folder = "";
+const sent: PushRequest[] = [];
+let answer = 201;
+const endpoint = "https://fcm.googleapis.com/fcm/send/abc";
+const keys = { p256dh: "BPk", auth: "au" };
+
+const open = (): WebPush =>
+  new WebPush(
+    jsonStore(join(folder, "remote.push.json"), StoredPush, () => ({ privateKey: null, subscriptions: [] })),
+    () => new Date("2026-12-21T10:00:00Z"),
+    (request) => {
+      sent.push(request);
+      return Promise.resolve(answer);
+    },
+  );
+
+beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), "agenthub-push-"));
+  sent.length = 0;
+  answer = 201;
+});
+afterEach(async () => {
+  await rm(folder, { recursive: true, force: true });
+});
+
+test("only the push services of the browsers are accepted", () => {
+  expect(isPushEndpoint(endpoint)).toBe(true);
+  expect(isPushEndpoint("https://web.push.apple.com/QGx")).toBe(true);
+  expect(isPushEndpoint("https://wns2-db5p.notify.windows.com/w/?token=x")).toBe(true);
+  expect(isPushEndpoint("http://fcm.googleapis.com/x")).toBe(false);
+  expect(isPushEndpoint("https://fcm.googleapis.com:8443/x")).toBe(false);
+  expect(isPushEndpoint("https://127.0.0.1/x")).toBe(false);
+  expect(isPushEndpoint("https://fcm.googleapis.com.evil.example/x")).toBe(false);
+  expect(isPushEndpoint("not a url")).toBe(false);
+});
+
+test("a subscribed device gets an empty push signed with the VAPID key kept in the data home", async () => {
+  const push = open();
+  await push.subscribe({ endpoint, keys }, null);
+  expect(await push.isSubscribed(endpoint)).toBe(true);
+  await push.notify({ title: "Recipes", body: "The chat finished.", url: "/agents/a1" });
+  expect(sent).toHaveLength(1);
+  const headers = sent[0]?.headers ?? {};
+  expect(headers["Content-Length"]).toBe("0");
+  const [, token = "", key = ""] = /^vapid t=([^,]+), k=(.+)$/.exec(headers["Authorization"] ?? "") ?? [];
+  expect(key).toBe(await push.publicKey());
+  const [header = "", claims = "", signature = ""] = token.split(".");
+  expect(JSON.parse(Buffer.from(claims, "base64url").toString())).toMatchObject({
+    aud: "https://fcm.googleapis.com",
+  });
+  const raw = Buffer.from(key, "base64url");
+  const publicKey = createPublicKey({
+    key: {
+      kty: "EC",
+      crv: "P-256",
+      x: raw.subarray(1, 33).toString("base64url"),
+      y: raw.subarray(33).toString("base64url"),
+    },
+    format: "jwk",
+  });
+  const valid = verify(
+    "sha256",
+    Buffer.from(`${header}.${claims}`),
+    { key: publicKey, dsaEncoding: "ieee-p1363" },
+    Buffer.from(signature, "base64url"),
+  );
+  expect(valid).toBe(true);
+  expect(push.latest()).toEqual({ title: "Recipes", body: "The chat finished.", url: "/agents/a1" });
+  expect(await open().publicKey()).toBe(key);
+  expect(await readFile(join(folder, "remote.push.json"), "utf8")).toContain("privateKey");
+});
+
+test("an address that is not a push service is refused", async () => {
+  const failure = await open()
+    .subscribe({ endpoint: "https://evil.example/x", keys }, null)
+    .then(
+      () => null,
+      (error: unknown) => error,
+    );
+  expect(failure).toBeInstanceOf(Error);
+});
+
+test("a subscription that the browser ended is dropped", async () => {
+  const push = open();
+  await push.subscribe({ endpoint, keys }, null);
+  answer = 410;
+  await push.notify({ title: "t", body: "b", url: "/" });
+  expect(await push.isSubscribed(endpoint)).toBe(false);
+});
+
+test("a removed device gets no more notices, the computer keeps them", async () => {
+  const push = open();
+  await push.subscribe({ endpoint, keys }, "phone1");
+  await push.subscribe({ endpoint: "https://fcm.googleapis.com/fcm/send/pc", keys }, null);
+  await push.keepDevices(new Set());
+  expect(await push.isSubscribed(endpoint)).toBe(false);
+  expect(await push.isSubscribed("https://fcm.googleapis.com/fcm/send/pc")).toBe(true);
+});
+
+test("a test goes only to the device that asked, and a failing sender breaks nothing", async () => {
+  const push = open();
+  await push.subscribe({ endpoint, keys }, null);
+  await push.subscribe({ endpoint: "https://fcm.googleapis.com/fcm/send/other", keys }, null);
+  await push.notify({ title: "t", body: "b", url: "/" }, endpoint);
+  expect(sent.map((request) => request.endpoint)).toEqual([endpoint]);
+  const broken = new WebPush(
+    jsonStore(join(folder, "remote.push.json"), StoredPush, () => ({ privateKey: null, subscriptions: [] })),
+    () => new Date(),
+    () => Promise.reject(new Error("offline")),
+  );
+  await broken.notify({ title: "t", body: "b", url: "/" });
+  expect(await broken.isSubscribed(endpoint)).toBe(true);
+});
