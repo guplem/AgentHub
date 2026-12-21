@@ -53,3 +53,10 @@ test("the unit lives in the user's systemd folder, whatever the shell's XDG_CONF
     join("/home/ana", ".config", "systemd", "user", "agenthub.service"),
   );
 });
+
+test("a PATH with only passing folders falls back to the usual one", () => {
+  expect(systemdUnit(["/a"], { PATH: "/tmp/bun-node-1" })).toContain(
+    'Environment="PATH=/usr/local/bin:/usr/bin:/bin"',
+  );
+  expect(systemdUnit(["/a"], {})).toContain('Environment="PATH=/usr/local/bin:/usr/bin:/bin"');
+});

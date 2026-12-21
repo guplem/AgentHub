@@ -56,7 +56,8 @@ export function systemdQuoted(text: string, place: "command" | "environment"): s
 // cannot fix bad settings, a second instance or a taken port.
 export function systemdUnit(self: readonly string[], env: Env): string {
   const command = [...self, "supervise"].map((word) => systemdQuoted(word, "command")).join(" ");
-  const variables = [`PATH=${servicePath(env["PATH"] ?? "/usr/local/bin:/usr/bin:/bin")}`];
+  const path = servicePath(env["PATH"] ?? "");
+  const variables = [`PATH=${path === "" ? "/usr/local/bin:/usr/bin:/bin" : path}`];
   for (const name of ["AGENTHUB_HOME", "AGENTHUB_PORT", "AGENTHUB_LANG", "XDG_CONFIG_HOME", "LANG"]) {
     const value = env[name];
     if (value !== undefined && value !== "") variables.push(`${name}=${value}`);

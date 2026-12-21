@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { readConfig, type AppConfig } from "../../config.ts";
 import {
@@ -24,14 +24,18 @@ type Text = keyof (typeof messages)["en"];
 
 // A step such as `reg` or `systemctl` must never hang the install.
 const stepTimeoutMs = 30_000;
+// The result of a step that could not start or did not end in time: never a real exit code.
+const noAnswer = -1;
+// `reg query` ends with 1 when the value is not there.
+const regValueMissing = 1;
 
 function say(context: CliContext, key: Text, values?: Record<string, string | number>): string {
   return `${translate(messages, systemLanguage(context.env), key, values)}\n`;
 }
 
 async function run(context: CliContext, command: readonly string[]): Promise<number> {
-  const step = context.system.spawn(command, { detached: false, env: context.env }).catch(() => 1);
-  return Promise.race([step, context.system.sleep(stepTimeoutMs).then(() => 1)]);
+  const step = context.system.spawn(command, { detached: false, env: context.env }).catch(() => noAnswer);
+  return Promise.race([step, context.system.sleep(stepTimeoutMs).then(() => noAnswer)]);
 }
 
 // The port rule of docs/product.md: at install, 7460, or the next free port when another program
@@ -55,12 +59,15 @@ async function saveStartAtLogin(context: CliContext): Promise<boolean> {
   if ((await run(context, ["systemctl", "--user", "show-environment"])) !== 0) return false;
   const unitPath = systemdUnitPath(system.userHome);
   mkdirSync(dirname(unitPath), { recursive: true });
+  // A re-install that fails keeps the unit that worked before.
+  const before = existsSync(unitPath) ? readFileSync(unitPath, "utf8") : null;
   writeFileSync(unitPath, systemdUnit(system.self, env));
   const saved =
     (await run(context, ["systemctl", "--user", "daemon-reload"])) === 0 &&
     (await run(context, ["systemctl", "--user", "enable", systemdUnitName])) === 0;
   if (!saved) {
-    rmSync(unitPath, { force: true });
+    if (before === null) rmSync(unitPath, { force: true });
+    else writeFileSync(unitPath, before);
     return false;
   }
   // Linger keeps the user's services running after a sign-out. Agent Hub works without it.
@@ -95,7 +102,9 @@ async function remove(context: CliContext, config: AppConfig): Promise<number> {
   let removed = true;
   if (system.platform === "win32") {
     const commands = windowsRunKeyCommands(system.self, env);
-    if ((await run(context, commands.query)) === 0) removed = (await run(context, commands.remove)) === 0;
+    const found = await run(context, commands.query);
+    if (found === 0) removed = (await run(context, commands.remove)) === 0;
+    else removed = found === regValueMissing;
   } else if (hasSystemdUnit(system.userHome)) {
     removed = (await run(context, ["systemctl", "--user", "disable", systemdUnitName])) === 0;
     rmSync(systemdUnitPath(system.userHome), { force: true });
