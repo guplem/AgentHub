@@ -1,0 +1,87 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { UpdatesStatus } from "../../../shared/updates.ts";
+import { api, useApi } from "../../app/api.ts";
+import { useT } from "../../app/i18n/index.ts";
+import { Button, Toggle, useToast } from "../../app/ui/index.ts";
+import { messages } from "./messages.ts";
+import { updateLine } from "./update-text.ts";
+
+// While an update runs, the page asks often; else now and then.
+const busyPollMs = 3_000;
+const quietPollMs = 60_000;
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
+// The updates part of the "This computer" card.
+export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const loaded = useApi("/api/updates/status", UpdatesStatus);
+  const [busy, setBusy] = useState(false);
+  const status = loaded.data;
+  const running = status !== undefined && status.phase !== "idle" && status.phase !== "restart_needed";
+  const reload = loaded.reload;
+  useEffect(() => {
+    const timer = setInterval(reload, running ? busyPollMs : quietPollMs);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [reload, running]);
+  if (status === undefined) return null;
+  const act = (request: Promise<unknown>): void => {
+    setBusy(true);
+    request.then(
+      () => {
+        setBusy(false);
+        reload();
+      },
+      () => {
+        setBusy(false);
+        toast.show("error", t("saveFailed"));
+      },
+    );
+  };
+  const line = updateLine(status, Date.now());
+  const version = status.latest ?? status.current;
+  const usable = status.unavailable === null && here;
+  return (
+    <div className="stack">
+      <h3 className="page__heading">{t("updates")}</h3>
+      <p className="page__note">{t("version", { version: status.current })}</p>
+      {status.unavailable === null && (
+        <Toggle
+          label={t("autoUpdate")}
+          description={t("autoUpdateText")}
+          checked={status.auto}
+          disabled={busy || !here}
+          onChange={(auto) => {
+            act(api.patch("/api/updates/settings", { auto }, UpdatesStatus));
+          }}
+        />
+      )}
+      {line !== null && (
+        <p className="page__note">{t(line, { version, when: formatDate(status.failingSince ?? "") })}</p>
+      )}
+      {status.unavailable === null && (
+        <p className="page__note">
+          {status.lastCheckAt === null
+            ? t("neverChecked")
+            : t("lastCheck", { when: formatDate(status.lastCheckAt) })}
+        </p>
+      )}
+      {usable && (
+        <Button
+          variant="secondary"
+          disabled={busy || running}
+          onClick={() => {
+            act(api.post("/api/updates/now", {}, UpdatesStatus));
+          }}
+        >
+          {t("updateNow")}
+        </Button>
+      )}
+    </div>
+  );
+}
