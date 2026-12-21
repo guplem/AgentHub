@@ -96,26 +96,69 @@ describe("acquireInstanceLock", () => {
     lock.release();
   });
 
-  test("refuses a lock from the same boot whose holder runs, without a wait", async () => {
+  test("refuses a lock from the same boot whose holder runs and beats", async () => {
+    const lockPath = join(home, "instance.lock");
+    writeFileSync(lockPath, "4242\nboot-now\nheartbeat\n");
+    const { sleep, calls } = countedSleep(() => {
+      touch(lockPath, new Date(Date.UTC(2026, 0, 1, 0, 0, 5)));
+    });
+    const error = await lockError(() =>
+      acquireInstanceLock(lockPath, owner({ pid: 5151, bootId: "boot-now", sleep })),
+    );
+    expect(error instanceof InstanceLockedError).toBe(true);
+    expect(calls()).toBe(1);
+  });
+
+  test("on Linux, takes over a lock of this boot whose pid another process got, once it never beats", async () => {
     const lockPath = join(home, "instance.lock");
     writeFileSync(lockPath, "4242\nboot-now\nheartbeat\n");
     const { sleep, calls } = countedSleep();
-    const error = await lockError(() =>
-      acquireInstanceLock(lockPath, owner({ pid: 5151, bootId: "boot-now", sleep })),
+    const lock = await acquireInstanceLock(
+      lockPath,
+      owner({ pid: 5151, bootId: "boot-now", sleep, heartbeatMs: 5_000, staleAfterMs: 60_000 }),
     );
-    expect(error instanceof InstanceLockedError).toBe(true);
-    expect(calls()).toBe(0);
+    expect(calls()).toBe(12);
+    expect(readFileSync(lockPath, "utf-8").split("\n")[0]).toBe("5151");
+    lock.release();
   });
 
-  test("trusts the pid alone for a lock of an older Agent Hub, which has no heartbeat", async () => {
-    const lockPath = join(home, "instance.lock");
-    writeFileSync(lockPath, "4242");
-    const { sleep, calls } = countedSleep();
+  test("a lock that cannot be written is an error, not a second Agent Hub", async () => {
+    const blocker = join(home, "a-file");
+    writeFileSync(blocker, "");
     const error = await lockError(() =>
-      acquireInstanceLock(lockPath, owner({ pid: 5151, bootId: "boot-now", sleep })),
+      acquireInstanceLock(join(blocker, "instance.lock"), owner({ pid: 5151 })),
     );
-    expect(error instanceof InstanceLockedError).toBe(true);
-    expect(calls()).toBe(0);
+    expect(error).toBeInstanceOf(Error);
+    expect(error instanceof InstanceLockedError).toBe(false);
+  });
+
+  test("a second start that watched the same stale lock never removes the lock of the first", async () => {
+    const lockPath = join(home, "instance.lock");
+    writeFileSync(lockPath, "4242\n\nheartbeat\n");
+    let first: Awaited<ReturnType<typeof acquireInstanceLock>> | null = null;
+    // While the second start watches, the first one takes the stale lock over.
+    const { sleep } = countedSleep(() => {
+      if (first !== null) return;
+      rmSync(lockPath);
+      writeFileSync(lockPath, "6262\n\nheartbeat\n");
+      first = { release: () => undefined };
+    });
+    const error = await lockError(() =>
+      acquireInstanceLock(lockPath, owner({ pid: 5151, isProcessAlive: (pid) => pid !== 4242, sleep })),
+    );
+    expect(error === undefined || error instanceof InstanceLockedError).toBe(true);
+    expect(readFileSync(lockPath, "utf-8").split("\n")[0]).not.toBe("4242");
+  });
+
+  test("a takeover file that a start left behind long ago does not block a start", async () => {
+    const lockPath = join(home, "instance.lock");
+    writeFileSync(lockPath, "4242\n\nheartbeat\n");
+    writeFileSync(`${lockPath}.takeover`, "9999\n");
+    touch(`${lockPath}.takeover`, new Date(Date.UTC(2020, 0, 1)));
+    const lock = await acquireInstanceLock(lockPath, owner({ pid: 5151, isProcessAlive: () => false }));
+    expect(readFileSync(lockPath, "utf-8").split("\n")[0]).toBe("5151");
+    expect(existsSync(`${lockPath}.takeover`)).toBe(false);
+    lock.release();
   });
 
   test("on Windows, takes over a lock whose file never changes, when another process has its pid", async () => {
@@ -183,10 +226,11 @@ describe("acquireInstanceLock", () => {
     tick();
     expect(statSync(lockPath).mtimeMs).not.toBe(old.getTime());
 
-    // A missing lock is no takeover: the core goes on.
+    // A missing lock is no takeover: the core goes on, and writes its lock again.
     rmSync(lockPath);
     tick();
     expect(lost).toBe(0);
+    expect(readFileSync(lockPath, "utf-8").split("\n")[0]).toBe("4242");
 
     // After a takeover, the lock names another core: its file time stays, and this core learns it lost.
     writeFileSync(lockPath, "5151\n\nheartbeat\n");

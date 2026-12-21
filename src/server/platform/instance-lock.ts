@@ -36,8 +36,6 @@ export interface LockOwner extends LockProbe {
 interface LockHolder {
   readonly pid: number;
   readonly bootId: string | null;
-  /** False for a lock of an Agent Hub from before the heartbeat, which never touches its lock. */
-  readonly beats: boolean;
 }
 
 const linuxBootIdPath = "/proc/sys/kernel/random/boot_id";
@@ -49,30 +47,7 @@ export async function acquireInstanceLock(lockPath: string, owner: LockOwner): P
   const heartbeatMs = owner.heartbeatMs ?? defaultHeartbeatMs;
   // A first start has no state folder yet, and a missing folder must not read as a held lock.
   mkdirSync(dirname(lockPath), { recursive: true });
-  if (!tryCreate(lockPath, owner)) {
-    const before = lockState(lockPath);
-    const holder = readHolder(lockPath);
-    if (holder !== null && holder.pid !== owner.pid && isHolderRunning(holder, owner)) {
-      if (
-        !holder.beats ||
-        bootIdDecides(holder, owner) ||
-        (await holderBeats(lockPath, before, owner, heartbeatMs))
-      ) {
-        throw new InstanceLockedError(
-          `Another Agent Hub (pid ${String(holder.pid)}) already runs with this home folder.`,
-        );
-      }
-    }
-    // Two starts can watch the same stale lock. The one that comes second must not delete the new lock of the first.
-    const after = lockState(lockPath);
-    if (after !== null && after !== before) {
-      throw new InstanceLockedError("Another Agent Hub started with this home folder at the same moment.");
-    }
-    rmSync(lockPath, { force: true });
-    if (!tryCreate(lockPath, owner)) {
-      throw new InstanceLockedError("Another Agent Hub started with this home folder at the same moment.");
-    }
-  }
+  if (!tryCreate(lockPath, owner)) await takeOver(lockPath, owner, heartbeatMs);
 
   const heartbeat = (owner.setInterval ?? unrefInterval)(() => {
     const holder = readHolder(lockPath);
@@ -82,12 +57,14 @@ export async function acquireInstanceLock(lockPath: string, owner: LockOwner): P
       owner.onLost?.();
       return;
     }
-    if (holder === null) return;
     try {
+      // A lock that something removed, such as a cleaning tool, comes back: else a second start
+      // would take the home while this one runs.
+      if (holder === null) tryCreate(lockPath, owner);
       const now = new Date();
       utimesSync(lockPath, now, now);
     } catch {
-      // A missing lock is no reason to stop Agent Hub: the next start simply finds no holder.
+      // The next beat tries again.
     }
   }, heartbeatMs);
   let released = false;
@@ -100,6 +77,51 @@ export async function acquireInstanceLock(lockPath: string, owner: LockOwner): P
       if (readHolder(lockPath)?.pid === owner.pid) rmSync(lockPath, { force: true });
     },
   };
+}
+
+// Takes over a lock whose holder no longer runs. Throws when a live Agent Hub holds it.
+async function takeOver(lockPath: string, owner: LockOwner, heartbeatMs: number): Promise<void> {
+  const before = lockState(lockPath);
+  const holder = readHolder(lockPath);
+  if (
+    holder !== null &&
+    holder.pid !== owner.pid &&
+    isHolderRunning(holder, owner) &&
+    (await holderBeats(lockPath, before, owner, heartbeatMs))
+  ) {
+    throw new InstanceLockedError(
+      `Another Agent Hub (pid ${String(holder.pid)}) already runs with this home folder.`,
+    );
+  }
+  // Two starts can find the same stale lock. Only the one that creates the takeover file may remove
+  // it, so the second one never deletes the new lock of the first.
+  const takeover = `${lockPath}.takeover`;
+  removeStaleTakeover(takeover, owner.staleAfterMs ?? defaultStaleAfterMs);
+  if (!createExclusive(takeover, `${String(owner.pid)}\n`)) {
+    throw new InstanceLockedError("Another Agent Hub started with this home folder at the same moment.");
+  }
+  try {
+    const after = lockState(lockPath);
+    if (after !== null && after !== before) {
+      throw new InstanceLockedError("Another Agent Hub started with this home folder at the same moment.");
+    }
+    rmSync(lockPath, { force: true });
+    if (!tryCreate(lockPath, owner)) {
+      throw new InstanceLockedError("Another Agent Hub started with this home folder at the same moment.");
+    }
+  } finally {
+    rmSync(takeover, { force: true });
+  }
+}
+
+// A takeover file stays only when a start died in the middle of one. Its age compares with the
+// clock, which can step, but the worst case is the race that the file guards against.
+function removeStaleTakeover(takeover: string, staleAfterMs: number): void {
+  try {
+    if (Date.now() - statSync(takeover).mtimeMs > staleAfterMs) rmSync(takeover, { force: true });
+  } catch {
+    // No takeover file.
+  }
 }
 
 function unrefInterval(tick: () => void, ms: number): { stop(): void } {
@@ -134,6 +156,15 @@ export function readBootId(platform: NodeJS.Platform, bootIdPath: string = linux
   }
 }
 
+// True when the holder touched its lock lately. For a message only: it compares with the clock.
+export function isLockFresh(lockPath: string, nowMs: number, maxAgeMs = 3 * defaultHeartbeatMs): boolean {
+  try {
+    return nowMs - statSync(lockPath).mtimeMs <= maxAgeMs;
+  } catch {
+    return false;
+  }
+}
+
 /** The pid of the Agent Hub that holds the lock now, or null when none runs. */
 export function runningInstancePid(lockPath: string, probe: LockProbe): number | null {
   const holder = readHolder(lockPath);
@@ -142,19 +173,16 @@ export function runningInstancePid(lockPath: string, probe: LockProbe): number |
 
 /**
  * After a reboot, an unrelated process can have the old pid. The boot id tells such a lock
- * apart: without this check, Agent Hub exits with code 3 and systemd never starts its again.
+ * apart: without this check, Agent Hub exits with code 3 and the supervisor never starts it again.
  */
 function isHolderRunning(holder: LockHolder, probe: LockProbe): boolean {
   if (holder.bootId !== null && probe.bootId !== null && holder.bootId !== probe.bootId) return false;
   return probe.isProcessAlive(holder.pid);
 }
 
-function bootIdDecides(holder: LockHolder, probe: LockProbe): boolean {
-  return holder.bootId !== null && probe.bootId !== null;
-}
-
 /**
- * Windows gives no boot id, so after a power loss another process can have the old pid.
+ * After a crash, another process can get the old pid: on Windows after a power loss, which gives
+ * no boot id, and on Linux by pid reuse.
  * Only a live Agent Hub touches its lock. The watch compares one file time with the next, never with
  * the clock: a clock step cannot make a live lock look stale.
  */
@@ -184,23 +212,28 @@ function lockState(lockPath: string): string | null {
 }
 
 function tryCreate(lockPath: string, owner: LockOwner): boolean {
+  return createExclusive(lockPath, `${String(owner.pid)}\n${owner.bootId ?? ""}\n${heartbeatLine}\n`);
+}
+
+// False when the file exists. Any other error, such as a folder with no write right or a full
+// disk, throws: it must never read as "another Agent Hub runs".
+function createExclusive(path: string, content: string): boolean {
   try {
-    writeFileSync(lockPath, `${String(owner.pid)}\n${owner.bootId ?? ""}\n${heartbeatLine}\n`, {
-      flag: "wx",
-    });
+    writeFileSync(path, content, { flag: "wx" });
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
   }
 }
 
 function readHolder(lockPath: string): LockHolder | null {
   try {
-    const [pidLine = "", bootIdLine = "", heartbeat = ""] = readFileSync(lockPath, "utf-8").split("\n");
+    const [pidLine = "", bootIdLine = ""] = readFileSync(lockPath, "utf-8").split("\n");
     const pid = Number.parseInt(pidLine.trim(), 10);
     if (!Number.isSafeInteger(pid) || pid <= 0) return null;
     const bootId = bootIdLine.trim();
-    return { pid, bootId: bootId.length > 0 ? bootId : null, beats: heartbeat.trim() === heartbeatLine };
+    return { pid, bootId: bootId.length > 0 ? bootId : null };
   } catch {
     return null;
   }
