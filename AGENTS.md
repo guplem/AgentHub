@@ -123,6 +123,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 2. Add one line to `src/web/features/index.ts`, sorted by name.
 3. Call the server with `api` or `useApi` (`src/web/app/api.ts`), and listen to events with `useEvent` (`src/web/app/events.tsx`).
 
+### Add to the agents screens
+
+The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Another feature adds to it through the `agent` field of its own `WebFeature` (`src/web/app/feature.ts`), so its usual line in `features/index.ts` is the only registry line:
+
+- `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). Its `Panel` gets the agent, the layout of its folder and the rest of the address.
+- `side`: a list at the side of the agent page, such as the chats.
+- `useBadges`: a hook that gives `{ unread, working, lastActivityAt }` by agent id. Return the same object while nothing changes. The tiles and the navigation show the sum of all features.
+- `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.
+
+`useAgents`, `useAgentDetail` and `agentPath` come from the feature's `index.tsx`. The folder picker (`src/web/app/folders/`) is for any feature that asks the person for a folder. `Markdown` in the kit shows Markdown safely, with links and pictures of the agent's folder through `resolveLink` and `resolveImage`.
+
 ### Add a text
 
 Every text that a person reads, also `aria-label`, `title`, `placeholder` and `alt`, lives in the `messages.ts` of its area: `defineMessages({ en, es, ca })`. Show it with `const t = useT(messages)` and `t("key", { name })`. TypeScript and `test/repo/messages.test.ts` fail on a missing key or a different placeholder. `bun run texts` fails on a text written in a component.
