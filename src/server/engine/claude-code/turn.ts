@@ -194,7 +194,7 @@ export async function* runClaudeTurn(
       message: { role: "user", content: request.prompt },
       parent_tool_use_id: null,
       session_id: session ?? "",
-    } as SDKUserMessage;
+    };
     await inputEnded;
   }
 
