@@ -29,6 +29,9 @@ export interface FakeSetup extends EngineSetup {
 
 export interface FakeSetupOptions {
   readonly delayMs: number;
+  // When a login that ends by itself ends. Default: 4 seconds with a delay, so a person or a
+  // capture sees the step; never with no delay, so a capture that runs with none still sees it.
+  readonly selfFinishMs?: number | null;
 }
 
 const version = "1.0.0-fake";
@@ -55,7 +58,8 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
   let state: FakeSetupState = { installed: true, loggedIn: true };
   const step = options.delayMs;
   // A login that ends by itself waits long enough for a person, or a capture, to see the step.
-  const selfFinishMs = options.delayMs > 0 ? 4000 : 0;
+  const selfFinishMs =
+    options.selfFinishMs !== undefined ? options.selfFinishMs : options.delayMs > 0 ? 4000 : null;
 
   const detect = (): Promise<EngineStatus> =>
     Promise.resolve({
@@ -89,6 +93,7 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
       show(next);
     };
     const finishLater = (): void => {
+      if (selfFinishMs === null) return;
       void abortable(signal, selfFinishMs).then(
         () => {
           send({ step: "done" });
