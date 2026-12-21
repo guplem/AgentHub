@@ -8,7 +8,7 @@ async function settle(): Promise<void> {
 }
 
 function login(name: EngineName): { setup: FakeSetup; steps: LoginStep[]; flow: LoginFlow } {
-  const setup = createFakeSetup(name, { delayMs: 0 });
+  const setup = createFakeSetup(name, { delayMs: 0, selfFinishMs: 1 });
   setup.reset({ installed: true, loggedIn: false });
   const steps: LoginStep[] = [];
   const flow = setup.login((step) => steps.push(step), new AbortController().signal);
