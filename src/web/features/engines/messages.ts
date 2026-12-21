@@ -10,9 +10,9 @@ export const messages = defineMessages({
     claudeNeed:
       "You need an Anthropic Console account. You pay for what you use. A Claude subscription does not work here.",
     codexName: "ChatGPT",
-    codexNeed: "You need a ChatGPT account.",
+    codexNeed: "You need a ChatGPT account with a paid plan, such as Plus. The free plan may not work.",
     antigravityName: "Antigravity",
-    antigravityNeed: "You need a Google account.",
+    antigravityNeed: "You need a Google account. The free plan works, with a weekly limit.",
     piName: "Pi (advanced)",
     piNeed: "For OpenRouter, or another service where you have a key.",
     ready: "Ready",
@@ -81,9 +81,10 @@ export const messages = defineMessages({
     claudeNeed:
       "Necesitas una cuenta de Anthropic Console. Pagas lo que usas. Una suscripción de Claude no sirve aquí.",
     codexName: "ChatGPT",
-    codexNeed: "Necesitas una cuenta de ChatGPT.",
+    codexNeed:
+      "Necesitas una cuenta de ChatGPT con un plan de pago, como Plus. Puede que el plan gratuito no funcione.",
     antigravityName: "Antigravity",
-    antigravityNeed: "Necesitas una cuenta de Google.",
+    antigravityNeed: "Necesitas una cuenta de Google. El plan gratuito sirve, con un límite semanal.",
     piName: "Pi (avanzado)",
     piNeed: "Para OpenRouter u otro servicio del que tengas una clave.",
     ready: "Listo",
@@ -152,9 +153,10 @@ export const messages = defineMessages({
     claudeNeed:
       "Necessites un compte d'Anthropic Console. Pagues el que fas servir. Una subscripció de Claude no serveix aquí.",
     codexName: "ChatGPT",
-    codexNeed: "Necessites un compte de ChatGPT.",
+    codexNeed:
+      "Necessites un compte de ChatGPT amb un pla de pagament, com ara Plus. Pot ser que el pla gratuït no funcioni.",
     antigravityName: "Antigravity",
-    antigravityNeed: "Necessites un compte de Google.",
+    antigravityNeed: "Necessites un compte de Google. El pla gratuït serveix, amb un límit setmanal.",
     piName: "Pi (avançat)",
     piNeed: "Per a OpenRouter o un altre servei del qual tinguis una clau.",
     ready: "A punt",
