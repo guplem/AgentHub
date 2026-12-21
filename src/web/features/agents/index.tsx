@@ -13,6 +13,8 @@ import { MyAgents } from "./MyAgents.tsx";
 import { readAgentsRoute } from "./paths.ts";
 
 export { useAgentDetail, useAgents } from "./data.ts";
+export { activityText } from "./format.ts";
+export { fileIcon, filePath } from "./files/logic.ts";
 export { agentPath } from "./paths.ts";
 
 function AgentsPage({ rest }: PageProps): ReactNode {
