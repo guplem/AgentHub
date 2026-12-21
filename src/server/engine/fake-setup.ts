@@ -1,0 +1,166 @@
+import type { EngineName } from "../../shared/engine-port.ts";
+import {
+  SetupError,
+  type EngineSetup,
+  type EngineStatus,
+  type LoginInput,
+  type LoginStep,
+} from "../../shared/engine-setup.ts";
+
+// The scripted setup of the fake engine, so the setup screens can be built and captured with no
+// real program. Each engine name shows another style of login:
+// - claude-code: open an address, then paste the code it shows.
+// - codex: open an address and type a code there; the login then ends by itself.
+// - antigravity: open an address; the login ends by itself.
+// - pi: choose a provider, then paste its key, or log in with an account.
+// A pasted code or key "wrong" is refused. The demo starts every engine ready.
+
+export interface FakeSetupState {
+  readonly installed: boolean;
+  readonly loggedIn: boolean;
+  // The next install fails with a network problem.
+  readonly installFails?: boolean | undefined;
+}
+
+export interface FakeSetup extends EngineSetup {
+  // Sets the scripted state, such as "not installed", for the demo and the captures.
+  readonly reset: (state: FakeSetupState) => void;
+}
+
+export interface FakeSetupOptions {
+  readonly delayMs: number;
+}
+
+const version = "1.0.0-fake";
+
+function abortable(signal: AbortSignal, ms: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new SetupError("failed", "Stopped."));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(new SetupError("failed", "Stopped."));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+export function createFakeSetup(name: EngineName, options: FakeSetupOptions): FakeSetup {
+  let state: FakeSetupState = { installed: true, loggedIn: true };
+  const step = options.delayMs;
+  // A login that ends by itself waits long enough for a person, or a capture, to see the step.
+  const selfFinishMs = options.delayMs > 0 ? 4000 : 0;
+
+  const detect = (): Promise<EngineStatus> =>
+    Promise.resolve({
+      installed: state.installed,
+      loggedIn: state.installed && state.loggedIn,
+      version: state.installed ? version : null,
+    });
+
+  const install: EngineSetup["install"] = async (progress, signal) => {
+    for (const percent of [0, 25, 50, 75, 100]) {
+      progress({ phase: "downloading", percent });
+      await abortable(signal, step * 5);
+    }
+    if (state.installFails === true) {
+      state = { ...state, installFails: false };
+      throw new SetupError("network", "Could not reach the download server.");
+    }
+    progress({ phase: "installing", percent: null });
+    await abortable(signal, step * 10);
+    progress({ phase: "checking", percent: null });
+    await abortable(signal, step * 5);
+    state = { ...state, installed: true };
+  };
+
+  const login: EngineSetup["login"] = (show, signal) => {
+    let finished = false;
+    const send = (next: LoginStep): void => {
+      if (finished || signal.aborted) return;
+      if (next.step === "done" || next.step === "failed") finished = true;
+      if (next.step === "done") state = { ...state, loggedIn: true };
+      show(next);
+    };
+    const finishLater = (): void => {
+      void abortable(signal, selfFinishMs).then(
+        () => {
+          send({ step: "done" });
+        },
+        () => undefined,
+      );
+    };
+    const address = `https://login.example.com/${name}`;
+    const pasteStep: LoginStep = { step: "open-url", url: address, code: null, then: "paste" };
+    const keyStep: LoginStep = { step: "enter-key", label: "OpenRouter", url: "https://openrouter.ai/keys" };
+    let current: LoginStep;
+    if (!state.installed) {
+      current = { step: "failed", problem: "not-installed", detail: "" };
+    } else if (name === "claude-code") {
+      current = pasteStep;
+    } else if (name === "codex") {
+      current = { step: "open-url", url: address, code: "ABCD-1234", then: "wait" };
+      finishLater();
+    } else if (name === "antigravity") {
+      current = { step: "open-url", url: address, code: null, then: "wait" };
+      finishLater();
+    } else {
+      current = {
+        step: "choose",
+        options: [
+          { id: "openrouter", label: "OpenRouter", needs: "key" },
+          { id: "copilot", label: "GitHub Copilot", needs: "account" },
+        ],
+      };
+    }
+    queueMicrotask(() => {
+      send(current);
+    });
+
+    const advance = async (input: LoginInput): Promise<void> => {
+      if (finished) throw new SetupError("failed", "No login waits for an answer.");
+      if (current.step === "choose" && input.kind === "choose") {
+        if (input.option === "openrouter") current = keyStep;
+        else {
+          current = { step: "open-url", url: address, code: null, then: "wait" };
+          finishLater();
+        }
+        send(current);
+        return;
+      }
+      const given = input.kind === "code" ? input.code : input.kind === "key" ? input.key : null;
+      const expects =
+        current.step === "open-url" && current.then === "paste"
+          ? "code"
+          : current.step === "enter-key"
+            ? "key"
+            : null;
+      if (given === null || expects !== input.kind)
+        throw new SetupError("failed", "This step does not take that answer.");
+      if (given.trim() === "wrong") {
+        current = { ...current, problem: "wrong-code" } as LoginStep;
+        send(current);
+        return;
+      }
+      send({ step: "waiting" });
+      await abortable(signal, step * 10).catch(() => undefined);
+      send({ step: "done" });
+    };
+    return { advance };
+  };
+
+  return {
+    detect,
+    install,
+    login,
+    reset: (next) => {
+      state = next;
+    },
+  };
+}
