@@ -13,6 +13,10 @@ export const releaseAssets = [
   "agenthub-windows-x64.exe",
 ] as const;
 
+// The install and uninstall scripts, published beside the binaries. They come over HTTPS from the
+// release and check the binary against SHA256SUMS; the README and the guide link to them by name.
+export const installScripts = ["install.ps1", "install.sh", "uninstall.ps1", "uninstall.sh"] as const;
+
 export function assetNameFor(platform: NodeJS.Platform, arch: string): string | null {
   if (platform === "win32" && arch === "x64") return "agenthub-windows-x64.exe";
   if (platform === "linux" && (arch === "x64" || arch === "arm64")) return `agenthub-linux-${arch}`;
