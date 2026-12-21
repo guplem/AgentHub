@@ -33,3 +33,15 @@ test("commands, the web and unknown tools", () => {
   });
   expect(describeTool("TodoWrite", {}, folder, "linux").inside).toBe(true);
 });
+
+test("a write to the program's own settings in the folder asks", () => {
+  expect(
+    describeTool("Write", { file_path: `${folder}/.claude/settings.local.json` }, folder, "linux").inside,
+  ).toBe(false);
+  expect(describeTool("Write", { file_path: ".claude/settings.json" }, folder, "linux").inside).toBe(false);
+  expect(describeTool("Write", { file_path: `${folder}/.claudeignore` }, folder, "linux").inside).toBe(true);
+});
+
+test("a relative write in the folder is inside", () => {
+  expect(describeTool("Write", { file_path: "memory/notes.md" }, folder, "linux").inside).toBe(true);
+});

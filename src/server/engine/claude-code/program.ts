@@ -16,7 +16,9 @@ export interface ProgramPlaces {
 // of a program that was already running.
 export function locateClaude(places: ProgramPlaces): string | null {
   const onPath = places.which("claude");
-  if (onPath !== null) return onPath;
+  // On Windows a `claude.cmd` from npm runs only through a shell, and the SDK starts no shell.
+  const runnable = onPath !== null && !(places.platform === "win32" && /\.(?:cmd|bat)$/i.test(onPath));
+  if (runnable) return onPath;
   const path = places.platform === "win32" ? win32 : posix;
   const installed = path.join(
     places.homeFolder,
@@ -44,21 +46,30 @@ export function installCommand(platform: NodeJS.Platform): string[] {
 
 // Login methods that use a Claude subscription. Anthropic's terms do not let a third-party program
 // use them, so Agent Hub counts them as no login. See docs on "Authentication and credential use".
-const subscriptionMethods = new Set(["claude.ai", "claudeai", "oauth_token", "subscription"]);
+// The turn itself checks the account before it sends anything (`accountRefusal`), so a name that
+// is missing here can only make the page show a login as ready.
+const subscriptionMethods = new Set(["claude.ai", "claudeai", "oauth", "oauth_token", "subscription"]);
 
-// Reads `claude auth status --json`. A subscription login counts as no login.
-export function readAuthStatus(stdout: string): boolean {
+export type AuthKind = "usable" | "subscription" | "none";
+
+// Reads `claude auth status --json`.
+export function readAuthKind(stdout: string): AuthKind {
   let parsed: unknown;
   try {
     parsed = JSON.parse(stdout);
   } catch {
-    return false;
+    return "none";
   }
-  if (typeof parsed !== "object" || parsed === null) return false;
+  if (typeof parsed !== "object" || parsed === null) return "none";
   const status = parsed as { loggedIn?: unknown; authMethod?: unknown };
-  if (status.loggedIn !== true) return false;
+  if (status.loggedIn !== true) return "none";
   const method = typeof status.authMethod === "string" ? status.authMethod.toLowerCase() : "";
-  return !subscriptionMethods.has(method);
+  return subscriptionMethods.has(method) ? "subscription" : "usable";
+}
+
+// A subscription login counts as no login.
+export function readAuthStatus(stdout: string): boolean {
+  return readAuthKind(stdout) === "usable";
 }
 
 // `claude --version` prints such as "2.1.353 (Claude Code)".

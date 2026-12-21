@@ -1,26 +1,18 @@
 // Turns the Agent SDK's messages into engine events. Pure, so recorded streams can test it.
 // Adapted from Eva (guplem/eva, MIT).
-import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { AccountInfo, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
 import { describeTool } from "./tools.ts";
 
-// The SDK names the login of a subscription with no key: Anthropic's terms do not let Agent Hub
-// use it. A third-party provider (Bedrock, Vertex, Foundry, a gateway) also has no key, and is fine.
-const providerVariables = [
-  "CLAUDE_CODE_USE_BEDROCK",
-  "CLAUDE_CODE_USE_VERTEX",
-  "CLAUDE_CODE_USE_FOUNDRY",
-  "ANTHROPIC_AUTH_TOKEN",
-  "ANTHROPIC_BASE_URL",
-];
+// The keys that a Console login or the person's own API key give. A Claude subscription has none.
+const keySources = new Set(["ANTHROPIC_API_KEY", "apiKeyHelper", "/login managed key"]);
 
-export function usesSubscription(
-  apiKeySource: string,
-  environment: Readonly<Record<string, string>>,
-): boolean {
-  if (apiKeySource === "oauth") return true;
-  if (apiKeySource !== "none") return false;
-  return !providerVariables.some((name) => (environment[name] ?? "") !== "");
+// Why the turn may not run on this account, or null. Anthropic's terms do not let a third-party
+// program use a Claude subscription: only an API key, or a cloud provider (Bedrock, Vertex,
+// Foundry, a gateway), whose login is the person's own.
+export function accountRefusal(info: AccountInfo): string | null {
+  if (info.apiProvider !== undefined && info.apiProvider !== "firstParty") return null;
+  return info.apiKeySource !== undefined && keySources.has(info.apiKeySource) ? null : subscriptionRefused;
 }
 
 export const subscriptionRefused =
@@ -28,9 +20,18 @@ export const subscriptionRefused =
 const loginFailed = "The Claude login no longer works. Log in again.";
 const usageLimit = "Claude reached its usage limit. Try again later, or check the account's credit.";
 
+// A failed end in plain words; the program's own words follow for help.
+function plainEnd(subtype: string, errors: readonly string[]): string {
+  const words = errors.join("; ").slice(0, 300);
+  const line =
+    subtype === "error_max_turns" || subtype === "error_max_budget_usd"
+      ? "Claude stopped because the task grew too long. Ask again in smaller steps."
+      : "Claude stopped before it finished. Try again.";
+  return words === "" ? line : `${line} (${words})`;
+}
+
 export interface MapOptions {
   readonly folder: string;
-  readonly environment: Readonly<Record<string, string>>;
   readonly platform?: NodeJS.Platform;
 }
 
@@ -66,18 +67,6 @@ export async function* mapSdkMessages(
       yield { kind: "session_started", engineSessionId: session };
     }
     switch (message.type) {
-      case "system": {
-        if (message.subtype === "init" && usesSubscription(message.apiKeySource, options.environment)) {
-          yield {
-            kind: "turn_failed",
-            reason: subscriptionRefused,
-            loginExpired: true,
-            engineSessionId: message.session_id,
-          };
-          return;
-        }
-        break;
-      }
       case "assistant": {
         if (message.parent_tool_use_id !== null) break;
         if (message.error === "authentication_failed") authFailed = true;
@@ -139,7 +128,7 @@ export async function* mapSdkMessages(
         } else if (message.subtype !== "success") {
           yield {
             kind: "turn_failed",
-            reason: message.errors.join("; ") || message.subtype,
+            reason: plainEnd(message.subtype, message.errors),
             engineSessionId: id,
           };
         } else if (message.is_error) {

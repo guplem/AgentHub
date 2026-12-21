@@ -65,6 +65,7 @@ function start(loggedIn: () => boolean): {
       loggedIn: () => Promise.resolve(loggedIn()),
       enterPauseMs: 0,
       waitMs: 200,
+      addressMs: 200,
     },
     (step) => steps.push(step),
     new AbortController().signal,
@@ -126,8 +127,30 @@ test("a login in the browser of this computer ends the program by itself", async
   expect(steps.at(-1)).toEqual({ step: "done" });
 });
 
-test("no address in time fails as a timeout", async () => {
-  const { steps } = start(() => false);
+test("with no address in time, the person finishes in this computer's browser", async () => {
+  const { steps, fake } = start(() => true);
   await Bun.sleep(260);
-  expect(steps.at(-1)).toMatchObject({ step: "failed", problem: "timeout" });
+  expect(steps.at(-1)).toEqual({ step: "waiting", where: "this-computer" });
+  fake.end(0);
+  await settle();
+  expect(steps.at(-1)).toEqual({ step: "done" });
+});
+
+test("a program that cannot start fails in plain words, with no crash", async () => {
+  const steps: LoginStep[] = [];
+  startConsoleLogin(
+    {
+      start: () => {
+        throw new Error("Could not start claude.");
+      },
+      program: "claude",
+      cwd: "/",
+      environment: {},
+      loggedIn: () => Promise.resolve(false),
+    },
+    (step) => steps.push(step),
+    new AbortController().signal,
+  );
+  await settle();
+  expect(steps).toEqual([{ step: "failed", problem: "failed", detail: "Could not start claude." }]);
 });

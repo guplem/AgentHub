@@ -1,5 +1,6 @@
 // What a Claude Code tool does, in the shared permission words: whether it stays in the agent's
 // folder, its action kind outside it, and a short line a person understands. Pure, for tests.
+import { posix, win32 } from "node:path";
 import type { ActionKind } from "../../../shared/engine-events.ts";
 import { commandStaysInside, isInside, type Platform } from "../permissions.ts";
 
@@ -14,7 +15,29 @@ const writeTools = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 const readTools = new Set(["Read", "Glob", "Grep", "LS"]);
 const networkTools = new Set(["WebFetch", "WebSearch"]);
 // Tools that only touch the conversation itself.
-const ownTools = new Set(["TodoWrite", "Task", "Agent", "ExitPlanMode", "Skill", "SlashCommand"]);
+const ownTools = new Set([
+  "TodoWrite",
+  "Task",
+  "Agent",
+  "TaskCreate",
+  "TaskUpdate",
+  "TaskList",
+  "TaskGet",
+  "TaskStop",
+  "TaskOutput",
+  "ToolSearch",
+  "EnterPlanMode",
+  "ExitPlanMode",
+  "Skill",
+  "SlashCommand",
+]);
+
+// The program's own settings in the agent's folder: a write there could let later actions skip
+// the questions, so it counts as outside.
+function isSettings(folder: string, path: string, platform: Platform): boolean {
+  const paths = platform === "win32" ? win32 : posix;
+  return isInside(paths.join(folder, ".claude"), paths.resolve(folder, path), platform);
+}
 
 function text(input: Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
@@ -38,7 +61,7 @@ export function describeTool(
   if (writeTools.has(name)) {
     const path = text(input, "file_path", "notebook_path", "path");
     return {
-      inside: path !== "" && isInside(folder, path, platform),
+      inside: path !== "" && isInside(folder, path, platform) && !isSettings(folder, path, platform),
       kind: "write-outside",
       summary: `Write to ${short(path)}`,
     };

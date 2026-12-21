@@ -17,6 +17,8 @@ export interface ConsoleLoginOptions {
   readonly loggedIn: () => Promise<boolean>;
   // The longest wait for the address, and for the end after a code.
   readonly waitMs?: number;
+  // The wait for the address; with none by then, the person finishes in this computer's browser.
+  readonly addressMs?: number;
   // The pause between the code and the Enter key: claude reads a fast write as a paste, and an
   // Enter inside a paste becomes a line break.
   readonly enterPauseMs?: number;
@@ -93,11 +95,19 @@ export function startConsoleLogin(
     });
     return { advance: () => Promise.resolve() };
   }
-  const terminal = options.start([options.program, "auth", "login", "--console"], {
-    cwd: options.cwd,
-    environment: options.environment,
-    timeoutMs: lifetimeMs,
-  });
+  let terminal: TerminalProcess;
+  try {
+    terminal = options.start([options.program, "auth", "login", "--console"], {
+      cwd: options.cwd,
+      environment: options.environment,
+      timeoutMs: lifetimeMs,
+    });
+  } catch (error) {
+    queueMicrotask(() => {
+      failed("failed", error instanceof Error ? error.message : String(error));
+    });
+    return { advance: () => Promise.resolve() };
+  }
   signal.addEventListener(
     "abort",
     () => {
@@ -126,10 +136,17 @@ export function startConsoleLogin(
         const next = addressOf(screen);
         return next === old ? null : next;
       },
-      waitMs,
+      problem === undefined ? (options.addressMs ?? 20_000) : waitMs,
       from,
     );
     if (signal.aborted) return;
+    if (found === "timeout" && problem === undefined) {
+      // No address to show, such as with no terminal on Windows: claude then opens the browser of
+      // this computer by itself, and ends when the person logged in there.
+      waitingForCode = true;
+      show({ step: "waiting", where: "this-computer" });
+      return;
+    }
     if (found === "timeout") {
       terminal.stop();
       failed("timeout", lastWords(terminal));

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { mapSdkMessages } from "../../../../../src/server/engine/claude-code/map.ts";
+import { accountRefusal, mapSdkMessages } from "../../../../../src/server/engine/claude-code/map.ts";
 import type { EngineEvent } from "../../../../../src/shared/engine-events.ts";
 import { message } from "./scripted.ts";
 
@@ -9,7 +9,7 @@ async function map(messages: Record<string, unknown>[]): Promise<EngineEvent[]> 
     for (const value of messages) yield message(value);
   }
   const events: EngineEvent[] = [];
-  for await (const event of mapSdkMessages(stream(), { folder: "/a", environment: {}, platform: "linux" })) {
+  for await (const event of mapSdkMessages(stream(), { folder: "/a", platform: "linux" })) {
     events.push(event);
   }
   return events;
@@ -88,4 +88,14 @@ test("tools and their results become tool events; a subagent's are left out", as
     "turn_finished",
   ]);
   expect(events[1]).toMatchObject({ summary: "Read /a/notes.md" });
+});
+
+test("only an API key or a cloud provider may run a turn", () => {
+  expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "/login managed key" })).toBeNull();
+  expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "ANTHROPIC_API_KEY" })).toBeNull();
+  expect(accountRefusal({ apiProvider: "vertex" })).toBeNull();
+  expect(accountRefusal({ apiProvider: "firstParty", subscriptionType: "Claude subscription" })).toContain(
+    "Console",
+  );
+  expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "none" })).not.toBeNull();
 });

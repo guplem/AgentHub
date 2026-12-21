@@ -1,14 +1,28 @@
 // One Claude Code turn through the Agent SDK, which runs the installed `claude` program in the
 // agent's folder. The program's own permission check calls `canUseTool`; there the shared policy
 // lets actions inside the folder run, and asks the person about the rest.
-import type { CanUseTool, Options, PermissionResult, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type {
+  AccountInfo,
+  CanUseTool,
+  Options,
+  PermissionResult,
+  SDKMessage,
+  SDKUserMessage,
+} from "@anthropic-ai/claude-agent-sdk";
 import type { EngineEvent, EngineQuestion, QuestionAnswer } from "../../../shared/engine-events.ts";
 import type { TurnRequest } from "../../../shared/engine-port.ts";
 import { createChannel } from "../channel.ts";
-import { mapSdkMessages } from "./map.ts";
+import { accountRefusal, mapSdkMessages } from "./map.ts";
 import { describeTool } from "./tools.ts";
 
-export type QueryFunction = (args: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
+// The SDK's `query`, with the prompt as a stream of messages: the turn sends its prompt only after
+// it read the program's account.
+export type QueryFunction = (args: {
+  prompt: AsyncIterable<SDKUserMessage>;
+  options: Options;
+}) => AsyncIterable<SDKMessage> & {
+  accountInfo(): Promise<AccountInfo>;
+};
 
 export interface ClaudeTurnOptions {
   // The `claude` program. Null: not installed.
@@ -80,6 +94,8 @@ export async function* runClaudeTurn(
   const events = createChannel<EngineEvent>();
   // The conversation, once the program names it: a stop still names it.
   let session: string | null = request.history.kind === "continue" ? request.history.engineSessionId : null;
+  // The questions that wait for the person: a stop closes them.
+  const open = new Set<string>();
   let count = 0;
   const nextId = (): string => {
     count += 1;
@@ -91,7 +107,9 @@ export async function* runClaudeTurn(
     if (toolName === questionTool) {
       const questions = questionsOf(input);
       events.push({ kind: "approval_needed", requestId, toolName, summary: "", questions });
+      open.add(requestId);
       const outcome = await request.askQuestions(questions);
+      open.delete(requestId);
       if (typeof outcome === "string") {
         events.push({
           kind: "approval_resolved",
@@ -113,12 +131,14 @@ export async function* runClaudeTurn(
       summary: action.summary,
       actionKind: action.kind,
     });
+    open.add(requestId);
     const answer = await request.requestApproval({
       requestId,
       toolName,
       summary: action.summary,
       actionKind: action.kind,
     });
+    open.delete(requestId);
     events.push({ kind: "approval_resolved", requestId, answer });
     return answer === "allow"
       ? { behavior: "allow", updatedInput: input }
@@ -128,6 +148,10 @@ export async function* runClaudeTurn(
   const abortController = new AbortController();
   const onAbort = (): void => {
     // A stop ends the turn at once, also while a question waits for the person.
+    for (const requestId of open) {
+      events.push({ kind: "approval_resolved", requestId, answer: "deny", stopped: true });
+    }
+    open.clear();
     events.push({
       kind: "turn_failed",
       reason: "The turn was stopped.",
@@ -153,13 +177,41 @@ export async function* runClaudeTurn(
     ...(request.history.kind === "continue" ? { resume: request.history.engineSessionId } : {}),
   };
 
+  // The prompt waits until the account is known; the input stays open until the turn ends, since
+  // the program's permission questions travel on the same line.
+  let release: (send: boolean) => void = () => undefined;
+  const gate = new Promise<boolean>((resolve) => {
+    release = resolve;
+  });
+  let endInput: () => void = () => undefined;
+  const inputEnded = new Promise<void>((resolve) => {
+    endInput = resolve;
+  });
+  async function* input(): AsyncGenerator<SDKUserMessage> {
+    if (!(await gate)) return;
+    yield {
+      type: "user",
+      message: { role: "user", content: request.prompt },
+      parent_tool_use_id: null,
+      session_id: session ?? "",
+    } as SDKUserMessage;
+    await inputEnded;
+  }
+
   // The SDK stream and the permission callbacks meet in one ordered channel.
   const pump = (async (): Promise<void> => {
     try {
-      const messages = options.query({ prompt: request.prompt, options: sdkOptions });
+      const messages = options.query({ prompt: input(), options: sdkOptions });
+      // Anthropic's terms: no Claude subscription in a third-party program. Nothing is sent before this.
+      const refusal = accountRefusal(await messages.accountInfo());
+      if (refusal !== null) {
+        release(false);
+        events.push({ kind: "turn_failed", reason: refusal, loginExpired: true });
+        return;
+      }
+      release(true);
       for await (const event of mapSdkMessages(messages, {
         folder: request.agentFolder,
-        environment,
         ...(options.platform === undefined ? {} : { platform: options.platform }),
       })) {
         if (event.kind === "session_started") session = event.engineSessionId;
@@ -167,8 +219,15 @@ export async function* runClaudeTurn(
         if (event.kind === "turn_failed" || event.kind === "turn_finished") break;
       }
     } catch (error) {
-      events.push(fail(error instanceof Error ? error.message : String(error)));
+      // The program's own words go in the detail; the person reads a plain line first.
+      const words = error instanceof Error ? error.message : String(error);
+      events.push({
+        kind: "turn_failed",
+        reason: `Claude stopped before it answered. Try again. (${words.slice(0, 300)})`,
+        ...(session === null ? {} : { engineSessionId: session }),
+      });
     } finally {
+      release(false);
       events.close();
     }
   })();
@@ -180,6 +239,7 @@ export async function* runClaudeTurn(
     }
   } finally {
     request.signal.removeEventListener("abort", onAbort);
+    endInput();
     // Stops the program. A callback that still waits for the person is left to end with it.
     abortController.abort();
     void pump.catch(() => undefined);

@@ -5,15 +5,11 @@ import { answersFor, questionsOf } from "../../../../../src/server/engine/claude
 import type { EngineEvent } from "../../../../../src/shared/engine-events.ts";
 import type { EnginePort, TurnRequest } from "../../../../../src/shared/engine-port.ts";
 import { engineContract } from "../contract.ts";
-import { scriptedQuery, type ScriptOptions } from "./scripted.ts";
+import { scriptedQuery, type ScriptOptions, type Sent } from "./scripted.ts";
 
-function engine(
-  script: ScriptOptions = {},
-  seen: Options[] = [],
-  environment: Record<string, string> = {},
-): EnginePort {
+function engine(script: ScriptOptions = {}, seen: Options[] = [], sent?: Sent): EnginePort {
   return createClaudeCodeEngine({
-    environment,
+    environment: {},
     platform: "linux",
     homeFolder: "/home/ana",
     locate: () => "/home/ana/.local/bin/claude",
@@ -21,7 +17,7 @@ function engine(
     startTerminal: () => {
       throw new Error("no terminal in this test");
     },
-    query: scriptedQuery(script, seen),
+    query: scriptedQuery(script, seen, sent),
   });
 }
 
@@ -84,19 +80,38 @@ test("a write outside asks with its kind and a short line", async () => {
   expect(needed).toMatchObject({ actionKind: "write-outside", summary: "Write to /elsewhere/exam.pdf" });
 });
 
-test("a subscription login is refused before the model runs", async () => {
-  const events = await run(engine({ apiKeySource: "none" }), request("Hello"));
+test("a subscription login is refused before the prompt is sent", async () => {
+  const sent: Sent = { prompts: [] };
+  const account = {
+    apiProvider: "firstParty" as const,
+    subscriptionType: "Claude subscription",
+    apiKeySource: "none",
+  };
+  const events = await run(engine({ account }, [], sent), request("Hello"));
   const last = events.at(-1);
   expect(last?.kind === "turn_failed" && last.loginExpired).toBe(true);
-  expect(events.some((event) => event.kind === "text")).toBe(false);
+  expect(sent.prompts).toEqual([]);
 });
 
-test("a third-party provider has no key, and still runs", async () => {
-  const events = await run(
-    engine({ apiKeySource: "none" }, [], { CLAUDE_CODE_USE_BEDROCK: "1" }),
-    request("Hello"),
-  );
+test("a cloud provider has no key, and still runs", async () => {
+  const events = await run(engine({ account: { apiProvider: "bedrock" } }), request("Hello"));
   expect(events.at(-1)?.kind).toBe("turn_finished");
+});
+
+test("a stop while the person decides closes the question first", async () => {
+  const controller = new AbortController();
+  const events = await run(
+    engine(),
+    request("approval", {
+      signal: controller.signal,
+      requestApproval: () => {
+        controller.abort();
+        return new Promise(() => undefined);
+      },
+    }),
+  );
+  expect(events.slice(-2).map((event) => event.kind)).toEqual(["approval_resolved", "turn_failed"]);
+  expect(events.at(-2)).toMatchObject({ answer: "deny", stopped: true });
 });
 
 test("the questions tool: its questions in the port's words, and the answers back", () => {
