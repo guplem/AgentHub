@@ -40,8 +40,12 @@ const newest = (times: readonly (string | undefined)[]): string | null =>
 
 function agentView(agent: Agent, places: readonly PlaceFacts[]): BackupAgent {
   const results = places.map((place) => place.results.get(agent.id)).filter((result) => result !== undefined);
+  // A file counts only when no place has it.
   const skipped = new Map<string, SkippedFile>();
-  for (const file of results.flatMap((result) => result.skipped)) skipped.set(file.path, file);
+  for (const file of results[0]?.skipped ?? []) {
+    const everywhere = results.every((result) => result.skipped.some((other) => other.path === file.path));
+    if (everywhere) skipped.set(file.path, file);
+  }
   return {
     id: agent.id,
     name: agent.name,
@@ -72,6 +76,8 @@ function stateOf(
   if (wanted.length === 0) return "nothing";
   if (places.some((place) => needsPerson(place, facts.now))) return "problem";
   if (wanted.some((agent) => agent.problem !== null)) return "problem";
+  // A file that is open now comes by itself. One that no place takes needs the person.
+  if (wanted.some((agent) => agent.skipped.some((file) => file.reason !== "busy"))) return "problem";
   if (places.some((place) => place.problem === null && place.waiting)) return "copying";
   if (places.some((place) => place.problem !== null)) return "offline";
   if (wanted.some((agent) => agent.lastCopyAt === null)) return "copying";

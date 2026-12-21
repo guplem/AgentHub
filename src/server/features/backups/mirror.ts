@@ -1,12 +1,12 @@
 // Makes one folder equal to another. Each file is first copied whole to a working folder on the
 // same disk and then renamed into place, so a crash never leaves half a file where a good one was.
 // Files are removed only after everything new is in place.
-import { chmod, copyFile, lstat, mkdir, open, rm, rmdir, stat, utimes } from "node:fs/promises";
+import { chmod, copyFile, lstat, mkdir, open, rm, rmdir, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import { busyCodes, renameRetrying } from "../../state/files.ts";
-import { codeOf, PlaceFailure, Stopped } from "./problems.ts";
-import { fullPath, scanFolder, type Scan, type ScannedFile } from "./scan.ts";
+import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
+import { fullPath, isGone, scanFolder, type Scan, type ScannedFile } from "./scan.ts";
 
 export interface MirrorOptions {
   // Where a file is written before it takes its place. Must be on the disk of the target.
@@ -79,7 +79,8 @@ async function removeAny(path: string): Promise<void> {
   await rm(path, { recursive: true, force: true, maxRetries: 3 });
 }
 
-type Copied = "copied" | "gone" | SkippedFile["reason"];
+// "torn": a first copy of a file that never rested. "gone": the file was removed meanwhile.
+type Copied = "copied" | "torn" | "gone" | SkippedFile["reason"];
 
 // Copies one file to `temporary`. Copies again when the file changes meanwhile.
 async function copyWhole(
@@ -99,11 +100,23 @@ async function copyWhole(
     if (steady || attempt >= 3) {
       if (after === null) return "gone";
       await chmod(temporary, (after.mode & 0o777) | 0o600);
-      await utimes(temporary, after.atime, after.mtime);
+      // A copy that may be torn gets a time that never matches, so the next pass copies it again.
+      await utimes(temporary, after.atime, steady ? after.mtime : new Date(0));
       await settle(temporary);
-      return steady ? "copied" : "busy";
+      return steady ? "copied" : "torn";
     }
     before = after;
+  }
+}
+
+async function takesFiles(folder: string): Promise<boolean> {
+  const probe = fullPath(join(folder, crypto.randomUUID()));
+  try {
+    await writeFile(probe, "probe");
+    await rm(probe);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -120,13 +133,16 @@ async function copyOne(
   try {
     const outcome = await copyWhole(from, temporary, firstCopy, options).catch(async (error: unknown) => {
       const code = codeOf(error);
-      if (fullCodes.has(code)) throw error;
+      if (fullCodes.has(code) || error instanceof Stopped) throw error;
       if ((await stat(from).catch(() => null)) === null) return "gone" as const;
       if (code === "EFBIG") return "too-big" as const;
       if (!(await readable(from))) return "busy" as const;
+      // The place takes other files, so only this one has a problem, such as a part of it that
+      // another program locks.
+      if (await takesFiles(options.work)) return "busy" as const;
       throw error;
     });
-    if (outcome === "gone" || outcome === "too-big" || (outcome === "busy" && !firstCopy)) return outcome;
+    if (outcome !== "copied" && outcome !== "torn") return outcome;
     try {
       // The parent exists already. Never made here: a disk that was just pulled out must fail.
       await chmod(to, 0o600).catch(() => undefined);
@@ -159,17 +175,18 @@ async function isSameEntry(a: string, b: string): Promise<boolean> {
 }
 
 async function removeLeftovers(
+  source: string,
   target: string,
   want: Scan,
   have: Scan,
-  skipped: readonly SkippedFile[],
+  uncopied: readonly string[],
 ): Promise<number> {
   const wantedNames = new Map<string, string>();
   for (const path of [...want.files.keys(), ...want.folders]) wantedNames.set(folded(path), path);
   const unreadHolds = (path: string): boolean =>
-    want.unread.some((unread) => path === unread || path.startsWith(`${unread}/`));
-  // A skipped file may be a renamed one: its old name holds the only copy until the new one arrives.
-  const skippedSizes = new Set(skipped.map((file) => want.files.get(file.path)?.size));
+    [...want.unread, ...want.away].some((unread) => path === unread || path.startsWith(`${unread}/`));
+  // A file with no copy yet may be a renamed one: its old name holds the only copy until then.
+  const skippedSizes = new Set(uncopied.map((path) => want.files.get(path)?.size));
   let removed = 0;
   // Gives an entry its new capitals. True when the entry is a wanted one, so it stays.
   const renamed = async (path: string): Promise<boolean> => {
@@ -185,6 +202,8 @@ async function removeLeftovers(
   for (const [path, file] of have.files) {
     if (want.files.has(path) || unreadHolds(path) || skippedSizes.has(file.size)) continue;
     if (await renamed(path)) continue;
+    // The list may be older than the disk, or have holes. Look once more before removing a copy.
+    if (!(await isGone(source, path))) continue;
     try {
       await removeAny(fullPath(target, path));
       removed += 1;
@@ -201,8 +220,17 @@ async function removeLeftovers(
   return removed;
 }
 
+async function scanTarget(target: string): Promise<Scan> {
+  try {
+    return await scanFolder(target);
+  } catch (error) {
+    throw error instanceof AgentFailure ? new PlaceFailure("offline") : error;
+  }
+}
+
 // Makes `target` equal to `source`, which was read as `want`. Junk that `target` holds stays.
-// Throws a PlaceFailure when the target cannot take copies.
+// Throws a PlaceFailure when the target cannot take copies, and an AgentFailure when the source goes
+// away in the middle.
 export async function mirror(
   source: string,
   target: string,
@@ -214,7 +242,7 @@ export async function mirror(
     await rm(fullPath(options.work), { recursive: true, force: true });
     await mkdir(fullPath(options.work), { recursive: true });
     await mkdir(fullPath(target), { recursive: true });
-    const have = await scanFolder(target);
+    const have = await scanTarget(target);
 
     // A file where a folder must go, or the other way round.
     for (const path of want.folders) {
@@ -228,20 +256,37 @@ export async function mirror(
       .sort(([a], [b]) => (a < b ? -1 : 1));
     let copied = 0;
     let done = 0;
+    let removed = 0;
+    const room = { freed: false };
     options.onProgress?.(0, changed.length);
     for (const [path] of changed) {
       if (options.signal?.aborted === true) throw new Stopped();
       if (have.folders.has(path)) await removeAny(fullPath(target, path));
-      const outcome = await copyOne(source, target, path, !have.files.has(path), options);
+      const one = (): Promise<Copied> => copyOne(source, target, path, !have.files.has(path), options);
+      const outcome = await one().catch(async (error: unknown) => {
+        if (!fullCodes.has(codeOf(error)) || room.freed) throw error;
+        // The copies of files that the person removed may take the room that the new ones need.
+        room.freed = true;
+        const left = [...changed.slice(done).map(([other]) => other), ...skipped.map((file) => file.path)];
+        removed += await removeLeftovers(source, target, want, have, left);
+        if (removed === 0) throw error;
+        return one();
+      });
       if (outcome === "copied") copied += 1;
-      else if (outcome !== "gone") skipped.push({ path, reason: outcome });
+      else if (outcome !== "gone") skipped.push({ path, reason: outcome === "torn" ? "busy" : outcome });
       done += 1;
       options.onProgress?.(done, changed.length);
     }
-    const removed = await removeLeftovers(target, want, have, skipped);
+    removed += await removeLeftovers(
+      source,
+      target,
+      want,
+      room.freed ? await scanTarget(target) : have,
+      skipped.map((file) => file.path),
+    );
     return { copied, removed, skipped };
   } catch (error) {
-    if (error instanceof Stopped) throw error;
+    if (error instanceof Stopped || error instanceof AgentFailure) throw error;
     throw await placeFailure(error, target);
   } finally {
     await rm(fullPath(options.work), { recursive: true, force: true }).catch(() => undefined);

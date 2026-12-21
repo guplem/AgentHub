@@ -7,7 +7,11 @@ import {
   type MirrorOptions,
   type MirrorResult,
 } from "../../../../../src/server/features/backups/mirror.ts";
-import { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
+import {
+  PlaceFailure,
+  Stopped,
+  type AgentFailure,
+} from "../../../../../src/server/features/backups/problems.ts";
 import { fullPath, scanFolder } from "../../../../../src/server/features/backups/scan.ts";
 import { put, read, tempFolder } from "./disk.ts";
 
@@ -69,7 +73,10 @@ test("leaves out what a program makes again, and never a person's own file", asy
   await put(source, {
     "node_modules/x/index.js": "x",
     "tool/.venv/pyvenv.cfg": "x",
-    "tool/.venv/lib.py": "x",
+    "tool/.venv/lib/a.py": "x",
+    "project/pyvenv.cfg": "x",
+    "project/Scripts/python.exe": "x",
+    "project/thesis.py": "mine",
     "tool/__pycache__/a.pyc": "x",
     ".git/config": "x",
     ".DS_Store": "x",
@@ -85,8 +92,9 @@ test("leaves out what a program makes again, and never a person's own file", asy
     "dist/report.tmp": "mine",
     "notes.log": "mine",
     "plan.docx": "mine",
+    "project/thesis.py": "mine",
   });
-  expect(await readdir(join(target, "tool"))).toEqual([]);
+  expect(await readdir(join(target, "tool"))).toEqual([".venv"]);
 });
 
 test("copies a name and a path far longer than the old limit of Windows", async () => {
@@ -136,20 +144,100 @@ test("a full disk fails the place, and keeps every earlier copy whole", async ()
   }).catch((error: unknown) => error);
   expect(failure).toBeInstanceOf(PlaceFailure);
   expect((failure as PlaceFailure).reason).toBe("full");
-  // The deleted file goes only after everything new has arrived.
-  expect(await read(target)).toEqual({ "a.md": "new a", "b.md": "good b" });
+  expect(await read(target)).toEqual({ "a.md": "new a" });
   await run();
   expect(await read(target)).toEqual({ "a.md": "new a", "z.md": "new z" });
+});
+
+test("a full disk gets room from what the person removed, and never from a file that may be renamed", async () => {
+  await put(source, { "old.md": "deleted!", "before.md": "same size" });
+  await run();
+  await rm(join(source, "old.md"));
+  await rename(join(source, "before.md"), join(source, "renamed.md"));
+  await put(source, { "a.md": "new" });
+  let failures = 0;
+  let atFull: string[] = [];
+  const result = await run({
+    copy: async (from, to) => {
+      if (failures === 0) {
+        failures += 1;
+        await failWith("ENOSPC");
+      }
+      if (atFull.length === 0) atFull = Object.keys(await read(target));
+      await copyFile(from, to);
+    },
+  });
+  expect(atFull).toEqual(["before.md"]);
+  expect(result).toMatchObject({ copied: 2, removed: 2, skipped: [] });
+  expect(await read(target)).toEqual({ "a.md": "new", "renamed.md": "same size" });
+});
+
+test("a linked folder on a disk that is away keeps its copy", async () => {
+  const kind = process.platform === "win32" ? "junction" : "dir";
+  await put(root, { "other disk/thesis.doc": "years of work" });
+  await put(source, { "a.md": "a" });
+  await symlink(join(root, "other disk"), join(source, "Docs"), kind);
+  await run();
+  await rename(join(root, "other disk"), join(root, "unplugged"));
+  await put(source, { "a.md": "A" });
+  expect(await run()).toEqual({ copied: 1, removed: 0, skipped: [] });
+  expect(await read(target)).toEqual({ "Docs/thesis.doc": "years of work", "a.md": "A" });
+});
+
+test("an agent folder that goes away during a copy removes nothing", async () => {
+  await put(source, { "a.md": "a", "b.md": "b" });
+  await run();
+  const holes = { files: new Map(), folders: new Set<string>(), unread: [], away: [] };
+  expect(await mirror(source, target, holes, { work: join(root, "disco", "work") })).toMatchObject({
+    removed: 0,
+  });
+  await rm(source, { recursive: true });
+  const failure = await mirror(source, target, holes, { work: join(root, "disco", "work") }).catch(
+    (error: unknown) => error,
+  );
+  expect((failure as AgentFailure).reason).toBe("missing");
+  expect(await read(target)).toEqual({ "a.md": "a", "b.md": "b" });
+});
+
+test("one file that cannot be copied does not hold the others back", async () => {
+  await put(source, { "base.accdb": "locked in the middle", "z.md": "z" });
+  const result = await run({
+    copy: (from, to) => (from.endsWith("accdb") ? failWith("EBUSY") : copyFile(from, to)),
+  });
+  expect(result.skipped).toEqual([{ path: "base.accdb", reason: "busy" }]);
+  expect(await read(target)).toEqual({ "z.md": "z" });
+});
+
+test("a first copy that may be torn is copied again when the file rests", async () => {
+  await put(source, { "data.db": "aaaa" });
+  let count = 0;
+  await run({
+    copy: async (from, to) => {
+      await copyFile(from, to);
+      count += 1;
+      await writeFile(join(source, "data.db"), `aaa${String(count)}`);
+    },
+  });
+  expect((await run()).copied).toBe(1);
+  expect(await read(target)).toEqual({ "data.db": "aaa3" });
 });
 
 test("a crash in the middle of a file leaves the good copy, and the next copy cleans up", async () => {
   await put(source, { "a.md": "good" });
   await run();
   await put(source, { "a.md": "better" });
-  const work = join(root, "disco", "work");
-  await mkdir(work);
-  await writeFile(join(work, "half"), "be");
+  // Writes half of the file, as a crash would leave it, and looks at the copy at that moment.
+  const crash = await run({
+    copy: async (_from, to) => {
+      await writeFile(to, "bet");
+      expect(await read(target)).toEqual({ "a.md": "good" });
+      throw new Stopped();
+    },
+  }).catch((error: unknown) => error);
+  expect(crash).toBeInstanceOf(Stopped);
   expect(await read(target)).toEqual({ "a.md": "good" });
+  await mkdir(join(root, "disco", "work"));
+  await writeFile(join(root, "disco", "work", "half"), "bet");
   await run();
   expect(await read(target)).toEqual({ "a.md": "better" });
   expect(await readdir(join(root, "disco"))).toEqual(["copia"]);

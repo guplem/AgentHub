@@ -254,7 +254,10 @@ export class BackupManager {
 
   // Compares every agent now, also in a place that waits after a problem.
   copyNow(): BackupsView {
-    for (const place of this.#places) place.worker.mark(this.#ids(), true);
+    for (const place of this.#places) {
+      place.forget();
+      place.worker.mark(this.#ids(), true);
+    }
     return this.view();
   }
 

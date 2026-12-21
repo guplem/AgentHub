@@ -30,6 +30,8 @@ export interface AgentResult {
   readonly skipped: readonly SkippedFile[];
 }
 
+const endWithinMs = 5_000;
+
 export class PlaceWorker {
   readonly results = new Map<string, AgentResult>();
   problem: PlaceProblem | null = null;
@@ -43,6 +45,7 @@ export class PlaceWorker {
   #laterTimer: ReturnType<typeof setTimeout> | null = null;
   #failures = 0;
   #held = 0;
+  #current: string | null = null;
   #stop = new AbortController();
   #ended = false;
 
@@ -64,7 +67,12 @@ export class PlaceWorker {
     this.#start();
   }
 
+  // Drops an agent, also the one whose copy runs now.
   forget(id: string): void {
+    if (this.#current === id) {
+      this.#current = null;
+      this.#stop.abort();
+    }
     this.#waiting.delete(id);
     this.#later.delete(id);
     this.results.delete(id);
@@ -87,7 +95,13 @@ export class PlaceWorker {
     this.#stop.abort();
     this.#clearRetry();
     if (this.#laterTimer !== null) clearTimeout(this.#laterTimer);
-    await this.#running;
+    // One very large file, or a network folder that hangs, must not hold up the end. What it leaves
+    // is a working file, which the next copy removes.
+    await Promise.race([this.#running, Bun.sleep(endWithinMs)]);
+  }
+
+  #dropped(): boolean {
+    return this.#current === null;
   }
 
   #clearRetry(): void {
@@ -113,6 +127,7 @@ export class PlaceWorker {
     const { signal } = this.#stop;
     for (const id of this.#waiting) {
       if (signal.aborted) return;
+      this.#current = id;
       try {
         await this.#options.destination.check();
         this.#waiting.delete(id);
@@ -120,10 +135,13 @@ export class PlaceWorker {
         this.problem = null;
         this.#failures = 0;
       } catch (error) {
-        this.#waiting.add(id);
+        // An agent that was dropped in the middle does not come back.
+        if (!this.#dropped()) this.#waiting.add(id);
         if (error instanceof Stopped || this.#stop.signal.aborted) return;
         this.#fail(error instanceof PlaceFailure ? error : new PlaceFailure("cannot-write"));
         return;
+      } finally {
+        this.#current = null;
       }
     }
   }

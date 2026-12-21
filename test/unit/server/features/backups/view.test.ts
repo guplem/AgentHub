@@ -63,3 +63,13 @@ test("the newest copy among the places counts for an agent", () => {
   expect(view.agents[1]?.lastCopyAt).toBeNull();
   expect(view.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
 });
+
+test("a file that no place takes needs the person, and one that another place has does not", () => {
+  const without = (reason: "busy" | "too-big"): Partial<PlaceFacts> => ({
+    results: new Map([["1", { problem: null, skipped: [{ path: "film.mp4", reason }] }]]),
+  });
+  const whole = { results: new Map([["1", { problem: null, skipped: [] }]]) };
+  expect(state(place(null, 0, without("too-big")))).toBe("problem");
+  expect(state(place(null, 0, without("too-big")), place(null, 0, whole))).toBe("safe");
+  expect(state(place(null, 0, without("busy")))).toBe("safe");
+});
