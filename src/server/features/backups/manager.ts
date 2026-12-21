@@ -63,6 +63,7 @@ const statusOf: Readonly<Record<BackupError, number>> = {
   "holds-agent": 409,
   "inside-agent": 409,
   "cannot-write": 409,
+  busy: 409,
 };
 
 export function backupError(reason: BackupError): HttpError {
@@ -232,6 +233,23 @@ export class BackupManager {
     place.forget();
     place.worker.mark(this.#ids(), true);
     return this.view();
+  }
+
+  // Runs `work` while no copy runs, then compares every agent.
+  async whilePaused<T>(work: () => Promise<T>): Promise<T> {
+    const held = [...this.#places];
+    await Promise.all(held.map((place) => place.worker.hold()));
+    try {
+      return await work();
+    } finally {
+      for (const place of held) place.worker.release();
+      void this.refresh().catch(() => undefined);
+    }
+  }
+
+  // The folders of the places, for a restore that must not write into them.
+  get placePaths(): readonly string[] {
+    return this.#places.map((place) => place.path);
   }
 
   // Compares every agent now, also in a place that waits after a problem.

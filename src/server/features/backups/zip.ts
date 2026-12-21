@@ -104,11 +104,19 @@ async function nextEntry(zip: OpenZip): Promise<Entry | null> {
 }
 
 // Writes the files of the zip `file` into `folder`. An entry that would land outside is refused.
-export async function unzipTo(file: string, folder: string): Promise<void> {
+export async function unzipTo(
+  file: string,
+  folder: string,
+  onProgress: (done: number, total: number) => void = () => undefined,
+): Promise<void> {
+  await mkdir(fullPath(folder), { recursive: true });
   const handle = await open(fullPath(file), "r");
   try {
     const zip = await openZip(handle.fd);
+    let done = 0;
     for (let entry = await nextEntry(zip); entry !== null; entry = await nextEntry(zip)) {
+      done += 1;
+      onProgress(done, zip.entryCount);
       const isFolder = entry.fileName.endsWith("/");
       const path = isFolder ? entry.fileName.slice(0, -1) : entry.fileName;
       const full = insidePath(folder, path);

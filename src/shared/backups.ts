@@ -90,7 +90,75 @@ export const backupErrors = [
   "holds-agent",
   "inside-agent",
   "cannot-write",
+  // A restore runs already.
+  "busy",
 ] as const;
 export type BackupError = (typeof backupErrors)[number];
 
 export const backupsChanged = defineEvent("backups.changed", BackupsView);
+
+// Bringing an agent back.
+
+// Where the copies are. The path is the folder that the person picked, or the backup folder itself.
+export const RestoreSource = z.object({ kind: z.literal("folder"), path: z.string().min(1) });
+export type RestoreSource = z.infer<typeof RestoreSource>;
+
+// One agent found in a backup.
+export const FoundAgent = z.object({
+  // Names the copy in its backup.
+  key: z.string(),
+  // The id that the agent had when it was copied. Null when the backup does not say.
+  agentId: z.string().nullable(),
+  name: z.string(),
+  color: AgentColor,
+  icon: AgentIcon,
+  // When the live copy last changed. Null when there is no whole live copy.
+  copiedAt: z.string().nullable(),
+  // The days with a daily copy, newest first, such as "2026-12-21".
+  days: z.array(z.string()),
+});
+export type FoundAgent = z.infer<typeof FoundAgent>;
+
+export const FoundBackup = z.object({ agents: z.array(FoundAgent) });
+export type FoundBackup = z.infer<typeof FoundBackup>;
+
+export const RestoreBody = z.object({
+  source: RestoreSource,
+  key: z.string().min(1),
+  // A day of `days`, or null for the live copy.
+  day: z
+    .string()
+    .regex(/^\d{4}-\d\d-\d\d$/)
+    .nullable(),
+  to: z.discriminatedUnion("kind", [
+    // A new agent, in a new folder inside `parent`.
+    z.object({ kind: z.literal("new"), parent: z.string().min(1) }),
+    // In place of what an agent holds now. A safety copy of that is made first.
+    z.object({ kind: z.literal("over"), agentId: z.string().min(1) }),
+  ]),
+});
+export type RestoreBody = z.infer<typeof RestoreBody>;
+
+// Why a restore failed. "full" and "cannot-write" are about the computer. "source-gone": the backup
+// went away. "damaged": the copy cannot be read whole. "bad-parent": the new agent would live inside
+// a backup.
+export const RestoreProblem = z.enum(["full", "cannot-write", "source-gone", "damaged", "bad-parent"]);
+export type RestoreProblem = z.infer<typeof RestoreProblem>;
+
+export const RestoreStatus = z.object({
+  state: z.enum(["idle", "running", "done", "failed"]),
+  // The agent's name.
+  name: z.string(),
+  done: z.number().int(),
+  total: z.number().int(),
+  // The agent that holds the restored files. Null until it is done.
+  agentId: z.string().nullable(),
+  // The folder with what was there before. Null when there was nothing.
+  safetyCopy: z.string().nullable(),
+  // Files that could not be brought back.
+  skipped: z.array(z.string()),
+  problem: RestoreProblem.nullable(),
+});
+export type RestoreStatus = z.infer<typeof RestoreStatus>;
+
+export const restoreChanged = defineEvent("backups.restore", RestoreStatus);
