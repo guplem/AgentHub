@@ -18,10 +18,13 @@ import { unzipTo } from "./zip.ts";
 
 export interface FetchOptions {
   readonly work: string;
+  readonly signal: AbortSignal;
   readonly onProgress: (done: number, total: number) => void;
 }
 
 export interface CopySource {
+  // The backup folder, which must never get an agent inside it. Null for one that is not a folder.
+  readonly root: string | null;
   readonly list: () => Promise<FoundAgent[]>;
   // Writes one copy into the empty folder `target`. Gives the files that could not be read.
   readonly fetch: (
@@ -50,6 +53,7 @@ export async function folderSource(path: string): Promise<CopySource | null> {
   const root = await findRoot(path);
   if (root === null) return null;
   return {
+    root,
     list: async () => {
       const found = await Promise.all(
         (await findCopies(root)).map(async ({ folder, record }): Promise<FoundAgent> => {
@@ -71,12 +75,17 @@ export async function folderSource(path: string): Promise<CopySource | null> {
     },
     fetch: async (key, day, target, options) => {
       if (day !== null) {
-        await unzipTo(historyFile(root, key, day), target, options.onProgress);
+        await unzipTo(historyFile(root, key, day), target, options.onProgress, options.signal);
         return [];
       }
       const live = liveFolder(root, key);
-      const result = await mirror(live, target, await scanFolder(live), options);
-      return result.skipped.map((file) => file.path);
+      const want = await scanFolder(live);
+      const result = await mirror(live, target, want, options);
+      const skipped = new Set(result.skipped.map((file) => file.path));
+      // Nothing may be missing in silence.
+      const have = await scanFolder(target);
+      for (const path of want.files.keys()) if (!have.files.has(path)) skipped.add(path);
+      return [...skipped];
     },
     adopt: (key, agentId) => adoptCopy(root, key, agentId),
   };

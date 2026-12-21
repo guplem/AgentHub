@@ -65,6 +65,7 @@ const statusOf: Readonly<Record<BackupError, number>> = {
   "inside-agent": 409,
   "cannot-write": 409,
   busy: 409,
+  working: 409,
 };
 
 export function backupError(reason: BackupError): HttpError {
@@ -100,6 +101,8 @@ export class BackupManager {
   #check: ReturnType<typeof setInterval> | null = null;
   #saying: ReturnType<typeof setTimeout> | null = null;
   #refreshing: Promise<void> = Promise.resolve();
+  // The agent whose restore broke off, or runs now. It stays out of the copies.
+  halfRestored: string | null = null;
   #ended = false;
   #scene: DemoScene = "real";
 
@@ -175,6 +178,7 @@ export class BackupManager {
       enabled: this.#settings.enabled,
       historyDays: this.#settings.historyDays,
       agents: this.#agents,
+      halfRestored: this.halfRestored,
       now: this.#services.now(),
       places: this.#places.map((place): PlaceFacts => ({
         id: place.id,
@@ -288,7 +292,8 @@ export class BackupManager {
   // The agents to copy now.
   #wanted(): readonly Agent[] {
     if (!this.#settings.enabled || this.#places.length === 0) return [];
-    return this.#agents.filter((agent) => agent.backup);
+    // An agent that is half restored must not replace its good copy.
+    return this.#agents.filter((agent) => agent.backup && agent.id !== this.halfRestored);
   }
 
   #ids(): string[] {

@@ -11,8 +11,9 @@ export const PlaceProblem = z.enum(["offline", "full", "cannot-write", "changed"
 export type PlaceProblem = z.infer<typeof PlaceProblem>;
 
 // Why one agent has no new copy. "missing": its folder is gone. "empty": its folder holds nothing,
-// while the copy does. "inside-place": its folder and the backup hold one another.
-export const AgentCopyProblem = z.enum(["missing", "empty", "inside-place"]);
+// while the copy does. "inside-place": its folder and the backup hold one another. "half-restored": a
+// restore over it broke off and could not be undone, so its good copy stays as it is.
+export const AgentCopyProblem = z.enum(["missing", "empty", "inside-place", "half-restored"]);
 export type AgentCopyProblem = z.infer<typeof AgentCopyProblem>;
 
 // Why one file was left for later, or cannot be copied. "busy": another program holds it. "name":
@@ -92,6 +93,8 @@ export const backupErrors = [
   "cannot-write",
   // A restore runs already.
   "busy",
+  // An agent works in a chat now, so its files may change.
+  "working",
 ] as const;
 export type BackupError = (typeof backupErrors)[number];
 
@@ -141,8 +144,15 @@ export type RestoreBody = z.infer<typeof RestoreBody>;
 
 // Why a restore failed. "full" and "cannot-write" are about the computer. "source-gone": the backup
 // went away. "damaged": the copy cannot be read whole. "bad-parent": the new agent would live inside
-// a backup.
-export const RestoreProblem = z.enum(["full", "cannot-write", "source-gone", "damaged", "bad-parent"]);
+// a backup. "interrupted": the computer went off in the middle.
+export const RestoreProblem = z.enum([
+  "full",
+  "cannot-write",
+  "source-gone",
+  "damaged",
+  "bad-parent",
+  "interrupted",
+]);
 export type RestoreProblem = z.infer<typeof RestoreProblem>;
 
 export const RestoreStatus = z.object({
@@ -155,6 +165,10 @@ export const RestoreStatus = z.object({
   agentId: z.string().nullable(),
   // The folder with what was there before. Null when there was nothing.
   safetyCopy: z.string().nullable(),
+  // True while the person can still stop it, because nothing of the agent changed.
+  canCancel: z.boolean(),
+  // True when the agent now holds a mix of old and restored files.
+  halfDone: z.boolean(),
   // Files that could not be brought back.
   skipped: z.array(z.string()),
   problem: RestoreProblem.nullable(),

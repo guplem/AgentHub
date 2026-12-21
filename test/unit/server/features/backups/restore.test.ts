@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import { FoundBackup, RestoreStatus, type FoundAgent } from "../../../../../src/shared/backups.ts";
@@ -26,6 +26,9 @@ async function find(path = hub.place): Promise<FoundAgent[]> {
   return FoundBackup.parse(await answer.json()).agents;
 }
 
+const status = async (): Promise<RestoreStatus> =>
+  RestoreStatus.parse(await (await hub.call("GET", "/api/backups/restore")).json());
+
 async function restore(
   key: string,
   to: { kind: "new"; parent: string } | { kind: "over"; agentId: string },
@@ -35,8 +38,8 @@ async function restore(
   const started = await hub.call("POST", "/api/backups/restore", { source, key, day, to });
   expect(started.status).toBe(200);
   for (;;) {
-    const status = RestoreStatus.parse(await (await hub.call("GET", "/api/backups/restore")).json());
-    if (status.state !== "running") return status;
+    const now = await status();
+    if (now.state !== "running") return now;
     await Bun.sleep(10);
   }
 }
@@ -72,10 +75,10 @@ test("a new computer gets the agent back, and goes on in the same copy", async (
   await rm(old.folder, { recursive: true });
   hub = await startHub(root);
   const parent = join(root, "new computer", "Agents");
-  const status = await restore("Clase de 3º", { kind: "new", parent });
-  expect(status).toMatchObject({ state: "done", problem: null, skipped: [], safetyCopy: null });
+  const ended = await restore("Clase de 3º", { kind: "new", parent });
+  expect(ended).toMatchObject({ state: "done", problem: null, skipped: [], safetyCopy: null });
   const [agent] = await agents();
-  expect(agent).toMatchObject({ id: status.agentId!, name: "Clase de 3º", trust: "ask", color: old.color });
+  expect(agent).toMatchObject({ id: ended.agentId!, name: "Clase de 3º", trust: "ask", color: old.color });
   expect(agent?.folder).toBe(join(parent, "Clase de 3º"));
   expect(await read(agent!.folder)).toMatchObject(files);
   expect(await readdir(parent)).toEqual(["Clase de 3º"]);
@@ -86,8 +89,8 @@ test("a new computer gets the agent back, and goes on in the same copy", async (
 
 test("a restore beside the agent that still exists makes a second agent with its own copy", async () => {
   const agent = await backedUp();
-  const status = await restore("Clase de 3º", { kind: "new", parent: dirname(agent.folder) });
-  expect(status.state).toBe("done");
+  const ended = await restore("Clase de 3º", { kind: "new", parent: dirname(agent.folder) });
+  expect(ended.state).toBe("done");
   expect(await agents()).toHaveLength(2);
   await hub.until((view) => view.state === "safe");
   expect(await readdir(hub.backup)).toContain("Clase de 3º (2)");
@@ -102,14 +105,14 @@ test("a restore over an agent brings the old files back and keeps what it replac
     if (view.state !== "safe") return false;
     return (await read(join(hub.backup, "Clase de 3º")))["extra.md"] === "x";
   });
-  const status = await restore("Clase de 3º", { kind: "over", agentId: agent.id }, today);
-  expect(status).toMatchObject({ state: "done", agentId: agent.id, skipped: [] });
+  const ended = await restore("Clase de 3º", { kind: "over", agentId: agent.id }, today);
+  expect(ended).toMatchObject({ state: "done", agentId: agent.id, skipped: [] });
   const now = await read(agent.folder);
   expect(now["memory/año.md"]).toBe("one");
   expect(now["extra.md"]).toBeUndefined();
   // What a backup leaves out stays where it is.
   expect(await Bun.file(join(agent.folder, ".git", "HEAD")).text()).toBe("mine");
-  const safety = status.safetyCopy!;
+  const safety = ended.safetyCopy!;
   expect(basename(safety)).toMatch(/ \(before \d{4}-\d\d-\d\d\)$/);
   expect(await read(safety)).toMatchObject({ "memory/año.md": "ruined", "extra.md": "x" });
   expect((await readdir(dirname(agent.folder))).filter((name) => name.startsWith("."))).toEqual([]);
@@ -120,8 +123,8 @@ test("a restore over an agent brings the old files back and keeps what it replac
 test("an agent whose folder is gone comes back in its place", async () => {
   const agent = await backedUp();
   await rm(agent.folder, { recursive: true });
-  const status = await restore("Clase de 3º", { kind: "over", agentId: agent.id });
-  expect(status).toMatchObject({ state: "done", safetyCopy: null });
+  const ended = await restore("Clase de 3º", { kind: "over", agentId: agent.id });
+  expect(ended).toMatchObject({ state: "done", safetyCopy: null });
   expect(await read(agent.folder)).toMatchObject(files);
   await hub.until((view) => view.state === "safe");
 });
@@ -130,8 +133,8 @@ test("a damaged daily copy changes nothing", async () => {
   const agent = await backedUp();
   const day = "2026-01-02";
   await writeFile(join(rootOf(hub.place), "history", "Clase de 3º", `${day}.zip`), "broken");
-  const status = await restore("Clase de 3º", { kind: "over", agentId: agent.id }, day);
-  expect(status).toMatchObject({ state: "failed", problem: "damaged", agentId: null });
+  const ended = await restore("Clase de 3º", { kind: "over", agentId: agent.id }, day);
+  expect(ended).toMatchObject({ state: "failed", problem: "damaged", agentId: null });
   expect(await read(agent.folder)).toMatchObject(files);
   expect(await readdir(dirname(agent.folder))).toEqual([basename(agent.folder)]);
 });
@@ -155,7 +158,110 @@ test("a copy whose record is lost can still come back", async () => {
   await put(join(hub.backup, "Vieja"), files);
   await zipFolder(join(hub.backup, "Vieja"), join(hub.backup, "history", "Vieja", "2026-01-02.zip"));
   expect(await find()).toMatchObject([{ key: "Vieja", name: "Vieja", agentId: null, days: ["2026-01-02"] }]);
-  const status = await restore("Vieja", { kind: "new", parent: join(root, "agents") }, "2026-01-02");
-  expect(status.state).toBe("done");
+  const ended = await restore("Vieja", { kind: "new", parent: join(root, "agents") }, "2026-01-02");
+  expect(ended.state).toBe("done");
   expect(await read(join(root, "agents", "Vieja"))).toMatchObject(files);
+});
+
+test("a daily copy with one changed byte is damaged, and changes nothing", async () => {
+  // A picture is stored as it is, so the zip itself still reads well.
+  const agent = await backedUp();
+  await put(agent.folder, { "foto.png": "a picture of the class" });
+  const zip = join(rootOf(hub.place), "history", "Clase de 3º", "2026-01-02.zip");
+  await zipFolder(agent.folder, zip);
+  const bytes = await readFile(zip, "latin1");
+  await writeFile(zip, bytes.replace("a picture of the class", "a picture of the glass"), "latin1");
+  const ended = await restore("Clase de 3º", { kind: "over", agentId: agent.id }, "2026-01-02");
+  expect(ended).toMatchObject({ state: "failed", problem: "damaged", safetyCopy: null });
+  expect((await read(agent.folder))["foto.png"]).toBe("a picture of the class");
+});
+
+test("a new agent never goes inside the backup it comes from, also with no places set up", async () => {
+  const old = await backedUp();
+  await hub.app.stop();
+  await rm(join(root, "home"), { recursive: true });
+  await rm(old.folder, { recursive: true });
+  hub = await startHub(root);
+  const ended = await restore("Clase de 3º", { kind: "new", parent: join(hub.backup, "Clase de 3º", "new") });
+  expect(ended).toMatchObject({ state: "failed", problem: "bad-parent" });
+  expect(await read(join(hub.backup, "Clase de 3º"))).toMatchObject(files);
+  expect(await readdir(join(hub.backup, "Clase de 3º"))).not.toContain("new");
+});
+
+test("a restore over an agent waits for a chat that works, and an update waits for the restore", async () => {
+  const agent = await backedUp();
+  const undo = hub.app.services.activity.mark("working");
+  const body = {
+    source: { kind: "folder", path: hub.place },
+    key: "Clase de 3º",
+    day: null,
+    to: { kind: "over", agentId: agent.id },
+  };
+  const refused = await hub.call("POST", "/api/backups/restore", body);
+  expect(refused.status).toBe(409);
+  expect(((await refused.json()) as { error: string }).error).toBe("working");
+  undo();
+  await hub.call("POST", "/api/backups/restore", body);
+  expect(hub.app.services.activity.isIdle()).toBe(false);
+  while ((await status()).state === "running") await Bun.sleep(10);
+  await Bun.sleep(10);
+  expect(hub.app.services.activity.isIdle()).toBe(true);
+});
+
+test("the person can stop a restore before it changes anything", async () => {
+  const many = Object.fromEntries(Array.from({ length: 400 }, (_, index) => [`${String(index)}.md`, "x"]));
+  const agent = await hub.addAgent("Grande", many);
+  await hub.addPlace();
+  await hub.until((view) => view.state === "safe");
+  const source = { kind: "folder", path: hub.place };
+  const to = { kind: "over", agentId: agent.id };
+  const begun = await hub.call("POST", "/api/backups/restore", { source, key: "Grande", day: null, to });
+  expect(((await begun.json()) as RestoreStatus).canCancel).toBe(true);
+  const stopped = RestoreStatus.parse(await (await hub.call("DELETE", "/api/backups/restore")).json());
+  expect(stopped.state).toBe("idle");
+  expect(Object.keys(await read(agent.folder)).length).toBeGreaterThanOrEqual(400);
+  expect(await readdir(dirname(agent.folder))).toEqual([basename(agent.folder)]);
+}, 30_000);
+
+test("a restore that the computer cut off is put back at the next start", async () => {
+  const agent = await backedUp();
+  await hub.app.stop();
+  // As a power cut leaves it: the safety copy is whole, and the agent holds a mix.
+  const safetyCopy = `${agent.folder} (before 2026-12-21)`;
+  await put(safetyCopy, { "AGENTS.md": "mine", "memory/año.md": "mine too" });
+  await rm(join(agent.folder, "memory"), { recursive: true });
+  await writeFile(join(agent.folder, "AGENTS.md"), "restored");
+  await mkdir(join(dirname(agent.folder), ".agent-hub-restore-1234"));
+  await writeFile(
+    join(root, "home", "state", "backups.replacing.json"),
+    JSON.stringify({ agentId: agent.id, name: agent.name, safetyCopy }),
+  );
+  hub = await startHub(root);
+  await hub.until(async () => (await status()).state === "failed");
+  expect(await status()).toMatchObject({ problem: "interrupted", halfDone: false, safetyCopy: null });
+  expect(await read(agent.folder)).toEqual({ "AGENTS.md": "mine", "memory/año.md": "mine too" });
+  expect(await readdir(dirname(agent.folder))).toEqual([basename(agent.folder)]);
+  await hub.until(async () => (await read(join(hub.backup, "Clase de 3º")))["memory/año.md"] === "mine too");
+});
+
+test("an agent that stays half restored keeps its good copy", async () => {
+  const agent = await backedUp();
+  await hub.app.stop();
+  await rm(join(agent.folder, "memory"), { recursive: true });
+  await writeFile(
+    join(root, "home", "state", "backups.replacing.json"),
+    JSON.stringify({ agentId: agent.id, name: agent.name, safetyCopy: join(root, "gone") }),
+  );
+  hub = await startHub(root);
+  const view = await hub.until(
+    (now) => now.agents[0]?.problem === "half-restored" && now.state === "problem",
+  );
+  expect(view.agents[0]?.backup).toBe(true);
+  await hub.call("POST", "/api/backups/now", {});
+  await Bun.sleep(200);
+  expect(await read(join(hub.backup, "Clase de 3º"))).toMatchObject(files);
+  // A restore that ends well clears it.
+  expect((await restore("Clase de 3º", { kind: "over", agentId: agent.id })).state).toBe("done");
+  await hub.until((now) => now.state === "safe");
+  expect(await read(agent.folder)).toMatchObject(files);
 });

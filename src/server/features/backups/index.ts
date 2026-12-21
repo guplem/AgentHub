@@ -57,7 +57,7 @@ export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFea
         post("/api/backups/restore", RestoreBody, ({ body }): Promise<RestoreStatus> =>
           restorer().start(body),
         ),
-        del("/api/backups/restore", (): RestoreStatus => restorer().clear()),
+        del("/api/backups/restore", (): Promise<RestoreStatus> => restorer().clear()),
         // The demo and the captures show a state that is hard to bring about.
         post("/api/backups/demo", DemoBody, ({ body }): BackupsView => {
           if (services.env["AGENTHUB_ENGINE"] !== "fake") throw new HttpError(404, "Not found");
@@ -68,11 +68,13 @@ export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFea
     demo: seedDemoBackups,
     start: async (services) => {
       const manager = new BackupManager(services, times);
+      const restorer = new Restorer(services, manager);
+      await restorer.recover();
       await manager.start();
       const unsubscribe = services.bus.subscribe((envelope) => {
         if (envelope.type === agentsChanged.type) void manager.refresh().catch(() => undefined);
       });
-      running.set(services, { manager, restorer: new Restorer(services, manager), unsubscribe });
+      running.set(services, { manager, restorer, unsubscribe });
     },
     stop: async (services) => {
       const found = running.get(services);

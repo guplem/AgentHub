@@ -35,7 +35,7 @@ function place(
 }
 
 const state = (...places: PlaceFacts[]): BackupState =>
-  backupsView({ enabled: true, historyDays: 14, agents: [agent], places, now }).state;
+  backupsView({ enabled: true, historyDays: 14, agents: [agent], halfRestored: null, places, now }).state;
 
 test("the state at a glance follows the place that needs the most", () => {
   expect(state()).toBe("no-place");
@@ -56,6 +56,7 @@ test("the newest copy among the places counts for an agent", () => {
     enabled: true,
     historyDays: 14,
     agents: [agent, { ...agent, id: "2", backup: false }],
+    halfRestored: null,
     places: [place(null, 3), place(null, 1)],
     now,
   });

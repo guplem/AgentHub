@@ -199,6 +199,17 @@ test("an agent folder that goes away during a copy removes nothing", async () =>
   expect(await read(target)).toEqual({ "a.md": "a", "b.md": "b" });
 });
 
+test("a source that goes away in the middle fails, instead of looking whole", async () => {
+  await put(source, { "a.md": "a", "b.md": "b", "c.md": "c" });
+  const failure = await run({
+    copy: async (from, to) => {
+      await copyFile(from, to);
+      await rm(source, { recursive: true });
+    },
+  }).catch((error: unknown) => error);
+  expect((failure as AgentFailure).reason).toBe("missing");
+});
+
 test("one file that cannot be copied does not hold the others back", async () => {
   await put(source, { "base.accdb": "locked in the middle", "z.md": "z" });
   const result = await run({
