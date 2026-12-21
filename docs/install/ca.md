@@ -17,21 +17,23 @@ PowerShell és una finestra on enganxes una línia. Prem la tecla Windows, escri
 
 ## 2. Enganxa la línia
 
-Copia aquesta línia. Selecciona-la i prem Ctrl i C.
+Copia aquesta línia. Selecciona la línia de sota i prem Ctrl i C.
 
 ```
 irm https://github.com/guplem/AgentHub/releases/latest/download/install.ps1 | iex
 ```
 
-Fes clic dins la finestra de PowerShell i prem el botó dret una vegada. La línia apareix. Prem Retorn.
+Fes clic dins la finestra de PowerShell. Prem Ctrl i V. Si no apareix res, prem el botó dret una vegada. La línia apareix. Prem Retorn.
 
 ![PowerShell amb la línia d'instal·lació enganxada](pictures/powershell-paste.svg)
 
 ## 3. Què veuràs
 
-PowerShell escriu unes quantes línies, en el teu idioma. Es veuen així:
+PowerShell escriu unes quantes línies. Es veuen així:
 
 ![PowerShell amb les línies de la instal·lació i l'avís que tot està a punt](pictures/powershell-done.svg)
+
+La finestra mostra aquestes línies en l'idioma de Windows.
 
 Quan llegeixis "Agent Hub està a punt", el navegador obre Agent Hub. La configuració continua allà, pas a pas. Pots tancar la finestra de PowerShell.
 
@@ -39,7 +41,7 @@ Quan llegeixis "Agent Hub està a punt", el navegador obre Agent Hub. La configu
 
 ## Notes de seguretat
 
-- Windows SmartScreen no mostra cap avís amb aquest tipus d'instal·lació.
+- Windows normalment no mostra cap avís amb aquesta instal·lació. Si Windows avisa igualment, fes clic a Més informació i després a Executa igualment.
 - El teu antivirus pot revisar el programa nou una estona la primera vegada. Llavors l'engegada pot trigar un minut. Espera.
 - Si el teu antivirus el bloqueja, permet `agenthub.exe` a l'antivirus i torna a executar la línia.
 
@@ -71,9 +73,9 @@ Agent Hub continua funcionant en segon pla. La seva icona és al costat del rell
 
 Els colors:
 
-- Verd blavós: en marxa.
+- Verd blavós: en marxa. El text diu "Agent Hub: A punt. Fes clic per obrir".
 - Verd blavós amb un punt blau: un agent està treballant.
-- Verd blavós amb un punt taronja: un agent et necessita.
+- Verd blavós amb un punt taronja: un agent et necessita. El text diu "Agent Hub: Un agent necessita la teva atenció".
 - Vermell amb "!" a la bafarada: hi ha un problema. Passa el ratolí per la icona per llegir-lo. Diu el pas següent, per exemple "Agent Hub: No respon. Clic dret, Reinicia".
 - Gris: engegant-se o aturat.
 
@@ -94,8 +96,8 @@ irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | 
 
 Fa dues preguntes. Escriu `s` i prem Retorn per dir que sí, o `n` per dir que no.
 
-1. "Vols treure Agent Hub d'aquest ordinador?" Sí treu el programa.
-2. "Vols esborrar també els teus ajustos i xats d'Agent Hub?" Sí els esborra. No els conserva, així que una instal·lació futura els troba.
+1. "Vols treure Agent Hub d'aquest ordinador? (s/n)" Sí treu el programa.
+2. "Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" Sí els esborra. No els conserva, i una instal·lació futura els trobarà.
 
 Les teves carpetes d'agents sempre es queden on són.
 

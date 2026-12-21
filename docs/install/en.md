@@ -17,21 +17,23 @@ PowerShell is a window where you paste one line. Press the Windows key, type `Po
 
 ## 2. Paste the line
 
-Copy this line. Select it, then press Ctrl and C.
+Copy this line. Select the line below, then press Ctrl and C.
 
 ```
 irm https://github.com/guplem/AgentHub/releases/latest/download/install.ps1 | iex
 ```
 
-Click inside the PowerShell window and right-click once. The line appears. Press Enter.
+Click inside the PowerShell window. Press Ctrl and V. If nothing appears, right-click once. The line appears. Press Enter.
 
 ![PowerShell with the install line pasted](pictures/powershell-paste.svg)
 
 ## 3. What you will see
 
-PowerShell prints a few lines, in your language. They look like this:
+PowerShell prints a few lines. They look like this:
 
 ![PowerShell showing the install lines and the ready message](pictures/powershell-done.svg)
+
+The window shows these lines in the language of Windows.
 
 When you read "Agent Hub is ready", your browser opens Agent Hub. The setup continues there, one step at a time. You can close the PowerShell window.
 
@@ -39,7 +41,7 @@ When you read "Agent Hub is ready", your browser opens Agent Hub. The setup cont
 
 ## Security notes
 
-- Windows SmartScreen shows no warning for this kind of install.
+- Windows normally shows no warning for this install. If Windows asks anyway, click More info, then Run anyway.
 - Your antivirus may check the new program for a while the first time. The start can then take a minute. Wait.
 - If your antivirus blocks it, allow `agenthub.exe` in the antivirus, then run the line again.
 
@@ -71,9 +73,9 @@ Agent Hub keeps running in the background. Its icon sits near the clock, at the 
 
 The colours:
 
-- Teal: running.
+- Teal: running. The tooltip says "Agent Hub: Ready. Click to open".
 - Teal with a blue dot: an agent is working.
-- Teal with an orange dot: an agent needs you.
+- Teal with an orange dot: an agent needs you. The tooltip says "Agent Hub: An agent needs you. Click to open".
 - Red with "!" in the bubble: a problem. Hold the mouse over the icon to read it. It says the next step, for example "Agent Hub: Not answering. Right-click, then Restart".
 - Grey: starting or stopped.
 
@@ -94,8 +96,8 @@ irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | 
 
 It asks two questions. Type `y` and press Enter to say yes, or `n` for no.
 
-1. "Remove Agent Hub from this computer?" Yes removes the program.
-2. "Also delete your Agent Hub settings and chats?" Yes deletes them. No keeps them, so a later install finds them.
+1. "Remove Agent Hub from this computer? (y/n)" Yes removes the program.
+2. "Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)" Yes deletes them. No keeps them, and a later install finds them.
 
 Your agent folders always stay where they are.
 

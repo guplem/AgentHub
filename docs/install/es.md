@@ -17,21 +17,23 @@ PowerShell es una ventana donde pegas una línea. Pulsa la tecla Windows, escrib
 
 ## 2. Pega la línea
 
-Copia esta línea. Selecciónala y pulsa Ctrl y C.
+Copia esta línea. Selecciona la línea de abajo y pulsa Ctrl y C.
 
 ```
 irm https://github.com/guplem/AgentHub/releases/latest/download/install.ps1 | iex
 ```
 
-Haz clic dentro de la ventana de PowerShell y pulsa el botón derecho una vez. La línea aparece. Pulsa Intro.
+Haz clic dentro de la ventana de PowerShell. Pulsa Ctrl y V. Si no aparece nada, pulsa el botón derecho una vez. La línea aparece. Pulsa Intro.
 
 ![PowerShell con la línea de instalación pegada](pictures/powershell-paste.svg)
 
 ## 3. Qué verás
 
-PowerShell escribe unas líneas, en tu idioma. Se ven así:
+PowerShell escribe unas líneas. Se ven así:
 
 ![PowerShell con las líneas de la instalación y el aviso de que todo está listo](pictures/powershell-done.svg)
+
+La ventana muestra estas líneas en el idioma de Windows.
 
 Cuando leas "Agent Hub está listo", el navegador abre Agent Hub. La configuración sigue allí, paso a paso. Puedes cerrar la ventana de PowerShell.
 
@@ -39,7 +41,7 @@ Cuando leas "Agent Hub está listo", el navegador abre Agent Hub. La configuraci
 
 ## Notas de seguridad
 
-- Windows SmartScreen no muestra ningún aviso con este tipo de instalación.
+- Windows normalmente no muestra ningún aviso con esta instalación. Si Windows avisa de todos modos, haz clic en Más información y luego en Ejecutar de todas formas.
 - Tu antivirus puede revisar el programa nuevo un rato la primera vez. Entonces el arranque puede tardar un minuto. Espera.
 - Si tu antivirus lo bloquea, permite `agenthub.exe` en el antivirus y vuelve a ejecutar la línea.
 
@@ -71,9 +73,9 @@ Agent Hub sigue funcionando en segundo plano. Su icono está junto al reloj, en 
 
 Los colores:
 
-- Verde azulado: en marcha.
+- Verde azulado: en marcha. El texto dice "Agent Hub: Listo. Haz clic para abrir".
 - Verde azulado con un punto azul: un agente está trabajando.
-- Verde azulado con un punto naranja: un agente te necesita.
+- Verde azulado con un punto naranja: un agente te necesita. El texto dice "Agent Hub: Un agente necesita tu atención".
 - Rojo con "!" en el globo: hay un problema. Pasa el ratón por el icono para leerlo. Dice el siguiente paso, por ejemplo "Agent Hub: No responde. Clic derecho, Reiniciar".
 - Gris: arrancando o detenido.
 
@@ -94,8 +96,8 @@ irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | 
 
 Hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.
 
-1. "¿Quitar Agent Hub de este ordenador?" Sí quita el programa.
-2. "¿Borrar también tus ajustes y chats de Agent Hub?" Sí los borra. No los conserva, así que una instalación futura los encuentra.
+1. "¿Quitar Agent Hub de este ordenador? (s/n)" Sí quita el programa.
+2. "¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)" Sí los borra. No los conserva, y una instalación futura los encontrará.
 
 Tus carpetas de agentes siempre se quedan donde están.
 

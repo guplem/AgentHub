@@ -8,6 +8,8 @@ An agent is a folder on your computer. The folder holds what the agent is (`AGEN
 
 ## Install
 
+Never used PowerShell? [Follow the step-by-step guide first](docs/install/en.md). Also in [Español](docs/install/es.md) and [Català](docs/install/ca.md).
+
 On Windows, open PowerShell and paste this line:
 
 ```
@@ -19,8 +21,6 @@ On Linux, open a terminal and paste this line:
 ```
 curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.sh | sh
 ```
-
-**New to this? [Follow the step-by-step guide with pictures](docs/install/en.md).** Also in [Español](docs/install/es.md) and [Català](docs/install/ca.md).
 
 ## What it will do
 

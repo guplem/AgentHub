@@ -7,9 +7,8 @@
 <text x="46" y="90">Agent Hub install</text>
 <text x="46" y="118">  Downloading Agent Hub...</text>
 <text x="46" y="146" fill="#86EFAC">  [ok] Downloaded and checked.</text>
-<text x="46" y="174" fill="#86EFAC">  [ok] Installed in C:\Users\you\AppData\Local\Programs\AgentHub.</text>
+<text x="46" y="174" fill="#86EFAC">  [ok] Installed in C:\Users\you\...\AgentHub.</text>
 <text x="46" y="202">  Starting Agent Hub. This can take a minute...</text>
 <text x="46" y="244" fill="#5EEAD4">Agent Hub is ready. Your browser opens it now.</text>
 </g>
-<text x="46" y="296" font-size="13" fill="#CBD5E1">The text may be in Spanish or Catalan on your computer.</text>
 </svg>
