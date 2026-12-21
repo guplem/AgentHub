@@ -1,6 +1,7 @@
 // Start, stop and restart a running Agent Hub from the command line. The commands `start`,
 // `stop`, `restart`, `open` and `port` share these steps.
 import { readConfig, type AppConfig } from "../config.ts";
+import { hasSystemdUnit, systemdUnitName } from "../platform/autostart.ts";
 import { startSupervisorInBackground } from "../platform/background.ts";
 import { isLockFresh, runningInstancePid } from "../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../platform/local-server.ts";
@@ -55,6 +56,16 @@ async function waitForStart(
   return { kind: "failed" };
 }
 
+// With a systemd unit, systemd starts the supervisor, so that it keeps track of it.
+async function launchSupervisor(context: CliContext): Promise<boolean> {
+  const { system, env } = context;
+  if (system.platform === "linux" && hasSystemdUnit(env, system.userHome)) {
+    const command = ["systemctl", "--user", "start", systemdUnitName];
+    return (await system.spawn(command, { detached: false, env })) === 0;
+  }
+  return startSupervisorInBackground(system.self, system.platform, env, system.spawn);
+}
+
 // Starts Agent Hub in the background with no window. A supervisor that runs already, maybe
 // waiting after a taken port, gets a restart request instead: a second one would only stop.
 export async function startAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
@@ -66,12 +77,7 @@ export async function startAgentHub(context: CliContext, config: AppConfig): Pro
     if (!heldNow(paths.lockFile, context))
       await sendSupervisorRequest(paths.supervisorRequestFile, "restart");
   } else if (!heldNow(paths.lockFile, context)) {
-    const launched = await startSupervisorInBackground(
-      context.system.self,
-      context.system.platform,
-      context.env,
-      context.system.spawn,
-    ).catch(() => false);
+    const launched = await launchSupervisor(context).catch(() => false);
     if (!launched) return { kind: "failed" };
   }
   return waitForStart(context, since, () => true);

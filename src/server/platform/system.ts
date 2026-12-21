@@ -1,5 +1,6 @@
 // The parts of the system that the desktop code reads, as one seam, so a test can replace them.
 import { selfCommand, systemSpawner, type Spawner } from "./background.ts";
+import { homedir, userInfo } from "node:os";
 import { isProcessAlive, readBootId } from "./instance-lock.ts";
 
 export interface System {
@@ -13,6 +14,9 @@ export interface System {
   readonly self: readonly string[];
   // Starts other programs, such as the hidden supervisor or the browser.
   readonly spawn: Spawner;
+  // The home folder and the name of the person who runs Agent Hub.
+  readonly userHome: string;
+  readonly userName: string;
 }
 
 export function realSystem(): System {
@@ -24,5 +28,7 @@ export function realSystem(): System {
     sleep: (ms) => Bun.sleep(ms),
     self: selfCommand(process.execPath, Bun.main),
     spawn: systemSpawner,
+    userHome: homedir(),
+    userName: userInfo().username,
   };
 }
