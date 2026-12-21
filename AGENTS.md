@@ -15,7 +15,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 - `src/shared/` zod schemas and types that cross the wire. Imports nothing of ours.
 - `src/server/http/` router, Host/Origin guard, event bus, WebSocket `/api/events`.
 - `src/server/state/` data home paths, atomic file writes, the JSON store.
-- `src/server/platform/` build info, and later the code that touches the system.
+- `src/server/platform/` build info, and the code that touches the system: the lock, the port, the exit codes, the activity registry.
 - `src/server/engine/` the engine registry, `FakeEngine`, `runGuardedTurn`, and later one folder per real adapter. `src/shared/engine-port.ts` and `engine-events.ts` hold the port.
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
@@ -88,6 +88,15 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - An adapter sends `session_started` as soon as it knows its conversation id. Run every turn through `runGuardedTurn` (`src/server/engine/turn.ts`). It numbers the events (`seq`), adds the single end event when an adapter forgets it or throws, and ends the turn as `stopped` when the request's signal aborts, even if the adapter ignores it.
 - An adapter maps each tool that acts outside the agent's folder to an `ActionKind` (`src/shared/engine-events.ts`) and calls `requestApproval`. The core answers that call by itself for full trust or a saved "Do not ask again" (per agent and kind); the adapter never stores those choices.
 - `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks the steps: "tool", "error", "notice", "approval", "question", "login", "fail", or a plain reply.
+- Every engine describes its own setup in `port.setup` (`EngineSetup`, `src/shared/engine-setup.ts`), in words that name no vendor:
+  - `detect()`: installed, version, logged in. Quick, no turn.
+  - `install(progress, signal)`: installs the program for this user, with no administrator rights. Report `downloading` (with a percent when known), `installing`, `checking`. Throw `SetupError(problem, detail)` on failure.
+  - `login(show, signal)`: a guided login as steps that the page draws: `choose` (options), `open-url` (an address, maybe a `code` to type there, then `wait` or `paste`), `enter-key`, `waiting`, `done`, `failed`. Call `show` with each step; take the person's answers in `advance(input)`, which resolves once the next step is shown. The core passes only an answer that fits the step, one at a time, and ends a login after 15 minutes. A wrong code or key shows the same step again with `problem: "wrong-code"`. Set `where: "this-computer"` on an `open-url` step that only a browser on the computer can finish. Show `failed` when the program ends first. The vendor's program does the login and keeps the credential: a key may pass through `advance` to the program, but never log or store it.
+  - `logout()` (optional): removes the program's login, to change account.
+  - Validate is the same for every engine: the `engines` feature runs a one-line turn in an empty folder.
+  - Errors cross the wire as a `SetupProblem` code; the page says it in the person's language.
+- The `engines` feature (`src/server/features/engines/`) serves the setup: `GET /api/engines` (every engine, its state and the default), `GET /api/engines/:name`, `POST .../install`, `POST .../login`, `POST .../login/advance`, `DELETE .../login`, `POST .../logout`, `POST .../validate`, `PUT /api/engines/default`. A page trusts `status` over an old `done` login step. Every change goes out as `engines.changed` with the whole `EngineInfo`. With the fake engine, `POST .../fake-reset` sets an engine's scripted state, such as not installed, for the demo and the captures.
+- The fake setup shows one style of login per engine name: `claude-code` opens an address and takes the pasted code, `codex` shows a code to type on the page, `antigravity` waits for the browser, `pi` lets the person choose a provider and paste a key. A code or key `wrong` is refused.
 - Add a real adapter in `src/server/engine/<name>/index.ts` that exports an `EngineAdapter`, list it in `src/server/engine/adapters.ts`, and run `engineContract` (`test/unit/server/engine/contract.ts`) from its test file. Shared process code (start a program on Windows and Linux) goes in `src/server/platform/`.
 
 ## Agents
@@ -102,6 +111,14 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## Folders
 
 - The page cannot open the computer's file dialog, so the `folders` feature browses folders on the server: `GET /api/folders?path=` (home when empty) and `POST /api/folders` to make one. Any feature that needs the person to pick a folder uses it. The demo starts it in `Computer` inside the temporary home.
+
+## Desktop
+
+- `src/server/platform/` holds the code that runs Agent Hub as a program: the exit codes (`exit-codes.ts`, a contract with the supervisor and the systemd unit), the instance lock, the stored port (`port.ts`), the start problem file, and the activity registry.
+- One server runs per data home. `agenthub run` takes `state/instance.lock`, which a crash never leaves blocking.
+- The port: `AGENTHUB_PORT`, else `state/port.json`, else 7460. It never changes by itself. On a taken port, `run` writes `state/start-problem.json` and exits with code 5; `agenthub status` and the tray read it, and `agenthub port next` picks another port.
+- Mark busy work with `services.activity.mark("working")`, and a question for the person with `mark("needs_you")`; call the undo when it ends. The tray shows it, and an update waits for `activity.isIdle()`.
+- The command line and the tray speak the language of the system (`src/server/platform/texts.ts`, `AGENTHUB_LANG` first). Put the texts of a command in `src/server/cli/messages/<name>.ts`.
 
 ## Demo, browser tests and captures
 

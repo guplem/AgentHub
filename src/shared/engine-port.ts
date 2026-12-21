@@ -2,9 +2,10 @@
 // driving the vendor's own program, which keeps its own login: Claude Code (Agent SDK), Codex
 // (`codex app-server`), Antigravity (`agy acp`) and Pi (`pi --mode rpc`). Shape from Eva.
 import type { ActionKind, EngineEvent, EngineQuestion, QuestionAnswer } from "./engine-events.ts";
+import type { EngineName } from "./engine-names.ts";
+import type { EngineSetup } from "./engine-setup.ts";
 
-export const engineNames = ["claude-code", "codex", "antigravity", "pi"] as const;
-export type EngineName = (typeof engineNames)[number];
+export { engineNames, type EngineName } from "./engine-names.ts";
 
 // Where the turn's history comes from.
 export type TurnHistory =
@@ -45,17 +46,11 @@ export interface TurnRequest {
   readonly signal: AbortSignal;
 }
 
-// Whether the vendor's program is ready, for setup and settings.
-export interface EngineStatus {
-  readonly installed: boolean;
-  readonly loggedIn: boolean;
-  readonly version: string | null;
-}
-
 export interface EnginePort {
   readonly name: EngineName;
   // Runs one turn. The stream ends with exactly one `turn_finished` or `turn_failed`;
   // `runGuardedTurn` enforces it for every adapter.
   runTurn(request: TurnRequest): AsyncIterable<EngineEvent>;
-  status(): Promise<EngineStatus>;
+  // Detect, install and log in the vendor's program (`engine-setup.ts`).
+  readonly setup: EngineSetup;
 }

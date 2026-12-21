@@ -1,7 +1,7 @@
 // Finds the person's Documents, Desktop and Downloads folders, whatever their names: Windows and
 // Linux give them in the language of the system (Documentos, Escriptori...), and OneDrive may move them.
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 
 export interface KnownFolders {
   readonly documents: string | null;
@@ -11,13 +11,17 @@ export interface KnownFolders {
 
 const none: KnownFolders = { documents: null, desktop: null, downloads: null };
 
-// Reads `~/.config/user-dirs.dirs` of a Linux desktop: lines like XDG_DOCUMENTS_DIR="$HOME/Documentos".
+// Reads `~/.config/user-dirs.dirs` of a Linux desktop (Linux paths, so always with "/"): lines like XDG_DOCUMENTS_DIR="$HOME/Documentos".
 export function parseUserDirs(text: string, home: string): KnownFolders {
   const read = (key: string): string | null => {
     const line = new RegExp(`^\\s*${key}\\s*=\\s*"([^"]*)"`, "m").exec(text);
     const value = line?.[1];
     if (value === undefined || value === "" || value === "$HOME" || value === "$HOME/") return null;
-    return value.startsWith("$HOME/") ? join(home, value.slice(6)) : value.startsWith("/") ? value : null;
+    return value.startsWith("$HOME/")
+      ? posix.join(home, value.slice(6))
+      : value.startsWith("/")
+        ? value
+        : null;
   };
   return {
     documents: read("XDG_DOCUMENTS_DIR"),

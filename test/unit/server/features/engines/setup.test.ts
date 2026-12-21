@@ -1,0 +1,32 @@
+import { expect, test } from "bun:test";
+import { createEngineRegistry, type EngineRegistry } from "../../../../../src/server/engine/registry.ts";
+import { createSetupService, type SetupService } from "../../../../../src/server/features/engines/setup.ts";
+import { createEventBus } from "../../../../../src/server/http/bus.ts";
+
+function service(options: { loginMs?: number } = {}): { engines: EngineRegistry; setup: SetupService } {
+  const engines = createEngineRegistry({ AGENTHUB_ENGINE: "fake" }, []);
+  return { engines, setup: createSetupService({ engines, bus: createEventBus(), ...options }) };
+}
+
+test("a login that nobody finishes ends as expired, and stays ended", async () => {
+  const { engines, setup } = service({ loginMs: 5 });
+  engines.resetFake("claude-code", { installed: true, loggedIn: false });
+  setup.startLogin("claude-code");
+  await Bun.sleep(20);
+  expect((await setup.info("claude-code")).login).toMatchObject({ step: "failed", problem: "expired" });
+  const refused = await setup.advanceLogin("claude-code", { kind: "code", code: "abc" }).then(
+    () => "",
+    (error: unknown) => (error instanceof Error ? error.message : ""),
+  );
+  expect(refused).toContain("Start the login again");
+});
+
+test("a status check that hangs keeps the last known status", async () => {
+  const engines = createEngineRegistry({ AGENTHUB_ENGINE: "fake" }, []);
+  const pi = engines.get("pi");
+  if (pi === null) throw new Error("no fake pi");
+  const setup = createSetupService({ engines, bus: createEventBus(), detectMs: 5 });
+  expect((await setup.info("pi")).status.installed).toBe(true);
+  Object.assign(pi.setup, { detect: () => new Promise(() => undefined) });
+  expect((await setup.info("pi")).status.installed).toBe(true);
+});
