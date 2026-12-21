@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Segoe UI, Arial, sans-serif" role="img"><title>PowerShell window with the install line pasted</title>
+<rect width="640" height="360" rx="18" fill="#E6F2F1"/>
+<rect x="30" y="24" width="580" height="240" rx="12" fill="#012456"/>
+<rect x="30" y="24" width="580" height="30" rx="12" fill="#E2E8F0"/>
+<text x="46" y="44" font-size="13" fill="#0F172A">Windows PowerShell</text>
+<text x="46" y="84" font-size="13" fill="#fff" font-family="Consolas, monospace">PS C:\Users\you&gt; irm https://github.com/guplem/AgentHub/</text>
+<text x="46" y="104" font-size="13" fill="#fff" font-family="Consolas, monospace">releases/latest/download/install.ps1 | iex</text>
+<rect x="40" y="70" width="560" height="42" rx="6" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="400" y="140" width="190" height="84" rx="10" fill="#fff" stroke="#0F766E" stroke-width="2"/>
+<text x="418" y="170" font-size="16" fill="#0F172A" font-weight="bold">Right-click</text>
+<text x="418" y="194" font-size="13" fill="#475569">inside the window to</text>
+<text x="418" y="212" font-size="13" fill="#475569">paste, then press Enter</text>
+<g transform="translate(46 284)"><rect width="48" height="48" rx="12" fill="#0F766E"/><path d="M10 12h28a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H22l-8 7v-7h-4a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4z" fill="#fff" transform="translate(0 -2) scale(.95) translate(1.2 1.5)"/><circle cx="17" cy="23" r="2.4" fill="#0F766E"/><circle cx="24" cy="23" r="2.4" fill="#0F766E"/><circle cx="31" cy="23" r="2.4" fill="#0F766E"/></g>
+<text x="108" y="305" font-size="16" fill="#0F172A">Copy the line first, then paste it here.</text>
+<text x="108" y="326" font-size="13" fill="#475569">Nothing is installed until you press Enter.</text>
+</svg>

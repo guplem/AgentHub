@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Segoe UI, Arial, sans-serif" role="img"><title>Start menu with PowerShell typed in the search box</title>
+<rect width="640" height="360" rx="18" fill="#E6F2F1"/>
+<rect x="150" y="20" width="340" height="270" rx="16" fill="#fff" stroke="#0F766E" stroke-width="3"/>
+<rect x="168" y="40" width="304" height="42" rx="21" fill="#F1F5F9" stroke="#94A3B8"/>
+<text x="192" y="67" font-size="18" fill="#0F172A">PowerShell</text>
+<rect x="168" y="100" width="304" height="52" rx="10" fill="#CCFBF1"/>
+<rect x="180" y="110" width="32" height="32" rx="8" fill="#1E3A8A"/>
+<text x="188" y="133" font-size="16" fill="#fff" font-family="Consolas, monospace">&gt;_</text>
+<text x="226" y="132" font-size="17" fill="#0F172A">Windows PowerShell</text>
+<text x="226" y="148" font-size="11" fill="#475569">App</text>
+<text x="168" y="190" font-size="15" fill="#475569">1. Press the Windows key</text>
+<text x="168" y="214" font-size="15" fill="#475569">2. Type PowerShell</text>
+<text x="168" y="238" font-size="15" fill="#0F766E" font-weight="bold">3. Press Enter</text>
+<rect x="30" y="312" width="580" height="36" rx="18" fill="#fff" stroke="#CBD5E1"/>
+<rect x="44" y="319" width="22" height="22" rx="5" fill="#0F766E"/>
+<text x="84" y="336" font-size="13" fill="#475569">Do not choose "Run as administrator"</text>
+</svg>
