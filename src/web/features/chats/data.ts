@@ -25,6 +25,19 @@ import { withChat } from "./view.ts";
 
 const nothing = z.undefined();
 
+// A load that failed tries again by itself, so an old chat never stays on the screen.
+const loadAgainMs = 4_000;
+
+function useLoadAgain(failed: boolean, load: () => void): void {
+  useEffect(() => {
+    if (!failed) return;
+    const timer = setInterval(load, loadAgainMs);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [failed, load]);
+}
+
 // Calls `load` at the start and at each new connection: what happened in between may be missing.
 function useLoad(load: () => void): void {
   useEffect(load, [load]);
@@ -63,6 +76,7 @@ export function useChatList(): ChatsState {
     );
   }, []);
   useLoad(reload);
+  useLoadAgain(failed, reload);
   useEventStream((envelope) => {
     const chat = readEvent(chatListed, envelope);
     const removed = readEvent(chatRemoved, envelope);
@@ -101,6 +115,7 @@ export function useChat(id: string): ChatState {
     );
   }, [id]);
   useLoad(reload);
+  useLoadAgain(problem === "failed", reload);
   useEventStream((envelope) => {
     const update = readEvent(chatUpdated, envelope);
     if (update?.chatId === id) setState((before) => heard(before, envelope.seq, update.change, applyChange));
@@ -121,6 +136,10 @@ function storageOrNull(): Storage | null {
   }
 }
 
+// The server is busy or away, or the device must pair again: the message goes out later by itself.
+// Any other error is an answer: the person decides.
+const mayPass = new Set([401, 403, 408, 429, 502, 503, 504]);
+
 let shared: Outbox | null = null;
 function outbox(): Outbox {
   shared ??= new Outbox({
@@ -130,7 +149,7 @@ function outbox(): Outbox {
         { id, text, files, skill, newChatFor },
         nothing,
       ),
-    isRefusal: (error) => error instanceof ApiRequestError && [400, 404, 409, 413].includes(error.status),
+    isRefusal: (error) => error instanceof ApiRequestError && !mayPass.has(error.status),
     storage: storageOrNull(),
     setTimer: (run, ms) => setTimeout(run, ms),
     clearTimer: (timer) => {
@@ -145,6 +164,18 @@ export function useOutboxConnection(): void {
   useEventStream((envelope) => {
     if (envelope.type === streamHello.type) outbox().retryNow();
   });
+  // A short loss may leave the event stream open, so the network and the screen tell it too.
+  useEffect(() => {
+    const retry = (): void => {
+      if (document.visibilityState === "visible") outbox().retryNow();
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, []);
 }
 
 export function useOutbox(chatId: string): readonly OutEntry[] {

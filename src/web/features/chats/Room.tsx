@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "../../../shared/agents.ts";
+import { summaryOf } from "../../../shared/chat-changes.ts";
 import type { Chat } from "../../../shared/chats.ts";
 import { useConnected } from "../../app/events.tsx";
 import type { AgentViewProps } from "../../app/feature.ts";
@@ -37,6 +38,8 @@ function useKeyboardRoom(): (element: HTMLElement | null) => void {
     const view = window.visualViewport;
     if (view === null) return;
     const fit = (): void => {
+      // A person who zooms in to read keeps the whole conversation.
+      if (view.scale > 1.01) return;
       room.current?.style.setProperty("--chats-height", `${String(view.height)}px`);
       room.current?.style.setProperty("--chats-top", `${String(view.offsetTop)}px`);
     };
@@ -82,33 +85,56 @@ function Offline(): ReactNode {
 }
 
 // A message that is not in the chat yet, with why.
-function Unsent({ agent, entry }: { readonly agent: Agent; readonly entry: OutEntry }): ReactNode {
+function Unsent({
+  agent,
+  entry,
+  gone,
+}: {
+  readonly agent: Agent;
+  readonly entry: OutEntry;
+  // The chat was deleted, so the message can only start a new one.
+  readonly gone: boolean;
+}): ReactNode {
   const t = useT(messages);
+  const { navigate } = useRouter();
   const { message, state } = entry;
+  const remove = (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => {
+        dropMessages(new Set([message.id]));
+      }}
+    >
+      {t("remove")}
+    </Button>
+  );
   const note =
     state === "waiting" ? (
-      <p>{t("waiting")}</p>
+      <>
+        <p>{t("waiting")}</p>
+        {remove}
+      </>
     ) : state === "refused" ? (
       <>
-        <p>{t("notSent")}</p>
+        <p>{t(gone ? "notSentGone" : "notSent")}</p>
         <Button
           size="sm"
           variant="secondary"
           onClick={() => {
-            retryMessage(message.id);
-          }}
-        >
-          {t("tryAgain")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
+            if (!gone) {
+              retryMessage(message.id);
+              return;
+            }
+            const id = crypto.randomUUID();
             dropMessages(new Set([message.id]));
+            send(agent, id, true, message);
+            navigate(chatPath(agent.id, id), { replace: true });
           }}
         >
-          {t("remove")}
+          {t(gone ? "sendInNew" : "tryAgain")}
         </Button>
+        {remove}
       </>
     ) : undefined;
   return <Bubble agent={agent} message={message} {...(note === undefined ? {} : { note })} />;
@@ -119,14 +145,17 @@ function Conversation({
   agent,
   chat,
   unsent,
+  gone,
 }: {
   readonly agent: Agent;
   readonly chat: Chat | undefined;
+  readonly gone: boolean;
   readonly unsent: readonly OutEntry[];
 }): ReactNode {
   const t = useT(messages);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const running = chat?.turns.at(-1)?.state === "running";
   const atEnd = useRef(true);
   const [away, setAway] = useState(false);
   const views = useMemo(() => (chat === undefined ? [] : turnViews(chat)), [chat]);
@@ -176,10 +205,15 @@ function Conversation({
             <Turn key={view.turn.id} chatId={chat?.id ?? ""} agent={agent} view={view} />
           ))}
           {chat?.queue.map((message) => (
-            <Bubble key={message.id} agent={agent} message={message} note={<p>{t("queued")}</p>} />
+            <Bubble
+              key={message.id}
+              agent={agent}
+              message={message}
+              note={<p>{t(running ? "queued" : "queuedAfter")}</p>}
+            />
           ))}
           {unsent.map((entry) => (
-            <Unsent key={entry.message.id} agent={agent} entry={entry} />
+            <Unsent key={entry.message.id} agent={agent} entry={entry} gone={gone} />
           ))}
         </div>
       </div>
@@ -195,6 +229,31 @@ function Conversation({
         />
       )}
     </div>
+  );
+}
+
+// Tells a screen reader how the chat goes, in one short line instead of every word that streams in.
+function Spoken({ chat }: { readonly chat: Chat | undefined }): ReactNode {
+  const t = useT(messages);
+  // An answer that was already there when the chat opened is not news.
+  const [first, setFirst] = useState<string | null>(null);
+  const state = chat === undefined ? null : `${String(chat.turns.length)}:${summaryOf(chat).state}`;
+  useEffect(() => {
+    if (state !== null) setFirst((before) => before ?? state);
+  }, [state]);
+  const words = {
+    working: "working",
+    "needs-you": "needsYou",
+    failed: "couldNotFinish",
+    idle: "answered",
+  } as const;
+  const now = chat === undefined ? "idle" : summaryOf(chat).state;
+  const old = state === first && (now === "idle" || now === "failed");
+  const quiet = chat === undefined || old || chat.turns.at(-1)?.state === "stopped";
+  return (
+    <p className="chats-spoken" role="status">
+      {quiet ? "" : t(words[now])}
+    </p>
   );
 }
 
@@ -275,7 +334,8 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
     <div ref={room} className="chats-room">
       <RoomHeader agentId={agent.id} chat={chat ?? null} />
       <Offline />
-      <Conversation agent={agent} chat={chat} unsent={unsent} />
+      <Conversation agent={agent} chat={chat} unsent={unsent} gone={problem === "gone"} />
+      <Spoken chat={chat} />
       <Composer
         agent={agent}
         layout={layout}

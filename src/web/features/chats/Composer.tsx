@@ -5,7 +5,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Button, Icon, Spinner, useToast } from "../../app/ui/index.ts";
 import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
-import { keepDraft, readDraft, type Draft } from "./drafts.ts";
+import { emptyDraft, keepDraft, readDraft, type Draft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { fileName, skillLabel } from "./view.ts";
 
@@ -66,6 +66,7 @@ export function Composer({
   const t = useT(messages);
   const toast = useToast();
   const [draft, setDraft] = useState<Draft>(() => readDraft(draftKey));
+  const newest = useRef(draft);
   // The names of the files that are on their way to the agent's folder.
   const [coming, setComing] = useState<readonly string[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -90,17 +91,18 @@ export function Composer({
   }, [draft.text]);
 
   const change = (update: (before: Draft) => Draft): void => {
-    setDraft((before) => {
-      const next = update(before);
-      keepDraft(draftKey, next);
-      return next;
-    });
+    // Written at once, not when React draws: sending may take this composer away before that.
+    const next = update(newest.current);
+    newest.current = next;
+    keepDraft(draftKey, next);
+    setDraft(next);
   };
   const empty = draft.text.trim() === "" && draft.files.length === 0;
   const send = (skill: ChatSkill | null): void => {
     if ((empty && skill === null) || coming.length > 0) return;
-    onSend({ ...draft, skill });
-    change(() => ({ text: "", files: [] }));
+    const sent = { ...draft, skill };
+    change(() => emptyDraft);
+    onSend(sent);
   };
   const attach = async (files: readonly File[]): Promise<void> => {
     for (const file of files) {

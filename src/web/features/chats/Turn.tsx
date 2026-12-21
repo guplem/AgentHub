@@ -87,13 +87,13 @@ function StepsLine({ steps }: { readonly steps: Extract<Part, { t: "steps" }>["s
   );
 }
 
-const failures: Readonly<Record<FailureKind, { title: Key; text: Key; settings: "app" | "agent" | null }>> = {
-  engine: { title: "failEngine", text: "failEngineText", settings: null },
-  login: { title: "failLogin", text: "failLoginText", settings: "app" },
-  "no-engine": { title: "failNoEngine", text: "failNoEngineText", settings: "agent" },
-  "folder-missing": { title: "failFolder", text: "failFolderText", settings: null },
-  interrupted: { title: "failInterrupted", text: "failInterruptedText", settings: null },
-  "no-answer": { title: "failNoAnswer", text: "failNoAnswerText", settings: null },
+const failures: Readonly<Record<FailureKind, { title: Key; text: Key; settings: boolean }>> = {
+  engine: { title: "failEngine", text: "failEngineText", settings: false },
+  login: { title: "failLogin", text: "failLoginText", settings: false },
+  "no-engine": { title: "failNoEngine", text: "failNoEngineText", settings: true },
+  "folder-missing": { title: "failFolder", text: "failFolderText", settings: false },
+  interrupted: { title: "failInterrupted", text: "failInterruptedText", settings: false },
+  "no-answer": { title: "failNoAnswer", text: "failNoAnswerText", settings: false },
 };
 
 function RetryButton({ chatId, turnId }: { readonly chatId: string; readonly turnId: string }): ReactNode {
@@ -150,12 +150,9 @@ function Ending({
       <p>{t(words.text)}</p>
       <div className="chats-card__actions">
         <RetryButton chatId={chatId} turnId={turn.id} />
-        {words.settings !== null && (
-          <Link
-            to={words.settings === "app" ? "/settings" : agentPath(agent.id, "settings")}
-            className="ui-button ui-button--ghost ui-button--sm"
-          >
-            {words.settings === "app" ? t("openSettings") : t("agentSettings")}
+        {words.settings && (
+          <Link to={agentPath(agent.id, "settings")} className="ui-button ui-button--ghost ui-button--sm">
+            {t("agentSettings")}
           </Link>
         )}
       </div>

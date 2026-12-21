@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import type { Agent } from "../../../shared/agents.ts";
 import type { AskAnswerBody, ChatAnswer, ChatQuestion } from "../../../shared/chats.ts";
 import type { ActionKind } from "../../../shared/engine-events.ts";
@@ -20,7 +20,12 @@ const askTitles: Readonly<Record<ActionKind, Key>> = {
 };
 
 // Sends the person's answer. When another device answered first, the card changes by itself.
-function useAnswer(chatId: string, askId: string): { busy: boolean; send: (body: AskAnswerBody) => void } {
+interface Answering {
+  readonly busy: boolean;
+  readonly send: (body: AskAnswerBody) => void;
+}
+
+function useAnswer(chatId: string, askId: string): Answering {
   const t = useT(messages);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -37,17 +42,16 @@ function useAnswer(chatId: string, askId: string): { busy: boolean; send: (body:
 }
 
 function Approval({
-  chatId,
   agent,
   ask,
-}: {
-  readonly chatId: string;
+  busy,
+  send,
+}: Answering & {
   readonly agent: Agent;
   readonly ask: Extract<Ask, { t: "approval" }>;
 }): ReactNode {
   const t = useT(messages);
   const title = useId();
-  const { busy, send } = useAnswer(chatId, ask.id);
   return (
     <section className="chats-card" aria-labelledby={title}>
       <h3 id={title} className="chats-card__title">
@@ -147,17 +151,16 @@ function Question({
 }
 
 function Questions({
-  chatId,
   agent,
   ask,
-}: {
-  readonly chatId: string;
+  busy,
+  send,
+}: Answering & {
   readonly agent: Agent;
   readonly ask: Extract<Ask, { t: "questions" }>;
 }): ReactNode {
   const t = useT(messages);
   const title = useId();
-  const { busy, send } = useAnswer(chatId, ask.id);
   const [answers, setAnswers] = useState<readonly ChatAnswer[]>(() => ask.questions.map(() => noAnswer));
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
@@ -228,11 +231,19 @@ export function AskCard({
   readonly ask: Ask;
 }): ReactNode {
   const t = useT(messages);
+  const answering = useAnswer(chatId, ask.id);
+  // The buttons go away with the answer. The keyboard goes on from the line that takes their place.
+  const line = useRef<HTMLDivElement>(null);
+  const { busy } = answering;
+  const settled = ask.outcome !== null;
+  useEffect(() => {
+    if (settled && busy) line.current?.focus({ preventScroll: true });
+  }, [settled, busy]);
   if (ask.outcome === null) {
     return ask.t === "approval" ? (
-      <Approval chatId={chatId} agent={agent} ask={ask} />
+      <Approval agent={agent} ask={ask} {...answering} />
     ) : (
-      <Questions chatId={chatId} agent={agent} ask={ask} />
+      <Questions agent={agent} ask={ask} {...answering} />
     );
   }
   const key = outcomes[ask.outcome];
@@ -245,7 +256,7 @@ export function AskCard({
           words: key === null ? answerWords(question, ask.answers?.[index]) : t(key),
         }));
   return (
-    <div className="chats-settled">
+    <div ref={line} className="chats-settled" tabIndex={-1}>
       <Icon name={good ? "check" : "close"} size={18} />
       <div>
         {lines.map((line, index) => (

@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { Button, Dialog, Icon, TextField, useToast } from "../../app/ui/index.ts";
@@ -22,6 +22,10 @@ export function RoomHeader({
   const [open, setOpen] = useState<"rename" | "delete" | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open === "rename") field.current?.select();
+  }, [open]);
   const close = (): void => {
     setOpen(null);
   };
@@ -95,6 +99,7 @@ export function RoomHeader({
       >
         <form onSubmit={rename}>
           <TextField
+            ref={field}
             label={t("name")}
             value={name}
             maxLength={120}

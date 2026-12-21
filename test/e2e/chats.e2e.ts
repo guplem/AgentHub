@@ -33,6 +33,10 @@ test("the person writes, the agent answers, and the chat stays in the list", asy
   await expect(box(page)).toHaveValue("");
   await page.reload();
   await expect(page.getByText(reply)).toHaveCount(2);
+  // What was sent does not come back as unsent text.
+  await page.getByRole("button", { name: "New chat" }).click();
+  await expect(page.getByRole("heading", { name: "How can I help you?" })).toBeVisible();
+  await expect(box(page)).toHaveValue("");
 });
 
 test("a card survives a reload, and the answer from another device closes it here", async ({
@@ -109,6 +113,29 @@ test("unsent text and files stay across a reload, and a message waits for the co
   await expect(page.getByText("knot", { exact: true })).toBeVisible();
 });
 
+test("a message to a chat that was deleted meanwhile can go in a new one", async ({ page, context }) => {
+  await startChat(page, "Soon gone");
+  await expect(page.getByText(reply)).toBeVisible();
+  const id = page.url().split("/").at(-1) ?? "";
+  await context.setOffline(true);
+  await box(page).fill("Still here?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
+  await page.request.delete(`/api/chats/${id}`);
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Send it in a new chat" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Still here?" })).toBeVisible();
+  await expect(page.getByText(reply)).toBeVisible();
+});
+
+test("the keyboard and a screen reader follow a card", async ({ page }) => {
+  await startChat(page, "One approval more");
+  await expect(page.getByRole("status").getByText("Needs your answer")).toBeAttached();
+  await page.getByRole("button", { name: "Allow", exact: true }).press("Enter");
+  await expect(page.locator(".chats-settled")).toBeFocused();
+  await expect(page.getByRole("status").getByText("The answer is here")).toBeAttached();
+});
+
 test("a skill starts with one tap", async ({ page }) => {
   await openAgent(page);
   await page.getByRole("button", { name: "New chat" }).click();
@@ -124,8 +151,10 @@ test("a chat can be renamed and deleted", async ({ page }) => {
   await startChat(page, "To delete");
   await expect(page.getByText(reply)).toBeVisible();
   await page.getByRole("button", { name: "Rename" }).click();
-  await page.getByRole("dialog").getByLabel("Name").fill("Blue bracelet");
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  // The name is ready to type over.
+  await expect(page.getByRole("dialog").getByLabel("Name")).toBeFocused();
+  await page.keyboard.type("Blue bracelet");
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 2, name: "Blue bracelet" })).toBeVisible();
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();

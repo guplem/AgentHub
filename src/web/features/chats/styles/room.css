@@ -56,6 +56,15 @@
   font-size: var(--text-sm);
 }
 
+/* Only for a screen reader. */
+.chats-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .chats-scroll {
   position: relative;
   flex: 1;
@@ -113,6 +122,15 @@
     background: var(--surface);
     box-shadow: var(--shadow);
     overflow: hidden;
+  }
+
+  /* The shell says that the computer is out of reach, above the conversation. */
+  .chats-offline {
+    display: none;
+  }
+
+  .shell__main:has(.shell__unreachable) .chats-room {
+    height: max(440px, calc(100dvh - 232px));
   }
 
   .chats-header {
