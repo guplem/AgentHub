@@ -131,12 +131,14 @@ export type AgentDefaults = z.infer<typeof AgentDefaults>;
 
 // The reason in an error answer of the agents API. The page shows a text for each one.
 // "already-added": that folder is in the list. "name-taken": a new agent's folder name is in use.
+// "too-broad": the folder is the person's home or the top of a drive, which cannot be one agent.
 export const agentErrors = [
   "not-found",
   "folder-missing",
   "not-a-folder",
   "already-added",
   "name-taken",
+  "too-broad",
   "cannot-write",
 ] as const;
 export type AgentError = (typeof agentErrors)[number];

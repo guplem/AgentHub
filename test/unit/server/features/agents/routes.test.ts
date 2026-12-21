@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, parse } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { agentsOf } from "../../../../../src/server/features/agents/index.ts";
 import { AgentDetail, Agent, agentsChanged, type AgentEntry } from "../../../../../src/shared/agents.ts";
@@ -133,6 +133,10 @@ test("refuses a folder that is already in the list, or that does not exist", asy
   await writeFile(join(disk, "a-file.txt"), "x");
   const file = await call("POST", "/api/agents/add", { folder: join(disk, "a-file.txt") });
   expect(await file.json()).toEqual({ error: "not-a-folder" });
+  for (const folder of [homedir(), parse(disk).root]) {
+    const broad = await call("POST", "/api/agents/add", { folder });
+    expect(await broad.json()).toEqual({ error: "too-broad" });
+  }
 });
 
 test("lists a folder with no instructions with a warning", async () => {

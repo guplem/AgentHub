@@ -1,7 +1,7 @@
 // The list of agents that Agent Hub knows, kept in the `agents` store. Removing an agent only takes
 // it off the list: its folder stays on the computer.
 import { homedir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { agentColors, type AgentColor } from "../../../shared/agent-colors.ts";
 import {
@@ -34,6 +34,7 @@ const statusOf: Readonly<Record<AgentError, number>> = {
   "not-a-folder": 400,
   "already-added": 409,
   "name-taken": 409,
+  "too-broad": 400,
   "cannot-write": 500,
 };
 
@@ -130,6 +131,8 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       const folder = resolve(body.folder);
       if (!(await isFolder(folder)))
         throw agentError((await exists(folder)) ? "not-a-folder" : "folder-missing");
+      // The home folder or the top of a drive holds everything: it cannot be one agent.
+      if (samePath(folder, homedir()) || dirname(folder) === folder) throw agentError("too-broad");
       return insert((agents) =>
         newAgent({
           name: body.name ?? (basename(folder) || folder),
