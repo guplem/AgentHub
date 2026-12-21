@@ -7,7 +7,7 @@ export const messages = defineMessages({
     usage: "Type a number from 1024 to 65535, or: agenthub port next",
     taken: "Another program uses port {port}. Choose another number, or run: agenthub port next",
     noneFree: "No free port was found after {port}. Close some programs and try again.",
-    saved: "Agent Hub now uses port {port}. Its new address is {url}",
+    saved: "Port {port} is saved. The address of Agent Hub is now {url}",
   },
   es: {
     current: "Agent Hub usa el puerto {port}. Su dirección es {url}",
@@ -15,7 +15,7 @@ export const messages = defineMessages({
     usage: "Escribe un número de 1024 a 65535, o: agenthub port next",
     taken: "Otro programa usa el puerto {port}. Elige otro número, o ejecuta: agenthub port next",
     noneFree: "No hay ningún puerto libre después del {port}. Cierra algunos programas y vuelve a probar.",
-    saved: "Agent Hub usa ahora el puerto {port}. Su nueva dirección es {url}",
+    saved: "Puerto {port} guardado. La dirección de Agent Hub es ahora {url}",
   },
   ca: {
     current: "Agent Hub fa servir el port {port}. La seva adreça és {url}",
@@ -23,6 +23,6 @@ export const messages = defineMessages({
     usage: "Escriu un número de 1024 a 65535, o: agenthub port next",
     taken: "Un altre programa fa servir el port {port}. Tria un altre número, o executa: agenthub port next",
     noneFree: "No hi ha cap port lliure després del {port}. Tanca alguns programes i torna-ho a provar.",
-    saved: "Agent Hub fa servir ara el port {port}. La seva nova adreça és {url}",
+    saved: "Port {port} desat. L'adreça d'Agent Hub és ara {url}",
   },
 });

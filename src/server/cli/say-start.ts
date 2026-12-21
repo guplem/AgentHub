@@ -1,8 +1,8 @@
 // Tells the person how a start ended, in plain words.
+import type { AppConfig } from "../config.ts";
+import { exitCodes } from "../platform/exit-codes.ts";
 import { localUrl } from "../platform/local-server.ts";
 import { systemLanguage, translate } from "../platform/texts.ts";
-import { agenthubPaths } from "../state/paths.ts";
-import type { AppConfig } from "../config.ts";
 import type { CliContext } from "./command.ts";
 import type { StartResult } from "./lifecycle.ts";
 import { messages } from "./messages/lifecycle.ts";
@@ -17,22 +17,23 @@ export function sayLifecycle(
   return `${translate(messages, systemLanguage(context.env), key, values)}\n`;
 }
 
-// Prints the end of a start and returns the exit code: 0 running, 5 port taken, 1 failed.
+// Prints the end of a start and returns the exit code: clean, port taken or crash.
 export function reportStart(
   context: CliContext,
   config: AppConfig,
   result: StartResult,
-  done: LifecycleText,
+  texts: { readonly done: LifecycleText; readonly failed: LifecycleText },
 ): number {
   if (result.kind === "running") {
     const url = localUrl(result.status.port);
-    context.out(sayLifecycle(context, result.already ? "alreadyRunning" : done, { url }));
-    return 0;
+    context.out(sayLifecycle(context, result.already ? "alreadyRunning" : texts.done, { url }));
+    return exitCodes.clean;
   }
   if (result.kind === "port_taken") {
-    context.err(sayLifecycle(context, "portTaken", { port: result.port }));
-    return 5;
+    const key = config.portSource === "env" ? "portTakenEnv" : "portTaken";
+    context.err(sayLifecycle(context, key, { port: result.port }));
+    return exitCodes.portTaken;
   }
-  context.err(sayLifecycle(context, "notStarted", { log: agenthubPaths(config.home).logFile }));
-  return 1;
+  context.err(sayLifecycle(context, texts.failed));
+  return exitCodes.crash;
 }

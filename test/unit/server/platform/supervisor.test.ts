@@ -76,6 +76,7 @@ function fakeSupervisor(runs: readonly FakeRun[], extra: Partial<SupervisorOptio
             if (exit === "hold") releaseHeld = resolve;
           });
     return {
+      pid: 1000 + index,
       exited,
       stop: (timeoutMs) => {
         stopTimeouts.push(timeoutMs);
@@ -196,15 +197,15 @@ describe("superviseServer", () => {
   test("a stop first asks the server to stop by itself, then stops it with a bounded wait", async () => {
     const asks: string[] = [];
     const fake = fakeSupervisor([{ exit: "hold" }], {
-      askStop: () => {
-        asks.push("ask");
+      askStop: (pid) => {
+        asks.push(`ask ${String(pid)}`);
         return Promise.resolve();
       },
     });
     await Bun.sleep(0);
     fake.supervisor.stop();
     expect(await fake.supervisor.done).toBe(0);
-    expect(asks).toEqual(["ask"]);
+    expect(asks).toEqual(["ask 1001"]);
     expect(fake.stopTimeouts).toEqual([25_000]);
   });
 

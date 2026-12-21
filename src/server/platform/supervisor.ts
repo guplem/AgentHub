@@ -45,8 +45,8 @@ export interface SupervisorOptions {
   readonly command: readonly string[];
   readonly cwd: string;
   readonly environment: Readonly<Record<string, string>>;
-  // An open file that receives the output of the server, or none.
-  readonly outputFd?: number | null;
+  // The open file that receives the output of the server, asked at each start, or none.
+  readonly outputFd?: () => number | null;
   readonly start: LongProcessStarter;
   readonly now: () => number;
   readonly sleep: (ms: number) => Promise<void>;
@@ -59,7 +59,7 @@ export interface SupervisorOptions {
    * Asks the running server to stop by itself, before the bounded stop. Windows has no gentle
    * signal for another process, so there the supervisor asks through it local API.
    */
-  readonly askStop?: () => Promise<void>;
+  readonly askStop?: (pid: number) => Promise<void>;
   /** Is called at each start of the server, and at each wait after a crash, such as for the Windows tray icon. */
   readonly onPhase?: (phase: SupervisorPhase) => void;
 }
@@ -98,7 +98,7 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
   const stopChild = (): void => {
     const { child, runEnded } = state;
     if (child === null) return;
-    void options.askStop?.().catch(() => undefined);
+    void options.askStop?.(child.pid).catch(() => undefined);
     void child
       .stop(options.stopTimeoutMs)
       .catch((error: unknown) => {
@@ -122,7 +122,7 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
         state.child = options.start(options.command, {
           cwd: options.cwd,
           environment,
-          outputFd: options.outputFd ?? null,
+          outputFd: options.outputFd?.() ?? null,
         });
         options.onPhase?.({ kind: "started" });
         exitCode = await Promise.race([state.child.exited, runEnded.promise]);

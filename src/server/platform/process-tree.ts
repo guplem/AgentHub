@@ -1,22 +1,30 @@
 // Stops a process and its children: a gentle stop, then a hard one. Windows has no gentle signal
 // for another process, so there `taskkill /T` stops the whole tree at once. Every wait is bounded.
-const gracePeriodMs = 5_000;
+const taskkillTimeoutMs = 10_000;
 
-export function stopProcessTree(pid: number, platform: NodeJS.Platform = process.platform): void {
+// Hard-stops the whole tree. On Linux the process must lead its own group (spawned detached).
+export async function killProcessTree(
+  pid: number,
+  platform: NodeJS.Platform = process.platform,
+): Promise<void> {
   if (platform === "win32") {
-    Bun.spawn(["taskkill", "/T", "/F", "/PID", String(pid)], { stdout: "ignore", stderr: "ignore" });
+    const taskkill = Bun.spawn(["taskkill", "/T", "/F", "/PID", String(pid)], {
+      stdout: "ignore",
+      stderr: "ignore",
+      windowsHide: true,
+    });
+    await Promise.race([taskkill.exited, Bun.sleep(taskkillTimeoutMs)]);
     return;
   }
-  signalGroup(pid, "SIGTERM");
-  setTimeout(() => {
-    signalGroup(pid, "SIGKILL");
-  }, gracePeriodMs).unref();
+  signalGroup(pid, "SIGKILL");
 }
 
-function signalGroup(pid: number, signal: NodeJS.Signals): void {
+// Asks the whole group to stop. False when the group already ended.
+export function signalGroup(pid: number, signal: NodeJS.Signals): boolean {
   try {
     process.kill(-pid, signal);
+    return true;
   } catch {
-    // The group already ended.
+    return false;
   }
 }

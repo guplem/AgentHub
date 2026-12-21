@@ -15,6 +15,8 @@ export interface AgentHubPaths {
   readonly logFile: string;
   // Held by the one supervisor of this home.
   readonly supervisorLockFile: string;
+  // A stop or restart request for the supervisor (`platform/supervisor-request.ts`).
+  readonly supervisorRequestFile: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -49,5 +51,6 @@ export function agenthubPaths(home: string): AgentHubPaths {
     startProblemFile: join(state, "start-problem.json"),
     logFile: join(home, "logs", "agenthub.log"),
     supervisorLockFile: join(state, "supervisor.lock"),
+    supervisorRequestFile: join(state, "supervisor-request.json"),
   };
 }

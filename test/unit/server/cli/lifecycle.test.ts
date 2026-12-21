@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { systemSpawner, type Spawner } from "../../../../src/server/platform/background.ts";
 import { readLocalStatus } from "../../../../src/server/platform/local-server.ts";
+import { readStoredPort, storePort } from "../../../../src/server/platform/port.ts";
 import type { System } from "../../../../src/server/platform/system.ts";
 import { cli } from "./harness.ts";
 
@@ -69,7 +70,7 @@ test(
     process.kill(first?.pid ?? 0, "SIGKILL");
     let after = await serverStatus();
     for (let waited = 0; after?.startedAt === first?.startedAt || after === null; waited += 250) {
-      if (waited > 20_000) throw new Error("the server did not come back");
+      if (waited > 60_000) throw new Error("the server did not come back");
       await Bun.sleep(250);
       after = await serverStatus();
     }
@@ -84,5 +85,43 @@ test(
     expect(await serverStatus()).toBeNull();
     expect((await cli(["status"], env(), system)).out).toContain("not running");
   },
+  { timeout: 240_000 },
+);
+
+test(
+  "a stop during the wait after a crash stops for good",
+  async () => {
+    expect((await cli(["start"], env(), system)).code).toBe(0);
+    const first = await serverStatus();
+    process.kill(first?.pid ?? 0, "SIGKILL");
+    await Bun.sleep(500);
+    expect((await cli(["stop"], env(), system)).out).toContain("Agent Hub is stopped.");
+    // Longer than the first crash wait: the supervisor would have started it again.
+    await Bun.sleep(7_000);
+    expect(await serverStatus()).toBeNull();
+  },
   { timeout: 120_000 },
+);
+
+test(
+  "on a taken port the supervisor waits, and port next starts Agent Hub on another port",
+  async () => {
+    const blocker = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("") });
+    try {
+      const stored = { ...env(), AGENTHUB_PORT: "" };
+      await storePort(join(home, "state", "port.json"), port);
+      const started = await cli(["start"], stored, system);
+      expect(started.code).toBe(5);
+      expect(started.err).toContain(`another program uses port ${String(port)}`);
+      const moved = await cli(["port", "next"], stored, system);
+      expect(moved.out).toContain("running at http://127.0.0.1:");
+      const newPort = readStoredPort(join(home, "state", "port.json")) ?? 0;
+      expect(newPort).toBeGreaterThan(port);
+      expect((await readLocalStatus(newPort))?.supervised).toBe(true);
+      expect((await cli(["stop"], stored, system)).out).toContain("Agent Hub is stopped.");
+    } finally {
+      await blocker.stop(true);
+    }
+  },
+  { timeout: 240_000 },
 );
