@@ -115,9 +115,7 @@ export const feature: ServerFeature = {
 
 // Shows a notification on every device that turned them on, such as when a chat finishes while
 // the person is away. Each device reads `message.texts` in its own language; a tap opens
-// `message.url`. Never throws. The chat will call it, so `@public`
-// keeps knip from calling it unused until then.
-/** @public */
+// `message.url`. Never throws.
 export function notify(services: Services, message: PushMessage): Promise<void> {
   return running.get(services)?.push.notify(message) ?? Promise.resolve();
 }

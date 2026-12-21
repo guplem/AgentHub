@@ -69,6 +69,11 @@ export function approvalGate(services: Services): ApprovalGate {
 const settingsOf = (services: Services): JsonStore<Settings> =>
   services.store<Settings>("engines", Settings, () => ({ default: null }));
 
+// The engine for an agent with no choice of its own. Null until the person picks one.
+export async function defaultEngine(services: Services): Promise<EngineName | null> {
+  return (await settingsOf(services).read()).default;
+}
+
 export const feature: ServerFeature = {
   name: "engines",
   routes: (services) => {
