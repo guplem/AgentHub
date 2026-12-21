@@ -36,7 +36,8 @@ test("old demo homes are removed, new ones and other folders are kept", () => {
     if (name !== "agenthub-demo-nomarker") writeFileSync(join(dir, name, marker), "");
   }
   const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
-  utimesSync(join(dir, "agenthub-demo-old"), old, old);
+  utimesSync(join(dir, "agenthub-demo-old", marker), old, old);
+  utimesSync(join(dir, "agenthub-demo-new"), old, old);
   utimesSync(join(dir, "agenthub-demo-nomarker"), old, old);
   removeOldDemoHomes(Date.now(), dir);
   expect(readdirSync(dir).sort()).toEqual(["agenthub-demo-new", "agenthub-demo-nomarker"]);

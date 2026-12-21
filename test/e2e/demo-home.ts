@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -40,17 +49,29 @@ export function demoSetup(inherited: Readonly<Record<string, string | undefined>
 const dayMs = 24 * 60 * 60 * 1000;
 
 // A demo stopped by a hard kill (Windows has no signals) leaves its temporary home behind. Each
-// start removes the ones older than a day that hold the marker.
+// start removes the homes whose marker is older than a day. A running demo touches its marker
+// every hour (`keepMarkerFresh`), so its home is never removed.
 export function removeOldDemoHomes(now: number = Date.now(), dir: string = tmpdir()): void {
   for (const name of readdirSync(dir)) {
     if (!name.startsWith("agenthub-demo-")) continue;
     const path = join(dir, name);
     try {
-      if (existsSync(join(path, marker)) && now - statSync(path).mtimeMs > dayMs) {
+      const mark = join(path, marker);
+      if (existsSync(mark) && now - statSync(mark).mtimeMs > dayMs) {
         rmSync(path, { recursive: true, force: true });
       }
     } catch {
       continue;
     }
   }
+}
+
+export function keepMarkerFresh(home: string): void {
+  setInterval(
+    () => {
+      const now = new Date();
+      utimesSync(join(home, marker), now, now);
+    },
+    60 * 60 * 1000,
+  ).unref();
 }
