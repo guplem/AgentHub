@@ -26,6 +26,9 @@ function main(): number {
       return 1;
     }
     bad.push(...unconventionalTitles(parseGitLog(log.stdout)));
+  } else if (process.env["CI"] === "true") {
+    console.error(`CI has no ${values.base} to compare with. Check out the whole history (fetch-depth: 0).`);
+    return 1;
   } else {
     console.log(`No ${values.base} to compare with, so the commit titles are not checked.`);
   }
