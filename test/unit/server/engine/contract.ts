@@ -79,4 +79,22 @@ export function engineContract(label: string, create: () => EnginePort, prompts:
     const last = events.at(-1);
     expect(last?.kind === "turn_failed" && last.stopped).toBe(true);
   });
+
+  test(`${label}: a stopped turn still names its conversation`, async () => {
+    const controller = new AbortController();
+    const events = await run(
+      request(prompts.approval, controller.signal, {
+        requestApproval: () => {
+          controller.abort();
+          return new Promise(() => undefined);
+        },
+      }),
+    );
+    const started = events.find((event) => event.kind === "session_started");
+    const last = events.at(-1);
+    expect(started).toBeDefined();
+    expect(last?.kind === "turn_failed" && last.engineSessionId).toBe(
+      started?.kind === "session_started" ? started.engineSessionId : "none",
+    );
+  });
 }

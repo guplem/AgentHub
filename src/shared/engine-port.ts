@@ -41,6 +41,7 @@ export interface TurnRequest {
   readonly requestApproval: (request: ApprovalRequest) => Promise<ApprovalAnswer>;
   // Shows the model's questions to the person and waits for the answers.
   readonly askQuestions: (questions: readonly EngineQuestion[]) => Promise<QuestionsOutcome>;
+  // One signal per turn: it aborts when the person stops this turn.
   readonly signal: AbortSignal;
 }
 

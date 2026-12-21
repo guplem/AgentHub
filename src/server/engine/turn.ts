@@ -23,33 +23,46 @@ export async function* runGuardedTurn(
     seq += 1;
     return { ...event, turnId: options.turnId, seq, at: now().toISOString() };
   };
-  const stop: EngineEvent = { kind: "turn_failed", reason: "The turn was stopped.", stopped: true };
+  // The conversation the turn belongs to, so an end the guard writes can still name it.
+  let session = request.history.kind === "continue" ? request.history.engineSessionId : null;
+  const failure = (reason: string, extra: { stopped?: true } = {}): EngineEvent => ({
+    kind: "turn_failed",
+    reason,
+    ...extra,
+    ...(session === null ? {} : { engineSessionId: session }),
+  });
+  const stop = (): EngineEvent => failure("The turn was stopped.", { stopped: true });
   const signal = request.signal;
+  let onAbort = (): void => undefined;
   const aborted = new Promise<typeof stopped>((resolve) => {
+    onAbort = () => {
+      resolve(stopped);
+    };
     if (signal.aborted) resolve(stopped);
-    else signal.addEventListener("abort", () => resolve(stopped), { once: true });
+    else signal.addEventListener("abort", onAbort, { once: true });
   });
   const iterator = engine.runTurn(request)[Symbol.asyncIterator]();
   try {
     for (;;) {
       const next = await Promise.race([iterator.next(), aborted]);
       if (next === stopped) {
-        yield stamp(stop);
+        yield stamp(stop());
         return;
       }
       if (next.done === true) break;
+      if (next.value.kind === "session_started") session = next.value.engineSessionId;
       yield stamp(next.value);
       if (isTurnEnd(next.value)) return;
     }
   } catch (error) {
-    // Only an error before the end lands here: after it, the loop has returned.
-    yield stamp({ kind: "turn_failed", reason: error instanceof Error ? error.message : String(error) });
+    // Only an error before the end lands here: after it, the loop has returned. An adapter that
+    // throws because the person stopped the turn shows a stop, not an error.
+    yield stamp(signal.aborted ? stop() : failure(error instanceof Error ? error.message : String(error)));
     return;
   } finally {
+    signal.removeEventListener("abort", onAbort);
     // Lets the adapter clean up. An error in its cleanup never adds a second end event.
     void Promise.resolve(iterator.return?.()).catch(() => undefined);
   }
-  yield stamp(
-    signal.aborted ? stop : { kind: "turn_failed", reason: "The engine stopped without an answer." },
-  );
+  yield stamp(signal.aborted ? stop() : failure("The engine stopped without an answer."));
 }

@@ -28,6 +28,9 @@ export interface TurnUsage {
 }
 
 export type EngineEvent =
+  // The engine's conversation is known. Send it as soon as possible, so a stopped or failed turn
+  // can still name it and the chat goes on with it.
+  | { readonly kind: "session_started"; readonly engineSessionId: string }
   // A piece of the text the model writes now. The block's `text` event replaces the pieces.
   | { readonly kind: "text_delta"; readonly text: string }
   | { readonly kind: "text"; readonly text: string; readonly messageId: string }

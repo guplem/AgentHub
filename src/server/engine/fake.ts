@@ -28,17 +28,21 @@ function pieces(text: string): string[] {
 }
 
 // Waits for the person, or for a stop.
-function untilStopped<T>(signal: AbortSignal, waiting: Promise<T>): Promise<T | "stopped"> {
-  if (signal.aborted) return Promise.resolve("stopped");
-  return Promise.race([
-    waiting,
-    new Promise<"stopped">((resolve) =>
-      signal.addEventListener("abort", () => resolve("stopped"), { once: true }),
-    ),
-  ]);
+async function untilStopped<T>(signal: AbortSignal, waiting: Promise<T>): Promise<T | "stopped"> {
+  if (signal.aborted) return "stopped";
+  let onAbort = (): void => undefined;
+  const stop = new Promise<"stopped">((resolve) => {
+    onAbort = () => {
+      resolve("stopped");
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([waiting, stop]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
 }
-
-const stoppedEnd: EngineEvent = { kind: "turn_failed", reason: "The turn was stopped.", stopped: true };
 
 export function createFakeEngine(options: FakeEngineOptions = {}): EnginePort {
   const delay = options.delayMs ?? 0;
@@ -62,6 +66,14 @@ export function createFakeEngine(options: FakeEngineOptions = {}): EnginePort {
     const prompt = request.prompt.toLowerCase();
     const has = (word: string): boolean => prompt.includes(word);
     const turn = crypto.randomUUID().slice(0, 8);
+    const session = request.history.kind === "continue" ? request.history.engineSessionId : `fake-${turn}`;
+    const stoppedEnd: EngineEvent = {
+      kind: "turn_failed",
+      reason: "The turn was stopped.",
+      stopped: true,
+      engineSessionId: session,
+    };
+    yield { kind: "session_started", engineSessionId: session };
     if (has("tool")) yield* tool(`${turn}-tool`, false);
     if (has("error")) yield* tool(`${turn}-error`, true);
     if (has("notice")) yield { kind: "notice", text: "The agent's folder has no AGENTS.md." };
@@ -124,7 +136,6 @@ export function createFakeEngine(options: FakeEngineOptions = {}): EnginePort {
       return;
     }
     yield { kind: "text", text: reply, messageId: `${turn}-message` };
-    const session = request.history.kind === "continue" ? request.history.engineSessionId : `fake-${turn}`;
     yield { kind: "turn_finished", engineSessionId: session, usage: { inputTokens: 10, outputTokens: 20 } };
   }
 

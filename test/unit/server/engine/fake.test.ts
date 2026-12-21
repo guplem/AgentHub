@@ -30,7 +30,7 @@ const kinds = (events: EngineEvent[]): string[] => events.map((event) => event.k
 
 test("a plain turn streams text pieces, then the text, then finishes", async () => {
   const events = await run("Hello");
-  expect(kinds(events).at(0)).toBe("text_delta");
+  expect(kinds(events).slice(0, 2)).toEqual(["session_started", "text_delta"]);
   expect(kinds(events).slice(-2)).toEqual(["text", "turn_finished"]);
   const deltas = events.flatMap((event) => (event.kind === "text_delta" ? [event.text] : []));
   const text = events.find((event) => event.kind === "text");
