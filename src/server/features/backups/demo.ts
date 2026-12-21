@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import type { Services } from "../../services.ts";
 import { agentsOf } from "../agents/index.ts";
 import { copyLive, dayOf, historyFile, liveFolder, openPlace, rootOf } from "./place.ts";
-import { addPlaceToStore } from "./manager.ts";
+import { addPlaceToStore } from "./settings.ts";
 import { scanFolder } from "./scan.ts";
 import { zipFolder } from "./zip.ts";
 

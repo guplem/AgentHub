@@ -51,7 +51,7 @@ async function inTime<T>(work: Promise<T>, late: () => Error): Promise<T> {
   }
 }
 
-async function readAgent(agent: Agent, exclude: readonly string[]): Promise<Scan> {
+export async function readAgent(agent: Agent, exclude: readonly string[]): Promise<Scan> {
   try {
     return await scanFolder(agent.folder, exclude);
   } catch {

@@ -6,30 +6,45 @@ import { defineEvent } from "./events.ts";
 // Why a backup place takes no copies now.
 // "offline": the disk or the folder is not there. "full": no room is left. "cannot-write": the
 // computer refuses to write there. "changed": the folder is there, but the earlier copies are gone,
-// such as another disk with the same letter.
-export const PlaceProblem = z.enum(["offline", "full", "cannot-write", "changed"]);
+// such as another disk with the same letter. Only for GitHub: "signed-out": the login ended.
+// "public": everybody can see the repository, so no agent goes there. "slow": GitHub asks to wait.
+export const PlaceProblem = z.enum([
+  "offline",
+  "full",
+  "cannot-write",
+  "changed",
+  "signed-out",
+  "public",
+  "slow",
+]);
 export type PlaceProblem = z.infer<typeof PlaceProblem>;
 
 // Why one agent has no new copy. "missing": its folder is gone. "empty": its folder holds nothing,
+// Why one agent has no new copy. "missing": its folder is gone. "empty": its folder holds nothing,
 // while the copy does. "inside-place": its folder and the backup hold one another. "half-restored": a
-// restore over it broke off and could not be undone, so its good copy stays as it is.
-export const AgentCopyProblem = z.enum(["missing", "empty", "inside-place", "half-restored"]);
+// restore over it broke off and could not be undone, so its good copy stays as it is. "own-copy": the
+// agent keeps its own copy on GitHub or a similar place, so Agent Hub leaves that to it. This last one
+// is no problem for the person.
+export const AgentCopyProblem = z.enum(["missing", "empty", "inside-place", "half-restored", "own-copy"]);
 export type AgentCopyProblem = z.infer<typeof AgentCopyProblem>;
 
 // Why one file was left for later, or cannot be copied. "busy": another program holds it. "name":
-// the place does not accept its name. "too-big": the place does not accept its size.
+// the place does not accept its name. "too-big": the place does not accept its size. "secret": it
+// holds a password, so it does not go to GitHub.
 export const SkippedFile = z.object({
   // The path inside the agent's folder, with forward slashes.
   path: z.string(),
-  reason: z.enum(["busy", "name", "too-big"]),
+  reason: z.enum(["busy", "name", "too-big", "secret"]),
 });
 export type SkippedFile = z.infer<typeof SkippedFile>;
 
 export const BackupPlace = z.object({
   id: z.string(),
-  kind: z.enum(["folder"]),
-  // The folder that the person picked.
+  kind: z.enum(["folder", "github"]),
+  // The folder that the person picked. For GitHub, the owner and the name of the repository.
   path: z.string(),
+  // The page of the repository on GitHub.
+  link: z.string().nullable(),
   problem: PlaceProblem.nullable(),
   // The copy that runs now, or null.
   copying: z.object({ agent: z.string(), done: z.number().int(), total: z.number().int() }).nullable(),
@@ -49,7 +64,9 @@ export const BackupAgent = z.object({
   backup: z.boolean(),
   // The newest copy among the places.
   lastCopyAt: z.string().nullable(),
-  problem: AgentCopyProblem.nullable(),
+  problem: AgentCopyProblem.exclude(["own-copy"]).nullable(),
+  // The agent keeps its own copy on GitHub or a similar place.
+  ownCopy: z.boolean(),
   // The first few files that have no current copy.
   skipped: z.array(SkippedFile),
 });
@@ -103,7 +120,11 @@ export const backupsChanged = defineEvent("backups.changed", BackupsView);
 // Bringing an agent back.
 
 // Where the copies are. The path is the folder that the person picked, or the backup folder itself.
-export const RestoreSource = z.object({ kind: z.literal("folder"), path: z.string().min(1) });
+export const RestoreSource = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("folder"), path: z.string().min(1) }),
+  // The repository that Agent Hub is connected to.
+  z.object({ kind: z.literal("github") }),
+]);
 export type RestoreSource = z.infer<typeof RestoreSource>;
 
 // One agent found in a backup.
@@ -176,3 +197,16 @@ export const RestoreStatus = z.object({
 export type RestoreStatus = z.infer<typeof RestoreStatus>;
 
 export const restoreChanged = defineEvent("backups.restore", RestoreStatus);
+
+// The way to GitHub. "not-ready": this version has no way to sign in. "idle": no login runs; the
+// places tell whether GitHub is connected. "code": the person types `code` at `link`. "finishing":
+// the repository is being made.
+export const GitHubStatus = z.object({
+  state: z.enum(["not-ready", "idle", "starting", "code", "finishing", "failed"]),
+  code: z.string().nullable(),
+  link: z.string().nullable(),
+  problem: z.enum(["offline", "refused", "expired", "failed"]).nullable(),
+});
+export type GitHubStatus = z.infer<typeof GitHubStatus>;
+
+export const githubChanged = defineEvent("backups.github", GitHubStatus);

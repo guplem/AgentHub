@@ -11,7 +11,9 @@ import type { AgentResult, CopyingNow } from "./worker.ts";
 
 export interface PlaceFacts {
   readonly id: string;
+  readonly kind: BackupPlace["kind"];
   readonly path: string;
+  readonly link: string | null;
   readonly problem: PlaceProblem | null;
   readonly copying: CopyingNow | null;
   readonly waiting: boolean;
@@ -41,10 +43,12 @@ const newest = (times: readonly (string | undefined)[]): string | null =>
 
 function agentView(agent: Agent, places: readonly PlaceFacts[], halfRestored: boolean): BackupAgent {
   const results = places.map((place) => place.results.get(agent.id)).filter((result) => result !== undefined);
+  const problems = results.map((result) => result.problem).filter((problem) => problem !== null);
   // A file counts only when no place has it.
+  const copied = results.filter((result) => result.problem === null);
   const skipped = new Map<string, SkippedFile>();
-  for (const file of results[0]?.skipped ?? []) {
-    const everywhere = results.every((result) => result.skipped.some((other) => other.path === file.path));
+  for (const file of copied[0]?.skipped ?? []) {
+    const everywhere = copied.every((result) => result.skipped.some((other) => other.path === file.path));
     if (everywhere) skipped.set(file.path, file);
   }
   return {
@@ -57,8 +61,9 @@ function agentView(agent: Agent, places: readonly PlaceFacts[], halfRestored: bo
     problem: halfRestored
       ? "half-restored"
       : agent.backup
-        ? (results.find((result) => result.problem !== null)?.problem ?? null)
+        ? (problems.find((problem) => problem !== "own-copy") ?? null)
         : null,
+    ownCopy: agent.backup && problems.includes("own-copy"),
     skipped: agent.backup ? [...skipped.values()].slice(0, shownSkipped) : [],
   };
 }
@@ -66,7 +71,7 @@ function agentView(agent: Agent, places: readonly PlaceFacts[], halfRestored: bo
 // True when a place needs the person. A disk that is away only does after some days.
 export function needsPerson(place: BackupPlace, now: Date): boolean {
   if (place.problem === null) return false;
-  if (place.problem !== "offline") return true;
+  if (place.problem !== "offline" && place.problem !== "slow") return true;
   return place.lastCopyAt === null || now.getTime() - Date.parse(place.lastCopyAt) > awayLimitMs;
 }
 
@@ -82,10 +87,11 @@ function stateOf(
   if (places.some((place) => needsPerson(place, facts.now))) return "problem";
   if (wanted.some((agent) => agent.problem !== null)) return "problem";
   // A file that is open now comes by itself. One that no place takes needs the person.
-  if (wanted.some((agent) => agent.skipped.some((file) => file.reason !== "busy"))) return "problem";
+  const stuck = (file: SkippedFile): boolean => file.reason === "name" || file.reason === "too-big";
+  if (wanted.some((agent) => agent.skipped.some(stuck))) return "problem";
   if (places.some((place) => place.problem === null && place.waiting)) return "copying";
   if (places.some((place) => place.problem !== null)) return "offline";
-  if (wanted.some((agent) => agent.lastCopyAt === null)) return "copying";
+  if (wanted.some((agent) => agent.lastCopyAt === null && !agent.ownCopy)) return "copying";
   return "safe";
 }
 
@@ -94,8 +100,9 @@ export function backupsView(facts: BackupFacts): BackupsView {
   const ids = new Set(facts.agents.filter((agent) => agent.backup).map((agent) => agent.id));
   const places = facts.places.map((place): BackupPlace => ({
     id: place.id,
-    kind: "folder",
+    kind: place.kind,
     path: place.path,
+    link: place.link,
     problem: place.problem,
     copying: place.copying,
     waiting: place.waiting,

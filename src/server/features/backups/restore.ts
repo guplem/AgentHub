@@ -18,6 +18,7 @@ import type { Services } from "../../services.ts";
 import { renameRetrying } from "../../state/files.ts";
 import { agentsOf, folderNameFor } from "../agents/index.ts";
 import { backupError, type BackupManager } from "./manager.ts";
+import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
 import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
@@ -190,6 +191,10 @@ export class Restorer {
   }
 
   async #open(source: RestoreSource): Promise<CopySource | null> {
+    if (source.kind === "github") {
+      const remote = this.#manager.githubRemote;
+      return remote === null ? null : githubSource(remote);
+    }
     return isAbsolute(source.path) ? folderSource(resolve(source.path)) : null;
   }
 

@@ -24,7 +24,9 @@ function place(
   const at = copiedDaysAgo === null ? null : new Date(now.getTime() - copiedDaysAgo * 86_400_000);
   return {
     id: crypto.randomUUID(),
+    kind: "folder",
     path: "/disk",
+    link: null,
     problem,
     copying: null,
     waiting: false,
