@@ -57,7 +57,9 @@ export function systemdQuoted(text: string, place: "command" | "environment"): s
 export function systemdUnit(self: readonly string[], env: Env): string {
   const command = [...self, "supervise"].map((word) => systemdQuoted(word, "command")).join(" ");
   const path = servicePath(env["PATH"] ?? "");
-  const variables = [`PATH=${path === "" ? "/usr/local/bin:/usr/bin:/bin" : path}`];
+  // AGENTHUB_SYSTEMD tells the supervisor that systemd starts it again: INVOCATION_ID would not
+  // do, because some desktops pass it on to every terminal.
+  const variables = ["AGENTHUB_SYSTEMD=1", `PATH=${path === "" ? "/usr/local/bin:/usr/bin:/bin" : path}`];
   for (const name of ["AGENTHUB_HOME", "AGENTHUB_PORT", "AGENTHUB_LANG", "XDG_CONFIG_HOME", "LANG"]) {
     const value = env[name];
     if (value !== undefined && value !== "") variables.push(`${name}=${value}`);

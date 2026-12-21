@@ -123,7 +123,7 @@ export function createUpdatesFeature(options: UpdatesOptions = {}): ServerFeatur
       get("/api/updates/status", () => updaterOf(services).status()),
       post("/api/updates/now", z.unknown(), ({ request }) => {
         requireThisComputer(request);
-        return updaterOf(services).updateNow();
+        return updaterOf(services).startUpdateNow();
       }),
       patch("/api/updates/settings", UpdatesSettingsChange, async ({ body, request }) => {
         requireThisComputer(request);

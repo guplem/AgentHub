@@ -55,6 +55,16 @@ async function status(url: string): Promise<UpdatesStatus> {
   return UpdatesStatus.parse(await (await fetch(`${url}/api/updates/status`)).json());
 }
 
+// Asks for the update, then waits until it waits, restarts or ends, as the page does.
+async function updateAndWait(url: string): Promise<UpdatesStatus> {
+  await updateNow(url);
+  for (;;) {
+    const now = await status(url);
+    if (now.phase !== "checking" && now.phase !== "installing") return now;
+    await Bun.sleep(10);
+  }
+}
+
 async function updateNow(url: string, host?: string): Promise<Response> {
   return fetch(`${url}/api/updates/now`, {
     method: "POST",
@@ -66,7 +76,7 @@ test("update now installs a newer signed release, then asks the supervisor to re
   writeRelease(join(root, "release"), "1.2.4", { [asset]: "new program" });
   const { url } = await start("1.2.3");
   expect(await status(url)).toMatchObject({ current: "1.2.3", unavailable: null, auto: true, latest: null });
-  const after = UpdatesStatus.parse(await (await updateNow(url)).json());
+  const after = await updateAndWait(url);
   expect(after).toMatchObject({ latest: "1.2.4", phase: "restarting", failingSince: null });
   expect(readFileSync(join(root, "bin", "agenthub"), "utf8")).toBe("new program");
   expect(exits).toEqual(["restart"]);
@@ -76,7 +86,7 @@ test("while an agent works, the update waits, and nothing is replaced", async ()
   writeRelease(join(root, "release"), "1.2.4", { [asset]: "new program" });
   const running = await start("1.2.3");
   const done = running.services.activity.mark("working");
-  expect(UpdatesStatus.parse(await (await updateNow(running.url)).json()).phase).toBe("waiting");
+  expect((await updateAndWait(running.url)).phase).toBe("waiting");
   expect(readFileSync(join(root, "bin", "agenthub"), "utf8")).toBe("old program");
   done();
 });
@@ -89,7 +99,7 @@ test("a release signed with another key never installs, and the failure is dated
     { signature: "bm90IGEgc2lnbmF0dXJl" },
   );
   const { url } = await start("1.2.3");
-  const after = UpdatesStatus.parse(await (await updateNow(url)).json());
+  const after = await updateAndWait(url);
   expect(after.failingSince).not.toBeNull();
   expect(readFileSync(join(root, "bin", "agenthub"), "utf8")).toBe("old program");
   expect(exits).toEqual([]);

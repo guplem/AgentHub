@@ -205,7 +205,7 @@ export const command: Command = {
       if (code !== exitCodes.restart) return code;
       // An update replaced the program: a new supervisor runs it. systemd starts one by itself on
       // this code; elsewhere this supervisor starts it, once its lock is free.
-      if ((context.env["INVOCATION_ID"] ?? "") !== "") return code;
+      if (context.env["AGENTHUB_SYSTEMD"] === "1") return code;
       lock.release();
       const started = await startSupervisorInBackground(
         system.self,
@@ -216,7 +216,7 @@ export const command: Command = {
       log.line(
         started ? "A new supervisor starts the updated program." : "The new supervisor did not start.",
       );
-      return exitCodes.clean;
+      return started ? exitCodes.clean : exitCodes.crash;
     } finally {
       lock.release();
       log.close();
