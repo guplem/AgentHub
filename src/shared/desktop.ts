@@ -6,7 +6,7 @@ export const DesktopStatus = z.object({
   version: z.string(),
   port: z.number().int(),
   // "working" while an agent works, "needs_you" while one waits for the person.
-  activity: z.enum(["idle", "working", "needs_you"]),
+  activity: z.enum(["idle", "working", "needs_you"]).catch("working"),
   // True when a supervisor starts the server again after a restart request.
   supervised: z.boolean(),
   // The process of the server, for the tray and the tests.

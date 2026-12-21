@@ -59,6 +59,7 @@ function harness(overrides: Partial<TrayOptions> = {}): Harness {
     viewFile: "view.json",
     language: "en",
     languageFixed: false,
+    canChangePort: true,
     read: () => {
       const next = state.answers.length > 1 ? state.answers.shift() : state.answers[0];
       return next instanceof Error ? Promise.reject(next) : Promise.resolve(next ?? null);
@@ -96,7 +97,7 @@ describe("startTray", () => {
     const tray = startTray(test.options);
     expect(test.tooltips()).toEqual(["Agent Hub: Starting…"]);
     await settle();
-    expect(test.tooltips()).toEqual(["Agent Hub: Starting…", "Agent Hub: Running"]);
+    expect(test.tooltips()).toEqual(["Agent Hub: Starting…", "Agent Hub: Ready. Click to open"]);
     await tray?.close();
   });
 
@@ -127,8 +128,8 @@ describe("startTray", () => {
     tray?.setPhase({ kind: "waiting", afterMs: 5_000 });
     release(status());
     await settle();
-    expect(test.tooltips().at(-1)).toBe("Agent Hub: Stopped on an error. Starts in 5 s");
-    expect(test.tooltips().join("|")).not.toContain("Running");
+    expect(test.tooltips().at(-1)).toBe("Agent Hub: Stopped on an error. Starts again in 5 s");
+    expect(test.tooltips().join("|")).not.toContain("Ready");
     await tray?.close();
   });
 
@@ -147,9 +148,9 @@ describe("startTray", () => {
     await settle();
     free.fake.push("lang:es");
     await settle();
-    expect(free.tooltips().at(-1)).toBe("Agent Hub: En marcha");
+    expect(free.tooltips().at(-1)).toBe("Agent Hub: Listo. Haz clic para abrir");
     expect((JSON.parse(free.fake.published.at(-1) ?? "") as { labels: { quit: string } }).labels.quit).toBe(
-      "Salir",
+      "Cerrar Agent Hub",
     );
     await freeTray?.close();
 
@@ -158,7 +159,7 @@ describe("startTray", () => {
     await settle();
     fixed.fake.push("lang:es");
     await settle();
-    expect(fixed.tooltips().at(-1)).toBe("Agent Hub: En marxa");
+    expect(fixed.tooltips().at(-1)).toBe("Agent Hub: A punt. Fes clic per obrir");
     await fixedTray?.close();
   });
 
@@ -205,7 +206,10 @@ describe("startTray", () => {
     for (let poll = 1; poll < startPolls - 1; poll += 1) await test.nextPoll();
     expect(test.tooltips()).toEqual(["Agent Hub: Starting…"]);
     await test.nextPoll();
-    expect(test.tooltips()).toEqual(["Agent Hub: Starting…", "Agent Hub: Not answering"]);
+    expect(test.tooltips()).toEqual([
+      "Agent Hub: Starting…",
+      "Agent Hub: Not answering. Right-click, then Restart",
+    ]);
     await tray?.close();
   });
 
@@ -237,6 +241,50 @@ describe("startTray", () => {
     expect(tray?.alive()).toBe(false);
     expect(test.fake.closed()).toBe(true);
     expect(test.logs).toEqual(["The tray icon stopped: it broke"]);
+  });
+
+  test("a view whose publish failed is published again on the next poll, in every phase", async () => {
+    const test = harness();
+    let accept = false;
+    const start = test.options.start;
+    const tray = startTray({
+      ...test.options,
+      start: (command, options) => {
+        const child = start(command, options);
+        return {
+          ...child,
+          publish: (line) => (accept ? child.publish(line) : false),
+        };
+      },
+    });
+    await settle();
+    tray?.setPhase({ kind: "port_taken", port: 7460 });
+    await settle();
+    expect(test.fake.published).toEqual([]);
+    accept = true;
+    await test.nextPoll();
+    expect(test.tooltips()).toHaveLength(1);
+    expect(test.tooltips()[0]).toContain("7460");
+    await tray?.close();
+  });
+
+  test("ended settles when the script ends by itself, and after a close", async () => {
+    const test = harness();
+    const tray = startTray(test.options);
+    let settled = false;
+    void tray?.ended.then(() => {
+      settled = true;
+    });
+    await settle();
+    expect(settled).toBe(false);
+    test.fake.end();
+    await settle();
+    expect(settled).toBe(true);
+
+    const other = harness();
+    const closing = startTray(other.options);
+    await closing?.close();
+    await closing?.ended;
   });
 
   test("close closes the child, stops the icon and publishes nothing more", async () => {
@@ -288,6 +336,19 @@ describe.if(process.platform === "win32")("tray.ps1 on Windows", () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
+  test("the script has no parse error", async () => {
+    const script = join(import.meta.dir, "../../../../../src/server/platform/tray/tray.ps1");
+    const command = `$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('${script}', [ref]$null, [ref]$errors); $errors.Count`;
+    const run = Bun.spawnSync([
+      `${systemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`,
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      command,
+    ]);
+    expect(run.stdout.toString().trim()).toBe("0");
+  });
+
   test("the script shows a view from the file, and ends with no other error when the file goes", async () => {
     // The trace shows how far the script got, if it fails.
     const child = systemLineProcessStarter(trayCommand(systemRoot), {
@@ -308,7 +369,9 @@ describe.if(process.platform === "win32")("tray.ps1 on Windows", () => {
       if (!done()) throw new Error(`The tray script did not get there. ${report()}`);
     };
     try {
-      const view = JSON.stringify(trayView({ phase: { kind: "running" }, status: status(), language: "en" }));
+      const view = JSON.stringify(
+        trayView({ phase: { kind: "running" }, status: status(), language: "en", canChangePort: true }),
+      );
       // A write fails while the script reads the file: it goes again.
       await waitUntil(() => child.publish(view));
       await waitUntil(() => count("trace: view shown") > 0);

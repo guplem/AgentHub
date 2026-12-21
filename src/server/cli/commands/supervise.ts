@@ -83,17 +83,29 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
     quit: boolean;
     wake: PromiseWithResolvers<SupervisorAction>;
   } = { supervisor: null, quit: false, wake: Promise.withResolvers() };
-  const onRequest = (action: SupervisorAction): void => {
+  // Windows only: the start at login has no window, so the icon is the only sign of life.
+  const tray = startSupervisorTray(context, {
+    restart: () => {
+      onRequest("restart");
+    },
+    quit: () => {
+      onRequest("stop");
+    },
+    log: log.line,
+  });
+  function onRequest(action: SupervisorAction): void {
     log.line(`The supervisor got a ${action} request.`);
-    if (action === "stop") tray?.setPhase({ kind: "stopped" });
-    else if (state.supervisor === null) tray?.setPhase({ kind: "starting" });
+    // A restart after Quit changes nothing: the supervisor ends.
+    if (state.quit) return;
+    // The icon shows the change at once: the old server can take a while to stop.
+    tray?.setPhase(action === "stop" ? { kind: "stopped" } : { kind: "starting" });
     if (action === "stop") {
       state.quit = true;
       state.supervisor?.stop();
       sleeper.cancel();
     } else state.supervisor?.restart();
     state.wake.resolve(action);
-  };
+  }
   const paths = agenthubPaths(agenthubHome(context.env));
   // A request from before this supervisor started is not for it.
   clearSupervisorRequests(paths.supervisorRequests);
@@ -105,16 +117,6 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
   const onSignal = (): void => {
     onRequest("stop");
   };
-  // Windows only: the start at login has no window, so the icon is the only sign of life.
-  const tray = startSupervisorTray(context, {
-    restart: () => {
-      onRequest("restart");
-    },
-    quit: () => {
-      onRequest("stop");
-    },
-    log: log.line,
-  });
   process.on("SIGINT", onSignal);
   process.on("SIGTERM", onSignal);
   try {
