@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { storePort } from "../../../../src/server/platform/port.ts";
 import { readStartProblem } from "../../../../src/server/platform/start-problem.ts";
 import { cli, runningUrl, startCli } from "./harness.ts";
 
@@ -37,12 +38,19 @@ test("a restart request stops the server with the restart code 4", async () => {
 
 test("a second Agent Hub on the same data home exits with code 3 and points to the first", async () => {
   mkdirSync(join(home, "state"), { recursive: true });
-  // A live holder from this boot: the start refuses at once.
-  writeFileSync(join(home, "state", "instance.lock"), "4242\nthis-boot\nheartbeat\n");
+  const lock = join(home, "state", "instance.lock");
+  writeFileSync(lock, "4242\nthis-boot\nheartbeat\n");
+  // The live holder touches its lock at each beat.
+  const sleep = (): Promise<void> => {
+    const now = new Date(Date.now() + 1_000);
+    utimesSync(lock, now, now);
+    return Promise.resolve();
+  };
   const { code, err } = await cli(["run"], env(), {
     pid: 5151,
     bootId: "this-boot",
     isProcessAlive: () => true,
+    sleep,
   });
   expect(code).toBe(3);
   expect(err).toContain("already running");
@@ -51,7 +59,9 @@ test("a second Agent Hub on the same data home exits with code 3 and points to t
 test("a taken port exits with code 5, says so in plain words, and leaves the problem for status", async () => {
   const blocker = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
   const port = blocker.port ?? 0;
-  const result = await cli(["run"], { ...env(), AGENTHUB_PORT: String(port) });
+  await storePort(join(home, "state", "port.json"), port);
+  const stored = { AGENTHUB_HOME: home, AGENTHUB_ENGINE: "fake" };
+  const result = await cli(["run"], stored);
   expect(result.code).toBe(5);
   expect(result.err).toContain(`another program uses port ${String(port)}`);
   expect(result.err).toContain("agenthub port next");
@@ -60,7 +70,7 @@ test("a taken port exits with code 5, says so in plain words, and leaves the pro
     port,
   });
 
-  const status = await cli(["status"], { ...env(), AGENTHUB_PORT: String(port) });
+  const status = await cli(["status"], stored);
   await blocker.stop(true);
   expect(status.code).toBe(1);
   expect(status.out).toContain(`another program uses port ${String(port)}`);
@@ -84,4 +94,21 @@ test("a bad AGENTHUB_PORT exits with code 2", async () => {
   const { code, err } = await cli(["run"], { ...env(), AGENTHUB_PORT: "nope" });
   expect(code).toBe(2);
   expect(err).toContain("AGENTHUB_PORT");
+});
+
+test("with AGENTHUB_PORT, a taken port points to that variable, not to agenthub port", async () => {
+  const blocker = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
+  const result = await cli(["run"], { ...env(), AGENTHUB_PORT: String(blocker.port) });
+  await blocker.stop(true);
+  expect(result.code).toBe(5);
+  expect(result.err).toContain("AGENTHUB_PORT");
+  expect(result.err).not.toContain("agenthub port next");
+});
+
+test("a stop signal frees the lock and ends with the clean code", async () => {
+  const run = startCli(["run"], env());
+  await runningUrl(run);
+  process.emit("SIGTERM");
+  expect(await run.code).toBe(0);
+  expect(existsSync(join(home, "state", "instance.lock"))).toBe(false);
 });

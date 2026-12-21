@@ -1,10 +1,10 @@
-import { readConfig } from "../../config.ts";
 import { localUrl, readLocalStatus, requestLocal } from "../../platform/local-server.ts";
 import { isPortFree, nextFreePort, storePort } from "../../platform/port.ts";
 import { clearStartProblem } from "../../platform/start-problem.ts";
 import { systemLanguage, translate } from "../../platform/texts.ts";
 import { agenthubPaths } from "../../state/paths.ts";
 import type { Command } from "../command.ts";
+import { readConfigOrSay } from "../config-or-say.ts";
 import { messages } from "../messages/port.ts";
 
 // Below 1024, Linux needs an administrator to listen.
@@ -16,7 +16,8 @@ export const command: Command = {
   run: async (context) => {
     const say = (key: keyof (typeof messages)["en"], values?: Record<string, string | number>): string =>
       `${translate(messages, systemLanguage(context.env), key, values)}\n`;
-    const config = readConfig(context.env);
+    const config = readConfigOrSay(context);
+    if (config === null) return 2;
     const [choice] = context.argv;
     if (choice === undefined) {
       context.out(say("current", { port: config.port, url: localUrl(config.port) }));
@@ -50,12 +51,13 @@ export const command: Command = {
     await storePort(paths.portFile, port);
     clearStartProblem(paths.startProblemFile);
     context.out(say("saved", { port, url: localUrl(port) }));
-    // A running Agent Hub still listens on the old port: ask it there to start again.
-    if ((await readLocalStatus(config.port)) !== null && (await requestLocal(config.port, "restart"))) {
-      context.out(say("restarting"));
-    } else {
-      context.out(say("restartLater"));
-    }
+    // A running Agent Hub still listens on the old port: ask it there to start again. With no
+    // supervisor, nothing starts it again, so it only stops.
+    const running = await readLocalStatus(config.port);
+    if (running === null) context.out(say("startToUse"));
+    else if (await requestLocal(config.port, running.supervised ? "restart" : "quit")) {
+      context.out(say(running.supervised ? "restarting" : "stoppedForPort", { url: localUrl(port) }));
+    } else context.out(say("startToUse"));
     return 0;
   },
 };

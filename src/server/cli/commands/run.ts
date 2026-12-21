@@ -1,12 +1,13 @@
 import { startApp, type RunningApp } from "../../app.ts";
-import { ConfigError, readConfig, type AppConfig } from "../../config.ts";
+import type { AppConfig } from "../../config.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
-import { acquireInstanceLock, InstanceLockedError, type InstanceLock } from "../../platform/instance-lock.ts";
+import { acquireInstanceLock, InstanceLockedError } from "../../platform/instance-lock.ts";
 import { localUrl } from "../../platform/local-server.ts";
 import { clearStartProblem, writeStartProblem } from "../../platform/start-problem.ts";
 import { systemLanguage, translate } from "../../platform/texts.ts";
 import { agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
+import { readConfigOrSay } from "../config-or-say.ts";
 import { messages } from "../messages/run.ts";
 
 function portInUse(error: unknown): boolean {
@@ -38,7 +39,9 @@ async function startServer(
         port: config.port,
         at: new Date().toISOString(),
       }).catch(() => undefined);
-      context.err(`${say("portTaken", { port: config.port })}\n`);
+      context.err(
+        `${say(config.portSource === "env" ? "portTakenEnv" : "portTaken", { port: config.port })}\n`,
+      );
       return exitCodes.portTaken;
     }
     context.err(`${say("failed", { reason: error instanceof Error ? error.message : String(error) })}\n`);
@@ -46,74 +49,69 @@ async function startServer(
   }
 }
 
-// Runs until a signal, a quit or restart request, or the loss of the lock. Returns the exit code.
-function waitForEnd(lockLost: Promise<void>, exitRequested: Promise<"quit" | "restart">): Promise<number> {
-  return new Promise<number>((resolve) => {
-    const onSignal = (): void => {
-      resolve(exitCodes.clean);
-    };
-    process.once("SIGINT", onSignal);
-    process.once("SIGTERM", onSignal);
-    void exitRequested.then((reason) => {
-      resolve(reason === "restart" ? exitCodes.restart : exitCodes.clean);
-    });
-    void lockLost.then(() => {
-      resolve(exitCodes.secondInstance);
-    });
-  }).finally(() => {
-    process.removeAllListeners("SIGINT");
-    process.removeAllListeners("SIGTERM");
-  });
-}
-
 export const command: Command = {
   name: "run",
   summary: "Start Agent Hub and serve the web app until it is stopped.",
   run: async (context) => {
     const say: Say = (key, values) => translate(messages, systemLanguage(context.env), key, values);
-    let config: AppConfig;
+    const config = readConfigOrSay(context);
+    if (config === null) return exitCodes.badConfig;
+    // Listen for a stop from the first moment, so a Ctrl+C during the start still frees the lock.
+    const end = Promise.withResolvers<number>();
+    const onSignal = (): void => {
+      end.resolve(exitCodes.clean);
+    };
+    process.on("SIGINT", onSignal);
+    process.on("SIGTERM", onSignal);
     try {
-      config = readConfig(context.env);
-    } catch (error) {
-      if (!(error instanceof ConfigError)) throw error;
-      context.err(`${error.message}\n`);
-      return exitCodes.badConfig;
-    }
-    const paths = agenthubPaths(config.home);
-    const system = context.system;
-    const lockLost = Promise.withResolvers<undefined>();
-    let lock: InstanceLock;
-    try {
-      lock = await acquireInstanceLock(paths.lockFile, {
-        pid: system.pid,
-        bootId: system.bootId,
-        isProcessAlive: system.isProcessAlive,
-        sleep: system.sleep,
-        onLost: () => {
-          lockLost.resolve(undefined);
-        },
-      });
-    } catch (error) {
-      if (!(error instanceof InstanceLockedError)) throw error;
-      context.err(`${say("secondInstance", { url: localUrl(config.port) })}\n`);
-      return exitCodes.secondInstance;
-    }
-    const exitRequested = Promise.withResolvers<"quit" | "restart">();
-    try {
-      const app = await startServer(context, config, say, exitRequested.resolve);
-      if (typeof app === "number") return app;
-      clearStartProblem(paths.startProblemFile);
-      context.out(`${say("running", { url: app.url })}\n`);
-      const code = await waitForEnd(
-        lockLost.promise.then(() => {
-          context.err(`${say("lockLost")}\n`);
-        }),
-        exitRequested.promise,
-      );
-      await app.stop();
-      return code;
+      return await runServer(context, config, say, end);
     } finally {
-      lock.release();
+      process.off("SIGINT", onSignal);
+      process.off("SIGTERM", onSignal);
     }
   },
 };
+
+async function runServer(
+  context: CliContext,
+  config: AppConfig,
+  say: Say,
+  end: PromiseWithResolvers<number>,
+): Promise<number> {
+  const paths = agenthubPaths(config.home);
+  const system = context.system;
+  const lock = await Promise.race([
+    acquireInstanceLock(paths.lockFile, {
+      pid: system.pid,
+      bootId: system.bootId,
+      isProcessAlive: system.isProcessAlive,
+      sleep: system.sleep,
+      onLost: () => {
+        context.err(`${say("lockLost")}\n`);
+        end.resolve(exitCodes.secondInstance);
+      },
+    }).catch((error: unknown) => {
+      if (error instanceof InstanceLockedError) {
+        context.err(`${say("secondInstance", { url: localUrl(config.port) })}\n`);
+        return exitCodes.secondInstance;
+      }
+      context.err(`${say("failed", { reason: error instanceof Error ? error.message : String(error) })}\n`);
+      return exitCodes.crash;
+    }),
+    end.promise,
+  ]);
+  if (typeof lock === "number") return lock;
+  try {
+    const app = await startServer(context, config, say, (reason) => {
+      end.resolve(reason === "restart" ? exitCodes.restart : exitCodes.clean);
+    });
+    if (typeof app === "number") return app;
+    clearStartProblem(paths.startProblemFile);
+    context.out(`${say("running", { url: app.url })}\n`);
+    const code = await end.promise;
+    await app.stop();
+    return code;
+  } finally {
+    lock.release();
+  }
+}

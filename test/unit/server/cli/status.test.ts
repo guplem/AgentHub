@@ -35,7 +35,7 @@ test("status names the address and says that no agent works", async () => {
 test("status says how to start a stopped Agent Hub", async () => {
   const status = await cli(["status"], { AGENTHUB_HOME: home, AGENTHUB_PORT: String(await freePort()) });
   expect(status.code).toBe(1);
-  expect(status.out).toContain("agenthub start");
+  expect(status.out).toContain("agenthub run");
 });
 
 test("status says that Agent Hub starts while the lock is held and nothing answers yet", async () => {
@@ -57,4 +57,23 @@ test("status speaks Spanish on a Spanish system", async () => {
     AGENTHUB_LANG: "es",
   });
   expect(status.out).toContain("no está en marcha");
+});
+
+test("status and port explain a bad AGENTHUB_PORT in plain words", async () => {
+  for (const argv of [["status"], ["port"], ["port", "next"]]) {
+    const result = await cli(argv, { AGENTHUB_HOME: home, AGENTHUB_PORT: "nope" });
+    expect(result.code).toBe(2);
+    expect(result.err).toContain("AGENTHUB_PORT must be a port number");
+  }
+});
+
+test("status forgets a taken port once the other program closed it", async () => {
+  const port = await freePort();
+  mkdirSync(join(home, "state"), { recursive: true });
+  writeFileSync(
+    join(home, "state", "start-problem.json"),
+    JSON.stringify({ kind: "port_taken", port, at: "2026-01-01T00:00:00.000Z" }),
+  );
+  const status = await cli(["status"], { AGENTHUB_HOME: home, AGENTHUB_PORT: String(port) });
+  expect(status.out).toContain("not running. To start it");
 });
