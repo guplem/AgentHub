@@ -53,3 +53,12 @@ test("the installer is pi.dev's own", () => {
   expect(piInstallCommand("linux").join(" ")).toContain("https://pi.dev/install.sh");
   expect(piInstallCommand("win32").join(" ")).toContain("https://pi.dev/install.ps1");
 });
+
+test("a path with pi's leading @ is checked without it", async () => {
+  const { describePiTool } = await import("../../../../../src/server/engine/pi/tools.ts");
+  expect(describePiTool("read", { path: "@/etc/hosts" }, "/home/ana/agent", "linux").inside).toBe(false);
+  expect(describePiTool("write", { path: "@memory/a.md" }, "/home/ana/agent", "linux").inside).toBe(true);
+  expect(describePiTool("write", { path: ".pi/settings.json" }, "/home/ana/agent", "linux").inside).toBe(
+    false,
+  );
+});

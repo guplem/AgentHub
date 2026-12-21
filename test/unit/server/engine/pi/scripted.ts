@@ -4,6 +4,8 @@ import { createChannel } from "../../../../../src/server/engine/channel.ts";
 import type { PiProcess, PiRecord, PiStarter } from "../../../../../src/server/engine/pi/process.ts";
 
 export interface PiScript {
+  // Ends the record stream at once, as a pi that crashes at start.
+  readonly crash?: boolean;
   readonly outside?: string;
   // Replaces the answer to a prompt.
   readonly reply?: (prompt: string, send: (record: PiRecord) => void) => void;
@@ -12,11 +14,13 @@ export interface PiScript {
 export interface Started {
   readonly commands: string[][];
   readonly sent: PiRecord[];
+  readonly environments?: Readonly<Record<string, string>>[];
 }
 
 export function scriptedPi(script: PiScript = {}, started: Started = { commands: [], sent: [] }): PiStarter {
-  return (command) => {
+  return (command, options) => {
     started.commands.push([...command]);
+    started.environments?.push(options.environment);
     const out = createChannel<PiRecord>();
     let waiting: ((record: PiRecord) => void) | null = null;
     const answer = (prompt: string): void => {
@@ -63,10 +67,24 @@ export function scriptedPi(script: PiScript = {}, started: Started = { commands:
         }),
       });
     };
+    if (script.crash === true)
+      queueMicrotask(() => {
+        out.close();
+      });
     const pi: PiProcess = {
       send: (record) => {
         started.sent.push(record);
         if (record["type"] === "prompt") answer(String(record["message"]));
+        if (record["type"] === "get_commands") {
+          out.push({
+            type: "response",
+            id: record["id"],
+            success: true,
+            data: { commands: [{ name: "agenthub-login" }] },
+          });
+        }
+        if (record["type"] === "get_state")
+          out.push({ type: "response", id: record["id"], success: true, data: {} });
         if (record["type"] === "extension_ui_response" && waiting !== null) {
           const next = waiting;
           waiting = null;

@@ -30,7 +30,9 @@ export function describePiTool(
   folder: string,
   platform: Platform = process.platform,
 ): ToolAction {
-  const path = text(input, "path");
+  // Pi drops one leading `@` from a path before it uses it.
+  const raw = text(input, "path");
+  const path = raw.startsWith("@") ? raw.slice(1) : raw;
   if (writeTools.has(name)) {
     return {
       inside: path !== "" && isInside(folder, path, platform) && !isSettings(folder, path, platform),

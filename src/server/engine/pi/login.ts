@@ -5,6 +5,17 @@
 import type { LoginFlow, LoginOption, LoginStep } from "../../../shared/engine-setup.ts";
 import { loginCommandName, loginRecordPrefix } from "./extensions.ts";
 import type { PiProcess, PiRecord, PiStarter } from "./process.ts";
+import { withoutAnthropicLogin } from "./program.ts";
+
+const commandsRequestId = "agenthub-login-commands";
+
+function hasLoginCommand(data: unknown): boolean {
+  const commands = (data as { commands?: unknown } | undefined)?.commands;
+  return (
+    Array.isArray(commands) &&
+    commands.some((command) => (command as { name?: unknown } | null)?.name === loginCommandName)
+  );
+}
 
 export interface PiLoginOptions {
   readonly command: readonly string[] | null;
@@ -80,11 +91,9 @@ export function startPiLogin(
   let pi: PiProcess;
   try {
     pi = options.start(
-      [...options.command, "--mode", "rpc", "--no-session", "--offline", "-e", options.loginExtensionFile()],
-      {
-        cwd: options.cwd,
-        environment: options.environment,
-      },
+      // No --offline: pi may reach the provider during its login.
+      [...options.command, "--mode", "rpc", "--no-session", "-e", options.loginExtensionFile()],
+      { cwd: options.cwd, environment: withoutAnthropicLogin(options.environment) },
     );
   } catch (error) {
     queueMicrotask(() => {
@@ -116,6 +125,15 @@ export function startPiLogin(
       pi.send({ type: "extension_ui_response", id, cancelled: true });
       return;
     }
+    // The page shows one question: an older one that is still open would hold pi.
+    if (dialogId !== null) pi.send({ type: "extension_ui_response", id: dialogId, cancelled: true });
+    const kind = asked["kind"];
+    if (record["method"] === "input" && kind !== "secret" && kind !== "manual_code") {
+      // A plain text question, such as a company address, has a default: pi takes it on an empty answer.
+      pi.send({ type: "extension_ui_response", id, value: "" });
+      dialogId = null;
+      return;
+    }
     dialogId = id;
     if (record["method"] === "select") {
       const labels = (Array.isArray(record["options"]) ? record["options"] : []).filter(
@@ -125,9 +143,11 @@ export function startPiLogin(
         step: "choose",
         options: labels.map((label) => ({ id: label, label, needs: "account" as const })),
       });
-    } else if (current.step === "open-url") {
+    } else if (kind === "manual_code" && current.step === "open-url") {
       // pi asks for the address or code that the provider's page showed.
-      step({ ...current, then: "paste" });
+      step({ ...current, then: "paste", where: "any-device" });
+    } else if (kind === "manual_code") {
+      step({ step: "enter-key", label: picked.provider.name, url: null });
     } else {
       step({ step: "enter-key", label: picked.provider.name, url: null });
     }
@@ -137,7 +157,8 @@ export function startPiLogin(
     const entry = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
     if (entry["type"] === "auth_url") {
       const url = webAddress(entry["url"]);
-      if (url !== null) step({ step: "open-url", url, code: null, then: "wait", where: "any-device" });
+      // The provider's page sends the person back to pi on this computer, unless pi asks for a pasted code.
+      if (url !== null) step({ step: "open-url", url, code: null, then: "wait", where: "this-computer" });
     } else if (entry["type"] === "device_code") {
       const url = webAddress(entry["verificationUri"]);
       const code = typeof entry["userCode"] === "string" ? entry["userCode"] : null;
@@ -147,9 +168,21 @@ export function startPiLogin(
   };
 
   void (async () => {
-    pi.send({ type: "prompt", message: `/${loginCommandName} list` });
+    pi.send({ id: commandsRequestId, type: "get_commands" });
     try {
       for await (const record of pi.records) {
+        if (record["type"] === "response" && record["id"] === commandsRequestId) {
+          if (!hasLoginCommand(record["data"])) {
+            failed(
+              "failed",
+              "This pi is too old for the login from the page. Install it again to update it.",
+            );
+            ended = true;
+            break;
+          }
+          pi.send({ type: "prompt", message: `/${loginCommandName} list` });
+          continue;
+        }
         if (record["type"] !== "extension_ui_request") continue;
         if (record["method"] !== "notify") {
           dialog(record);
@@ -176,8 +209,7 @@ export function startPiLogin(
     } catch {
       // A broken pipe ends the login like an exit does.
     }
-    if (!ended && picked.provider !== null && !signal.aborted)
-      failed("failed", pi.stderrTail().trim().split("\n").at(-1) ?? "");
+    if (!ended && !signal.aborted) failed("failed", pi.stderrTail().trim().split("\n").at(-1) ?? "");
     await pi.close(2_000);
   })();
 

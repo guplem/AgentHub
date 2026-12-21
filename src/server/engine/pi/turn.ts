@@ -7,6 +7,7 @@ import type { TurnRequest } from "../../../shared/engine-port.ts";
 import { answersFor, questionsOf } from "../questions.ts";
 import { approvalTitle, questionTitle } from "./extensions.ts";
 import type { PiProcess, PiRecord, PiStarter } from "./process.ts";
+import { withoutAnthropicLogin } from "./program.ts";
 import { describePiTool } from "./tools.ts";
 
 export interface PiTurnOptions {
@@ -32,6 +33,8 @@ interface PiMessage {
 }
 
 const promptRequestId = "agenthub-prompt";
+// Asked after a model error: pi may retry by itself, and says so before it answers this.
+const settleRequestId = "agenthub-settle";
 const noAnswer = "The person did not answer. Ask in your reply as plain text, then wait.";
 
 function textOf(content: unknown): string {
@@ -111,7 +114,10 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
           options.extensionFiles(),
         ),
       ],
-      { cwd: request.agentFolder, environment: { ...options.environment, ...request.environment } },
+      {
+        cwd: request.agentFolder,
+        environment: withoutAnthropicLogin({ ...options.environment, ...request.environment }),
+      },
     );
   } catch (error) {
     yield {
@@ -154,7 +160,8 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
       const questions = questionsOf(input);
       push({ kind: "approval_needed", requestId: id, toolName: "AskUserQuestion", summary: "", questions });
       open.add(id);
-      const outcome = await request.askQuestions(questions);
+      // Any failure still answers pi: an open dialog would hold the turn.
+      const outcome = await request.askQuestions(questions).catch(() => "declined" as const);
       if (!open.delete(id)) return;
       const reply =
         typeof outcome === "string" ? { refused: noAnswer } : { answers: answersFor(questions, outcome) };
@@ -209,6 +216,8 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
   const usage: { inputTokens: number; outputTokens: number } = { inputTokens: 0, outputTokens: 0 };
   let answers = 0;
   let end: EngineEvent | null = null;
+  // A model error that pi may still retry.
+  let pendingError: string | null = null;
   try {
     if (request.signal.aborted) {
       yield stopped;
@@ -237,12 +246,22 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
       const record = got.value;
       const type = record["type"];
       if (type === "response" && record["id"] === promptRequestId && record["success"] === false) {
-        const error = record["error"];
+        const error = typeof record["error"] === "string" ? record["error"] : "";
         end = {
           kind: "turn_failed",
-          reason: typeof error === "string" ? error : "Pi refused the message.",
+          reason: plainError(error),
           engineSessionId: session,
+          ...loginHint(error),
         };
+      } else if (type === "response" && record["id"] === settleRequestId && pendingError !== null) {
+        end = {
+          kind: "turn_failed",
+          reason: plainError(pendingError),
+          engineSessionId: session,
+          ...loginHint(pendingError),
+        };
+      } else if (type === "auto_retry_start") {
+        pendingError = null;
       } else if (type === "message_update") {
         const update = record["assistantMessageEvent"] as { type?: unknown; delta?: unknown } | undefined;
         if (update?.type === "text_delta" && typeof update.delta === "string" && update.delta !== "") {
@@ -285,17 +304,15 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
         const last = [...((record["messages"] ?? []) as PiMessage[])]
           .reverse()
           .find((item) => item.role === "assistant");
-        end =
-          last?.stopReason === "error"
-            ? {
-                kind: "turn_failed",
-                reason: plainError(last.errorMessage),
-                engineSessionId: session,
-                ...loginHint(last.errorMessage),
-              }
-            : last?.stopReason === "aborted"
-              ? stopped
-              : { kind: "turn_finished", engineSessionId: session, usage: usage satisfies TurnUsage };
+        if (last?.stopReason === "error") {
+          // pi may retry by itself: the turn ends only if the settle answer comes first.
+          pendingError = last.errorMessage ?? "";
+          pi.send({ id: settleRequestId, type: "get_state" });
+        } else if (last?.stopReason === "aborted") {
+          end = stopped;
+        } else {
+          end = { kind: "turn_finished", engineSessionId: session, usage: usage satisfies TurnUsage };
+        }
       }
       if (end !== null) break;
     }
@@ -314,7 +331,8 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
   }
 }
 
-const loginWords = /api key|unauthori[sz]ed|401|invalid.*key|authentication|not logged in|no credentials/i;
+const loginWords =
+  /api key|unauthori[sz]ed|401|invalid.*key|authentication|not logged in|no credentials|no model|\/login/i;
 
 function loginHint(message: string | undefined): { loginExpired?: true } {
   return loginWords.test(message ?? "") ? { loginExpired: true } : {};

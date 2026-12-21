@@ -35,6 +35,14 @@ function login(): { steps: LoginStep[]; started: Started; flow: ReturnType<typeo
                 title: prefix + JSON.stringify({ message: "API key", kind: "secret" }),
               });
             } else if (prompt.includes("github-copilot oauth")) {
+              send({
+                type: "extension_ui_request",
+                id: "t1",
+                method: "input",
+                title:
+                  prefix +
+                  JSON.stringify({ message: "Enterprise domain (blank for github.com)", kind: "text" }),
+              });
               send(
                 notify({
                   type: "event",
@@ -94,4 +102,29 @@ test("an account login shows the address and the code to type there", async () =
     then: "wait",
     where: "any-device",
   });
+});
+
+test("a plain text question takes pi's default, with nothing to type", async () => {
+  const { started, flow } = login();
+  await settle();
+  await flow.advance({ kind: "choose", option: "github-copilot:oauth" });
+  await settle();
+  expect(started.sent).toContainEqual({ type: "extension_ui_response", id: "t1", value: "" });
+});
+
+test("a pi that ends before it lists its providers fails at once", async () => {
+  const steps: LoginStep[] = [];
+  startPiLogin(
+    {
+      command: ["pi"],
+      start: scriptedPi({ crash: true }),
+      loginExtensionFile: () => "/tmp/x.ts",
+      cwd: "/",
+      environment: {},
+    },
+    (step) => steps.push(step),
+    new AbortController().signal,
+  );
+  await settle();
+  expect(steps.at(-1)?.step).toBe("failed");
 });

@@ -167,3 +167,49 @@ test("with no program, the turn says to install it", async () => {
 test("detect reads the version and pi's own login file", async () => {
   expect(await engine().setup.detect()).toEqual({ installed: true, loggedIn: true, version: "1.2.3" });
 });
+
+test("a model error that pi retries by itself does not end the turn", async () => {
+  const events = await run(
+    engine({
+      reply: (_prompt, send) => {
+        send({
+          type: "agent_end",
+          messages: [{ role: "assistant", stopReason: "error", errorMessage: "429 overloaded" }],
+        });
+        send({ type: "auto_retry_start" });
+        send({
+          type: "message_end",
+          message: { role: "assistant", content: [{ type: "text", text: "Done" }] },
+        });
+        send({ type: "agent_end", messages: [{ role: "assistant", stopReason: "stop" }] });
+      },
+    }),
+    request("Hello"),
+  );
+  expect(events.at(-1)?.kind).toBe("turn_finished");
+});
+
+test("a refused prompt with no login asks to log in, in plain words", async () => {
+  const events = await run(
+    engine({
+      reply: (_prompt, send) => {
+        send({
+          type: "response",
+          id: "agenthub-prompt",
+          success: false,
+          error: "No API key found for openrouter. Use /login",
+        });
+      },
+    }),
+    request("Hello"),
+  );
+  const last = events.at(-1);
+  expect(last?.kind === "turn_failed" && last.loginExpired).toBe(true);
+  expect(last?.kind === "turn_failed" && last.reason).toStartWith("The Pi login does not work.");
+});
+
+test("pi never gets a Claude or Anthropic login from the environment", async () => {
+  const started: Started = { commands: [], sent: [], environments: [] };
+  await run(engine({}, started), request("Hello", { environment: { ANTHROPIC_API_KEY: "x", PATH: "/bin" } }));
+  expect(started.environments?.[0]).toEqual({ PATH: "/bin" });
+});

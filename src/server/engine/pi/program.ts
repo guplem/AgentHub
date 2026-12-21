@@ -54,6 +54,19 @@ export function readPiLogin(text: string | null): boolean {
   }
 }
 
+// The variables of a Claude or Anthropic login. Pi never gets them, so it cannot bill them.
+const anthropicVariables = new Set([
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+  "ANTHROPIC_OAUTH_TOKEN",
+  "ANTHROPIC_BASE_URL",
+]);
+
+export function withoutAnthropicLogin(environment: Readonly<Record<string, string>>): Record<string, string> {
+  return Object.fromEntries(Object.entries(environment).filter(([name]) => !anthropicVariables.has(name)));
+}
+
 export function readVersion(stdout: string): string | null {
   return /\d+\.\d+\.\d+\S*/.exec(stdout)?.[0] ?? null;
 }
