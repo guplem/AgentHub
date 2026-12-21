@@ -2,9 +2,9 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
 // Windows refuses a rename for a moment while another process (an antivirus, a backup tool) reads the file.
-const busyCodes = new Set(["EPERM", "EACCES", "EBUSY"]);
+export const busyCodes = new Set(["EPERM", "EACCES", "EBUSY"]);
 
-async function renameRetrying(from: string, to: string, attempts = 10): Promise<void> {
+export async function renameRetrying(from: string, to: string, attempts = 10): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await rename(from, to);

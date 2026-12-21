@@ -129,6 +129,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
 - In the demo, a message with "approval", "question", "tool", "login" or "fail" shows that state.
 
+## Backups
+
+- The `backups` feature (`src/server/features/backups/`, `src/shared/backups.ts`) keeps a copy of every agent whose `backup` is on in each place that the person picked. In a folder: `Agent Hub Backup/<agent>/` is the live copy, `history/<agent>/<day>.zip` the daily copies, and `.agent-hub/<agent>.json` a record with the agent's id, name, colour, icon and engine. The record has no trust level, so a restore never brings full trust back.
+- `mirror.ts` makes one folder equal to another. Every file goes whole to a working folder on the same disk and then takes its place by a rename. It removes files last, and only after it looked again that they are gone from the agent (`isGone`). A file that another program holds keeps its earlier copy (`skipped`), and comes later. A link to a disk that is away keeps what it held (`away`).
+- `junk.ts` lists what stays out: `node_modules`, `__pycache__`, the parts of a Python environment, `.git`, and the small files of Windows, macOS and Office. `.git` stays out because a copy taken while git works can be broken, its many small files are slow in a synced folder, and its settings can hold a password. Never add something that can be a person's own file.
+- Never delete a copy because something is gone: a missing or empty agent folder, a removed agent and a removed place keep their copies. A place that lost its copies (`changed`) waits for the person, because it may be another disk with the same letter. An error while reading a place is never "no copy here".
+- `worker.ts` works through the agents of one place, and each place has its own worker. `destination.ts` is the port: something new that keeps copies is a new `Destination`. Throw `PlaceFailure` when the whole place waits, `AgentFailure` when only this agent does.
+- `watch.ts` hears changes; every 10 minutes `manager.ts` compares every agent, for the changes that the system did not tell. Only the agent's folder is read when nothing changed.
+- `GET /api/backups` gives the `BackupsView`; `backups.changed` sends each new one. A place that is away is calm (`offline`) for a week, then a `problem`.
+- Build a path of a copy with `fullPath` (`scan.ts`), which gives Windows the long form.
+
 ## Folders
 
 - The page cannot open the computer's file dialog, so the `folders` feature browses folders on the server: `GET /api/folders?path=` (home when empty) and `POST /api/folders` to make one. Any feature that needs the person to pick a folder uses it. The demo starts it in `Computer` inside the temporary home.

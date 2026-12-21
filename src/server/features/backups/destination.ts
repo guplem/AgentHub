@@ -1,0 +1,118 @@
+import type { Agent } from "../../../shared/agents.ts";
+import type { SkippedFile } from "../../../shared/backups.ts";
+import { copyLive, dayOf, dropOldDays, keepHistory, openPlace, ownFolder, rootOf } from "./place.ts";
+import { AgentFailure, PlaceFailure } from "./problems.ts";
+import { fingerprint, realOf, scanFolder, within, type Scan } from "./scan.ts";
+
+export interface CopyJob {
+  readonly agent: Agent;
+  readonly signal: AbortSignal;
+  readonly onProgress: (done: number, total: number) => void;
+  // Called when the live copy is whole and current, before slower work such as the daily copy.
+  readonly onCurrent: (skipped: readonly SkippedFile[]) => void;
+}
+
+// Something that keeps copies of agents: a folder now, and GitHub.
+export interface Destination {
+  readonly id: string;
+  // Throws a PlaceFailure when the place takes no copies now.
+  readonly check: () => Promise<void>;
+  // Brings the copy of one agent in step. Throws a PlaceFailure or an AgentFailure.
+  readonly copy: (job: CopyJob) => Promise<void>;
+  // Forgets what it knows about earlier copies, so the next copy compares everything.
+  readonly forget: () => void;
+}
+
+export interface FolderDestinationOptions {
+  readonly id: string;
+  readonly path: string;
+  readonly now: () => Date;
+  readonly historyDays: () => number;
+  // True once this place has held a copy.
+  readonly hadCopies: () => boolean;
+  // Folders that never go to a backup, such as Agent Hub's own data.
+  readonly exclude: readonly string[];
+}
+
+// Copying a slow or lost network folder can hang for long. After this time it counts as away.
+const answerMs = 15_000;
+
+async function inTime<T>(work: Promise<T>, late: () => Error): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(late());
+    }, answerMs);
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function readAgent(agent: Agent, exclude: readonly string[]): Promise<Scan> {
+  try {
+    return await scanFolder(agent.folder, exclude);
+  } catch {
+    throw new AgentFailure("missing");
+  }
+}
+
+// An agent with no folder, or an empty one, keeps its copies: a disk that is not connected must
+// never look like an agent that the person emptied.
+export function folderDestination(options: FolderDestinationOptions): Destination {
+  // What each agent looked like at its last whole copy, and the day of its last daily copy.
+  const done = new Map<string, string>();
+  // The day whose daily copy failed, by agent. It is not tried again on that day.
+  const noDaily = new Map<string, string>();
+  const root = rootOf(options.path);
+
+  return {
+    id: options.id,
+    check: async () => {
+      try {
+        await inTime(openPlace(options.path, options.hadCopies()), () => new PlaceFailure("offline"));
+      } catch (error) {
+        // What comes back may be another disk.
+        done.clear();
+        throw error;
+      }
+    },
+    forget: () => {
+      done.clear();
+    },
+    copy: async ({ agent, signal, onProgress, onCurrent }) => {
+      const real = await realOf(agent.folder).catch(() => {
+        throw new AgentFailure("missing");
+      });
+      const realRoot = await realOf(root).catch(() => root);
+      if (within(realRoot, real) || within(real, realRoot)) throw new AgentFailure("inside-place");
+      const scan = await readAgent(agent, options.exclude);
+      const own = await ownFolder(options.path, agent.id);
+      if (scan.files.size === 0) {
+        if (own !== null) throw new AgentFailure("empty");
+        // A new agent with nothing in it yet.
+        onCurrent([]);
+        return;
+      }
+      const now = options.now();
+      const about = [agent.name, agent.color, agent.icon, agent.engine ?? ""].join("\0");
+      const mark = `${fingerprint(scan)}\0${about}\0${dayOf(now)}\0${String(options.historyDays())}`;
+      if (own !== null && done.get(agent.id) === mark) {
+        onCurrent([]);
+        return;
+      }
+      done.delete(agent.id);
+      if (own !== null) await dropOldDays(options.path, own, now, options.historyDays());
+      const result = await copyLive(options.path, agent, scan, now, { signal, onProgress });
+      onCurrent(result.skipped);
+      const today = dayOf(now);
+      if (noDaily.get(agent.id) !== today) {
+        const made = await keepHistory(options.path, result.folder, now, signal);
+        if (!made) noDaily.set(agent.id, today);
+      }
+      if (result.skipped.length === 0) done.set(agent.id, mark);
+    },
+  };
+}
