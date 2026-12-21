@@ -1,6 +1,6 @@
 import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
-import { copyLive, dayOf, findCopies, keepHistory, openPlace, rootOf } from "./place.ts";
+import { copyLive, dayOf, dropOldDays, keepHistory, openPlace, ownFolder, rootOf } from "./place.ts";
 import { AgentFailure, PlaceFailure } from "./problems.ts";
 import { fingerprint, realOf, scanFolder, within, type Scan } from "./scan.ts";
 
@@ -64,11 +64,21 @@ async function readAgent(agent: Agent, exclude: readonly string[]): Promise<Scan
 export function folderDestination(options: FolderDestinationOptions): Destination {
   // What each agent looked like at its last whole copy, and the day of its last daily copy.
   const done = new Map<string, string>();
+  // The day whose daily copy failed, by agent. It is not tried again on that day.
+  const noDaily = new Map<string, string>();
   const root = rootOf(options.path);
 
   return {
     id: options.id,
-    check: () => inTime(openPlace(options.path, options.hadCopies()), () => new PlaceFailure("offline")),
+    check: async () => {
+      try {
+        await inTime(openPlace(options.path, options.hadCopies()), () => new PlaceFailure("offline"));
+      } catch (error) {
+        // What comes back may be another disk.
+        done.clear();
+        throw error;
+      }
+    },
     forget: () => {
       done.clear();
     },
@@ -79,9 +89,9 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       const realRoot = await realOf(root).catch(() => root);
       if (within(realRoot, real) || within(real, realRoot)) throw new AgentFailure("inside-place");
       const scan = await readAgent(agent, options.exclude);
+      const own = await ownFolder(options.path, agent.id);
       if (scan.files.size === 0) {
-        const copies = await findCopies(root);
-        if (copies.some((copy) => copy.record?.id === agent.id)) throw new AgentFailure("empty");
+        if (own !== null) throw new AgentFailure("empty");
         // A new agent with nothing in it yet.
         onCurrent([]);
         return;
@@ -89,14 +99,19 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       const now = options.now();
       const about = [agent.name, agent.color, agent.icon, agent.engine ?? ""].join("\0");
       const mark = `${fingerprint(scan)}\0${about}\0${dayOf(now)}\0${String(options.historyDays())}`;
-      if (done.get(agent.id) === mark) {
+      if (own !== null && done.get(agent.id) === mark) {
         onCurrent([]);
         return;
       }
       done.delete(agent.id);
+      if (own !== null) await dropOldDays(options.path, own, now, options.historyDays());
       const result = await copyLive(options.path, agent, scan, now, { signal, onProgress });
       onCurrent(result.skipped);
-      await keepHistory(options.path, result.folder, now, options.historyDays(), signal);
+      const today = dayOf(now);
+      if (noDaily.get(agent.id) !== today) {
+        const made = await keepHistory(options.path, result.folder, now, signal);
+        if (!made) noDaily.set(agent.id, today);
+      }
       if (result.skipped.length === 0) done.set(agent.id, mark);
     },
   };

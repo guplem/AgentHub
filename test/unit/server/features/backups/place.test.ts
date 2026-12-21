@@ -1,21 +1,23 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import {
   copyLive,
   dayOf,
+  dropOldDays,
   daysToRemove,
   findCopies,
   historyDays,
   historyFile,
   keepHistory,
   openPlace,
+  ownFolder,
   pickFolder,
   rootOf,
   type LiveCopy,
 } from "../../../../../src/server/features/backups/place.ts";
-import type { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
+import { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
 import { scanFolder } from "../../../../../src/server/features/backups/scan.ts";
 import { unzipTo } from "../../../../../src/server/features/backups/zip.ts";
 import { put, read, tempFolder } from "./disk.ts";
@@ -48,8 +50,10 @@ const at = (day: number, hour = 9): Date => new Date(2026, 11, day, hour);
 
 async function copy(of: Agent, now: Date, keep = 14): Promise<LiveCopy> {
   await openPlace(place, false);
+  const own = await ownFolder(place, of.id);
+  if (own !== null) await dropOldDays(place, own, now, keep);
   const result = await copyLive(place, of, await scanFolder(of.folder), now);
-  await keepHistory(place, result.folder, now, keep);
+  await keepHistory(place, result.folder, now);
   return result;
 }
 
@@ -80,14 +84,17 @@ test("two agents with the same name, and one named history, each get their own f
   ]);
 });
 
-test("an agent keeps its folder when its name changes, and the record says the new name", async () => {
+test("a new name of the agent also names its copy and its daily copies", async () => {
   const one = agent("1", "Gym");
   await put(one.folder, { "a.md": "a" });
   await copy(one, at(20));
   await copy({ ...one, name: "Sport" }, at(21));
   const copies = await findCopies(rootOf(place));
   expect(copies).toHaveLength(1);
-  expect(copies[0]).toMatchObject({ folder: "Gym", record: { name: "Sport" } });
+  expect(copies[0]).toMatchObject({ folder: "Sport", record: { id: "1", name: "Sport" } });
+  expect(await historyDays(rootOf(place), "Sport")).toEqual(["2026-12-20"]);
+  expect((await readdir(rootOf(place))).sort()).toEqual([".agent-hub", "Sport", "history"]);
+  expect(await readdir(join(rootOf(place), ".agent-hub"))).not.toContain("Gym.json");
 });
 
 test("a folder that nobody knows is never taken over", () => {
@@ -135,4 +142,29 @@ test("a place that is away, or that lost its copies, is not filled by itself", a
   expect(await reason(true)).toBe("offline");
   await writeFile(place, "a file");
   expect(await reason(false)).toBe("offline");
+});
+
+test("a record that cannot be read now fails, instead of starting a second copy", async () => {
+  const one = agent("1", "Gym");
+  await put(one.folder, { "a.md": "a" });
+  await copy(one, at(20));
+  // A folder in the place of the record cannot be read as a file.
+  const record = join(rootOf(place), ".agent-hub", "Gym.json");
+  await rename(record, `${record}.aside`);
+  await mkdir(record);
+  const failure = await copy(one, at(21)).catch((error: unknown) => error);
+  expect(failure).toBeInstanceOf(PlaceFailure);
+  expect((await readdir(rootOf(place))).sort()).toEqual([".agent-hub", "Gym", "history"]);
+});
+
+test("a daily copy that cannot be made leaves the live copy good", async () => {
+  const one = agent("1", "Gym");
+  await put(one.folder, { "a.md": "a" });
+  await openPlace(place, false);
+  const { folder } = await copyLive(place, one, await scanFolder(one.folder), at(20));
+  await mkdir(join(rootOf(place), "history", "Gym"), { recursive: true });
+  // The working file of the zip finds a folder in its way.
+  await mkdir(join(rootOf(place), ".agent-hub", "copying", "1", "day.zip", "x"), { recursive: true });
+  expect(await keepHistory(place, folder, at(20))).toBe(false);
+  expect(await keepHistory(place, folder, at(20))).toBe(true);
 });

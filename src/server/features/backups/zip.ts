@@ -15,6 +15,9 @@ import { fullPath, scanFolder } from "./scan.ts";
 const packed =
   /\.(jpe?g|png|gif|webp|heic|mp[34]|m4[av]|mov|avi|mkv|webm|ogg|zip|7z|rar|gz|docx|xlsx|pptx|pdf)$/i;
 
+// A zip refuses names that Windows would read as another place. Linux allows them in a folder.
+const zipName = (path: string): string => path.replaceAll("\\", "_").replace(/^([a-zA-Z]):/, "$1_");
+
 // Writes everything in `folder` to the zip file `file`.
 export async function zipFolder(folder: string, file: string, signal?: AbortSignal): Promise<void> {
   const { files, folders } = await scanFolder(folder);
@@ -24,11 +27,11 @@ export async function zipFolder(folder: string, file: string, signal?: AbortSign
   zip.on("error", (error) => failed.reject(error));
   // Folders first, so an empty one comes back too.
   for (const path of [...folders].sort()) {
-    zip.addEmptyDirectory(path, { mtime: (await stat(fullPath(folder, path))).mtime });
+    zip.addEmptyDirectory(zipName(path), { mtime: (await stat(fullPath(folder, path))).mtime });
   }
   for (const [path, found] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
     zip.addReadStreamLazy(
-      path,
+      zipName(path),
       {
         mtime: new Date(found.mtimeMs),
         mode: 0o100000 | (found.mode & 0o777),
