@@ -1,0 +1,137 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const tile = (page: Page, name: string): Locator =>
+  page.getByRole("button", { name: new RegExp(`^${name}`) });
+const row = (page: Page, name: string): Locator => page.getByRole("link", { name: new RegExp(`^${name}`) });
+
+async function openAgent(page: Page, name: string): Promise<void> {
+  await page.goto("/");
+  await tile(page, name).click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+test("the grid shows the demo agents and the two new tiles, and a tile opens its agent", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["Class helper", "Gym routines", "Home recipes", "Knot bracelets", "Invoices"]) {
+    await expect(tile(page, name)).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: "Create an agent" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add a folder I already have" })).toBeVisible();
+  await tile(page, "Gym routines").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Gym routines" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Files" })).toBeVisible();
+});
+
+test("the files of Class helper show its parts and skills, and open Markdown", async ({ page }) => {
+  await openAgent(page, "Class helper");
+  for (const name of ["About this agent", "Memory", "Made for you", "Panel"]) {
+    await expect(row(page, name)).toBeVisible();
+  }
+  await expect(row(page, "create-exercise")).toBeVisible();
+  await expect(row(page, "correct-exam")).toBeVisible();
+  await row(page, "Memory").click();
+  await row(page, "class.md").click();
+  await expect(page.getByRole("heading", { name: "Class 4B" })).toBeVisible();
+});
+
+test("the made-for-you folder lists the files, with a download and a PDF view", async ({ page }) => {
+  await openAgent(page, "Class helper");
+  await row(page, "Made for you").click();
+  await expect(row(page, "A day in Rome.pdf")).toBeVisible();
+  await expect(row(page, "Term 2 marks.xlsx")).toBeVisible();
+
+  await row(page, "Term 2 marks.xlsx").click();
+  await expect(page.getByRole("link", { name: "Download" })).toHaveAttribute("download", /.+/);
+
+  await page.goBack();
+  await row(page, "A day in Rome.pdf").click();
+  const frame = page.locator("iframe");
+  await expect(frame).toBeVisible();
+  const src = await frame.getAttribute("src");
+  expect(src).not.toBeNull();
+  const response = await page.request.get(src ?? "");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("application/pdf");
+});
+
+test("an older layout still shows its exports, with an accent in the name", async ({ page }) => {
+  await openAgent(page, "Home recipes");
+  await row(page, "Made for you").click();
+  await row(page, "Menú de la semana.md").click();
+  await expect(page.getByRole("heading", { name: "Menu of the week" })).toBeVisible();
+  await expect(page.getByText("Monday: lentil stew")).toBeVisible();
+});
+
+test("an agent with only CLAUDE.md has no warning and lists its commands", async ({ page }) => {
+  await openAgent(page, "Knot bracelets");
+  await expect(row(page, "new-pattern")).toBeVisible();
+  await expect(row(page, "price-list")).toBeVisible();
+  await expect(page.getByRole("note")).toHaveCount(0);
+});
+
+test("an agent can be created in three steps", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an agent" }).click();
+  await expect(page.getByRole("heading", { name: "Create an agent" })).toBeVisible();
+  await page.getByLabel("Name").fill("E2E helper");
+  await page.getByLabel("What should it help you with?").fill("Test the app.");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("radio", { name: "Green", exact: true }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".agents-create__path")).toHaveText(/E2E helper$/);
+  await page.getByRole("button", { name: "Create the agent" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E helper" })).toBeVisible();
+  await expect(row(page, "About this agent")).toBeVisible();
+  await page.getByRole("link", { name: "My agents" }).click();
+  await expect(tile(page, "E2E helper")).toBeVisible();
+});
+
+test("the settings change the name, the trust, and remove the agent", async ({ page }) => {
+  await openAgent(page, "E2E helper");
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await page.getByLabel("Name").fill("E2E renamed");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved")).toBeVisible();
+  await page.getByRole("link", { name: "Back to the agent" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E renamed" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  const trust = page.getByRole("switch", { name: "Full trust" });
+  await expect(trust).toHaveAttribute("aria-checked", "false");
+  await trust.click();
+  await expect(trust).toHaveAttribute("aria-checked", "true");
+
+  await page.getByRole("button", { name: "Remove from my agents" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
+  await expect(tile(page, "Class helper")).toBeVisible();
+  await expect(tile(page, "E2E renamed")).toHaveCount(0);
+});
+
+test("a folder that exists can be added, then removed", async ({ page }) => {
+  await page.goto("/agents/add");
+  await page.getByRole("button", { name: "Open Documents" }).click();
+  await page.getByRole("button", { name: "Open School" }).click();
+  await expect(page.getByRole("heading", { name: "School" })).toBeVisible();
+  await page.getByRole("button", { name: "Add this folder" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "School" })).toBeVisible();
+  await expect(page.getByRole("note")).toContainText("no AGENTS.md or CLAUDE.md");
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await page.getByRole("button", { name: "Remove from my agents" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
+  await expect(tile(page, "School")).toHaveCount(0);
+});
+
+test("the folder picker can make a new folder", async ({ page }) => {
+  await page.goto("/agents/add");
+  await page.getByRole("button", { name: "New folder" }).click();
+  await page.getByLabel("Name of the new folder").fill("E2E made");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "E2E made" })).toBeVisible();
+});
+
+test("an unknown agent address says so", async ({ page }) => {
+  await page.goto("/agents/nobody");
+  await expect(page.getByText("This agent is not in your list")).toBeVisible();
+});
