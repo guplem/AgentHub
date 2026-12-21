@@ -1,0 +1,78 @@
+import { expect, test } from "@playwright/test";
+
+const path = "/settings/backups";
+
+test("settings show that the agents are safe, and lead to the backups", async ({ page }) => {
+  await page.goto("/settings");
+  await expect(page.getByText("All your agents are safe")).toBeVisible();
+  await page.getByRole("link", { name: "See my backups" }).click();
+  await expect(page).toHaveURL(path);
+  await expect(page.getByText("Backup disk", { exact: true })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Invoices" })).toHaveAttribute("aria-checked", "false");
+});
+
+test("the person switches one agent on and off", async ({ page }) => {
+  await page.goto(path);
+  const invoices = page.getByRole("switch", { name: "Invoices" });
+  await invoices.click();
+  await expect(invoices).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("listitem").filter({ hasText: "Invoices" })).toContainText(
+    "Last copy: just now",
+  );
+  await invoices.click();
+  await expect(invoices).toHaveAttribute("aria-checked", "false");
+  await page.reload();
+  await expect(invoices).toHaveAttribute("aria-checked", "false");
+});
+
+test("the person adds a second place and takes it away, and a folder with an agent is refused", async ({
+  page,
+}) => {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Add a place" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Documents", exact: true }).click();
+  await expect(dialog.getByRole("heading", { name: "Documents" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Choose this folder" }).click();
+  await expect(page.getByRole("alert")).toContainText("One of your agents lives inside that folder");
+
+  await page.getByRole("button", { name: "Add a place" }).click();
+  await dialog.getByRole("button", { name: "Open Pictures" }).click();
+  await expect(dialog.getByRole("heading", { name: "Pictures" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Choose this folder" }).click();
+  const place = page.getByRole("listitem").filter({ hasText: "Pictures" });
+  await expect(place).toContainText("Up to date");
+  await place.getByRole("button", { name: "Remove Pictures" }).click();
+  await dialog.getByRole("button", { name: "Stop copying" }).click();
+  await expect(place).toHaveCount(0);
+});
+
+test("the person restores an agent from an earlier day as a new one", async ({ page }) => {
+  await page.goto(`${path}/restore`);
+  await page.getByRole("button", { name: "Backup disk" }).click();
+  await page.getByRole("button", { name: "Home recipes" }).click();
+  await page.getByRole("button", { name: /yesterday/i }).click();
+  await page.getByRole("button", { name: "As a new agent" }).click();
+  await expect(page.getByText("Home recipes is back")).toBeVisible();
+  const open = page.getByRole("link", { name: "Open Home recipes" });
+  const id = (await open.getAttribute("href"))?.split("/").at(-1) ?? "";
+  // Leaves the demo as it was.
+  await page.getByRole("button", { name: "Restore another agent" }).click();
+  await expect(page.locator(".ui-steps__title", { hasText: "Where is the backup?" })).toBeVisible();
+  expect((await page.request.delete(`/api/agents/${id}`)).ok()).toBe(true);
+});
+
+test("the person restores over an agent after a clear question, and sees the safety copy", async ({
+  page,
+}) => {
+  await page.goto(`${path}/restore`);
+  await page.getByRole("button", { name: "Backup disk" }).click();
+  await page.getByRole("button", { name: "Knot bracelets" }).click();
+  await page.getByRole("button", { name: "The newest copy" }).click();
+  await page.getByRole("button", { name: "In place of Knot bracelets" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restore it" }).click();
+  await expect(page.getByText("Knot bracelets is back")).toBeVisible();
+  await expect(page.getByText(/\(before \d{4}-\d\d-\d\d\)$/)).toBeVisible();
+  await page.getByRole("button", { name: "Restore another agent" }).click();
+  await expect(page.locator(".ui-steps__title", { hasText: "Where is the backup?" })).toBeVisible();
+});
