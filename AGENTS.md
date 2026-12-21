@@ -8,7 +8,7 @@ Teachers, physiotherapists, students: people who do not know computers or AI wel
 
 ## Status
 
-The base exists: the server, the check gate and CI. The features come next, each in its own folder. When you add the first code of an area, also add its section to this file.
+The base exists: the server, the web shell and UI kit, the check gate and CI. The features come next, each in its own folder. When you add the first code of an area, also add its section to this file.
 
 ## Layout
 
@@ -19,7 +19,11 @@ The base exists: the server, the check gate and CI. The features come next, each
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
 - `src/server/cli/commands/<name>.ts` one `agenthub` command. `commands/index.ts` lists them.
-- `src/web/` the web app (React 19), a placeholder until the shell and the UI kit arrive (#4). `src/server/main.ts` is the binary entry.
+- `src/web/app/` the shell, router, preferences (theme, language), API and event clients. `src/web/app/ui/` the UI kit. `src/web/app/i18n/` the catalogues.
+- `src/web/features/<name>/index.tsx` one web feature. `features/index.ts` lists them. `/kit` shows every kit component.
+- `src/shared/agent-colors.ts` the agent colours. `docs/design/` the Cercano mockup.
+- `assets/icon/` the app icon source and the Windows `.ico`. `bun run icons` makes the raster files from the SVG.
+- `src/server/main.ts` is the binary entry.
 - `test/unit/` mirrors `src` and `scripts`. `test/repo/` checks the repository itself.
 
 ## Server
@@ -48,7 +52,7 @@ Create `src/server/cli/commands/<name>.ts` that exports `command: Command`, and 
 
 - **Every change follows the `make-change` skill**, however small: issue, branch, failing test first, pull request, review by sub-agents, auto-merge. Only the person can tell you to skip it.
 - **Work test first (red-green).** Write a failing test, make it pass, then clean up. A bug fix starts with a test that reproduces the bug. Visual code with no logic is exempt: keep it thin and move logic into a module that a test can reach.
-- **`bun run check` is the gate.** It must pass before every push. It runs types, eslint, prettier, the layer rules, the file size check, the commit titles, dead code (knip) and the unit tests. Lefthook runs the fast part before each push. CI runs it in the `gate` job, the unit tests on Windows in the `windows` job, and the `check` job fails when any job it needs failed. `main` requires `check`: add each new CI job to its `needs`. Fix every failing check, also one that your change did not cause, in its own commit. Treat a flaky test as a bug.
+- **`bun run check` is the gate.** It must pass before every push. It runs types, eslint, prettier, the layer rules, the file size check, the texts check, the commit titles, dead code (knip) and the unit tests. Lefthook runs the fast part before each push. CI runs it in the `gate` job, the unit tests on Windows in the `windows` job, and the `check` job fails when any job it needs failed. `main` requires `check`: add each new CI job to its `needs`. Fix every failing check, also one that your change did not cause, in its own commit. Treat a flaky test as a bug.
 - **Never push to `main`.** A ruleset refuses it. Never bypass the ruleset.
 - **Write every commit title as a conventional commit.** Follow the `write-commit` skill. The titles will pick the release version.
 - **Keep the code modular.** One folder per feature. A feature reaches another feature only through its public entry file. Put a type that crosses the wire in a shared schema.
@@ -77,9 +81,31 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Pull requests merge with a merge commit, through GitHub auto-merge.
 - Three repository settings live only in GitHub, under Settings, General, Pull Requests. The owner set them by hand: only merge commits are allowed, auto-merge is allowed, and a merged branch is deleted. An agent session cannot change them or the ruleset. When one must change, give the owner the steps.
 
+## Web
+
+- The style is Cercano (`docs/design/cercano-reference.html`). Use only the tokens of `src/web/app/styles/tokens.css`, so light and dark both work. `theme.ts` sets `data-theme` on `<html>`.
+- Build screens from the kit (`src/web/app/ui/index.ts`) and the page classes (`page`, `page__title`, `stack` in `base.css`). Use `Icon` for every icon; never emoji.
+- Theme and language follow the device; the person's override stays in the browser (`preferences.tsx`).
+- Design for a phone first: the shell has a bottom tab bar below 900 pixels and a side bar above.
+
+### Add a web feature
+
+1. Create `src/web/features/<name>/index.tsx` that exports `feature: WebFeature` with `id: "<name>"`, a `path` and a `Page`. Add `nav` (label, icon, order) to show it in the menu.
+2. Add one line to `src/web/features/index.ts`, sorted by name.
+3. Call the server with `api` or `useApi` (`src/web/app/api.ts`), and listen to events with `useEvent` (`src/web/app/events.tsx`).
+
+### Add a text
+
+Every text that a person reads, also `aria-label`, `title`, `placeholder` and `alt`, lives in the `messages.ts` of its area: `defineMessages({ en, es, ca })`. Show it with `const t = useT(messages)` and `t("key", { name })`. TypeScript and `test/repo/messages.test.ts` fail on a missing key or a different placeholder. `bun run texts` fails on a text written in a component.
+
+### Add a kit component
+
+Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<name>.css` (imported from `styles/index.css`), its texts in `ui/messages.ts`, export it from `ui/index.ts`, and show it on the `/kit` page.
+
 ## Commands
 
 - `bun install`: install, and set up the git hooks.
 - `bun run check`: the gate. `bun run check:fast` skips dead code and the tests.
 - `bun test`: the unit tests. `bun run format`: fix the formatting.
+- `bun run texts`: find texts outside the catalogues. `bun run icons`: make the icon files.
 - `bun run start`: run the server from the source. `bun src/server/main.ts version` prints the version.
