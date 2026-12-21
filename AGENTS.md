@@ -107,5 +107,5 @@ Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<nam
 - `bun install`: install, and set up the git hooks.
 - `bun run check`: the gate. `bun run check:fast` skips dead code and the tests.
 - `bun test`: the unit tests. `bun run format`: fix the formatting.
-- `bun run texts`: find texts outside the catalogues. `bun run icons`: make the icon files.
+- `bun run texts`: find texts outside the catalogues. `bun run icons`: make the icon files from the SVG (needs Playwright's Chromium).
 - `bun run start`: run the server from the source. `bun src/server/main.ts version` prints the version.
