@@ -19,12 +19,12 @@ The base exists: the server, the check gate and CI. The features come next, each
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
 - `src/server/cli/commands/<name>.ts` one `agenthub` command. `commands/index.ts` lists them.
-- `src/web/` the web app (React 19). `src/server/main.ts` is the binary entry.
+- `src/web/` the web app (React 19), a placeholder until the shell and the UI kit arrive (#4). `src/server/main.ts` is the binary entry.
 - `test/unit/` mirrors `src` and `scripts`. `test/repo/` checks the repository itself.
 
 ## Server
 
-- The server listens only on `127.0.0.1`, port 7460 (`AGENTHUB_PORT`). Every `/api` request passes the Host/Origin guard (`src/server/http/guard.ts`). Add a host only through `services.allowHost`.
+- The server listens only on `127.0.0.1`, port 7460 (`AGENTHUB_PORT`). Every `/api` request and the event socket pass the Host/Origin guard (`src/server/http/guard.ts`). Add a host only through `services.allowHost("name:port")`, as the Host header names it. The page and its scripts are served to any host, because Bun serves the bundle before any code of ours runs; they hold no data, so keep every piece of data behind `/api`.
 - The data home is `AGENTHUB_HOME`, else `%APPDATA%\AgentHub` on Windows and `~/.config/agenthub` on Linux. Read paths from `services.paths`, never build them by hand.
 - Store data with `services.store(name, schema, initial)`. It writes atomically and runs updates one after another. Name the store after your feature.
 - Features start in the order of their names. Never rely on another feature having started.
@@ -32,7 +32,7 @@ The base exists: the server, the check gate and CI. The features come next, each
 ### Add a server feature
 
 1. Create `src/server/features/<name>/index.ts` that exports `feature: ServerFeature` with `name: "<name>"`.
-2. Add one line to `src/server/features/index.ts`, sorted by name. `test/repo/registries.test.ts` fails when you forget.
+2. Add one line to `src/server/features/index.ts`, sorted by name. `test/repo/registries.test.ts` fails when you forget. Git merges the registries with `merge=union` (`.gitattributes`), so two branches that add lines keep both.
 3. Build routes with `get`, `post(path, schema, handler)`, `put`, `patch` and `del` from `src/server/http/router.ts`. Answer with data; throw `HttpError` for an error.
 4. Reach another feature only through its `index.ts`. `bun run arch` fails otherwise.
 
