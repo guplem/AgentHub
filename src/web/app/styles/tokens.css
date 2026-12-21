@@ -1,0 +1,112 @@
+/*
+ * The Cercano tokens (docs/design/cercano-reference.html). Components use only these variables.
+ * `theme.ts` sets `data-theme` on <html> to the theme in use: the system's, or the person's choice.
+ */
+:root {
+  color-scheme: light;
+  --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bg: #e9f0ee;
+  --surface: #ffffff;
+  --surface-soft: #f5f9f8;
+  --surface-sunken: #edf3f1;
+  --border: #e3ebe8;
+  --border-strong: #c9d6d2;
+  --text: #1f2a28;
+  --muted: #52605c;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d7efec;
+  --accent-soft-ink: #0b5a54;
+  --danger: #b42318;
+  --danger-ink: #ffffff;
+  --danger-soft: #fde4e1;
+  --success: #1b6b3a;
+  --overlay: rgba(31, 42, 40, 0.4);
+  --shadow: 0 2px 10px rgba(31, 42, 40, 0.09);
+  --shadow-raised: 0 10px 30px rgba(31, 42, 40, 0.16);
+  --focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.4);
+
+  --agent-blue-bg: #dce8fd;
+  --agent-blue-ink: #1e4fbf;
+  --agent-green-bg: #d9f2e3;
+  --agent-green-ink: #1b6b3a;
+  --agent-orange-bg: #fde7d1;
+  --agent-orange-ink: #9a4a0b;
+  --agent-pink-bg: #fbddeb;
+  --agent-pink-ink: #a3245f;
+  --agent-purple-bg: #e8e0fb;
+  --agent-purple-ink: #5a36b8;
+  --agent-teal-bg: #d3f0ec;
+  --agent-teal-ink: #0f766e;
+  --agent-yellow-bg: #fbf0c4;
+  --agent-yellow-ink: #7a5a00;
+  --agent-red-bg: #fbdcdc;
+  --agent-red-ink: #a12a2a;
+
+  --radius-lg: 26px;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --text-xs: 12px;
+  --text-sm: 13.5px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-title: 28px;
+  --control-height: 48px;
+  --control-height-sm: 38px;
+
+  --nav-width: 248px;
+  --content-width: 1080px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111816;
+  --surface: #1a2320;
+  --surface-soft: #151d1b;
+  --surface-sunken: #0d1312;
+  --border: #2a3632;
+  --border-strong: #3b4a45;
+  --text: #e6eeec;
+  --muted: #9aaba6;
+  --accent: #3cbfb1;
+  --accent-ink: #062320;
+  --accent-soft: #173d39;
+  --accent-soft-ink: #9be3d9;
+  --danger: #f97066;
+  --danger-ink: #2a0a07;
+  --danger-soft: #45201c;
+  --success: #6fcf97;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-raised: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --focus-ring: 0 0 0 3px rgba(60, 191, 177, 0.45);
+
+  --agent-blue-bg: #1c2c4a;
+  --agent-blue-ink: #9dbbfa;
+  --agent-green-bg: #183a27;
+  --agent-green-ink: #8fd9ae;
+  --agent-orange-bg: #42290f;
+  --agent-orange-ink: #f6b77e;
+  --agent-pink-bg: #43192d;
+  --agent-pink-ink: #f29bc4;
+  --agent-purple-bg: #2b2148;
+  --agent-purple-ink: #bfa9f6;
+  --agent-teal-bg: #133a36;
+  --agent-teal-ink: #7fd8cd;
+  --agent-yellow-bg: #3a3110;
+  --agent-yellow-ink: #ebcb6a;
+  --agent-red-bg: #451c1c;
+  --agent-red-ink: #f2a0a0;
+}
