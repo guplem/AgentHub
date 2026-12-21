@@ -13,6 +13,9 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
+// A launch of the supervisor that fails at once, so a test never starts a real one.
+const noLaunch = { platform: "linux" as const, self: ["agenthub"], spawn: () => Promise.resolve(1) };
+
 const portFile = (): string => join(home, "state", "port.json");
 
 test("port shows the port and its address", async () => {
@@ -25,9 +28,8 @@ test("port next stores the next free port after the current one", async () => {
   const blocker = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("") });
   const taken = blocker.port ?? 0;
   await storePort(portFile(), taken);
-  const { code, out } = await cli(["port", "next"], { AGENTHUB_HOME: home });
+  const { out } = await cli(["port", "next"], { AGENTHUB_HOME: home }, noLaunch);
   await blocker.stop(true);
-  expect(code).toBe(0);
   const stored = readStoredPort(portFile());
   expect(stored).toBeGreaterThan(taken);
   expect(out).toContain(`http://127.0.0.1:${String(stored)}`);
@@ -57,12 +59,18 @@ test("port changes nothing while AGENTHUB_PORT sets the port", async () => {
   expect(err).toContain("AGENTHUB_PORT");
 });
 
-test("port next stops an Agent Hub that runs with no supervisor, and says how to start it again", async () => {
+test("port next stops an Agent Hub that runs with no supervisor, then starts it on the new port", async () => {
   const run = startCli(["run"], { AGENTHUB_HOME: home, AGENTHUB_ENGINE: "fake", AGENTHUB_PORT: "" });
   await runningUrl(run).catch(() => "");
-  const result = await cli(["port", "next"], { AGENTHUB_HOME: home });
-  expect(result.out).toContain("Start it again to use the new port");
+  const launched: (readonly string[])[] = [];
+  const spawn = (command: readonly string[]): Promise<number> => {
+    launched.push(command);
+    return Promise.resolve(1);
+  };
+  await cli(["port", "next"], { AGENTHUB_HOME: home }, { platform: "linux", self: ["agenthub"], spawn });
   expect(await run.code).toBe(0);
+  expect(launched).toEqual([["agenthub", "supervise"]]);
+  expect(readStoredPort(portFile())).toBeGreaterThan(7460);
 });
 
 test("port <the same number> changes nothing and stops nothing", async () => {

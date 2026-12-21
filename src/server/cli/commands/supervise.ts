@@ -1,0 +1,161 @@
+import { readConfig } from "../../config.ts";
+import { exitCodes } from "../../platform/exit-codes.ts";
+import { acquireInstanceLock, InstanceLockedError } from "../../platform/instance-lock.ts";
+import { readLocalStatus, requestLocal } from "../../platform/local-server.ts";
+import { openLogFile, type LogFile } from "../../platform/log-file.ts";
+import { systemLongProcessStarter } from "../../platform/long-process.ts";
+import {
+  clearSupervisorRequests,
+  markParked,
+  requestReader,
+  type SupervisorAction,
+} from "../../platform/supervisor-request.ts";
+import { superviseServer, type Supervisor } from "../../platform/supervisor.ts";
+import { agenthubHome, agenthubPaths } from "../../state/paths.ts";
+import type { CliContext, Command } from "../command.ts";
+
+// How long the server gets to stop by itself before a hard stop.
+const stopTimeoutMs = 15_000;
+const requestPollMs = 1_000;
+
+// A sleep that a stop can end early, so the supervisor never waits out a crash delay to exit.
+function cancellableSleep(): { sleep: (ms: number) => Promise<void>; cancel: () => void } {
+  const timers = new Map<ReturnType<typeof setTimeout>, () => void>();
+  return {
+    sleep: (ms) =>
+      new Promise<void>((resolve) => {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
+          resolve();
+        }, ms);
+        timers.set(timer, resolve);
+      }),
+    cancel: () => {
+      for (const [timer, resolve] of timers) {
+        clearTimeout(timer);
+        resolve();
+      }
+      timers.clear();
+    },
+  };
+}
+
+// The server stops for good on a clean stop (0) and a second instance (3). After bad settings
+// (2) or a taken port (5), the supervisor parks: a restart request, such as from `agenthub port
+// next` or the tray, starts the server again.
+function parks(code: number): boolean {
+  return code === exitCodes.badConfig || code === exitCodes.portTaken;
+}
+
+async function superviseUntilDone(context: CliContext, log: LogFile): Promise<number> {
+  const system = context.system;
+  const sleeper = cancellableSleep();
+  const state: {
+    supervisor: Supervisor | null;
+    quit: boolean;
+    wake: PromiseWithResolvers<SupervisorAction>;
+  } = { supervisor: null, quit: false, wake: Promise.withResolvers() };
+  const onRequest = (action: SupervisorAction): void => {
+    log.line(`The supervisor got a ${action} request.`);
+    if (action === "stop") {
+      state.quit = true;
+      state.supervisor?.stop();
+      sleeper.cancel();
+    } else state.supervisor?.restart();
+    state.wake.resolve(action);
+  };
+  const paths = agenthubPaths(agenthubHome(context.env));
+  // A request from before this supervisor started is not for it.
+  clearSupervisorRequests(paths.supervisorRequests);
+  markParked(paths.supervisorRequests, false);
+  const requests = requestReader(paths.supervisorRequests);
+  const poll = setInterval(() => {
+    for (const action of requests.take()) onRequest(action);
+  }, requestPollMs);
+  const onSignal = (): void => {
+    onRequest("stop");
+  };
+  process.on("SIGINT", onSignal);
+  process.on("SIGTERM", onSignal);
+  try {
+    for (;;) {
+      state.supervisor = superviseServer({
+        command: [...system.self, "run"],
+        cwd: paths.home,
+        environment: Object.fromEntries(
+          Object.entries(context.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
+        ),
+        start: systemLongProcessStarter,
+        outputFd: log.fd,
+        now: () => Date.now(),
+        sleep: sleeper.sleep,
+        log: log.line,
+        stopTimeoutMs,
+        pid: system.pid,
+        // Windows has no gentle signal for another process: the server stops itself on request.
+        // Only the server that this supervisor started: the port may now belong to another one.
+        askStop: async (pid) => {
+          const port = readConfig(context.env).port;
+          if ((await readLocalStatus(port, 2_000))?.pid === pid) await requestLocal(port, "quit");
+        },
+      });
+      const code = await state.supervisor.done;
+      state.supervisor = null;
+      if (state.quit) return exitCodes.clean;
+      if (!parks(code)) return code;
+      log.line(`The server stopped with code ${String(code)}. The supervisor waits for a restart request.`);
+      state.wake = Promise.withResolvers();
+      markParked(paths.supervisorRequests, true);
+      const action = await state.wake.promise;
+      markParked(paths.supervisorRequests, false);
+      if (action === "stop") return exitCodes.clean;
+    }
+  } finally {
+    clearInterval(poll);
+    markParked(paths.supervisorRequests, false);
+    sleeper.cancel();
+    process.off("SIGINT", onSignal);
+    process.off("SIGTERM", onSignal);
+  }
+}
+
+export const command: Command = {
+  name: "supervise",
+  summary: "Run Agent Hub and start it again after a crash. The start at login uses it.",
+  run: async (context) => {
+    // The log opens first: the start at login has no window, so even a settings error goes there.
+    const paths = agenthubPaths(agenthubHome(context.env));
+    const log = openLogFile(paths.logFile);
+    try {
+      readConfig(context.env);
+    } catch (error) {
+      log.line(`The settings are wrong: ${error instanceof Error ? error.message : String(error)}`);
+      log.close();
+      return exitCodes.badConfig;
+    }
+    const system = context.system;
+    // One supervisor per home: a second one would only start a server that stops at once.
+    const lock = await acquireInstanceLock(paths.supervisorLockFile, {
+      pid: system.pid,
+      bootId: system.bootId,
+      isProcessAlive: system.isProcessAlive,
+      sleep: system.sleep,
+    }).catch((error: unknown) => {
+      if (error instanceof InstanceLockedError) return null;
+      throw error;
+    });
+    if (lock === null) {
+      log.line("Another supervisor runs for this home, so this one ends.");
+      log.close();
+      return exitCodes.secondInstance;
+    }
+    try {
+      const code = await superviseUntilDone(context, log);
+      log.line(`The supervisor ends with code ${String(code)}.`);
+      return code;
+    } finally {
+      lock.release();
+      log.close();
+    }
+  },
+};

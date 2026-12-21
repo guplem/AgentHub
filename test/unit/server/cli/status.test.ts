@@ -35,7 +35,7 @@ test("status names the address and says that no agent works", async () => {
 test("status says how to start a stopped Agent Hub", async () => {
   const status = await cli(["status"], { AGENTHUB_HOME: home, AGENTHUB_PORT: String(await freePort()) });
   expect(status.code).toBe(1);
-  expect(status.out).toContain("agenthub run");
+  expect(status.out).toContain("agenthub start");
 });
 
 test("status says that Agent Hub starts while the lock is held and nothing answers yet", async () => {

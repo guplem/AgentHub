@@ -9,6 +9,8 @@ export const DesktopStatus = z.object({
   activity: z.enum(["idle", "working", "needs_you"]),
   // True when a supervisor starts the server again after a restart request.
   supervised: z.boolean(),
+  // The process of the server, for the tray and the tests.
+  pid: z.number().int(),
   // When this server started, so a restart can tell the new server from the old one.
   startedAt: z.string(),
 });
