@@ -17,6 +17,8 @@ export interface TrayInput {
   // The server's last answer, or null when it did not answer.
   readonly status: DesktopStatus | null;
   readonly language: Language;
+  // False when AGENTHUB_PORT fixes the port: then the menu offers no other one.
+  readonly canChangePort: boolean;
 }
 
 // One state of the icon. The colours come from the app icon (teal) and the Cercano style.
@@ -25,6 +27,8 @@ export interface TrayView {
   readonly background: string;
   // A small dot at the corner, or null.
   readonly badge: string | null;
+  // True for a problem: the bubble shows "!" instead of the three dots, so it shows without colour too.
+  readonly alert: boolean;
   readonly tooltip: string;
   readonly canOpen: boolean;
   // True when the menu offers "Use another port".
@@ -57,10 +61,12 @@ export function trayView(input: TrayInput): TrayView {
     canOpen: boolean,
     portAction = false,
   ): TrayView => {
+    const alert = background === red || badge === red;
     const tooltip = `Agent Hub: ${words}`;
     return {
       background,
       badge,
+      alert,
       tooltip: tooltip.length > tooltipLimit ? `${tooltip.slice(0, tooltipLimit - 1)}…` : tooltip,
       canOpen,
       portAction,
@@ -69,7 +75,13 @@ export function trayView(input: TrayInput): TrayView {
   };
   const phase = input.phase;
   if (phase.kind === "port_taken")
-    return view(say("portTaken", { port: phase.port }), red, null, false, true);
+    return view(
+      say(input.canChangePort ? "portTaken" : "portTakenFixed", { port: phase.port }),
+      red,
+      null,
+      false,
+      input.canChangePort,
+    );
   if (phase.kind === "failed") return view(say("failedSettings"), red, null, false);
   if (phase.kind === "stopped") return view(say("stopped"), grey, null, false);
   if (phase.kind === "waiting") {

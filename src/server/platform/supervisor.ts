@@ -62,6 +62,9 @@ export interface SupervisorOptions {
   readonly askStop?: (pid: number) => Promise<void>;
   /** Is called at each start of the server, and at each wait after a crash, such as for the Windows tray icon. */
   readonly onPhase?: (phase: SupervisorPhase) => void;
+  // Asked when the server exits to restart, such as after an update. True ends the supervisor
+  // with the restart code instead, so that a new supervisor runs the new program too.
+  readonly endOnRestart?: () => boolean;
 }
 
 export type SupervisorPhase =
@@ -141,6 +144,7 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
       if (options.now() - startedAt >= healthyRunMs) crashes = 0;
       const decision = restartDecision(exitCode, crashes);
       if (decision.kind === "stop") return decision.exitCode;
+      if (exitCode === exitCodes.restart && options.endOnRestart?.() === true) return exitCodes.restart;
       if (decision.crash) {
         crashes += 1;
         options.onPhase?.({ kind: "waiting", afterMs: decision.afterMs });
@@ -177,4 +181,13 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
       stopChild();
     },
   };
+}
+
+// True while the supervisor that started this process still runs: only then does a restart come back.
+export function isSupervised(
+  env: Readonly<Record<string, string | undefined>>,
+  isAlive: (pid: number) => boolean,
+): boolean {
+  const pid = Number(env[supervisedVariable]);
+  return Number.isSafeInteger(pid) && pid > 0 && isAlive(pid);
 }

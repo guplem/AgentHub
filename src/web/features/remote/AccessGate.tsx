@@ -28,6 +28,22 @@ export function AccessGate({ children }: { readonly children: ReactNode }): Reac
     );
   }, []);
   useEffect(check, [check]);
+  // While the computer cannot be reached, ask again by itself, and at once when the phone wakes
+  // or comes back online.
+  useEffect(() => {
+    if (gate !== "unreachable") return;
+    const timer = setInterval(check, 5000);
+    const now = (): void => {
+      if (document.visibilityState === "visible") check();
+    };
+    window.addEventListener("online", now);
+    document.addEventListener("visibilitychange", now);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", now);
+      document.removeEventListener("visibilitychange", now);
+    };
+  }, [gate, check]);
   const opened = useCallback(() => {
     setGate("open");
   }, []);

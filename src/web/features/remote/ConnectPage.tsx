@@ -4,13 +4,37 @@ import { Link } from "../../app/router.tsx";
 import { Button, Card, EmptyState, Icon } from "../../app/ui/index.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { DevicesPage } from "./Devices.tsx";
+import { InstallHelp } from "./InstallHelp.tsx";
+import { NotificationsSwitch } from "./NotificationsSwitch.tsx";
 import { AddressBlock, OpenOnDevice } from "./OpenOnDevice.tsx";
+import { phoneMessages } from "./phone-messages.ts";
 import { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
 import { isLocalPage } from "./setup-steps.ts";
 import { useRemoteStatus } from "./use-remote-status.ts";
 
 // "Open on another device": the guided setup until remote access works, then the address with
 // copy, share and a QR code, and the steps for the phone. On the computer, also its own address.
+// Once the phone opens Agent Hub: put it on the home screen, and turn on notifications.
+function OnThePhone(): ReactNode {
+  const t = useT(phoneMessages);
+  return (
+    <>
+      <Card>
+        <div className="stack">
+          <h2 className="page__heading">{t("installTitle")}</h2>
+          <InstallHelp />
+        </div>
+      </Card>
+      <Card>
+        <div className="stack">
+          <h2 className="page__heading">{t("pushTitle")}</h2>
+          <NotificationsSwitch />
+        </div>
+      </Card>
+    </>
+  );
+}
+
 function Connect(): ReactNode {
   const t = useT(connectMessages);
   const remote = useRemoteStatus();
@@ -47,6 +71,7 @@ function Connect(): ReactNode {
           <span className="ui-button__text">{t("devices")}</span>
         </Link>
       </div>
+      <OnThePhone />
       {local && (
         <Card>
           <div className="stack">

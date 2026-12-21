@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import {
+  type PushMessage,
   devicesChanged,
   pairingRequested,
   pairingSettled,
@@ -8,6 +9,8 @@ import {
 import { runCommand } from "../../platform/command.ts";
 import type { Services, ServerFeature } from "../../services.ts";
 import { DevicePairing, hashOf, StoredDevices } from "./pairing.ts";
+import { WebPush, StoredPush } from "./push.ts";
+import { pushRoutes } from "./push-routes.ts";
 import { pairingRoutes, trustCheck } from "./routes.ts";
 import { statusRoutes } from "./status-routes.ts";
 import { fakeTailscale, type FakeTailscale } from "./tailscale-fake.ts";
@@ -18,6 +21,7 @@ import { RemoteWatcher } from "./watcher.ts";
 // of every `/api` request. The computer itself needs no pairing.
 interface Running {
   readonly pairing: DevicePairing;
+  readonly push: WebPush;
   readonly watcher: RemoteWatcher;
   readonly fake: FakeTailscale | null;
   readonly undo: () => void;
@@ -53,6 +57,7 @@ export const feature: ServerFeature = {
   routes: (services) => [
     ...pairingRoutes(() => runningOf(services).pairing),
     ...statusRoutes(() => runningOf(services)),
+    ...pushRoutes(() => runningOf(services).push),
   ],
   // Two example phones, whose tokens nobody knows.
   demo: async (services) => {
@@ -67,13 +72,23 @@ export const feature: ServerFeature = {
       });
   },
   start: async (services) => {
+    const push = new WebPush(
+      services.store("remote.push", StoredPush, () => ({ privateKey: null, subscriptions: [] })),
+      services.now,
+    );
+    let listDevices = (): Set<string> => new Set<string>();
     const pairing = await DevicePairing.open({
       store: services.store("remote.devices", StoredDevices, () => ({ devices: [] })),
       now: services.now,
       onRequest: (request) => services.bus.publish(pairingRequested, request),
       onSettled: (id, answer) => services.bus.publish(pairingSettled, { id, answer }),
-      onDevicesChanged: (count) => services.bus.publish(devicesChanged, { count }),
+      onDevicesChanged: (count) => {
+        services.bus.publish(devicesChanged, { count });
+        // A removed device gets no more notifications.
+        void push.keepDevices(listDevices());
+      },
     });
+    listDevices = () => new Set(pairing.list(null).map((device) => device.id));
     const tailscale = tailscaleFor(services);
     const watcher = new RemoteWatcher({
       client: tailscale.client,
@@ -84,6 +99,7 @@ export const feature: ServerFeature = {
     watcher.watch(watchEveryMs);
     running.set(services, {
       pairing,
+      push,
       watcher,
       fake: tailscale.fake,
       undo: services.checkAccess(trustCheck(pairing)),
@@ -96,3 +112,12 @@ export const feature: ServerFeature = {
     running.delete(services);
   },
 };
+
+// Shows a notification on every device that turned them on, such as when a chat finishes while
+// the person is away. Each device reads `message.texts` in its own language; a tap opens
+// `message.url`. Never throws. The chat will call it, so `@public`
+// keeps knip from calling it unused until then.
+/** @public */
+export function notify(services: Services, message: PushMessage): Promise<void> {
+  return running.get(services)?.push.notify(message) ?? Promise.resolve();
+}
