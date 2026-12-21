@@ -76,6 +76,9 @@ export const LoginOption = z.object({
 });
 export type LoginOption = z.infer<typeof LoginOption>;
 
+// Only web addresses: the page shows them as links.
+const WebAddress = z.url({ protocol: /^https?$/ });
+
 // One step of a guided login: the page draws it, and the person acts on it.
 export const LoginStep = z.discriminatedUnion("step", [
   // No login runs.
@@ -86,8 +89,10 @@ export const LoginStep = z.discriminatedUnion("step", [
   // program notices the login by itself, "paste" when the page shows a code to paste back here.
   z.object({
     step: z.literal("open-url"),
-    url: z.url(),
+    url: WebAddress,
     code: z.string().nullable(),
+    // "this-computer" when the login finishes only in a browser on the computer that runs Agent Hub.
+    where: z.enum(["any-device", "this-computer"]),
     then: z.enum(["wait", "paste"]),
     // Set when the last pasted code was refused, so the person tries again.
     problem: SetupProblem.optional(),
@@ -96,7 +101,7 @@ export const LoginStep = z.discriminatedUnion("step", [
   z.object({
     step: z.literal("enter-key"),
     label: z.string(),
-    url: z.url().nullable(),
+    url: WebAddress.nullable(),
     problem: SetupProblem.optional(),
   }),
   // The program works; nothing to do but wait.
@@ -145,7 +150,11 @@ export const engineChanged = defineEvent("engines.changed", EngineInfo);
 export const defaultEngineChanged = defineEvent("engines.default", DefaultEngine);
 
 // A running login. The adapter shows each step through the `show` it got; the person's input comes
-// in through `advance`. A wrong input shows the same step again with a `problem`, never throws.
+// in through `advance`, which the core calls only with an answer that fits the current step.
+// `advance` resolves once it has shown the next step (at least `waiting`). A refused code or key
+// shows the same step again with `problem: "wrong-code"`; a throw ends the login as failed. When
+// the program ends before the login does, show a `failed` step. The core ends a login after 15
+// minutes, and aborts the signal when the login ends.
 export interface LoginFlow {
   readonly advance: (input: LoginInput) => Promise<void>;
 }
@@ -159,4 +168,6 @@ export interface EngineSetup {
   readonly install: (progress: (update: InstallProgress) => void, signal: AbortSignal) => Promise<void>;
   // Starts a guided login. The flow ends with a `done` or `failed` step, or when the signal aborts.
   readonly login: (show: (step: LoginStep) => void, signal: AbortSignal) => LoginFlow;
+  // Removes the program's login, so the person can log in with another account. Optional.
+  readonly logout?: () => Promise<void>;
 }

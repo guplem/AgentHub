@@ -97,7 +97,13 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
       );
     };
     const address = `https://login.example.com/${name}`;
-    const pasteStep: LoginStep = { step: "open-url", url: address, code: null, then: "paste" };
+    const pasteStep: LoginStep = {
+      step: "open-url",
+      url: address,
+      code: null,
+      then: "paste",
+      where: "any-device",
+    };
     const keyStep: LoginStep = { step: "enter-key", label: "OpenRouter", url: "https://openrouter.ai/keys" };
     let current: LoginStep;
     if (!state.installed) {
@@ -105,10 +111,10 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
     } else if (name === "claude-code") {
       current = pasteStep;
     } else if (name === "codex") {
-      current = { step: "open-url", url: address, code: "ABCD-1234", then: "wait" };
+      current = { step: "open-url", url: address, code: "ABCD-1234", then: "wait", where: "any-device" };
       finishLater();
     } else if (name === "antigravity") {
-      current = { step: "open-url", url: address, code: null, then: "wait" };
+      current = { step: "open-url", url: address, code: null, then: "wait", where: "this-computer" };
       finishLater();
     } else {
       current = {
@@ -128,7 +134,7 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
       if (current.step === "choose" && input.kind === "choose") {
         if (input.option === "openrouter") current = keyStep;
         else {
-          current = { step: "open-url", url: address, code: null, then: "wait" };
+          current = { step: "open-url", url: address, code: null, then: "wait", where: "any-device" };
           finishLater();
         }
         send(current);
@@ -159,6 +165,10 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
     detect,
     install,
     login,
+    logout: () => {
+      state = { ...state, loggedIn: false };
+      return Promise.resolve();
+    },
     reset: (next) => {
       state = next;
     },

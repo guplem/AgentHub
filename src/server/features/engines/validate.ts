@@ -60,6 +60,7 @@ export async function validateEngine(
     return failed("failed");
   } finally {
     clearTimeout(timer);
-    await rm(folder, { recursive: true, force: true }).catch(() => undefined);
+    // On Windows the program may hold the folder for a moment after the turn.
+    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined);
   }
 }

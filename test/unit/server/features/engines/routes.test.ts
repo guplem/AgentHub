@@ -144,3 +144,26 @@ test("without the fake engine, an engine with no adapter is not available, and r
     await rm(realHome, { recursive: true, force: true });
   }
 });
+
+test("an answer that does not fit the step is refused, and the login goes on", async () => {
+  await call("POST", "/api/engines/claude-code/fake-reset", { installed: true, loggedIn: false });
+  await call("POST", "/api/engines/claude-code/login");
+  await until(async () => (await info("claude-code")).login.step === "open-url");
+  const response = await call("POST", "/api/engines/claude-code/login/advance", { kind: "key", key: "x" });
+  expect(response.status).toBe(409);
+  expect((await info("claude-code")).login.step).toBe("open-url");
+});
+
+test("a reset during an install leaves no old failure behind", async () => {
+  await call("POST", "/api/engines/pi/fake-reset", { installed: false, loggedIn: false });
+  await call("POST", "/api/engines/pi/install");
+  await call("POST", "/api/engines/pi/fake-reset", { installed: false, loggedIn: false });
+  await Bun.sleep(20);
+  expect((await info("pi")).install.phase).toBe("idle");
+});
+
+test("log out removes the login", async () => {
+  await call("POST", "/api/engines/codex/fake-reset", { installed: true, loggedIn: true });
+  const after = EngineInfo.parse(await (await call("POST", "/api/engines/codex/logout")).json());
+  expect(after.status.loggedIn).toBe(false);
+});

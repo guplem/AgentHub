@@ -21,12 +21,19 @@ export interface SetupServiceOptions {
   readonly engines: EngineRegistry;
   readonly bus: EventBus;
   readonly validate?: Partial<ValidateOptions>;
+  // The longest wait for a program's status. 10 seconds.
+  readonly detectMs?: number;
+  // A login ends as expired after this time. 15 minutes.
+  readonly loginMs?: number;
 }
 
 interface LoginRun {
   step: LoginStep;
-  readonly controller: AbortController;
   advance: ((input: LoginInput) => Promise<void>) | null;
+  // True while one answer is on its way: a second tap waits for the first.
+  busy: boolean;
+  // Stops the program's login and its time limit.
+  readonly end: () => void;
 }
 
 const idleInstall: InstallState = { phase: "idle", percent: null };
@@ -47,6 +54,7 @@ export interface SetupService {
   readonly advanceLogin: (name: EngineName, input: LoginInput) => Promise<LoginStep>;
   readonly cancelLogin: (name: EngineName) => void;
   readonly validate: (name: EngineName) => Promise<ValidateResult>;
+  readonly logout: (name: EngineName) => Promise<EngineInfo>;
   // Drops the install and login state of one engine, after the demo reset it.
   readonly forget: (name: EngineName) => Promise<EngineInfo>;
   readonly stop: () => void;
@@ -54,6 +62,8 @@ export interface SetupService {
 
 export function createSetupService(options: SetupServiceOptions): SetupService {
   const { engines, bus } = options;
+  const detectMs = options.detectMs ?? 10_000;
+  const loginMs = options.loginMs ?? 15 * 60_000;
   const installs = new Map<EngineName, InstallState>();
   const installAborts = new Map<EngineName, AbortController>();
   const logins = new Map<EngineName, LoginRun>();
@@ -67,13 +77,30 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
   // The last detected status: a progress step reuses it, so the program is not asked each time.
   const statuses = new Map<EngineName, EngineStatus>();
 
+  // Asks the program, with a time limit: a program that hangs must not hang every screen.
+  const detect = async (name: EngineName, engine: EnginePort): Promise<EngineStatus> => {
+    const known = statuses.get(name) ?? missing;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<EngineStatus>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(known);
+      }, detectMs);
+    });
+    try {
+      const status = await Promise.race([engine.setup.detect(), late]);
+      statuses.set(name, status);
+      return status;
+    } catch {
+      return known;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const info = async (name: EngineName, fresh = true): Promise<EngineInfo> => {
     const engine = engines.get(name);
     let status = statuses.get(name) ?? missing;
-    if (engine !== null && (fresh || !statuses.has(name))) {
-      status = await engine.setup.detect().catch(() => missing);
-      statuses.set(name, status);
-    }
+    if (engine !== null && (fresh || !statuses.has(name))) status = await detect(name, engine);
     return {
       name,
       available: engine !== null,
@@ -91,29 +118,30 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     bus.publish(engineChanged, await info(name, fresh));
   };
 
-  const setInstall = (name: EngineName, state: InstallState): void => {
-    installs.set(name, state);
-    void changed(name);
-  };
-
   const install = (name: EngineName): InstallState => {
     const engine = port(name);
     const current = installs.get(name) ?? idleInstall;
     if (busy.has(current.phase)) return current;
     const controller = new AbortController();
     installAborts.set(name, controller);
+    // Only the run that is still current may write: a stopped run says nothing more.
+    const write = (state: InstallState): void => {
+      if (controller.signal.aborted || installAborts.get(name) !== controller) return;
+      installs.set(name, state);
+      void changed(name);
+    };
     const first: InstallState = { phase: "downloading", percent: null };
-    setInstall(name, first);
+    write(first);
     void engine.setup
       .install((update) => {
-        if (!controller.signal.aborted) setInstall(name, { phase: update.phase, percent: update.percent });
+        write({ phase: update.phase, percent: update.percent });
       }, controller.signal)
       .then(
         () => {
-          setInstall(name, { phase: "done", percent: 100 });
+          write({ phase: "done", percent: 100 });
         },
         (error: unknown) => {
-          setInstall(name, { phase: "failed", percent: null, ...problemOf(error) });
+          write({ phase: "failed", percent: null, ...problemOf(error) });
         },
       )
       .finally(() => {
@@ -125,7 +153,7 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
   const cancelLogin = (name: EngineName): void => {
     const run = logins.get(name);
     if (run === undefined) return;
-    run.controller.abort();
+    run.end();
     logins.delete(name);
     void changed(name);
   };
@@ -134,17 +162,30 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     const engine = port(name);
     cancelLogin(name);
     const controller = new AbortController();
-    const run: LoginRun = { step: { step: "waiting" }, controller, advance: null };
-    logins.set(name, run);
-    const show = (step: LoginStep): void => {
-      if (logins.get(name) !== run) return;
-      run.step = step;
-      void changed(name);
+    const deadline = setTimeout(() => {
+      show({ step: "failed", problem: "expired", detail: "" });
+    }, loginMs);
+    const run: LoginRun = {
+      step: { step: "waiting" },
+      advance: null,
+      busy: false,
+      end: () => {
+        clearTimeout(deadline);
+        controller.abort();
+      },
     };
+    logins.set(name, run);
+    // A login that ended stays ended: a late step of the program changes nothing.
+    function show(step: LoginStep): void {
+      if (logins.get(name) !== run || ended(run.step)) return;
+      run.step = step;
+      if (ended(step)) run.end();
+      void changed(name);
+    }
     try {
       run.advance = engine.setup.login(show, controller.signal).advance;
     } catch (error) {
-      run.step = { step: "failed", ...problemOf(error) };
+      show({ step: "failed", ...problemOf(error) });
     }
     void changed(name);
     return run.step;
@@ -153,27 +194,43 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
   const advanceLogin = async (name: EngineName, input: LoginInput): Promise<LoginStep> => {
     port(name);
     const run = logins.get(name);
-    if (
-      run?.advance === undefined ||
-      run.advance === null ||
-      run.step.step === "done" ||
-      run.step.step === "failed"
-    ) {
+    if (run?.advance === undefined || run.advance === null || ended(run.step)) {
       throw new HttpError(409, "No login waits for an answer. Start the login again.");
     }
+    if (run.busy || !takes(run.step, input)) {
+      throw new HttpError(409, "The login is not waiting for this answer.");
+    }
+    run.busy = true;
     try {
       await run.advance(input);
     } catch (error) {
       if (logins.get(name) === run) {
         run.step = { step: "failed", ...problemOf(error) };
+        run.end();
         void changed(name);
       }
+    } finally {
+      run.busy = false;
     }
-    return run.step;
+    return logins.get(name) === run ? run.step : { step: "idle" };
   };
 
   const validate = async (name: EngineName): Promise<ValidateResult> =>
     validateEngine(port(name), options.validate);
+
+  const logout = async (name: EngineName): Promise<EngineInfo> => {
+    const engine = port(name);
+    if (engine.setup.logout === undefined) throw new HttpError(409, "This engine has no log out.");
+    cancelLogin(name);
+    try {
+      await engine.setup.logout();
+    } catch (error) {
+      throw new HttpError(500, problemOf(error).detail);
+    }
+    const fresh = await info(name);
+    bus.publish(engineChanged, fresh);
+    return fresh;
+  };
 
   return {
     info,
@@ -183,6 +240,7 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     advanceLogin,
     cancelLogin,
     validate,
+    logout,
     forget: async (name: EngineName): Promise<EngineInfo> => {
       installAborts.get(name)?.abort();
       installAborts.delete(name);
@@ -194,9 +252,26 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     },
     stop: (): void => {
       for (const controller of installAborts.values()) controller.abort();
-      for (const run of logins.values()) run.controller.abort();
+      for (const run of logins.values()) run.end();
       installAborts.clear();
       logins.clear();
     },
   };
+}
+
+function ended(step: LoginStep): boolean {
+  return step.step === "done" || step.step === "failed";
+}
+
+// Whether the current step takes this kind of answer. Any other answer is refused, and the login
+// goes on as it was.
+function takes(step: LoginStep, input: LoginInput): boolean {
+  switch (input.kind) {
+    case "choose":
+      return step.step === "choose" && step.options.some((option) => option.id === input.option);
+    case "code":
+      return step.step === "open-url" && step.then === "paste";
+    case "key":
+      return step.step === "enter-key";
+  }
 }

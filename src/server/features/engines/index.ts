@@ -65,6 +65,9 @@ export const feature: ServerFeature = {
         return { engines, default: current.default };
       }),
       put("/api/engines/default", DefaultEngine, async ({ body }): Promise<DefaultEngine> => {
+        if (body.engine !== null && services.engines.get(body.engine) === null) {
+          throw new HttpError(409, "Agent Hub cannot use this engine yet.");
+        }
         await settings.update((current) => ({ ...current, default: body.engine }));
         services.bus.publish(defaultEngineChanged, body);
         return body;
@@ -78,6 +81,7 @@ export const feature: ServerFeature = {
       del("/api/engines/:name/login", ({ params }) => {
         setup.cancelLogin(nameOf(params.name));
       }),
+      post("/api/engines/:name/logout", z.unknown(), ({ params }) => setup.logout(nameOf(params.name))),
       post("/api/engines/:name/validate", z.unknown(), ({ params }) => setup.validate(nameOf(params.name))),
       // Only with the fake engine: sets an engine's scripted setup, such as "not installed".
       post("/api/engines/:name/fake-reset", FakeReset, async ({ params, body }) => {
