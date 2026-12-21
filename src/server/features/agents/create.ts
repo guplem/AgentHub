@@ -68,7 +68,10 @@ async function folderState(folder: string): Promise<"missing" | "empty" | "full"
   try {
     return (await readdir(folder)).length === 0 ? "empty" : "full";
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return "missing";
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return "missing";
+    // A file of that name is in the way.
+    if (code === "ENOTDIR") return "full";
     throw error;
   }
 }

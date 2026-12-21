@@ -223,6 +223,11 @@ describe("a new agent", () => {
       reason: "folder-not-empty",
     });
     expect(await readdir(join(root, "Mine"))).toEqual(["notes.md"]);
+    await put({ Notes: "a file" });
+    expect(await writeNewAgent(join(root, "Notes"), { name: "Notes", purpose: "", language: "en" })).toEqual({
+      ok: false,
+      reason: "folder-not-empty",
+    });
   });
 
   test("folderNameFor keeps spaces and accents and drops what Windows refuses", () => {
