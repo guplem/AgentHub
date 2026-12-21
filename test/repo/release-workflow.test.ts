@@ -17,6 +17,7 @@ test("the build targets make exactly the release assets", () => {
 
 test("the release workflow builds and publishes every asset, the checksums and the signature", () => {
   for (const asset of releaseAssets) expect(workflow).toContain(`dist/${asset}`);
+  expect(workflow).toContain("--draft");
   expect(workflow).toContain(`dist/${checksumsFileName}`);
   expect(workflow).toContain(`dist/${signatureFileName}`);
   expect(workflow).toContain("AGENTHUB_RELEASE_SIGNING_KEY");

@@ -8,17 +8,26 @@ on:
     workflows: [Checks]
     types: [completed]
     branches: [main]
+  # A retry by hand, such as after the owner adds the signing key. Runs on the tip of main.
+  workflow_dispatch:
 
+# One release at a time. A run for a failed Checks run gets its own group, so it never replaces a
+# pending release; a newer pending release includes every commit of the one it replaces.
 concurrency:
-  group: release
+  group: release-${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && 'main' || github.run_id }}
   cancel-in-progress: false
+
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 permissions:
   contents: read
 
 jobs:
   version:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -26,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SHA }}
           fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
@@ -34,8 +43,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Pick the next version from the commit titles
         id: next
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: bun scripts/next-release.ts --sha "$SHA" --notes release-notes.md
       - uses: actions/upload-artifact@v4
         if: steps.next.outputs.version != ''
@@ -55,11 +62,10 @@ jobs:
             os: ubuntu-latest
             asset: agenthub-linux-x64
             smoke: true
-          # Built on Linux and not started: no arm64 runner is assumed for this repository.
           - target: linux-arm64
-            os: ubuntu-latest
+            os: ubuntu-24.04-arm
             asset: agenthub-linux-arm64
-            smoke: false
+            smoke: true
           # Built on Windows, because Bun sets the executable icon only there.
           - target: windows-x64
             os: windows-latest
@@ -70,7 +76,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SHA }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
@@ -80,7 +86,6 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           VERSION: ${{ needs.version.outputs.version }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: bun scripts/build.ts --target "$TARGET" --version "$VERSION" --sha "$SHA" --outdir dist
       - name: Smoke test
         if: matrix.smoke
@@ -104,7 +109,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
@@ -122,37 +128,65 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: bun scripts/write-checksums.ts dist "$VERSION"
-      # No agent can create the secret. Until the owner adds it (bun scripts/new-release-key.ts
-      # prints the steps), the run stops here with a notice and stays green.
+      # No agent can create the secret. Until the owner adds it and the public key (bun
+      # scripts/new-release-key.ts prints the steps), the run stops here with a notice and stays green.
       - name: Check that the signing key exists
         id: key
         env:
           KEY: ${{ secrets.AGENTHUB_RELEASE_SIGNING_KEY }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          if [ -z "$KEY" ] || grep -q "releasePublicKey: string | null = null" src/server/platform/release-key.ts; then
-            echo "::notice title=Release not published::v$VERSION was built and checked, but not published. The signing key is missing. Run 'bun scripts/new-release-key.ts' and follow its steps: put the private key in the secret AGENTHUB_RELEASE_SIGNING_KEY and the public key in src/server/platform/release-key.ts."
+          public="$(bun scripts/release-key-state.ts)"
+          message=""
+          if [ -z "$KEY" ] && [ "$public" = "missing" ]; then
+            message="The signing key is missing. Run 'bun scripts/new-release-key.ts' and follow its steps: the private key goes in the secret AGENTHUB_RELEASE_SIGNING_KEY, the public key in src/server/platform/release-key.ts."
+          elif [ -z "$KEY" ]; then
+            message="The secret AGENTHUB_RELEASE_SIGNING_KEY is missing. Add the private key that matches the public key in src/server/platform/release-key.ts. Do not make a new pair."
+          elif [ "$public" = "missing" ]; then
+            message="The public key is missing. Put the public key that matches the secret in src/server/platform/release-key.ts. Do not make a new pair."
+          fi
+          if [ -n "$message" ]; then
+            echo "::notice title=Release v$VERSION not published::$message"
+            echo "### Release v$VERSION was built and checked, but not published" >> "$GITHUB_STEP_SUMMARY"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Sign the checksums
+      - name: Check that this release is the newest
+        id: guard
         if: steps.key.outputs.ready == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/release-guard.ts "$VERSION" "$SHA"
+      - name: Sign the checksums
+        if: steps.guard.outputs.publish == 'true'
         env:
           AGENTHUB_RELEASE_SIGNING_KEY: ${{ secrets.AGENTHUB_RELEASE_SIGNING_KEY }}
         run: bun scripts/sign-release.ts dist
+      # A draft first, so an updater never sees a release without all its files. A re-run finishes
+      # a draft that a failed run left; a release already published is left alone.
       - name: Publish the release
-        if: steps.key.outputs.ready == 'true'
+        if: steps.guard.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          gh release create "v$VERSION" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$SHA" \
-            --title "Agent Hub $VERSION" \
-            --notes-file meta/release-notes.md \
-            --latest \
-            dist/agenthub-linux-x64 dist/agenthub-linux-arm64 dist/agenthub-windows-x64.exe \
-            dist/SHA256SUMS dist/SHA256SUMS.sig
+          files="dist/agenthub-linux-x64 dist/agenthub-linux-arm64 dist/agenthub-windows-x64.exe dist/SHA256SUMS dist/SHA256SUMS.sig"
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            if [ "$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "::notice title=Already published::v$VERSION is already published."
+              exit 0
+            fi
+            # shellcheck disable=SC2086
+            gh release upload "v$VERSION" $files --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            # shellcheck disable=SC2086
+            gh release create "v$VERSION" $files \
+              --repo "$GITHUB_REPOSITORY" \
+              --draft \
+              --target "$SHA" \
+              --title "Agent Hub $VERSION" \
+              --notes-file meta/release-notes.md
+          fi
+          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
