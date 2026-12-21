@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { Agent, AgentLayout } from "../../shared/agents.ts";
 import type { TextRef } from "./i18n/define.ts";
 import type { IconName } from "./ui/Icon.tsx";
 
@@ -7,15 +8,66 @@ export interface PageProps {
   readonly rest: string;
 }
 
+// What a tab or a side list of the agent page receives.
+export interface AgentViewProps {
+  readonly agent: Agent;
+  // What the agent's folder holds. Null while it loads.
+  readonly layout: AgentLayout | null;
+  // The part of the address after the tab, such as "/abc" for "/agents/<id>/chat/abc". "/" for none.
+  readonly rest: string;
+}
+
+// A tab of the agent page, such as the chat or the panel. Its address is `/agents/<id>/<id of the tab>`.
+export interface AgentTab {
+  readonly id: string;
+  readonly label: TextRef;
+  readonly icon: IconName;
+  // Tabs sort by it. The first tab opens with the agent. The files tab has 30.
+  readonly order: number;
+  readonly Panel: ComponentType<AgentViewProps>;
+}
+
+// A list at the side of the agent page, such as the chats. It sits under the agent's name.
+export interface AgentSide {
+  readonly id: string;
+  readonly order: number;
+  readonly Panel: ComponentType<AgentViewProps>;
+}
+
+// What a feature knows about an agent for its tile and for the navigation.
+export interface AgentBadge {
+  readonly unread: number;
+  readonly working: boolean;
+  // When the agent last did something, as an ISO time. The tile shows it when nothing is new.
+  readonly lastActivityAt: string | null;
+}
+
+// What a feature adds to the agents screens. Fill it in the feature's own `index.tsx`.
+export interface AgentExtension {
+  readonly tabs?: readonly AgentTab[];
+  readonly side?: readonly AgentSide[];
+  // A hook that gives the badges of the agents, by agent id. It runs once for the whole app, so it
+  // may use other hooks, such as `useEvent`.
+  readonly useBadges?: () => Readonly<Record<string, Partial<AgentBadge>>>;
+  // After the person made a new agent: the address to open next, such as a chat with a prepared
+  // prompt that finishes the agent. Null to let another feature answer, or the agent page open.
+  readonly afterCreate?: (agent: Agent, purpose: string) => string | null;
+}
+
 // One web feature. List it in `src/web/features/index.ts`. A feature with `nav` gets a place in
 // the navigation, sorted by `order`; a feature without one is reached by its address only.
 export interface WebFeature {
   readonly id: string;
   readonly path: string;
+  // More addresses that the feature owns, such as "/agents" next to "/".
+  readonly paths?: readonly string[];
   readonly Page: ComponentType<PageProps>;
   readonly nav?: {
     readonly label: TextRef;
     readonly icon: IconName;
     readonly order: number;
+    // A hook that gives a number to show on the navigation item, such as the unread chats. 0 hides it.
+    readonly useCount?: () => number;
   };
+  readonly agent?: AgentExtension;
 }

@@ -8,17 +8,20 @@ function owns(path: string, pathname: string): boolean {
   return pathname === path || pathname.startsWith(`${path}/`);
 }
 
-// The feature whose path is the longest start of the address.
-export function matchRoute<F extends { readonly path: string }>(
+// The feature whose path (or one of its other paths) is the longest start of the address. The rest
+// is counted from the path that matched.
+export function matchRoute<F extends { readonly path: string; readonly paths?: readonly string[] }>(
   features: readonly F[],
   pathname: string,
 ): RouteMatch<F> | null {
-  let best: RouteMatch<F> | null = null;
+  let best: { match: RouteMatch<F>; length: number } | null = null;
   for (const feature of features) {
-    if (!owns(feature.path, pathname)) continue;
-    if (best !== null && best.feature.path.length >= feature.path.length) continue;
-    const rest = feature.path === "/" ? "/" : pathname.slice(feature.path.length);
-    best = { feature, rest: rest === "" ? "/" : rest };
+    for (const path of [feature.path, ...(feature.paths ?? [])]) {
+      if (!owns(path, pathname)) continue;
+      if (best !== null && best.length >= path.length) continue;
+      const rest = path === "/" ? "/" : pathname.slice(path.length);
+      best = { match: { feature, rest: rest === "" ? "/" : rest }, length: path.length };
+    }
   }
-  return best;
+  return best?.match ?? null;
 }
