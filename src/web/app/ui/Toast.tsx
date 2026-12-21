@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "../i18n/index.ts";
 import { Button } from "./Button.tsx";
 import { cx } from "./cx.ts";
@@ -56,7 +57,10 @@ function ToastView({
     };
   }, [item.id, item.kind, onDismiss]);
   return (
-    <div className={cx("ui-toast", `ui-toast--${item.kind}`)}>
+    <div
+      className={cx("ui-toast", `ui-toast--${item.kind}`)}
+      {...(item.kind === "error" ? { role: "alert" } : {})}
+    >
       <Icon name={kindIcon[item.kind]} size={22} className="ui-toast__icon" />
       <p className="ui-toast__text">{item.text}</p>
       <Button
@@ -85,22 +89,41 @@ export function ToastProvider({ children }: { readonly children: ReactNode }): R
   }, []);
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
   const region = useRef<HTMLDivElement>(null);
-  // The list is a popover, so it sits in the top layer above an open dialog. Showing it again after
-  // each new toast moves it above a dialog that opened later.
+  // A modal dialog makes the rest of the page inert, so while one is open the list lives inside it.
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const findHost = (): void => {
+      const modals = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].filter((dialog) =>
+        dialog.matches(":modal"),
+      );
+      setHost(modals.at(-1) ?? null);
+    };
+    findHost();
+    // A dialog that closes takes the list back to the page.
+    document.addEventListener("close", findHost, true);
+    return () => {
+      document.removeEventListener("close", findHost, true);
+    };
+  }, [items]);
+  // The list is a popover, so it sits in the top layer, above the dialog's backdrop too. Showing it
+  // again after each new toast moves it above a dialog that opened later.
   useEffect(() => {
     const element = region.current;
     if (element === null || typeof element.showPopover !== "function") return;
     if (element.matches(":popover-open")) element.hidePopover();
     if (items.length > 0) element.showPopover();
-  }, [items]);
+  }, [items, host]);
+  const list = (
+    <div ref={region} className="ui-toasts" popover="manual" aria-live="polite" role="status">
+      {items.map((item) => (
+        <ToastView key={item.id} item={item} onDismiss={dismiss} />
+      ))}
+    </div>
+  );
   return (
     <ToastContext value={api}>
       {children}
-      <div ref={region} className="ui-toasts" popover="manual" aria-live="polite" role="status">
-        {items.map((item) => (
-          <ToastView key={item.id} item={item} onDismiss={dismiss} />
-        ))}
-      </div>
+      {host === null ? list : createPortal(list, host)}
     </ToastContext>
   );
 }
