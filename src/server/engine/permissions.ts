@@ -72,6 +72,14 @@ export function commandStaysInside(
   return true;
 }
 
+// What one tool call does, in the shared words: whether it stays in the agent's folder (then it
+// runs without asking), its kind outside it, and a short line a person understands.
+export interface ToolAction {
+  readonly inside: boolean;
+  readonly kind: ActionKind;
+  readonly summary: string;
+}
+
 export interface PermissionAgent {
   // The agent's "full trust" switch: nothing asks, also outside the folder.
   readonly fullTrust: boolean;
