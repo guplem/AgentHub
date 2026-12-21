@@ -59,6 +59,8 @@ function freeColor(agents: readonly Agent[]): AgentColor {
 export interface AgentRegistry {
   readonly list: () => Promise<Agent[]>;
   readonly get: (id: string) => Promise<Agent | null>;
+  // Like `get`, but a missing agent is the error answer `not-found`.
+  readonly mustGet: (id: string) => Promise<Agent>;
   readonly entries: () => Promise<AgentEntry[]>;
   // One agent with what its folder holds. Brings its skill pointers and skills list in step first.
   readonly detail: (id: string) => Promise<AgentDetail>;
@@ -117,6 +119,7 @@ export function createAgentRegistry(services: Services): AgentRegistry {
   return {
     list: async () => (await store.read()).agents,
     get,
+    mustGet,
     entries,
     detail: async (id) => {
       const agent = await mustGet(id);
