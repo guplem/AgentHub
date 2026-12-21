@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { pickEngine, ready, setEngine } from "./engines-demo.ts";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/settings/engines");
+});
+
+test.afterEach(async ({ page }) => {
+  for (const engine of ["claude-code", "codex", "antigravity", "pi"]) await setEngine(page, engine, ready);
+});
+
+test("install Pi, log in with a key, check, and use it", async ({ page }) => {
+  await setEngine(page, "pi", { installed: false, loggedIn: false });
+  await page.goto("/settings/engines");
+  await pickEngine(page, "pi");
+  await page.getByRole("button", { name: "Install" }).click();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.locator(".engine-option", { hasText: "OpenRouter" }).click();
+  await page.getByLabel("OpenRouter key").fill("sk-or-example");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText("Pi (advanced) works.")).toBeVisible();
+  await page.getByRole("button", { name: "Use for my agents" }).click();
+  await expect(page.getByText("Your agents use Pi (advanced).")).toBeVisible();
+});
+
+test("a wrong code says what to do, and the right one logs in", async ({ page }) => {
+  await setEngine(page, "claude-code", { installed: true, loggedIn: false });
+  await page.goto("/settings/engines");
+  await pickEngine(page, "claude-code");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("link", { name: "Open the login page" })).toBeVisible();
+  await page.getByLabel("Code from the login page").fill("wrong");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("That code or key did not work.", { exact: false })).toBeVisible();
+  await page.getByLabel("Code from the login page").fill("abc123");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
+});
+
+test("a failed install says what happened, and the retry works", async ({ page }) => {
+  await setEngine(page, "codex", { installed: false, loggedIn: false, installFails: true });
+  await page.goto("/settings/engines");
+  await pickEngine(page, "codex");
+  await page.getByRole("button", { name: "Install" }).click();
+  await expect(page.getByRole("alert")).toContainText("could not reach the internet");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+});
