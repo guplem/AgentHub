@@ -7,7 +7,7 @@ const home = join(root, ".agents", "skills");
 const pointers = join(root, ".claude", "skills");
 
 function frontMatter(file: string): Record<string, string> {
-  const lines = readFileSync(file, "utf8").split("\n");
+  const lines = readFileSync(file, "utf8").split(/\r?\n/);
   expect(lines[0]).toBe("---");
   const end = lines.indexOf("---", 1);
   expect(end).toBeGreaterThan(0);
@@ -28,8 +28,8 @@ test("the pointer folder holds the same skills", () => {
 for (const skill of skills) {
   test(`${skill} has a name that matches its folder and a description`, () => {
     const fields = frontMatter(join(home, skill, "SKILL.md"));
-    expect(fields.name).toBe(skill);
-    expect(fields.description?.length ?? 0).toBeGreaterThan(20);
+    expect(fields["name"]).toBe(skill);
+    expect(fields["description"]?.length ?? 0).toBeGreaterThan(20);
   });
 
   test(`${skill} has a pointer with the same name and description`, () => {

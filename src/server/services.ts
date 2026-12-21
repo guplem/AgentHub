@@ -1,0 +1,31 @@
+import type { z } from "zod";
+import type { AppConfig, Env } from "./config.ts";
+import type { EventBus } from "./http/bus.ts";
+import type { Route } from "./http/router.ts";
+import type { BuildInfo } from "./platform/build.ts";
+import type { AgentHubPaths } from "./state/paths.ts";
+import type { JsonStore } from "./state/store.ts";
+
+// What every server feature receives. Add a field here only for a need that many features share.
+export interface Services {
+  readonly env: Env;
+  readonly config: AppConfig;
+  readonly paths: AgentHubPaths;
+  readonly build: BuildInfo;
+  readonly bus: EventBus;
+  readonly now: () => Date;
+  // One JSON file in the state folder, named after the feature, such as `agents` or `backups.settings`.
+  readonly store: <T>(name: string, schema: z.ZodType<T>, initial: () => T) => JsonStore<T>;
+  // Lets one more host reach the API, as the Host header names it: `name` or `name:port`, such as a
+  // Tailscale name. Returns the undo. Two features may allow the same host; each undo removes one.
+  readonly allowHost: (host: string) => () => void;
+}
+
+// One server feature. List it in `src/server/features/index.ts`. Features start in the order of
+// their names, so a feature must not depend on another one having started.
+export interface ServerFeature {
+  readonly name: string;
+  readonly routes?: (services: Services) => readonly Route[];
+  readonly start?: (services: Services) => Promise<void> | void;
+  readonly stop?: (services: Services) => Promise<void> | void;
+}

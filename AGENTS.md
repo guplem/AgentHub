@@ -8,17 +8,51 @@ Teachers, physiotherapists, students: people who do not know computers or AI wel
 
 ## Status
 
-The repository holds only its setup: the rules, the skills and the checks. No application code exists yet. When you add the first code of an area, also add its section to this file.
+The base exists: the server, the check gate and CI. The features come next, each in its own folder. When you add the first code of an area, also add its section to this file.
+
+## Layout
+
+- `src/shared/` zod schemas and types that cross the wire. Imports nothing of ours.
+- `src/server/http/` router, Host/Origin guard, event bus, WebSocket `/api/events`.
+- `src/server/state/` data home paths, atomic file writes, the JSON store.
+- `src/server/platform/` build info, and later the code that touches the system.
+- `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
+- `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
+- `src/server/cli/commands/<name>.ts` one `agenthub` command. `commands/index.ts` lists them.
+- `src/web/` the web app (React 19), a placeholder until the shell and the UI kit arrive (#4). `src/server/main.ts` is the binary entry.
+- `test/unit/` mirrors `src` and `scripts`. `test/repo/` checks the repository itself.
+
+## Server
+
+- The server listens only on `127.0.0.1`, port 7460 (`AGENTHUB_PORT`). Every `/api` request and the event socket pass the Host/Origin guard (`src/server/http/guard.ts`). Add a host only through `services.allowHost("name:port")`, as the Host header names it. The page and its scripts are served to any host, because Bun serves the bundle before any code of ours runs; they hold no data, so keep every piece of data behind `/api`.
+- The data home is `AGENTHUB_HOME`, else `%APPDATA%\AgentHub` on Windows and `~/.config/agenthub` on Linux. Read paths from `services.paths`, never build them by hand.
+- Store data with `services.store(name, schema, initial)`. It writes atomically and runs updates one after another. Name the store after your feature.
+- Features start in the order of their names. Never rely on another feature having started.
+
+### Add a server feature
+
+1. Create `src/server/features/<name>/index.ts` that exports `feature: ServerFeature` with `name: "<name>"`.
+2. Add one line to `src/server/features/index.ts`, sorted by name. `test/repo/registries.test.ts` fails when you forget. Git merges the registries with `merge=union` (`.gitattributes`), so two branches that add lines keep both.
+3. Build routes with `get`, `post(path, schema, handler)`, `put`, `patch` and `del` from `src/server/http/router.ts`. Answer with data; throw `HttpError` for an error.
+4. Reach another feature only through its `index.ts`. `bun run arch` fails otherwise.
+
+### Add an event
+
+Declare it with `defineEvent(type, schema)` in a file of `src/shared`, named `<feature>.<what>`. Publish it with `services.bus.publish`. The page receives it over `/api/events`.
+
+### Add a CLI command
+
+Create `src/server/cli/commands/<name>.ts` that exports `command: Command`, and add one line to `commands/index.ts`. The command gets the arguments after its name and returns the exit code.
 
 ## Rules
 
 - **Every change follows the `make-change` skill**, however small: issue, branch, failing test first, pull request, review by sub-agents, auto-merge. Only the person can tell you to skip it.
 - **Work test first (red-green).** Write a failing test, make it pass, then clean up. A bug fix starts with a test that reproduces the bug. Visual code with no logic is exempt: keep it thin and move logic into a module that a test can reach.
-- **`bun run check` is the gate.** It must pass before every push. CI runs it as the `check` job, and `main` requires that job. Fix every failing check, also one that your change did not cause, in its own commit. Treat a flaky test as a bug.
+- **`bun run check` is the gate.** It must pass before every push. It runs types, eslint, prettier, the layer rules, the file size check, the commit titles, dead code (knip) and the unit tests. Lefthook runs the fast part before each push. CI runs it in the `gate` job, the unit tests on Windows in the `windows` job, and the `check` job fails when any job it needs failed. `main` requires `check`: add each new CI job to its `needs`. Fix every failing check, also one that your change did not cause, in its own commit. Treat a flaky test as a bug.
 - **Never push to `main`.** A ruleset refuses it. Never bypass the ruleset.
 - **Write every commit title as a conventional commit.** Follow the `write-commit` skill. The titles will pick the release version.
 - **Keep the code modular.** One folder per feature. A feature reaches another feature only through its public entry file. Put a type that crosses the wire in a shared schema.
-- **Keep every file small enough to read in one sitting.** Split a file before it passes about 400 lines.
+- **Keep every file small enough to read in one sitting.** Split a file before it passes about 400 lines; `bun run size` fails past 400 (tests are exempt).
 - **Never handle a person's AI credentials.** Start the vendor's own program (`claude`, `codex`, `agy`, `pi`) and let it use its own login.
 - **Write every text that a person reads in three languages:** English, Spanish and Catalan. Never put such a text directly in a component.
 - **Code that starts a process or touches a path must work on Windows and Linux.** Windows is the main system of the users.
@@ -45,4 +79,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 ## Commands
 
-`bun install`, `bun run check`, `bun test`.
+- `bun install`: install, and set up the git hooks.
+- `bun run check`: the gate. `bun run check:fast` skips dead code and the tests.
+- `bun test`: the unit tests. `bun run format`: fix the formatting.
+- `bun run start`: run the server from the source. `bun src/server/main.ts version` prints the version.

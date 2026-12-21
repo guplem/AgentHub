@@ -1,0 +1,9 @@
+bun.lock
+dist/
+captures/
+test-results/
+playwright-report/
+docs/design/
+*.svg
+*.md
+.github/rulesets/
