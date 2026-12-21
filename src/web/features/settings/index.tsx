@@ -5,7 +5,7 @@ import { usePreferences, type LanguageChoice } from "../../app/preferences.tsx";
 import type { ThemeChoice } from "../../app/theme.ts";
 import { Link } from "../../app/router.tsx";
 import { Card, Choice, Icon } from "../../app/ui/index.ts";
-import { DevicesList } from "../remote/index.tsx";
+import { DevicesList, NotificationsSwitch } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
 
 function SettingsPage(): ReactNode {
@@ -56,6 +56,12 @@ function SettingsPage(): ReactNode {
             <span className="ui-button__text">{t("openOnDevice")}</span>
           </Link>
           <DevicesList />
+        </div>
+      </Card>
+      <Card>
+        <div className="stack">
+          <h2 className="page__heading">{t("notifications")}</h2>
+          <NotificationsSwitch />
         </div>
       </Card>
     </section>

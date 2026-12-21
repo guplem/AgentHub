@@ -18,7 +18,17 @@ const resetTailscale = async (page: Page): Promise<void> => {
   await page.request.post(`${new URL(page.url()).origin}/api/remote/fake`, { data: { stage: "missing" } });
 };
 
+// The page while the computer cannot be reached: the event socket is refused.
+const unreachable = async (page: Page): Promise<void> => {
+  await page.routeWebSocket("**/api/events", (socket) => {
+    void socket.close();
+  });
+  await page.reload();
+  await page.locator(".shell__unreachable").waitFor({ timeout: 15_000 });
+};
+
 export const screens: readonly Screen[] = [
+  { name: "unreachable", path: "/", prepare: unreachable },
   { name: "connect-install", path: "/connect", prepare: stage("missing") },
   { name: "connect-sign-in", path: "/connect", prepare: stage("needs_login"), after: resetTailscale },
   { name: "connect-failed", path: "/connect", prepare: stage("refused"), after: resetTailscale },
