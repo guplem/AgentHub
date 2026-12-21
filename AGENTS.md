@@ -133,6 +133,8 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The web feature exports `RemoteSetup`, `useRemoteStatus` and `DevicesList` for the setup wizard and settings.
 - In the demo, a request with `X-Forwarded-For` acts as a phone through Tailscale.
 
+- The setting "Keep this computer awake" (`desktop.settings` store, `platform/keep-awake.ts`) starts a helper that ends with Agent Hub: a hidden PowerShell with `SetThreadExecutionState` on Windows, `systemd-inhibit` on Linux. The web piece is `src/web/features/desktop/`, which Settings embeds.
+
 ## Demo, browser tests and captures
 
 - `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*`. `AGENTHUB_DEMO_HOME` must not exist yet, or be a folder the demo made. Port 7461, or `AGENTHUB_DEMO_PORT`.
