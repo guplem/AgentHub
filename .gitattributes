@@ -1,0 +1,10 @@
+# Every text file is checked out with LF, also on Windows, so tests and tools read the same bytes.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary
+
+# The registries list one feature per line. When two branches add a line at the same place,
+# keep both lines instead of a conflict.
+src/server/features/index.ts merge=union
+src/server/cli/commands/index.ts merge=union

@@ -7,7 +7,7 @@ const home = join(root, ".agents", "skills");
 const pointers = join(root, ".claude", "skills");
 
 function frontMatter(file: string): Record<string, string> {
-  const lines = readFileSync(file, "utf8").split("\n");
+  const lines = readFileSync(file, "utf8").split(/\r?\n/);
   expect(lines[0]).toBe("---");
   const end = lines.indexOf("---", 1);
   expect(end).toBeGreaterThan(0);
