@@ -1,6 +1,8 @@
 import type { HTMLBundle, Server } from "bun";
 import { readConfig, type Env } from "./config.ts";
 import * as registry from "./features/index.ts";
+import { adapters } from "./engine/adapters.ts";
+import { createEngineRegistry } from "./engine/registry.ts";
 import { createEventBus } from "./http/bus.ts";
 import { localHosts } from "./http/guard.ts";
 import type { Route } from "./http/router.ts";
@@ -16,6 +18,8 @@ export interface StartOptions {
   readonly webFiles?: Readonly<Record<string, string>>;
   readonly build?: BuildInfo;
   readonly features?: readonly ServerFeature[];
+  // Runs each feature's `demo` hook first. Only the demo server sets it.
+  readonly demo?: boolean;
 }
 
 export interface RunningApp {
@@ -60,6 +64,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     paths,
     build: options.build ?? buildInfo(),
     bus: createEventBus(),
+    engines: createEngineRegistry(options.env, adapters),
     now: () => new Date(),
     store: (name, schema, initial) => jsonStore(paths.stateFile(name), schema, initial),
     allowHost: extraHosts.allow,
@@ -72,6 +77,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
   };
   let server: Server<unknown>;
   try {
+    if (options.demo === true) for (const feature of features) await feature.demo?.(services);
     for (const feature of features) {
       await feature.start?.(services);
       started.push(feature);
