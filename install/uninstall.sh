@@ -33,6 +33,9 @@ text() {
     en.done) msg='Agent Hub is removed.' ;;
     en.noTerminal) msg='The uninstall needs a terminal to ask its questions. Open a terminal and run the same line again.' ;;
     en.stopped) msg='The uninstall stopped: {0}' ;;
+    en.incomplete) msg='Agent Hub could not be removed completely. Restart the computer, then run the same line again.' ;;
+    en.dataHeld) msg='Some of your settings could not be deleted. Restart the computer, then run the same line again.' ;;
+    en.again) msg='Run the same line again. If it stops again, see the uninstall guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md' ;;
     es.title) msg='Desinstalación de Agent Hub' ;;
     es.askRemove) msg='¿Quitar Agent Hub de este ordenador? (s/n)' ;;
     es.askData) msg='¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)' ;;
@@ -45,6 +48,9 @@ text() {
     es.done) msg='Agent Hub se ha quitado.' ;;
     es.noTerminal) msg='La desinstalación necesita una terminal para hacer sus preguntas. Abre una terminal y vuelve a ejecutar la misma línea.' ;;
     es.stopped) msg='La desinstalación se ha detenido: {0}' ;;
+    es.incomplete) msg='Agent Hub no se ha podido quitar del todo. Reinicia el ordenador y vuelve a ejecutar la misma línea.' ;;
+    es.dataHeld) msg='No se han podido borrar algunos de tus ajustes. Reinicia el ordenador y vuelve a ejecutar la misma línea.' ;;
+    es.again) msg='Vuelve a ejecutar la misma línea. Si se detiene otra vez, mira la guía: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md' ;;
     ca.title) msg="Desinstal·lació d'Agent Hub" ;;
     ca.askRemove) msg="Vols treure Agent Hub d'aquest ordinador? (s/n)" ;;
     ca.askData) msg="Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" ;;
@@ -57,6 +63,9 @@ text() {
     ca.done) msg="Agent Hub s'ha tret." ;;
     ca.noTerminal) msg="La desinstal·lació necessita un terminal per fer les seves preguntes. Obre un terminal i torna a executar la mateixa línia." ;;
     ca.stopped) msg="La desinstal·lació s'ha aturat: {0}" ;;
+    ca.incomplete) msg="No s'ha pogut treure Agent Hub del tot. Reinicia l'ordinador i torna a executar la mateixa línia." ;;
+    ca.dataHeld) msg="No s'han pogut esborrar alguns dels teus ajustos. Reinicia l'ordinador i torna a executar la mateixa línia." ;;
+    ca.again) msg="Torna a executar la mateixa línia. Si s'atura un altre cop, mira la guia: https://github.com/guplem/AgentHub/blob/main/docs/install/ca.md" ;;
     *) msg="$1" ;;
   esac
   case "$msg" in
@@ -71,6 +80,7 @@ say() {
 
 fail() {
   text stopped "$1" >&2
+  text again >&2
   exit 1
 }
 
@@ -106,17 +116,35 @@ main() {
     say kept
     return 0
   fi
+  service_ok=1
   if [ -x "$target" ]; then
     say stopping
-    # It stops Agent Hub and removes its start at sign-in.
-    "$target" service remove </dev/null >/dev/null 2>&1 || true
     "$target" stop </dev/null >/dev/null 2>&1 || true
+    # It also removes the start at sign-in.
+    "$target" service remove </dev/null >/dev/null 2>&1 || service_ok=0
   fi
   say removing
-  rm -f "$target" "$target".old* "$target".new-* 2>/dev/null || true
+  # The file can stay in use for a few seconds after Agent Hub stops, so this tries for about 20 seconds.
+  tries=0
+  while :; do
+    rm -f "$target" "$target".old* "$target".new-* 2>/dev/null || true
+    [ ! -e "$target" ] && break
+    tries=$((tries + 1))
+    [ "$tries" -lt 20 ] || break
+    sleep 1
+  done
+  if [ -e "$target" ] || [ "$service_ok" != "1" ]; then
+    say ""
+    text incomplete >&2
+    return 1
+  fi
   say removedProgram
   if confirm askData second; then
-    rm -rf "$data_home"
+    if ! rm -rf "$data_home" 2>/dev/null || [ -e "$data_home" ]; then
+      say ""
+      text dataHeld >&2
+      return 1
+    fi
     say removedData
   else
     say keptData

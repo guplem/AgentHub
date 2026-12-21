@@ -21,6 +21,9 @@ function Get-AgentHubText($key) {
       keptData = '  Your settings and chats stay.'
       done = 'Agent Hub is removed.'
       stopped = 'The uninstall stopped: {0}'
+      incomplete = 'Agent Hub could not be removed completely. Restart the computer, then run the same line again.'
+      dataHeld = 'Some of your settings could not be deleted. Restart the computer, then run the same line again.'
+      again = 'Run the same line again. If it stops again, see the uninstall guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md'
     }
     es = @{
       title = 'Desinstalaci\u00f3n de Agent Hub'
@@ -34,6 +37,9 @@ function Get-AgentHubText($key) {
       keptData = '  Tus ajustes y chats se quedan.'
       done = 'Agent Hub se ha quitado.'
       stopped = 'La desinstalaci\u00f3n se ha detenido: {0}'
+      incomplete = 'Agent Hub no se ha podido quitar del todo. Reinicia el ordenador y vuelve a ejecutar la misma l\u00ednea.'
+      dataHeld = 'No se han podido borrar algunos de tus ajustes. Reinicia el ordenador y vuelve a ejecutar la misma l\u00ednea.'
+      again = 'Vuelve a ejecutar la misma l\u00ednea. Si se detiene otra vez, mira la gu\u00eda: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md'
     }
     ca = @{
       title = "Desinstal\u00b7laci\u00f3 d'Agent Hub"
@@ -47,6 +53,9 @@ function Get-AgentHubText($key) {
       keptData = '  Els teus ajustos i xats es queden.'
       done = "Agent Hub s'ha tret."
       stopped = "La desinstal\u00b7laci\u00f3 s'ha aturat: {0}"
+      incomplete = "No s'ha pogut treure Agent Hub del tot. Reinicia l'ordinador i torna a executar la mateixa l\u00ednia."
+      dataHeld = "No s'han pogut esborrar alguns dels teus ajustos. Reinicia l'ordinador i torna a executar la mateixa l\u00ednia."
+      again = "Torna a executar la mateixa l\u00ednia. Si s'atura un altre cop, mira la guia: https://github.com/guplem/AgentHub/blob/main/docs/install/ca.md"
     }
   }
   $language = [System.Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName
@@ -84,47 +93,64 @@ function Uninstall-AgentHub {
   }
 
   $env:AGENTHUB_LANG = Get-AgentHubLanguage
+  $serviceOk = $true
   if (Test-Path -LiteralPath $target) {
     Write-Host (Get-AgentHubText 'stopping')
-    # `service remove` stops Agent Hub and removes its start at sign-in.
-    try { & $target service remove | Out-Null } catch { }
     try { & $target stop | Out-Null } catch { }
+    # `service remove` also removes the start at sign-in.
+    try {
+      & $target service remove | Out-Null
+      if ($LASTEXITCODE -ne 0) { $serviceOk = $false }
+    } catch { $serviceOk = $false }
   }
 
   Write-Host (Get-AgentHubText 'removing')
-  # A file can stay held for a moment after Agent Hub stops, so this tries a few times. A leftover
-  # `.old` file that cannot go is fine: the folder then stays, and nothing is said.
-  for ($try = 0; $try -lt 6 -and (Test-Path -LiteralPath $folder); $try++) {
-    try { Remove-Item -Recurse -Force -LiteralPath $folder -ErrorAction Stop } catch { Start-Sleep -Seconds 1 }
+  # A file can stay held for a few seconds after Agent Hub stops, so this tries for about 20 seconds.
+  # A leftover `agenthub.exe.old*` file alone is fine.
+  $leftover = { @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike 'agenthub.exe.old*' }) }
+  for ($try = 0; $try -lt 20 -and (Test-Path -LiteralPath $folder); $try++) {
+    try { Remove-Item -Recurse -Force -LiteralPath $folder -ErrorAction Stop } catch { }
+    if (-not (Test-Path -LiteralPath $folder)) { break }
+    if ((& $leftover).Count -eq 0) { break }
+    Start-Sleep -Seconds 1
   }
-  if (Test-Path -LiteralPath $folder) {
-    Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue |
-      Where-Object { $_.Name -notlike 'agenthub.exe.old*' } |
-      Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-  }
+  $programGone = (-not (Test-Path -LiteralPath $folder)) -or ((& $leftover).Count -eq 0)
 
-  # Takes the folder out of the user's PATH, as install.ps1 added it. The raw value keeps the
-  # other entries as they are.
-  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
-  try {
-    $userPath = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
-    $entries = @($userPath -split ';' | Where-Object { $_ -ne '' })
-    $kept = @($entries | Where-Object { $_.TrimEnd('\') -ne $folder })
-    if ($kept.Count -ne $entries.Count) {
-      $kind = $key.GetValueKind('Path')
-      $key.SetValue('Path', ($kept -join ';'), $kind)
-      # A change through .NET tells open programs, such as Explorer, to read the new PATH.
-      [Environment]::SetEnvironmentVariable('AGENTHUB_UNINSTALL_PATH_CHANGED', '1', 'User')
-      [Environment]::SetEnvironmentVariable('AGENTHUB_UNINSTALL_PATH_CHANGED', $null, 'User')
+  if ($programGone) {
+    # Takes the folder out of the user's PATH, as install.ps1 added it. The raw value keeps the
+    # other entries as they are.
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+    try {
+      $userPath = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+      $entries = @($userPath -split ';' | Where-Object { $_ -ne '' })
+      $kept = @($entries | Where-Object { $_.TrimEnd('\') -ne $folder })
+      if ($kept.Count -ne $entries.Count) {
+        $kind = $key.GetValueKind('Path')
+        $key.SetValue('Path', ($kept -join ';'), $kind)
+        # A change through .NET tells open programs, such as Explorer, to read the new PATH.
+        [Environment]::SetEnvironmentVariable('AGENTHUB_UNINSTALL_PATH_CHANGED', '1', 'User')
+        [Environment]::SetEnvironmentVariable('AGENTHUB_UNINSTALL_PATH_CHANGED', $null, 'User')
+      }
+    } finally {
+      $key.Close()
     }
-  } finally {
-    $key.Close()
+  }
+  if (-not ($programGone -and $serviceOk)) {
+    Write-Host ''
+    Write-Host (Get-AgentHubText 'incomplete') -ForegroundColor Red
+    return
   }
   Write-Host (Get-AgentHubText 'removedProgram')
 
   $deleteData = if ($auto) { $false } else { Read-AgentHubYes 'askData' }
   if ($deleteData) {
-    if (Test-Path -LiteralPath $dataHome) { Remove-Item -Recurse -Force -LiteralPath $dataHome }
+    try {
+      if (Test-Path -LiteralPath $dataHome) { Remove-Item -Recurse -Force -LiteralPath $dataHome -ErrorAction Stop }
+    } catch {
+      Write-Host ''
+      Write-Host (Get-AgentHubText 'dataHeld') -ForegroundColor Red
+      return
+    }
     Write-Host (Get-AgentHubText 'removedData')
   } else {
     Write-Host (Get-AgentHubText 'keptData')
@@ -137,4 +163,5 @@ try {
   Uninstall-AgentHub
 } catch {
   Write-Host ((Get-AgentHubText 'stopped') -f $_.Exception.Message) -ForegroundColor Red
+  Write-Host (Get-AgentHubText 'again') -ForegroundColor Red
 }

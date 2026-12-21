@@ -23,8 +23,13 @@ const installed = windows
     )
   : join(homedir(), ".local", "bin", "agenthub");
 const keys = generateKeyPairSync("ed25519");
+// A person runs the script in their own PowerShell; PowerShell 7 here would hand Windows PowerShell
+// a module path that breaks it.
+const inherited = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => name.toUpperCase() !== "PSMODULEPATH"),
+);
 const env = {
-  ...process.env,
+  ...inherited,
   AGENTHUB_HOME: join(root, "home"),
   AGENTHUB_LANG: "en",
   AGENTHUB_INSTALL_NO_OPEN: "1",
@@ -33,9 +38,23 @@ const env = {
   AGENTHUB_TRAY: "0",
 };
 
+// Runs the install script as a person does: `irm ... | iex` on Windows, `curl ... | sh` on Linux.
+function installScript(from: string): { code: number; out: string } {
+  const script = resolve("install", windows ? "install.ps1" : "install.sh");
+  if (!windows) return run(["sh", "-c", `sh < "${script}"`], { AGENTHUB_INSTALL_FROM: from });
+  const text = `iex ([System.IO.File]::ReadAllText('${script}'))`;
+  return run(["powershell.exe", "-NoProfile", "-Command", text], { AGENTHUB_INSTALL_FROM: from });
+}
+
 function run(command: string[], extra: Record<string, string> = {}): { code: number; out: string } {
   console.log(`$ ${command.join(" ")}`);
-  const result = Bun.spawnSync(command, { env: { ...env, ...extra }, stdout: "pipe", stderr: "pipe" });
+  // A step that hangs must not use the whole job.
+  const result = Bun.spawnSync(command, {
+    env: { ...env, ...extra },
+    stdout: "pipe",
+    stderr: "pipe",
+    timeout: 300_000,
+  });
   const out = `${result.stdout.toString()}${result.stderr.toString()}`;
   console.log(out.trim());
   return { code: result.exitCode, out };
@@ -74,13 +93,8 @@ function expectIn(text: string, part: string, step: string): void {
 
 async function smoke(): Promise<void> {
   const first = release("0.0.1", false);
-  const script = resolve("install", windows ? "install.ps1" : "install.sh");
-  const install = windows
-    ? run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script], {
-        AGENTHUB_INSTALL_FROM: first,
-      })
-    : run(["sh", script], { AGENTHUB_INSTALL_FROM: first });
-  expectIn(install.out, "Agent Hub", "the install");
+  const install = installScript(first);
+  expectIn(install.out, "[ok]", "the install");
   if (!existsSync(installed)) throw new SmokeFailure(`the install put no program at ${installed}`);
   expectIn(run([installed, "version"]).out, "0.0.1", "the installed version");
   // The start can take a moment after the script ends.
@@ -90,6 +104,9 @@ async function smoke(): Promise<void> {
     status = run([installed, "status"]);
   }
   expectIn(status.out, "running at", "the status after the install");
+  // A second run while Agent Hub runs: the update path of the install line.
+  expectIn(installScript(first).out, "[ok]", "the install while Agent Hub runs");
+  expectIn(run([installed, "status"]).out, "running at", "the status after a second install");
   expectIn(run([installed, "stop"]).out, "stopped", "the stop");
 
   const second = release("0.0.2", true);

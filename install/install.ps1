@@ -18,7 +18,9 @@ function Get-AgentHubText($key) {
       starting = '  Starting Agent Hub. This can take a minute...'
       ready = 'Agent Hub is ready. Your browser opens it now.'
       readyNoOpen = 'Agent Hub is ready.'
-      noBuild = 'Agent Hub runs only on 64-bit Windows with an Intel or AMD processor.'
+      noBuild = 'Agent Hub runs only on 64-bit Windows 10 or 11.'
+      offline = 'The download did not work. Check the internet connection, then run the same line again.'
+      notStarted = 'Agent Hub is installed, but it did not start. Restart the computer: it starts when you sign in.'
       noMatch = 'The download was damaged, so nothing was installed. Run the same line again.'
       noList = 'The release lists no Windows program. Try again later.'
       stopped = 'The install stopped: {0}'
@@ -32,7 +34,9 @@ function Get-AgentHubText($key) {
       starting = '  Arrancando Agent Hub. Puede tardar un minuto...'
       ready = 'Agent Hub est\u00e1 listo. El navegador lo abre ahora.'
       readyNoOpen = 'Agent Hub est\u00e1 listo.'
-      noBuild = 'Agent Hub solo funciona en Windows de 64 bits con un procesador Intel o AMD.'
+      noBuild = 'Agent Hub solo funciona en Windows 10 u 11 de 64 bits.'
+      offline = 'La descarga no ha funcionado. Comprueba la conexi\u00f3n a internet y vuelve a ejecutar la misma l\u00ednea.'
+      notStarted = 'Agent Hub est\u00e1 instalado, pero no ha arrancado. Reinicia el ordenador: arranca al iniciar sesi\u00f3n.'
       noMatch = 'La descarga ha llegado da\u00f1ada, as\u00ed que no se ha instalado nada. Vuelve a ejecutar la misma l\u00ednea.'
       noList = 'La versi\u00f3n publicada no incluye el programa para Windows. Vuelve a probar m\u00e1s tarde.'
       stopped = 'La instalaci\u00f3n se ha detenido: {0}'
@@ -46,7 +50,9 @@ function Get-AgentHubText($key) {
       starting = "  S'est\u00e0 engegant Agent Hub. Pot trigar un minut..."
       ready = "Agent Hub est\u00e0 a punt. El navegador l'obre ara."
       readyNoOpen = 'Agent Hub est\u00e0 a punt.'
-      noBuild = 'Agent Hub nom\u00e9s funciona a Windows de 64 bits amb un processador Intel o AMD.'
+      noBuild = 'Agent Hub nom\u00e9s funciona a Windows 10 o 11 de 64 bits.'
+      offline = 'La baixada no ha funcionat. Comprova la connexi\u00f3 a internet i torna a executar la mateixa l\u00ednia.'
+      notStarted = "Agent Hub est\u00e0 instal\u00b7lat, per\u00f2 no s'ha engegat. Reinicia l'ordinador: s'engega en iniciar sessi\u00f3."
       noMatch = "La baixada ha arribat malmesa, aix\u00ed que no s'ha instal\u00b7lat res. Torna a executar la mateixa l\u00ednia."
       noList = 'La versi\u00f3 publicada no inclou el programa per a Windows. Torna-ho a provar m\u00e9s tard.'
       stopped = "La instal\u00b7laci\u00f3 s'ha aturat: {0}"
@@ -75,6 +81,18 @@ function Get-AgentHubFile($from, $name, $to) {
   }
 }
 
+# The SHA-256 of a file, in lower case. Not Get-FileHash: a PowerShell started from another one can
+# inherit a module path that hides it.
+function Get-AgentHubHash($path) {
+  $stream = [System.IO.File]::OpenRead($path)
+  try {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    return ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant()
+  } finally {
+    $stream.Dispose()
+  }
+}
+
 function Install-AgentHub {
   $ErrorActionPreference = 'Stop'
   # The progress bar makes a download in Windows PowerShell 5.1 many times slower.
@@ -89,7 +107,9 @@ function Install-AgentHub {
 
   Write-Host ''
   Write-Host (Get-AgentHubText 'title')
-  if (-not [Environment]::Is64BitOperatingSystem -or $env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
+  # Windows 11 on an ARM processor runs the x64 program too.
+  if (-not [Environment]::Is64BitOperatingSystem) {
+    $script:AgentHubNoRetry = $true
     throw (Get-AgentHubText 'noBuild')
   }
   Write-Host (Get-AgentHubText 'downloading')
@@ -98,8 +118,12 @@ function Install-AgentHub {
   try {
     $sums = Join-Path $temp 'SHA256SUMS'
     $download = Join-Path $temp $asset
-    Get-AgentHubFile $from 'SHA256SUMS' $sums
-    Get-AgentHubFile $from $asset $download
+    try {
+      Get-AgentHubFile $from 'SHA256SUMS' $sums
+      Get-AgentHubFile $from $asset $download
+    } catch {
+      throw (Get-AgentHubText 'offline')
+    }
     # A line reads "<hash>  <name>", or "<hash> *<name>" in binary mode.
     $expected = $null
     foreach ($line in Get-Content -LiteralPath $sums -Encoding UTF8) {
@@ -107,7 +131,7 @@ function Install-AgentHub {
       if ($parts.Count -ge 2 -and $parts[1].TrimStart('*') -eq $asset) { $expected = $parts[0] }
     }
     if (-not $expected) { throw (Get-AgentHubText 'noList') }
-    if ((Get-FileHash -Algorithm SHA256 -LiteralPath $download).Hash -ne $expected) { throw (Get-AgentHubText 'noMatch') }
+    if ((Get-AgentHubHash $download) -ne $expected.ToLowerInvariant()) { throw (Get-AgentHubText 'noMatch') }
     Write-Host (Get-AgentHubText 'checked')
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     # A running Agent Hub holds its file. Windows cannot overwrite it, but it can rename it. Its
@@ -149,6 +173,11 @@ function Install-AgentHub {
   Write-Host (Get-AgentHubText 'starting')
   & $target service install
   if ($LASTEXITCODE -ne 0) { & $target start }
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host ''
+    Write-Host (Get-AgentHubText 'notStarted') -ForegroundColor Yellow
+    return
+  }
   Write-Host ''
   if ($env:AGENTHUB_INSTALL_NO_OPEN -eq '1') {
     Write-Host (Get-AgentHubText 'readyNoOpen')
@@ -162,5 +191,6 @@ try {
   Install-AgentHub
 } catch {
   Write-Host ((Get-AgentHubText 'stopped') -f $_.Exception.Message) -ForegroundColor Red
-  Write-Host (Get-AgentHubText 'again')
+  # On a computer where Agent Hub can never run, another try would not help.
+  if (-not $script:AgentHubNoRetry) { Write-Host (Get-AgentHubText 'again') }
 }

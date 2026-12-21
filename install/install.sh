@@ -32,6 +32,9 @@ text() {
     en.ready) msg='Agent Hub is ready. Your browser opens it now.' ;;
     en.readyNoOpen) msg='Agent Hub is ready.' ;;
     en.noBuild) msg='Agent Hub runs only on 64-bit Linux with an Intel, AMD or ARM processor.' ;;
+    en.noStart) msg='Agent Hub is installed, but it did not start. Restart the computer, or run: agenthub start' ;;
+    en.noDownload) msg='The download did not work. Check the internet connection, then run the same line again.' ;;
+    en.noSum) msg='The check needs sha256sum or shasum, and this computer has neither. See the install guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md' ;;
     en.noMatch) msg='The download was damaged, so nothing was installed. Run the same line again.' ;;
     en.noList) msg='The release lists no Linux program. Try again later.' ;;
     en.noTool) msg='The download needs curl or wget, and the check needs sha256sum or shasum.' ;;
@@ -46,6 +49,9 @@ text() {
     es.ready) msg='Agent Hub está listo. El navegador lo abre ahora.' ;;
     es.readyNoOpen) msg='Agent Hub está listo.' ;;
     es.noBuild) msg='Agent Hub solo funciona en Linux de 64 bits con un procesador Intel, AMD o ARM.' ;;
+    es.noStart) msg='Agent Hub está instalado, pero no ha arrancado. Reinicia el ordenador, o ejecuta: agenthub start' ;;
+    es.noDownload) msg='La descarga no ha funcionado. Revisa la conexión a internet y vuelve a ejecutar la misma línea.' ;;
+    es.noSum) msg='La comprobación necesita sha256sum o shasum, y este ordenador no tiene ninguno. Mira la guía de instalación: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md' ;;
     es.noMatch) msg='La descarga ha llegado dañada, así que no se ha instalado nada. Vuelve a ejecutar la misma línea.' ;;
     es.noList) msg='La versión publicada no incluye el programa para Linux. Vuelve a probar más tarde.' ;;
     es.noTool) msg='La descarga necesita curl o wget, y la comprobación necesita sha256sum o shasum.' ;;
@@ -60,6 +66,9 @@ text() {
     ca.ready) msg="Agent Hub està a punt. El navegador l'obre ara." ;;
     ca.readyNoOpen) msg='Agent Hub està a punt.' ;;
     ca.noBuild) msg='Agent Hub només funciona a Linux de 64 bits amb un processador Intel, AMD o ARM.' ;;
+    ca.noStart) msg="Agent Hub està instal·lat, però no s'ha engegat. Reinicia l'ordinador, o executa: agenthub start" ;;
+    ca.noDownload) msg="La baixada no ha funcionat. Revisa la connexió a internet i torna a executar la mateixa línia." ;;
+    ca.noSum) msg='La comprovació necessita sha256sum o shasum, i aquest ordinador no en té cap. Mira la guia d'"'"'instal·lació: https://github.com/guplem/AgentHub/blob/main/docs/install/ca.md' ;;
     ca.noMatch) msg="La baixada ha arribat malmesa, així que no s'ha instal·lat res. Torna a executar la mateixa línia." ;;
     ca.noList) msg='La versió publicada no inclou el programa per a Linux. Torna-ho a provar més tard.' ;;
     ca.noTool) msg='La baixada necessita curl o wget, i la comprovació necessita sha256sum o shasum.' ;;
@@ -85,27 +94,33 @@ fail() {
   exit 1
 }
 
+# For a problem that running the line again cannot fix.
+fail_plain() {
+  printf '%s\n' "$1" >&2
+  exit 1
+}
+
 from="${AGENTHUB_INSTALL_FROM:-https://github.com/guplem/AgentHub/releases/latest/download}"
 bin_folder="$HOME/.local/bin"
 target="$bin_folder/agenthub"
 
 asset_name() {
-  [ "$(uname -s)" = "Linux" ] || fail "$(text noBuild)"
+  [ "$(uname -s)" = "Linux" ] || fail_plain "$(text noBuild)"
   case "$(uname -m)" in
     x86_64 | amd64) echo "agenthub-linux-x64" ;;
     aarch64 | arm64) echo "agenthub-linux-arm64" ;;
-    *) fail "$(text noBuild)" ;;
+    *) fail_plain "$(text noBuild)" ;;
   esac
 }
 
 # Copies a file of the release, from a folder or an address.
 get_file() {
   if [ -d "$from" ]; then
-    cp "$from/$1" "$2" || fail "$1"
+    cp "$from/$1" "$2" || fail_plain "$(text noDownload)"
   elif command -v curl >/dev/null 2>&1; then
-    curl -fsSL -o "$2" "$from/$1" || fail "$from/$1"
+    curl -fsSL -o "$2" "$from/$1" || fail_plain "$(text noDownload)"
   elif command -v wget >/dev/null 2>&1; then
-    wget -q -O "$2" "$from/$1" || fail "$from/$1"
+    wget -q -O "$2" "$from/$1" || fail_plain "$(text noDownload)"
   else
     fail "$(text noTool)"
   fi
@@ -125,6 +140,9 @@ main() {
   say ""
   say title
   asset="$(asset_name)"
+  if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+    fail_plain "$(text noSum)"
+  fi
   say downloading
   temp="$(mktemp -d)"
   trap 'rm -rf "$temp"' EXIT
@@ -149,7 +167,11 @@ main() {
   AGENTHUB_LANG="$lang"
   export AGENTHUB_LANG
   say starting
-  "$target" service install || "$target" start || true
+  if ! "$target" service install && ! "$target" start; then
+    say ""
+    text noStart >&2
+    exit 1
+  fi
   say ""
   case ":$PATH:" in
     *":$bin_folder:"*) ;;
