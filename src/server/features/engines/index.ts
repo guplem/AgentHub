@@ -1,0 +1,94 @@
+import { z } from "zod";
+import type { EngineName } from "../../../shared/engine-port.ts";
+import {
+  DefaultEngine,
+  defaultEngineChanged,
+  EngineName as EngineNameSchema,
+  LoginInput,
+  type EngineList,
+} from "../../../shared/engine-setup.ts";
+import { del, get, HttpError, post, put } from "../../http/router.ts";
+import type { ServerFeature, Services } from "../../services.ts";
+import type { JsonStore } from "../../state/store.ts";
+import { createSetupService, type SetupService } from "./setup.ts";
+
+// The engines: their setup (detect, install, login, validate) and the default engine.
+
+const Settings = z.object({ default: EngineNameSchema.nullable() });
+type Settings = z.infer<typeof Settings>;
+
+const FakeReset = z.object({
+  installed: z.boolean(),
+  loggedIn: z.boolean(),
+  installFails: z.boolean().optional(),
+});
+
+// One setup service per running app.
+const running = new WeakMap<Services, SetupService>();
+
+function setupOf(services: Services): SetupService {
+  let service = running.get(services);
+  if (service === undefined) {
+    service = createSetupService({
+      engines: services.engines,
+      bus: services.bus,
+      validate: { environment: environmentOf(services) },
+    });
+    running.set(services, service);
+  }
+  return service;
+}
+
+function environmentOf(services: Services): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(services.env)) if (value !== undefined) result[key] = value;
+  return result;
+}
+
+function nameOf(raw: string): EngineName {
+  const parsed = EngineNameSchema.safeParse(raw);
+  if (!parsed.success) throw new HttpError(404, "There is no such engine.");
+  return parsed.data;
+}
+
+const settingsOf = (services: Services): JsonStore<Settings> =>
+  services.store<Settings>("engines", Settings, () => ({ default: null }));
+
+export const feature: ServerFeature = {
+  name: "engines",
+  routes: (services) => {
+    const setup = setupOf(services);
+    const settings = settingsOf(services);
+    return [
+      get("/api/engines", async (): Promise<EngineList> => {
+        const [engines, current] = await Promise.all([setup.list(), settings.read()]);
+        return { engines, default: current.default };
+      }),
+      put("/api/engines/default", DefaultEngine, async ({ body }): Promise<DefaultEngine> => {
+        await settings.update((current) => ({ ...current, default: body.engine }));
+        services.bus.publish(defaultEngineChanged, body);
+        return body;
+      }),
+      get("/api/engines/:name", ({ params }) => setup.info(nameOf(params.name))),
+      post("/api/engines/:name/install", z.unknown(), ({ params }) => setup.install(nameOf(params.name))),
+      post("/api/engines/:name/login", z.unknown(), ({ params }) => setup.startLogin(nameOf(params.name))),
+      post("/api/engines/:name/login/advance", LoginInput, ({ params, body }) =>
+        setup.advanceLogin(nameOf(params.name), body),
+      ),
+      del("/api/engines/:name/login", ({ params }) => {
+        setup.cancelLogin(nameOf(params.name));
+      }),
+      post("/api/engines/:name/validate", z.unknown(), ({ params }) => setup.validate(nameOf(params.name))),
+      // Only with the fake engine: sets an engine's scripted setup, such as "not installed".
+      post("/api/engines/:name/fake-reset", FakeReset, async ({ params, body }) => {
+        const name = nameOf(params.name);
+        if (!services.engines.resetFake(name, body)) throw new HttpError(404, "Only the demo can do this.");
+        return setup.forget(name);
+      }),
+    ];
+  },
+  stop: (services) => {
+    running.get(services)?.stop();
+    running.delete(services);
+  },
+};
