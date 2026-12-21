@@ -80,17 +80,38 @@ async function runServer(
 ): Promise<number> {
   const paths = agenthubPaths(config.home);
   const system = context.system;
+  let stopped = false;
+  void end.promise.then(() => {
+    stopped = true;
+  });
+  // A stop during the lock check ends it at once, so the process ends and the lock stays as it was.
+  const sleep = (ms: number): Promise<void> =>
+    Promise.race([
+      system.sleep(ms),
+      end.promise.then(() => {
+        throw new Error("stopped during the lock check");
+      }),
+    ]);
+  const acquiring = acquireInstanceLock(paths.lockFile, {
+    pid: system.pid,
+    bootId: system.bootId,
+    isProcessAlive: system.isProcessAlive,
+    sleep,
+    onLost: () => {
+      context.err(`${say("lockLost")}\n`);
+      end.resolve(exitCodes.secondInstance);
+    },
+  });
+  // A lock taken after the stop goes at once: nobody would release it.
+  void acquiring.then(
+    (taken) => {
+      if (stopped) taken.release();
+    },
+    () => undefined,
+  );
   const lock = await Promise.race([
-    acquireInstanceLock(paths.lockFile, {
-      pid: system.pid,
-      bootId: system.bootId,
-      isProcessAlive: system.isProcessAlive,
-      sleep: system.sleep,
-      onLost: () => {
-        context.err(`${say("lockLost")}\n`);
-        end.resolve(exitCodes.secondInstance);
-      },
-    }).catch((error: unknown) => {
+    acquiring.catch((error: unknown) => {
+      if (stopped) return exitCodes.clean;
       if (error instanceof InstanceLockedError) {
         context.err(`${say("secondInstance", { url: localUrl(config.port) })}\n`);
         return exitCodes.secondInstance;

@@ -47,6 +47,10 @@ export const command: Command = {
         return 1;
       }
     }
+    if (port === config.port) {
+      context.out(say("current", { port, url: localUrl(port) }));
+      return 0;
+    }
     const paths = agenthubPaths(config.home);
     await storePort(paths.portFile, port);
     clearStartProblem(paths.startProblemFile);

@@ -64,3 +64,10 @@ test("port next stops an Agent Hub that runs with no supervisor, and says how to
   expect(result.out).toContain("Start it again to use the new port");
   expect(await run.code).toBe(0);
 });
+
+test("port <the same number> changes nothing and stops nothing", async () => {
+  const { code, out } = await cli(["port", "7460"], { AGENTHUB_HOME: home });
+  expect(code).toBe(0);
+  expect(out).toContain("uses port 7460");
+  expect(readStoredPort(portFile())).toBeNull();
+});

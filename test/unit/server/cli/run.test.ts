@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { storePort } from "../../../../src/server/platform/port.ts";
@@ -111,4 +111,17 @@ test("a stop signal frees the lock and ends with the clean code", async () => {
   process.emit("SIGTERM");
   expect(await run.code).toBe(0);
   expect(existsSync(join(home, "state", "instance.lock"))).toBe(false);
+});
+
+test("a stop signal during the lock check ends at once and leaves no lock", async () => {
+  mkdirSync(join(home, "state"), { recursive: true });
+  const lock = join(home, "state", "instance.lock");
+  // A dead-looking holder whose pid lives: the start watches the lock for a minute.
+  writeFileSync(lock, "4242\n\nheartbeat\n");
+  const run = startCli(["run"], env(), { pid: 5151, bootId: null, isProcessAlive: () => true });
+  await Bun.sleep(50);
+  process.emit("SIGINT");
+  expect(await run.code).toBe(0);
+  await Bun.sleep(50);
+  expect(readFileSync(lock, "utf-8").split("\n")[0]).toBe("4242");
 });
