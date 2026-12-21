@@ -1,46 +1,119 @@
-import { startApp } from "../../app.ts";
-import { ConfigError, readConfig } from "../../config.ts";
+import { startApp, type RunningApp } from "../../app.ts";
+import { ConfigError, readConfig, type AppConfig } from "../../config.ts";
+import { exitCodes } from "../../platform/exit-codes.ts";
+import { acquireInstanceLock, InstanceLockedError, type InstanceLock } from "../../platform/instance-lock.ts";
+import { localUrl } from "../../platform/local-server.ts";
+import { clearStartProblem, writeStartProblem } from "../../platform/start-problem.ts";
+import { systemLanguage, translate } from "../../platform/texts.ts";
+import { agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
+import { messages } from "../messages/run.ts";
 
 function portInUse(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | null)?.code === "EADDRINUSE";
 }
 
-function startFailure(error: unknown, env: CliContext["env"]): string {
-  if (error instanceof ConfigError) return error.message;
-  if (portInUse(error)) {
-    const port = String(readConfig(env).port);
-    return [
-      `Agent Hub may already be running. Open http://127.0.0.1:${port} in your browser.`,
-      `If it is not there, another program uses port ${port}. Close that program,`,
-      "or start Agent Hub with AGENTHUB_PORT set to another port.",
-    ].join("\n");
+type Say = (key: keyof (typeof messages)["en"], values?: Record<string, string | number>) => string;
+
+async function startServer(
+  context: CliContext,
+  config: AppConfig,
+  say: Say,
+  onExitRequest: (reason: "quit" | "restart") => void,
+): Promise<RunningApp | number> {
+  const paths = agenthubPaths(config.home);
+  try {
+    return await startApp({
+      env: context.env,
+      build: context.build,
+      onExitRequest,
+      ...(context.webPage === undefined ? {} : { webPage: context.webPage }),
+      ...(context.webFiles === undefined ? {} : { webFiles: context.webFiles }),
+    });
+  } catch (error) {
+    if (portInUse(error)) {
+      // The start at login has no window: the tray and `agenthub status` read this file.
+      await writeStartProblem(paths.startProblemFile, {
+        kind: "port_taken",
+        port: config.port,
+        at: new Date().toISOString(),
+      }).catch(() => undefined);
+      context.err(`${say("portTaken", { port: config.port })}\n`);
+      return exitCodes.portTaken;
+    }
+    context.err(`${say("failed", { reason: error instanceof Error ? error.message : String(error) })}\n`);
+    return exitCodes.crash;
   }
-  return `Agent Hub could not start: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+// Runs until a signal, a quit or restart request, or the loss of the lock. Returns the exit code.
+function waitForEnd(lockLost: Promise<void>, exitRequested: Promise<"quit" | "restart">): Promise<number> {
+  return new Promise<number>((resolve) => {
+    const onSignal = (): void => {
+      resolve(exitCodes.clean);
+    };
+    process.once("SIGINT", onSignal);
+    process.once("SIGTERM", onSignal);
+    void exitRequested.then((reason) => {
+      resolve(reason === "restart" ? exitCodes.restart : exitCodes.clean);
+    });
+    void lockLost.then(() => {
+      resolve(exitCodes.secondInstance);
+    });
+  }).finally(() => {
+    process.removeAllListeners("SIGINT");
+    process.removeAllListeners("SIGTERM");
+  });
 }
 
 export const command: Command = {
   name: "run",
   summary: "Start Agent Hub and serve the web app until it is stopped.",
   run: async (context) => {
-    let app;
+    const say: Say = (key, values) => translate(messages, systemLanguage(context.env), key, values);
+    let config: AppConfig;
     try {
-      app = await startApp({
-        env: context.env,
-        build: context.build,
-        ...(context.webPage === undefined ? {} : { webPage: context.webPage }),
-        ...(context.webFiles === undefined ? {} : { webFiles: context.webFiles }),
+      config = readConfig(context.env);
+    } catch (error) {
+      if (!(error instanceof ConfigError)) throw error;
+      context.err(`${error.message}\n`);
+      return exitCodes.badConfig;
+    }
+    const paths = agenthubPaths(config.home);
+    const system = context.system;
+    const lockLost = Promise.withResolvers<undefined>();
+    let lock: InstanceLock;
+    try {
+      lock = await acquireInstanceLock(paths.lockFile, {
+        pid: system.pid,
+        bootId: system.bootId,
+        isProcessAlive: system.isProcessAlive,
+        sleep: system.sleep,
+        onLost: () => {
+          lockLost.resolve(undefined);
+        },
       });
     } catch (error) {
-      context.err(`${startFailure(error, context.env)}\n`);
-      return 1;
+      if (!(error instanceof InstanceLockedError)) throw error;
+      context.err(`${say("secondInstance", { url: localUrl(config.port) })}\n`);
+      return exitCodes.secondInstance;
     }
-    context.out(`Agent Hub is running at ${app.url}\n`);
-    await new Promise<void>((resolve) => {
-      process.once("SIGINT", resolve);
-      process.once("SIGTERM", resolve);
-    });
-    await app.stop();
-    return 0;
+    const exitRequested = Promise.withResolvers<"quit" | "restart">();
+    try {
+      const app = await startServer(context, config, say, exitRequested.resolve);
+      if (typeof app === "number") return app;
+      clearStartProblem(paths.startProblemFile);
+      context.out(`${say("running", { url: app.url })}\n`);
+      const code = await waitForEnd(
+        lockLost.promise.then(() => {
+          context.err(`${say("lockLost")}\n`);
+        }),
+        exitRequested.promise,
+      );
+      await app.stop();
+      return code;
+    } finally {
+      lock.release();
+    }
   },
 };
