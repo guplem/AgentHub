@@ -1,8 +1,8 @@
 // The guided ChatGPT login: Codex makes the address, notices the end of the login and keeps it.
 import { SetupError, type LoginFlow, type LoginStep } from "../../../shared/engine-setup.ts";
-import { RpcError, methodNotFound, type RpcPeer, type RpcRecord } from "../../platform/json-rpc.ts";
+import { RpcError, methodNotFound, textOf, type RpcPeer, type RpcRecord } from "../../platform/json-rpc.ts";
 import { answerTimeoutMs, openAppServer, type AppServerOptions } from "./client.ts";
-import { short, textOf } from "./map.ts";
+import { short } from "../words.ts";
 
 export interface LoginOptions extends Omit<AppServerOptions, "command"> {
   // Null: not installed.

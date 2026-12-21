@@ -2,25 +2,23 @@
 // freely in the agent's folder, so what arrives here wants to run outside the sandbox, or looks
 // risky to Codex. The two look the same when the model gives no reason, so the person decides.
 import { posix, win32 } from "node:path";
-import { methodNotFound, recordOf, RpcError, type RpcRecord } from "../../platform/json-rpc.ts";
+import {
+  listOf,
+  methodNotFound,
+  recordOf,
+  RpcError,
+  textOf,
+  type RpcRecord,
+} from "../../platform/json-rpc.ts";
 import { commandStaysInside, isInside, type ToolAction } from "../permissions.ts";
 import type { PushTurn } from "../push-turn.ts";
-import {
-  answerText,
-  changedPaths,
-  commandOf,
-  listOf,
-  requestQuestions,
-  short,
-  shownPath,
-  textOf,
-} from "./map.ts";
-import type { MapOptions } from "./map.ts";
+import { short, shownPath, type FolderView } from "../words.ts";
+import { answerText, changedPaths, commandOf, requestQuestions } from "./map.ts";
 
 // One plain delete, with no other command beside it: Codex asks about it also inside the folder.
 const plainDelete = /^(?:rm|rmdir|del|Remove-Item)\s[^;&|<>$`(){}\n]*$/i;
 
-export function describeCommand(params: RpcRecord, options: MapOptions): ToolAction {
+export function describeCommand(params: RpcRecord, options: FolderView): ToolAction {
   const host = textOf(recordOf(params["networkApprovalContext"])["host"]);
   if (host !== "") return { inside: false, kind: "network", summary: `Open ${short(host)}` };
   const command = commandOf(params);
@@ -39,7 +37,7 @@ export function describeCommand(params: RpcRecord, options: MapOptions): ToolAct
 
 // `retry`: the sandbox refused the change, such as one through a link to another folder, and Codex
 // wants to make it outside the sandbox.
-export function describeChange(paths: readonly string[], retry: boolean, options: MapOptions): ToolAction {
+export function describeChange(paths: readonly string[], retry: boolean, options: FolderView): ToolAction {
   const { folder, platform } = options;
   const { join, resolve } = platform === "win32" ? win32 : posix;
   // The program's own settings: a write there could let later actions skip the questions.
@@ -87,7 +85,7 @@ export function describePermissions(params: RpcRecord): { files: ToolAction[]; n
 
 export interface ApprovalContext {
   readonly turn: PushTurn;
-  readonly options: MapOptions;
+  readonly options: FolderView;
   // The item that a request talks about, from its `item/started`.
   readonly item: (id: string) => RpcRecord;
 }
