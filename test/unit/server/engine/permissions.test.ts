@@ -29,7 +29,6 @@ test("a command with no outside path stays inside", () => {
   expect(commandStaysInside("/a/agent", "python3 skills/report/make.py /a/agent/exports", "linux")).toBe(
     true,
   );
-  expect(commandStaysInside("/a/agent", "echo $((4 / 2))", "linux")).toBe(true);
 });
 
 test("a command that names an outside path, the home folder or climbs out does not", () => {
@@ -47,4 +46,24 @@ test("full trust and a remembered kind allow; anything else asks", () => {
   expect(decideApproval({ fullTrust: true }, [], "run-command")).toBe("allow");
   expect(decideApproval({ fullTrust: false }, ["write-outside"], "write-outside")).toBe("allow");
   expect(decideApproval({ fullTrust: false }, ["write-outside"], "network")).toBe("ask");
+});
+
+test("the root folder, operators and home variables are outside", () => {
+  expect(commandStaysInside("/a/agent", "rm -rf /", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "echo x >/etc/hosts", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "cat a;cat /etc/passwd", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "ls $HOME/x", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "ls ${HOME}/x", "linux")).toBe(false);
+  expect(commandStaysInside("C:\\agent", "dir %USERPROFILE%\\Desktop", "win32")).toBe(false);
+  expect(commandStaysInside("/a/agent", "tool --out=/tmp/x", "linux")).toBe(false);
+  expect(commandStaysInside("/a/agent", "cat memory/../../x", "linux")).toBe(false);
+});
+
+test("a quoted path with spaces inside the folder stays inside", () => {
+  const folder = "C:\\Users\\Ann\\My Agent";
+  expect(commandStaysInside(folder, 'type "C:\\Users\\Ann\\My Agent\\notes.txt"', "win32")).toBe(true);
+});
+
+test("a home path is never inside", () => {
+  expect(isInside("/home/ana", "~/x", "linux")).toBe(false);
 });

@@ -11,9 +11,14 @@ function pathsOf(platform: Platform): typeof posix {
   return platform === "win32" ? win32 : posix;
 }
 
+// The home folder in any shell: `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`.
+const homeStart = /^(?:~|\$\{?HOME\b|\$env:USERPROFILE|%USERPROFILE%|%HOMEPATH%)/i;
+
 // True when `target` is the folder or inside it. A relative target counts from the folder.
 // Windows compares without case and with either slash.
 export function isInside(folder: string, target: string, platform: Platform = process.platform): boolean {
+  // A home path names the person's own folder, never the agent's.
+  if (homeStart.test(target)) return false;
   const paths = pathsOf(platform);
   const fold = (path: string): string => (platform === "win32" ? path.toLowerCase() : path);
   const root = fold(paths.resolve(folder));
@@ -23,22 +28,46 @@ export function isInside(folder: string, target: string, platform: Platform = pr
   return between === "" || (!climbs && !paths.isAbsolute(between));
 }
 
-// A path in a command: absolute, from the home folder, or one that climbs with `..`.
-const pathToken = /(?:^|[\s"'=(])((?:[A-Za-z]:[\\/]|[\\/]|~[\\/]?|\.\.(?:[\\/]|$))[^\s"'|;&<>)]*)/g;
+// The words of a command line: quotes keep spaces in one word, and the shell's operators
+// (`;`, `&`, `|`, `<`, `>`, parentheses) end a word, as the shell reads them.
+function wordsOf(command: string): string[] {
+  const words: string[] = [];
+  let word = "";
+  let quote: string | null = null;
+  const end = (): void => {
+    if (word !== "") words.push(word);
+    word = "";
+  };
+  for (const character of command) {
+    if (quote !== null) {
+      if (character === quote) quote = null;
+      else word += character;
+    } else if (character === '"' || character === "'") quote = character;
+    else if (/[\s;&|<>()]/.test(character)) end();
+    else word += character;
+  }
+  end();
+  return words;
+}
+
+const absoluteStart = /^(?:[A-Za-z]:[\\/]|[\\/])/;
 
 // True when no path in the command points outside the folder. A command that names no path
-// works in the agent's folder, where the engine starts it. A home path (`~`) is always outside.
+// works in the agent's folder, where the engine starts it. A home path is always outside.
 export function commandStaysInside(
   folder: string,
   command: string,
   platform: Platform = process.platform,
 ): boolean {
-  for (const match of command.matchAll(pathToken)) {
-    const path = match[1] ?? "";
-    if (path.startsWith("~")) return false;
-    // A lone slash is a flag on Windows (`dir /s`), and an operator such as `/` in arithmetic.
-    if (path === "/" || path === "\\" || (platform === "win32" && /^\/[A-Za-z?]{1,3}$/.test(path))) continue;
-    if (!isInside(folder, path, platform)) return false;
+  for (const word of wordsOf(command)) {
+    // `--out=/x` and `name=/x` name a path after the sign.
+    for (const part of [word, ...word.split("=").slice(1)]) {
+      if (homeStart.test(part)) return false;
+      // A Windows flag, such as `dir /s` or `/?`, is not a path.
+      if (platform === "win32" && /^\/[A-Za-z?]{1,3}$/.test(part)) continue;
+      const climbs = part === ".." || /^\.\.[\\/]/.test(part) || /[\\/]\.\.(?:[\\/]|$)/.test(part);
+      if ((absoluteStart.test(part) || climbs) && !isInside(folder, part, platform)) return false;
+    }
   }
   return true;
 }
