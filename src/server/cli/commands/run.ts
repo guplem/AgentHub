@@ -1,9 +1,22 @@
 import { startApp } from "../../app.ts";
-import { ConfigError } from "../../config.ts";
-import type { Command } from "../command.ts";
+import { ConfigError, readConfig } from "../../config.ts";
+import type { CliContext, Command } from "../command.ts";
 
 function portInUse(error: unknown): boolean {
   return (error as NodeJS.ErrnoException | null)?.code === "EADDRINUSE";
+}
+
+function startFailure(error: unknown, env: CliContext["env"]): string {
+  if (error instanceof ConfigError) return error.message;
+  if (portInUse(error)) {
+    const port = String(readConfig(env).port);
+    return [
+      `Agent Hub may already be running. Open http://127.0.0.1:${port} in your browser.`,
+      `If it is not there, another program uses port ${port}. Close that program,`,
+      "or start Agent Hub with AGENTHUB_PORT set to another port.",
+    ].join("\n");
+  }
+  return `Agent Hub could not start: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 export const command: Command = {
@@ -18,12 +31,7 @@ export const command: Command = {
         ...(context.webPage === undefined ? {} : { webPage: context.webPage }),
       });
     } catch (error) {
-      if (error instanceof ConfigError) context.err(`${error.message}\n`);
-      else if (portInUse(error)) {
-        context.err(
-          "Another program uses the port of Agent Hub. Close it, or set AGENTHUB_PORT to another port.\n",
-        );
-      } else throw error;
+      context.err(`${startFailure(error, context.env)}\n`);
       return 1;
     }
     context.out(`Agent Hub is running at ${app.url}\n`);
