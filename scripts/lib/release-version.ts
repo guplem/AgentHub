@@ -1,6 +1,7 @@
 // The next release version, from the conventional commit titles since the last `v*` tag:
 // `feat` raises the minor, `!` or a `BREAKING CHANGE:` footer the major, `fix`, `perf`,
-// `refactor`, `build` and a revert the patch. Any other type releases nothing.
+// `refactor` and `build` the patch. A revert (`Revert "<title>"` or `revert: <title>`) raises the
+// patch when the title it reverts releases something. Any other type releases nothing.
 import { firstLine, parseTitle, type CommitText } from "./conventional.ts";
 
 export type Bump = "major" | "minor" | "patch";
@@ -14,9 +15,13 @@ const versionTag = /^v(\d+)\.(\d+)\.(\d+)$/;
 export function bumpOf(commit: CommitText): Bump | null {
   const subject = firstLine(commit.message);
   const body = commit.message.split(/\r?\n/).slice(1).join("\n");
-  if (/^Revert ".+"$/.test(subject)) return "patch";
+  const reverted = /^Revert "(.+)"$/.exec(subject)?.[1];
+  if (reverted !== undefined) return bumpOf({ sha: commit.sha, message: reverted }) === null ? null : "patch";
   const title = parseTitle(subject);
   if (title === null) return null;
+  if (title.type === "revert") {
+    return bumpOf({ sha: commit.sha, message: title.subject }) === null ? null : "patch";
+  }
   if (title.bang || breakingFooter.test(body)) return "major";
   if (title.type === "feat") return "minor";
   return patchTypes.has(title.type) ? "patch" : null;

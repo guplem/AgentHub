@@ -12,6 +12,9 @@ test("each title picks its bump", () => {
   for (const type of ["docs", "test", "chore", "ci", "style"])
     expect(bumpOf(commit(`${type}: something`))).toBe(null);
   expect(bumpOf(commit('Revert "feat: x"'))).toBe("patch");
+  expect(bumpOf(commit('Revert "docs: x"'))).toBe(null);
+  expect(bumpOf(commit("revert: fix: the theme"))).toBe("patch");
+  expect(bumpOf(commit("revert: ci: the cache"))).toBe(null);
 });
 
 test("the next version follows the biggest bump since the last tag", () => {
