@@ -3,6 +3,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import * as commands from "../../src/server/cli/commands/index.ts";
 import * as serverFeatures from "../../src/server/features/index.ts";
+import * as webFeatures from "../../src/web/features/index.ts";
 
 const root = join(import.meta.dir, "..", "..");
 
@@ -27,4 +28,9 @@ test("every server feature folder is in the server registry, under its own name"
 test("every command file is in the command registry, under its own name", () => {
   const listed = Object.values(commands).map((command) => command.name);
   expect(listed.sort()).toEqual(files("src/server/cli/commands"));
+});
+
+test("every web feature folder is in the web registry, under its own id", () => {
+  const listed = Object.values(webFeatures).map((feature) => feature.id);
+  expect(listed.sort()).toEqual(folders("src/web/features"));
 });
