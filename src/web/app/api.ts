@@ -6,9 +6,20 @@ export class ApiRequestError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly code: string | null = null,
   ) {
     super(message);
   }
+}
+
+const refusalListeners = new Set<(error: ApiRequestError) => void>();
+
+// Hears every answer of 401 or 403, such as a device that must pair again. Returns the undo.
+export function onApiRefusal(listener: (error: ApiRequestError) => void): () => void {
+  refusalListeners.add(listener);
+  return () => {
+    refusalListeners.delete(listener);
+  };
 }
 
 async function request<T>(method: string, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
@@ -21,10 +32,14 @@ async function request<T>(method: string, path: string, schema: z.ZodType<T>, bo
   const value: unknown = text === "" ? undefined : JSON.parse(text);
   if (!response.ok) {
     const parsed = ApiError.safeParse(value);
-    throw new ApiRequestError(
+    const error = new ApiRequestError(
       response.status,
       parsed.success ? parsed.data.error : `HTTP ${String(response.status)}`,
+      parsed.success ? (parsed.data.code ?? null) : null,
     );
+    if (response.status === 401 || response.status === 403)
+      for (const listener of refusalListeners) listener(error);
+    throw error;
   }
   return schema.parse(value);
 }

@@ -74,12 +74,13 @@ test("when a feature fails to start, the features that started are stopped", asy
 test("an allowed host passes until its last undo", async () => {
   const undoOne = app.services.allowHost("hub.example");
   const undoTwo = app.services.allowHost("hub.example");
+  // Past the Host guard, a device on another host must still pair: 401, not 403.
   const ping = (): Promise<number> =>
     fetch(`${app.url}/api/system/ping`, { headers: { host: "hub.example" } }).then((r) => r.status);
-  expect(await ping()).toBe(200);
+  expect(await ping()).toBe(401);
   undoOne();
   undoOne();
-  expect(await ping()).toBe(200);
+  expect(await ping()).toBe(401);
   undoTwo();
   expect(await ping()).toBe(403);
 });

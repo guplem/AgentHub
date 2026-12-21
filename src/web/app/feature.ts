@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { TextRef } from "./i18n/define.ts";
 import type { IconName } from "./ui/Icon.tsx";
 
@@ -13,6 +13,11 @@ export interface WebFeature {
   readonly id: string;
   readonly path: string;
   readonly Page: ComponentType<PageProps>;
+  // Wraps the whole app, outside the event stream, such as the pairing screen that stands in for
+  // the app until the device may use it. Gates nest in the order of the feature ids.
+  readonly Gate?: ComponentType<{ readonly children: ReactNode }>;
+  // Always shown above the page, such as a prompt that any page may need.
+  readonly Overlay?: ComponentType;
   readonly nav?: {
     readonly label: TextRef;
     readonly icon: IconName;

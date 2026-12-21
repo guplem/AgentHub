@@ -29,9 +29,8 @@ interface Pending {
 }
 
 const lifetimeMs = 5 * 60_000;
-const windowMs = 10 * 60_000;
-// Few, because each request shows a prompt on the person's screens.
-const startsPerWindow = 5;
+// Few, because each request that waits shows a prompt on the person's screens.
+const waitingAtOnce = 3;
 // No 0, O, 1 or I: the person compares the code by eye.
 const codeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const codeLength = 4;
@@ -46,7 +45,6 @@ function newCode(): string {
 
 export class DevicePairing {
   private readonly pendingById = new Map<string, Pending>();
-  private starts: number[] = [];
 
   private constructor(
     private readonly options: PairingOptions,
@@ -59,11 +57,9 @@ export class DevicePairing {
 
   start(label: string): PairingStarted {
     const nowMs = this.options.now().getTime();
-    this.starts = this.starts.filter((time) => nowMs - time < windowMs);
-    if (this.starts.length >= startsPerWindow)
-      throw new HttpError(429, "Too many tries. Wait ten minutes, then try again.");
-    this.starts.push(nowMs);
     this.removeExpired(nowMs);
+    if (this.pending().length >= waitingAtOnce)
+      throw new HttpError(429, "Too many devices wait at once. Try again in five minutes.");
     const secret = randomBytes(32).toString("base64url");
     const request: PairingRequest = {
       id: randomUUID(),

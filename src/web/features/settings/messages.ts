@@ -3,6 +3,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // Language names stay in their own language in every catalogue, so each person finds their own.
 export const messages = defineMessages({
   en: {
+    devices: "Your devices",
+    devicesText: "Phones and computers that can open Agent Hub from outside this computer.",
     nav: "Settings",
     title: "Settings",
     appearance: "Appearance",
@@ -18,6 +20,8 @@ export const messages = defineMessages({
     deviceNote: "These choices apply to this device only.",
   },
   es: {
+    devices: "Tus dispositivos",
+    devicesText: "Móviles y ordenadores que pueden abrir Agent Hub desde fuera de este ordenador.",
     nav: "Ajustes",
     title: "Ajustes",
     appearance: "Aspecto",
@@ -33,6 +37,8 @@ export const messages = defineMessages({
     deviceNote: "Estas opciones solo cambian este dispositivo.",
   },
   ca: {
+    devices: "Els teus dispositius",
+    devicesText: "Mòbils i ordinadors que poden obrir Agent Hub des de fora d'aquest ordinador.",
     nav: "Configuració",
     title: "Configuració",
     appearance: "Aspecte",

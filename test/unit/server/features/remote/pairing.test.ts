@@ -86,11 +86,16 @@ test("a request ends after five minutes, and an allowed one must be collected in
   expect(pairing.list(null)).toEqual([]);
 });
 
-test("at most five requests start in ten minutes", async () => {
+test("at most three requests wait at once", async () => {
   const pairing = await open();
-  for (let index = 0; index < 5; index += 1) pairing.start("Device");
+  const first = pairing.start("Device");
+  pairing.start("Device");
+  pairing.start("Device");
   expect(() => pairing.start("Device")).toThrow(HttpError);
-  clock += 10 * 60_000;
+  pairing.answer(first.id, "deny");
+  pairing.start("Device");
+  expect(() => pairing.start("Device")).toThrow(HttpError);
+  clock += 5 * 60_000;
   expect(pairing.start("Device").code).toHaveLength(4);
 });
 
