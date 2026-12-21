@@ -1,15 +1,7 @@
 // What a Claude Code tool does, in the shared permission words: whether it stays in the agent's
 // folder, its action kind outside it, and a short line a person understands. Pure, for tests.
 import { posix, win32 } from "node:path";
-import type { ActionKind } from "../../../shared/engine-events.ts";
-import { commandStaysInside, isInside, type Platform } from "../permissions.ts";
-
-export interface ToolAction {
-  // True when the action stays in the agent's folder: it runs without asking.
-  readonly inside: boolean;
-  readonly kind: ActionKind;
-  readonly summary: string;
-}
+import { commandStaysInside, isInside, type Platform, type ToolAction } from "../permissions.ts";
 
 const writeTools = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
 const readTools = new Set(["Read", "Glob", "Grep", "LS"]);

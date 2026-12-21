@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import { createClaudeCodeEngine } from "../../../../../src/server/engine/claude-code/index.ts";
-import { answersFor, questionsOf } from "../../../../../src/server/engine/claude-code/turn.ts";
+import { answersFor, questionsOf } from "../../../../../src/server/engine/questions.ts";
 import type { EngineEvent } from "../../../../../src/shared/engine-events.ts";
 import type { EnginePort, TurnRequest } from "../../../../../src/shared/engine-port.ts";
 import { engineContract } from "../contract.ts";
