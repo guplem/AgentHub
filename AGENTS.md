@@ -139,6 +139,8 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 - The setting "Keep this computer awake" (`desktop.settings` store, `platform/keep-awake.ts`) starts a helper that ends with Agent Hub: a hidden PowerShell with `SetThreadExecutionState` on Windows, `systemd-inhibit` on Linux. The web piece is `src/web/features/desktop/`, which Settings embeds.
 
+- Updates (`features/updates/`, `platform/self-update.ts`, from Eva): every 6 hours, an hour after a failure, the server reads `SHA256SUMS` of the latest release, checks its Ed25519 signature with `release-key.ts`, downloads the asset of this computer, checks its checksum, runs the new file once (`version`), renames the old file aside (`.old`) and puts the new one in place. It installs and restarts only when `activity.isIdle()`, then exits with code 4; a supervisor whose own program changed starts a new supervisor. Automatic for every release, unless the person turns it off. `agenthub update` does the same by hand. `AGENTHUB_RELEASE_DIR` points at a local release folder for tests; only then does `AGENTHUB_RELEASE_PUBLIC_KEY` replace the key.
+
 ## Demo, browser tests and captures
 
 - `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*`. `AGENTHUB_DEMO_HOME` must not exist yet, or be a folder the demo made. Port 7461, or `AGENTHUB_DEMO_PORT`.

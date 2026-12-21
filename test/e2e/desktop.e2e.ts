@@ -11,3 +11,14 @@ test("the person keeps the computer awake from the settings, and the choice stay
   await keepAwake.click();
   await expect(keepAwake).toHaveAttribute("aria-checked", "false");
 });
+
+test("the person sees the version, and checks for a new one with one tap", async ({ page }) => {
+  await page.goto("/settings/computer");
+  await expect(page.getByText(/^Version /)).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Update automatically" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await page.getByRole("button", { name: "Update now" }).click();
+  await expect(page.getByText("This is the newest version.")).toBeVisible();
+});
