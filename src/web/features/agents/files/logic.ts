@@ -1,0 +1,140 @@
+// The logic of the files tab, with no React: the kinds of things in an agent's folder, the icon and
+// label of each file, and the addresses of the tab.
+import type { FileEntry, FileType } from "../../../../shared/agent-files.ts";
+import type { AgentLayout } from "../../../../shared/agents.ts";
+import type { IconName } from "../../../app/ui/index.ts";
+import { agentPath } from "../paths.ts";
+
+// The parts of an agent that the tab names in plain words.
+export type FileArea = "about" | "memory" | "skills" | "exports" | "panel";
+
+export const areaIcons: Readonly<Record<FileArea, IconName>> = {
+  about: "id-card",
+  memory: "brain",
+  skills: "sparkles",
+  exports: "folder-open",
+  panel: "panel",
+};
+
+export interface AreaItem {
+  readonly area: Exclude<FileArea, "skills">;
+  readonly path: string;
+  readonly kind: "file" | "folder";
+}
+
+// The agent's information, memory, exports and panel, as the folder holds them.
+export function areasOf(layout: AgentLayout): AreaItem[] {
+  const items: AreaItem[] = [];
+  if (layout.instructions !== null) {
+    items.push({
+      area: "about",
+      path: layout.instructions === "agents" ? "AGENTS.md" : "CLAUDE.md",
+      kind: "file",
+    });
+  }
+  if (layout.memory !== null) items.push({ area: "memory", path: layout.memory, kind: "folder" });
+  if (layout.exports) items.push({ area: "exports", path: "exports", kind: "folder" });
+  if (layout.panel) items.push({ area: "panel", path: "index.html", kind: "file" });
+  return items;
+}
+
+// True for a name at the top of the folder that the tab shows in its own part already.
+export function shownInArea(name: string, layout: AgentLayout): boolean {
+  if (name === "AGENTS.md" || name === "CLAUDE.md" || name === "skills") return true;
+  if (name === layout.memory || (name === "exports" && layout.exports)) return true;
+  return name === "index.html" && layout.panel;
+}
+
+export type FileKind = "document" | "text" | "picture" | "pdf" | "page" | "sheet" | "other" | "folder";
+
+const sheets = new Set(["xlsx", "xls", "ods", "csv", "numbers"]);
+
+export function fileKind(entry: Pick<FileEntry, "name" | "kind" | "type">): FileKind {
+  if (entry.kind === "folder") return "folder";
+  const extension = entry.name.slice(entry.name.lastIndexOf(".") + 1).toLowerCase();
+  if (sheets.has(extension)) return "sheet";
+  const byType: Readonly<Record<FileType, FileKind>> = {
+    markdown: "document",
+    text: "text",
+    image: "picture",
+    pdf: "pdf",
+    html: "page",
+    other: "other",
+  };
+  return byType[entry.type];
+}
+
+export const kindIcons: Readonly<Record<FileKind, IconName>> = {
+  document: "file",
+  text: "file",
+  picture: "image",
+  pdf: "file",
+  page: "file-code",
+  sheet: "sheet",
+  other: "file",
+  folder: "folder",
+};
+
+// A path of the folder as an address part: each name encoded, joined by "/".
+export function encodePath(path: string): string {
+  return path
+    .split("/")
+    .filter((part) => part !== "")
+    .map(encodeURIComponent)
+    .join("/");
+}
+
+export type FilesRoute =
+  | { readonly kind: "overview" }
+  | { readonly kind: "folder"; readonly path: string }
+  | { readonly kind: "file"; readonly path: string };
+
+// Reads the address after the tab: "/" the overview, "/in/<path>" a folder, "/view/<path>" a file.
+export function readFilesRoute(rest: string): FilesRoute {
+  const [, mode = "", ...parts] = rest.split("/");
+  let path: string;
+  try {
+    path = parts
+      .filter((part) => part !== "")
+      .map(decodeURIComponent)
+      .join("/");
+  } catch {
+    return { kind: "overview" };
+  }
+  if (path === "") return { kind: "overview" };
+  if (mode === "in") return { kind: "folder", path };
+  if (mode === "view") return { kind: "file", path };
+  return { kind: "overview" };
+}
+
+export function filesRest(route: FilesRoute): string {
+  if (route.kind === "overview") return "";
+  return `/${route.kind === "folder" ? "in" : "view"}/${encodePath(route.path)}`;
+}
+
+// The address of a place in the files tab of an agent.
+export function filesPath(agent: { readonly id: string }, route: FilesRoute): string {
+  return `${agentPath(agent.id, "files")}${filesRest(route)}`;
+}
+
+// The file that a relative link in a Markdown file points at, inside the agent's folder, or null.
+// "../memory/notes.md" from "exports/plan.md" gives "memory/notes.md". A link that climbs out gives null.
+export function linkedPath(from: string, href: string): string | null {
+  const target = href.split("#")[0]?.split("?")[0] ?? "";
+  if (target === "" || /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("/")) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(target);
+  } catch {
+    return null;
+  }
+  const parts = from.split("/").slice(0, -1);
+  for (const part of decoded.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else parts.push(part);
+  }
+  return parts.length === 0 ? null : parts.join("/");
+}

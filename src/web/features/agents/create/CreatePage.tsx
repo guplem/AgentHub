@@ -1,0 +1,224 @@
+import { useEffect, useState, type SyntheticEvent, type ReactNode } from "react";
+import type { AgentColor } from "../../../../shared/agent-colors.ts";
+import { Agent, AgentDefaults, type AgentIcon, type CreateAgentBody } from "../../../../shared/agents.ts";
+import { useFeatures } from "../../../app/agents-context.tsx";
+import { api } from "../../../app/api.ts";
+import { FolderPickerDialog } from "../../../app/folders/FolderPickerDialog.tsx";
+import { useT } from "../../../app/i18n/index.ts";
+import { usePreferences } from "../../../app/preferences.tsx";
+import { Link, useRouter } from "../../../app/router.tsx";
+import { Button, Card, Icon, Steps, TextField, useToast } from "../../../app/ui/index.ts";
+import { agentPath } from "../paths.ts";
+import { ColorPicker, IconPicker } from "../pickers.tsx";
+import { errorKey, ideas, newFolderPreview, type Idea } from "./logic.ts";
+import "./create.css";
+import { messages } from "./messages.ts";
+
+function Ideas({ onPick }: { readonly onPick: (idea: Idea) => void }): ReactNode {
+  const t = useT(messages);
+  return (
+    <aside className="agents-create__ideas" aria-labelledby="agents-ideas">
+      <h3 id="agents-ideas" className="agents-create__ideas-title">
+        <Icon name="sparkles" size={18} />
+        {t("ideas")}
+      </h3>
+      <p className="page__note">{t("ideasText")}</p>
+      <ul className="agents-create__idea-list">
+        {ideas.map((idea) => (
+          <li key={idea.key}>
+            <button
+              type="button"
+              className="agents-create__idea"
+              onClick={() => {
+                onPick(idea);
+              }}
+            >
+              <Icon name={idea.icon} size={18} />
+              <span>{t(`idea${idea.key}Name`)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
+// "Create an agent" in three short steps: what it is for, how it looks, where it lives. A later
+// feature may then open a chat that finishes the agent (`agent.afterCreate`).
+export function CreatePage(): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const features = useFeatures();
+  const { language } = usePreferences();
+  const { navigate } = useRouter();
+  const [step, setStep] = useState(1);
+  const [name, setName] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [color, setColor] = useState<AgentColor>("blue");
+  const [icon, setIcon] = useState<AgentIcon>("bot");
+  const [parent, setParent] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void api.get("/api/agents/defaults", AgentDefaults).then(
+      (defaults) => {
+        if (current) setParent((before) => before ?? defaults.parent);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const pick = (idea: Idea): void => {
+    setName(t(`idea${idea.key}Name`));
+    setPurpose(t(`idea${idea.key}`));
+    setColor(idea.color);
+    setIcon(idea.icon);
+  };
+  const next = (event: SyntheticEvent): void => {
+    event.preventDefault();
+    if (step === 1 && name.trim() === "") {
+      setError(t("nameNeeded"));
+      return;
+    }
+    setError(null);
+    setStep((value) => value + 1);
+  };
+  const create = async (): Promise<void> => {
+    if (parent === null) return;
+    setBusy(true);
+    setError(null);
+    const body: CreateAgentBody = { name, purpose, color, icon, parent, language };
+    try {
+      const agent = await api.post("/api/agents/create", body, Agent);
+      toast.show("success", t("created", { name: agent.name }));
+      const after = features
+        .map((feature) => feature.agent?.afterCreate?.(agent, purpose) ?? null)
+        .find(Boolean);
+      navigate(after ?? agentPath(agent.id));
+    } catch (failure) {
+      setBusy(false);
+      setError(t(errorKey(failure)));
+    }
+  };
+
+  return (
+    <section className="page agents-create">
+      <Link to="/" className="agent-page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
+      <h1 className="page__title">{t("createTitle")}</h1>
+      <Steps current={step} total={3} />
+      <div className="agents-create__body">
+        <Card>
+          <form
+            className="stack"
+            onSubmit={
+              step < 3
+                ? next
+                : (event) => {
+                    event.preventDefault();
+                    void create();
+                  }
+            }
+          >
+            {step === 1 && (
+              <>
+                <h2 className="page__heading">{t("nameStep")}</h2>
+                <TextField
+                  label={t("name")}
+                  hint={t("nameHint")}
+                  value={name}
+                  maxLength={80}
+                  autoFocus
+                  onChange={(event) => {
+                    setName(event.target.value);
+                  }}
+                  {...(error === null ? {} : { error })}
+                />
+                <TextField
+                  multiline
+                  label={t("purpose")}
+                  hint={t("purposeHint")}
+                  value={purpose}
+                  maxLength={2000}
+                  onChange={(event) => {
+                    setPurpose(event.target.value);
+                  }}
+                />
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <h2 className="page__heading">{t("lookStep")}</h2>
+                <ColorPicker label={t("color")} value={color} onChange={setColor} />
+                <IconPicker label={t("icon")} color={color} value={icon} onChange={setIcon} />
+              </>
+            )}
+            {step === 3 && (
+              <>
+                <h2 className="page__heading">{t("placeStep")}</h2>
+                <p>{t("placeText")}</p>
+                <div className="agents-create__place">
+                  <Icon name="folder" />
+                  <span className="agents-create__path">
+                    {parent === null ? "…" : newFolderPreview(parent, name)}
+                  </span>
+                </div>
+                <Button
+                  variant="secondary"
+                  icon="folder-open"
+                  onClick={() => {
+                    setPicking(true);
+                  }}
+                >
+                  {t("change")}
+                </Button>
+                {error !== null && (
+                  <p className="agents-create__error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </>
+            )}
+            <div className="agents-create__actions">
+              {step > 1 && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setError(null);
+                    setStep((value) => value - 1);
+                  }}
+                >
+                  {t("back")}
+                </Button>
+              )}
+              <Button type="submit" variant="primary" busy={busy} disabled={step === 3 && parent === null}>
+                {step < 3 ? t("next") : t("createButton")}
+              </Button>
+            </div>
+          </form>
+        </Card>
+        {step === 1 && <Ideas onPick={pick} />}
+      </div>
+      <FolderPickerDialog
+        open={picking}
+        start={parent}
+        title={t("pickTitle")}
+        onClose={() => {
+          setPicking(false);
+        }}
+        onPick={(path) => {
+          setParent(path);
+          setPicking(false);
+        }}
+      />
+    </section>
+  );
+}
