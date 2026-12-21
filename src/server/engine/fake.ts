@@ -1,5 +1,6 @@
 import type { EngineEvent, EngineQuestion } from "../../shared/engine-events.ts";
 import type { EngineName, EnginePort, TurnRequest } from "../../shared/engine-port.ts";
+import { createFakeSetup, type FakeSetup } from "./fake-setup.ts";
 
 // A scripted engine for tests, the demo and work without any AI program. Words in the prompt pick
 // the steps, and several can mix: "tool", "error" (a tool step that fails), "notice", "approval",
@@ -44,7 +45,12 @@ async function untilStopped<T>(signal: AbortSignal, waiting: Promise<T>): Promis
   }
 }
 
-export function createFakeEngine(options: FakeEngineOptions = {}): EnginePort {
+// The fake engine's setup can be reset, for the demo and the captures.
+export interface FakeEnginePort extends EnginePort {
+  readonly setup: FakeSetup;
+}
+
+export function createFakeEngine(options: FakeEngineOptions = {}): FakeEnginePort {
   const delay = options.delayMs ?? 0;
   const pause = (): Promise<void> => (delay > 0 ? Bun.sleep(delay) : Promise.resolve());
 
@@ -139,9 +145,10 @@ export function createFakeEngine(options: FakeEngineOptions = {}): EnginePort {
     yield { kind: "turn_finished", engineSessionId: session, usage: { inputTokens: 10, outputTokens: 20 } };
   }
 
+  const name = options.name ?? "claude-code";
   return {
-    name: options.name ?? "claude-code",
+    name,
     runTurn: (request) => script(request),
-    status: () => Promise.resolve({ installed: true, loggedIn: true, version: "fake" }),
+    setup: createFakeSetup(name, { delayMs: delay }),
   };
 }
