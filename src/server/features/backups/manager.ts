@@ -13,6 +13,7 @@ import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { folderDestination } from "./destination.ts";
+import { demoView, type DemoScene } from "./scenes.ts";
 import { openPlace, rootOf } from "./place.ts";
 import { PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
@@ -100,6 +101,7 @@ export class BackupManager {
   #saying: ReturnType<typeof setTimeout> | null = null;
   #refreshing: Promise<void> = Promise.resolve();
   #ended = false;
+  #scene: DemoScene = "real";
 
   constructor(services: Services, times: BackupTimes) {
     this.#services = services;
@@ -157,7 +159,18 @@ export class BackupManager {
     this.#say();
   }
 
+  // Shows a scripted state on top of the real one. Only the demo uses it.
+  show(scene: DemoScene): BackupsView {
+    this.#scene = scene;
+    this.#say();
+    return this.view();
+  }
+
   view(): BackupsView {
+    return demoView(this.#scene, this.#realView(), this.#services.now());
+  }
+
+  #realView(): BackupsView {
     return backupsView({
       enabled: this.#settings.enabled,
       historyDays: this.#settings.historyDays,

@@ -9,11 +9,12 @@ import {
   type FoundBackup,
   type RestoreStatus,
 } from "../../../shared/backups.ts";
-import { del, get, patch, post } from "../../http/router.ts";
+import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import { seedDemoBackups } from "./demo.ts";
 import { BackupManager, usualTimes, type BackupTimes } from "./manager.ts";
 import { Restorer } from "./restore.ts";
+import { DemoBody } from "./scenes.ts";
 
 interface Running {
   readonly manager: BackupManager;
@@ -57,6 +58,11 @@ export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFea
           restorer().start(body),
         ),
         del("/api/backups/restore", (): RestoreStatus => restorer().clear()),
+        // The demo and the captures show a state that is hard to bring about.
+        post("/api/backups/demo", DemoBody, ({ body }): BackupsView => {
+          if (services.env["AGENTHUB_ENGINE"] !== "fake") throw new HttpError(404, "Not found");
+          return manager().show(body.scene);
+        }),
       ];
     },
     demo: seedDemoBackups,

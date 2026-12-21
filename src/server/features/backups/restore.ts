@@ -19,7 +19,7 @@ import { agentsOf, folderNameFor } from "../agents/index.ts";
 import { backupError, type BackupManager } from "./manager.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
-import { codeOf, PlaceFailure } from "./problems.ts";
+import { AgentFailure, codeOf, PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, scanFolder, within } from "./scan.ts";
 import { folderSource, type CopySource } from "./sources.ts";
 
@@ -53,6 +53,7 @@ async function freeFolder(parent: string, name: string): Promise<string> {
 
 function problemOf(error: unknown): RestoreProblem {
   if (error instanceof RestoreFailure) return error.reason;
+  if (error instanceof AgentFailure) return "source-gone";
   if (error instanceof PlaceFailure) return error.reason === "full" ? "full" : "cannot-write";
   const code = codeOf(error);
   if (code === "ENOSPC" || code === "EDQUOT") return "full";
