@@ -42,8 +42,7 @@
 }
 
 .ui-field__control--error {
-  border-color: var(--danger);
-  background: var(--danger-soft);
+  border: 2px solid var(--danger);
 }
 
 .ui-field__control:disabled {

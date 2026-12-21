@@ -10,8 +10,9 @@
   grid-area: top;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-5) var(--space-2);
 }
 

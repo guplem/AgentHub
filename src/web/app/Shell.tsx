@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import logo from "../assets/icons/favicon.svg";
 import { useConnected } from "./events.tsx";
 import type { WebFeature } from "./feature.ts";
@@ -31,10 +31,15 @@ function NavItem({
 function Connection(): ReactNode {
   const t = useT(messages);
   const connected = useConnected();
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    if (connected) setReached(true);
+  }, [connected]);
+  const label = connected ? t("connected") : reached ? t("reconnecting") : t("connecting");
   return (
     <p className="shell__connection" data-connected={connected} role="status">
       <span className="shell__connection-dot" aria-hidden="true" />
-      {connected ? t("connected") : t("reconnecting")}
+      {label}
     </p>
   );
 }
