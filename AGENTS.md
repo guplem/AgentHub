@@ -122,12 +122,21 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Mark busy work with `services.activity.mark("working")`, and a question for the person with `mark("needs_you")`; call the undo when it ends. The tray shows it, and an update waits for `activity.isIdle()`.
 - The command line and the tray speak the language of the system (`src/server/platform/texts.ts`, `AGENTHUB_LANG` first). Put the texts of a command in `src/server/cli/messages/<name>.ts`.
 
+## Remote access
+
+- The `remote` feature (`src/server/features/remote/`, `src/web/features/remote/`) is the door from outside. Other devices reach the app only through Tailscale (`tailscale serve`, never Funnel); the server still listens on `127.0.0.1`.
+- A request is local when its Host is a loopback name and it carries no proxy header (`X-Forwarded-*`, `Forwarded`, `Tailscale-User-Login`). A local request needs no login. Any other request needs the cookie of a paired device, or it reaches only the routes that pair it. A forged header only makes a request look remote.
+- Use only the HTTP mode of `tailscale serve` (`serve --bg --https=<port> http://127.0.0.1:<port>`). It adds the proxy headers. Raw TCP forwarding (`--tcp`, `--tls-terminated-tcp`) adds none, so every tailnet device would look local.
+- Pairing: the new device shows a 4-letter code, and the person types that code on a trusted page; the prompt never shows the code, so a request from someone else cannot pass for theirs. Each source holds one waiting request. The device then collects an HttpOnly cookie (`__Host-` over HTTPS). Only SHA-256 hashes of tokens are stored (`remote.devices`). Removing a device closes its event socket, and its page shows pairing again.
+- The base offers `services.checkAccess(check)` for this: every `/api` request and the socket pass it after the Host/Origin guard. On the page, a feature's `Gate` wraps the app (the pairing screen) and its `Overlay` shows on every page (the approval prompt). `onApiRefusal` (`src/web/app/api.ts`) hears every 401 and 403.
+- In the demo, a request with `X-Forwarded-For` acts as a phone through Tailscale.
+
 ## Demo, browser tests and captures
 
 - `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*`. `AGENTHUB_DEMO_HOME` must not exist yet, or be a folder the demo made. Port 7461, or `AGENTHUB_DEMO_PORT`.
 - A server feature writes its example data in its optional `demo(services)` hook, which runs only for the demo, before `start`.
 - `bun run e2e` runs the Playwright specs against the demo. Wait for what the page shows (`await expect(locator).toBeVisible()`), never for a time. In a cloud session Chromium is pre-installed: never run `playwright install`.
-- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--out <folder>`. Add the screens of your area in its own file there; its `prepare` waits for what the data shows.
+- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--out <folder>`. Add the screens of your area in its own file there; its `prepare` waits for what the data shows, and its `after` undoes what `prepare` left in the demo.
 
 ## Web
 
