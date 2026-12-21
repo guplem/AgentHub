@@ -54,7 +54,8 @@ async function askRunning(context: CliContext, port: number): Promise<number> {
   if (
     status.phase === "idle" &&
     status.failingSince !== null &&
-    Date.parse(status.failingSince) >= asked - 1_000
+    status.lastCheckAt !== null &&
+    Date.parse(status.lastCheckAt) >= asked - 1_000
   ) {
     context.err(say(context, "failedLater"));
     return exitCodes.crash;

@@ -93,6 +93,8 @@ export class Updater {
   // Checks now, and installs a newer version as soon as no agent is busy. `manual` is true when the
   // person asked. After an install that waits for a restart by hand, nothing more happens.
   async updateNow(manual = true): Promise<UpdatesStatus> {
+    // A click while an update waits for the agents makes it one the person asked for.
+    if (manual && this.phase === "waiting") this.manual = true;
     if (this.options.unavailable !== null || this.phase !== "idle") return this.status();
     this.manual = manual;
     this.phase = "checking";
@@ -127,6 +129,8 @@ export class Updater {
       this.restartWhenIdle();
     } catch (error) {
       this.failed("install", error);
+      // The wait before the next try starts now, not at the check hours ago.
+      this.lastCheckAt = this.options.now();
       this.phase = "idle";
     }
   }

@@ -93,6 +93,8 @@ export async function installRelease(
   if (sha256Hex(bytes) !== expected) {
     throw new UpdateError("unverified", `${assetName} does not match its signed checksum. Nothing changed.`);
   }
+  // The leftovers of earlier tries go first, before this try writes its own file.
+  const old = asideName(target.executablePath);
   // A unique name: an antivirus or a probe can still hold the file of an earlier try.
   const fresh = `${target.executablePath}.new-${String(Date.now())}`;
   try {
@@ -108,7 +110,6 @@ export async function installRelease(
     removeQuietly(fresh);
     throw new UpdateError("not_starting", `The new version did not start here. Nothing changed.`);
   }
-  const old = asideName(target.executablePath);
   try {
     await renameRetrying(target.executablePath, old);
   } catch (error) {
@@ -119,7 +120,12 @@ export async function installRelease(
     await renameRetrying(fresh, target.executablePath);
   } catch (error) {
     // Roll back: the old file comes back to its place.
-    await renameRetrying(old, target.executablePath);
+    try {
+      await renameRetrying(old, target.executablePath);
+    } catch {
+      // Nothing more can be done here: the old file waits beside, and the next start of the
+      // install script or an update puts a program back.
+    }
     removeQuietly(fresh);
     throw new UpdateError(
       "not_replaced",
@@ -164,9 +170,10 @@ export function asideName(executablePath: string, now: () => number = Date.now):
     // Removing the leftovers is a courtesy: the update goes on without it.
   }
   // Only the names that this function gives: never a file of the person's own.
-  for (const name of names.filter(
-    (each) => each.startsWith(leftover) && /^\d+$/.test(each.slice(leftover.length)),
-  )) {
+  const fresh = `${basename(executablePath)}.new-`;
+  const ours = (each: string, start: string): boolean =>
+    each.startsWith(start) && /^\d+$/.test(each.slice(start.length));
+  for (const name of names.filter((each) => ours(each, leftover) || ours(each, fresh))) {
     try {
       rmSync(join(folder, name), { force: true });
     } catch {
