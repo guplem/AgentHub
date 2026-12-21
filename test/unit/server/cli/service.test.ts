@@ -30,7 +30,10 @@ const env = (): Record<string, string> => ({
 });
 
 // Records each command. A start of Agent Hub runs a real server in this process instead.
-function fakeSystem(platform: NodeJS.Platform, answers: (command: readonly string[]) => number = () => 0) {
+function fakeSystem(
+  platform: NodeJS.Platform,
+  answers: (command: readonly string[]) => number = () => 0,
+): { commands: string[]; system: Partial<System> } {
   const commands: string[] = [];
   const spawn: System["spawn"] = (command) => {
     commands.push(command.join(" "));
