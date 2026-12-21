@@ -110,7 +110,14 @@ export function Overlays(): ReactNode {
               <Button variant="secondary" onClick={close}>
                 {t("cancel")}
               </Button>
-              <Button variant="danger" icon="trash" onClick={close}>
+              <Button
+                variant="danger"
+                icon="trash"
+                onClick={() => {
+                  // Shows how an error looks above an open dialog.
+                  toast.show("error", t("toastErrorText"));
+                }}
+              >
                 {t("danger")}
               </Button>
             </>
