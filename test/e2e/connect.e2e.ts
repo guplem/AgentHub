@@ -17,20 +17,20 @@ test("the guided setup moves on by itself and ends with the address and a QR cod
   await expect(page.getByRole("heading", { name: "Open on another device" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
   await expect(page.getByText("Step 1 of 5")).toBeVisible();
-  await expect(page.getByText("http://localhost:")).toBeVisible();
 
   for (const [stage, heading] of [
     ["stopped", "Open Tailscale"],
     ["needs_login", "Sign in to Tailscale"],
     ["no_https", "Turn on secure connections"],
+    ["refused", "Agent Hub could not be shared yet"],
     ["ready", "Now on your phone"],
   ] as const) {
     await request.post("/api/remote/fake", { data: { stage } });
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(page.getByText("person@example.com")).toBeVisible();
-  await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByTestId("address").first()).toHaveText("https://home-pc.tail1234.ts.net:7499");
+  await expect(page.getByTestId("address").last()).toHaveText("http://localhost:7499");
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();

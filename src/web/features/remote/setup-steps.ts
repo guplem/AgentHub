@@ -1,21 +1,31 @@
 import type { RemoteStep } from "../../../shared/remote.ts";
 
-// The screens of the guided setup: four on the computer, one on the phone, then the address.
-export type SetupScreen = "install" | "start" | "sign_in" | "https" | "failed" | "phone" | "done";
-
+// The guided setup: four steps on the computer, then one on the phone, which shows with the
+// address once the computer is ready.
 export const setupTotal = 5;
+export const phoneStepNumber = 5;
 
-const computerOrder: Readonly<Record<Exclude<RemoteStep, "ready">, number>> = {
+const order: Readonly<Record<RemoteStep, number>> = {
   install: 1,
   start: 2,
   sign_in: 3,
   https: 4,
   failed: 4,
+  ready: phoneStepNumber,
 };
 
-// Which screen to show, and its number for "Step 2 of 5". The phone step waits until the
-// computer is ready, and ends when the person says the phone is done.
-export function setupScreen(step: RemoteStep, phoneDone: boolean): { screen: SetupScreen; number: number } {
-  if (step !== "ready") return { screen: step, number: computerOrder[step] };
-  return phoneDone ? { screen: "done", number: setupTotal } : { screen: "phone", number: setupTotal };
+// The number of a step for "Step 2 of 5".
+export function stepNumber(step: RemoteStep): number {
+  return order[step];
+}
+
+// The page asks Tailscale again on its own only while the person does a step. A failure waits
+// for "Try again", and so does a page that nobody sees.
+export function shouldPoll(step: RemoteStep | undefined, hidden: boolean): boolean {
+  return step !== undefined && step !== "ready" && step !== "failed" && !hidden;
+}
+
+// The page runs on this computer, not on a phone through Tailscale.
+export function isLocalPage(hostname: string): boolean {
+  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }

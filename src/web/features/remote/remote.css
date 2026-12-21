@@ -127,3 +127,14 @@
   border-radius: var(--radius-sm);
   align-self: center;
 }
+
+.remote-command {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

@@ -2,7 +2,9 @@ import type { TailscaleClient, TailscaleState } from "./tailscale.ts";
 
 // A scripted Tailscale for the demo, the tests and the captures (`AGENTHUB_TAILSCALE=fake`). It
 // starts at "not installed", and each `advance` moves it one step, as the person would.
-export const fakeStages = ["missing", "stopped", "needs_login", "no_https", "ready"] as const;
+// `refused` is off the path: Tailscale runs, but refuses to publish, as for a Linux user who is
+// not its operator.
+export const fakeStages = ["missing", "stopped", "needs_login", "no_https", "ready", "refused"] as const;
 export type FakeStage = (typeof fakeStages)[number];
 
 export const fakeHost = "home-pc.tail1234.ts.net";
@@ -26,22 +28,34 @@ export function fakeTailscale(start: FakeStage = "missing"): FakeTailscale {
         return { kind: "needs_login", loginUrl: "https://login.tailscale.com/a/example" };
       case "no_https":
       case "ready":
+      case "refused":
         return {
           kind: "running",
-          facts: { hostName: fakeHost, ownerLogin: fakeAccount, httpsEnabled: stage === "ready" },
+          facts: { hostName: fakeHost, ownerLogin: fakeAccount, httpsEnabled: stage !== "no_https" },
         };
     }
   };
   return {
     stage: () => stage,
     advance: () => {
-      stage = fakeStages[Math.min(fakeStages.indexOf(stage) + 1, fakeStages.length - 1)] ?? stage;
+      stage = fakeStages[Math.min(fakeStages.indexOf(stage) + 1, fakeStages.indexOf("ready"))] ?? stage;
     },
     set: (next) => {
       stage = next;
     },
     read: () => Promise.resolve(state()),
-    serve: () => Promise.resolve({ ok: stage === "ready", link: null, problem: null }),
-    signIn: () => Promise.resolve({ link: "https://login.tailscale.com/a/example", problem: null }),
+    serve: () =>
+      Promise.resolve(
+        stage === "refused"
+          ? {
+              ok: false,
+              link: null,
+              problem: "Access denied: serve config denied",
+              hint: "operator" as const,
+            }
+          : { ok: stage === "ready", link: null, problem: null, hint: null },
+      ),
+    signIn: () =>
+      Promise.resolve({ link: "https://login.tailscale.com/a/example", problem: null, hint: null }),
   };
 }

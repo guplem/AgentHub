@@ -71,6 +71,8 @@ export const RemoteStatus = z.object({
   account: z.string().nullable(),
   // What Tailscale said when a step failed, as a detail under a plain text.
   problem: z.string().nullable(),
+  // A known cause with its own help: on Linux, Tailscale lets only its operator change it.
+  hint: z.enum(["operator"]).nullable(),
   // Agent Hub asks Tailscale for a sign-in link now.
   busy: z.boolean(),
 });

@@ -18,11 +18,15 @@ export type TailscaleState =
   | { readonly kind: "needs_login"; readonly loginUrl: string | null }
   | { readonly kind: "running"; readonly facts: TailscaleFacts };
 
+// A cause that the page explains with its own text.
+export type TailscaleHint = "operator";
+
 export interface PublishResult {
   readonly ok: boolean;
   // The page that turns HTTPS on, when Tailscale asks for it.
   readonly link: string | null;
   readonly problem: string | null;
+  readonly hint: TailscaleHint | null;
 }
 
 // What the watcher needs from Tailscale. The real one runs the program; the fake is scripted.
@@ -31,7 +35,11 @@ export interface TailscaleClient {
   // Publishes http://127.0.0.1:<port> at https://<name>:<port> in the tailnet.
   serve(port: number): Promise<PublishResult>;
   // Asks for a fresh sign-in link.
-  signIn(): Promise<{ readonly link: string | null; readonly problem: string | null }>;
+  signIn(): Promise<{
+    readonly link: string | null;
+    readonly problem: string | null;
+    readonly hint: TailscaleHint | null;
+  }>;
 }
 
 const timeoutMs = 10_000;
@@ -55,6 +63,11 @@ export function findTailscale(input: {
     if (input.exists(installed)) return installed;
   }
   return "tailscale";
+}
+
+// On Linux, a Tailscale that runs as root refuses a normal user until that user is its operator.
+function hintOf(text: string): TailscaleHint | null {
+  return /access denied|--operator/i.test(text) ? "operator" : null;
 }
 
 function firstLine(text: string): string {
@@ -129,7 +142,6 @@ export function realTailscale(run: RunCommand, program: () => string): Tailscale
       const result = await run([program(), ...args], { timeoutMs: ms });
       return { code: result.exitCode, text: `${result.stdout}\n${result.stderr}` };
     } catch (error) {
-      if (error instanceof CommandMissingError) throw error;
       return { code: null, text: error instanceof Error ? error.message : String(error) };
     }
   };
@@ -147,19 +159,25 @@ export function realTailscale(run: RunCommand, program: () => string): Tailscale
     },
     serve: async (port) => {
       const result = await output(serveCommand(program(), port).slice(1));
-      if (result.code === 0) return { ok: true, link: null, problem: null };
+      if (result.code === 0) return { ok: true, link: null, problem: null, hint: null };
       // A new tailnet must turn HTTPS on once; Tailscale prints the page that does it.
       const link = loginLinkPattern.exec(result.text)?.[0] ?? null;
-      return { ok: false, link, problem: link === null ? firstLine(result.text) : null };
+      return {
+        ok: false,
+        link,
+        problem: link === null ? firstLine(result.text) : null,
+        hint: hintOf(result.text),
+      };
     },
     signIn: async () => {
+      // `login`, not `up`: `up` refuses when the saved settings differ from its defaults.
       const result = await output(
-        ["up", `--timeout=${String(signInWaitSeconds)}s`],
+        ["login", `--timeout=${String(signInWaitSeconds)}s`],
         (signInWaitSeconds + 15) * 1000,
       );
       const link = loginLinkPattern.exec(result.text)?.[0] ?? null;
-      if (link !== null || result.code === 0) return { link, problem: null };
-      return { link: null, problem: firstLine(result.text) };
+      if (link !== null || result.code === 0) return { link, problem: null, hint: null };
+      return { link: null, problem: firstLine(result.text), hint: hintOf(result.text) };
     },
   };
 }

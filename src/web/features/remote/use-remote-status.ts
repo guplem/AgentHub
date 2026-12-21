@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RemoteStatus, remoteStatusChanged } from "../../../shared/remote.ts";
 import { api } from "../../app/api.ts";
 import { useEvent } from "../../app/events.tsx";
+import { shouldPoll } from "./setup-steps.ts";
 
 // While the setup is not done, the page asks Tailscale this often, so a step that the person
 // finished shows at once.
@@ -38,13 +39,14 @@ export function useRemoteStatus(): RemoteStatusApi {
     run(api.get("/api/remote/status", RemoteStatus));
   }, [run]);
   useEvent(remoteStatusChanged, setStatus);
-  const ready = status?.step === "ready";
+  const step = status?.step;
   useEffect(() => {
-    if (ready) return;
-    const timer = setInterval(check, checkEveryMs);
+    const timer = setInterval(() => {
+      if (shouldPoll(step, document.hidden)) check();
+    }, checkEveryMs);
     return () => {
       clearInterval(timer);
     };
-  }, [ready, check]);
+  }, [step, check]);
   return { status, failed, check, signIn };
 }

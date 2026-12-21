@@ -10,7 +10,7 @@ import "./remote.css";
 // keeps knip from calling them unused.
 export { DevicesList } from "./Devices.tsx";
 /** @public */
-export { RemoteSetup } from "./RemoteSetup.tsx";
+export { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
 /** @public */
 export { useRemoteStatus } from "./use-remote-status.ts";
 

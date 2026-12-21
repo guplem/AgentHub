@@ -50,21 +50,28 @@ test("the sign-in step carries Tailscale's link, and HTTPS its page", async () =
   expect((await watcher.refresh()).link).toBe("https://login.tailscale.com/admin/dns");
 });
 
-test("a short stop keeps the name allowed, and stop removes it", async () => {
+test("the name is allowed only while the app is published, and never after stop", async () => {
   const { watcher, fake, hosts } = setup();
   fake.set("ready");
   await watcher.refresh();
+  expect(hosts).toHaveLength(1);
   fake.set("stopped");
   expect((await watcher.refresh()).step).toBe("start");
-  expect(hosts).toHaveLength(1);
+  expect(hosts).toEqual([]);
+  fake.set("refused");
+  expect(await watcher.refresh()).toMatchObject({ step: "failed", hint: "operator" });
+  expect(hosts).toEqual([]);
+  fake.set("ready");
+  const reading = watcher.refresh();
   watcher.stop();
+  await reading;
   expect(hosts).toEqual([]);
 });
 
 test("a failed publish says what Tailscale said", async () => {
   const { watcher, fake } = setup();
   fake.set("ready");
-  fake.serve = () => Promise.resolve({ ok: false, link: null, problem: "serve config denied" });
+  fake.serve = () => Promise.resolve({ ok: false, link: null, problem: "serve config denied", hint: null });
   expect(await watcher.refresh()).toMatchObject({ step: "failed", problem: "serve config denied" });
 });
 

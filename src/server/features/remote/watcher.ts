@@ -21,6 +21,7 @@ export class RemoteWatcher {
   private allowed: { readonly host: string; readonly undo: () => void } | null = null;
   private signInLink: string | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private stopped = false;
 
   constructor(private readonly options: WatcherOptions) {
     this.current = {
@@ -30,6 +31,7 @@ export class RemoteWatcher {
       link: null,
       account: null,
       problem: null,
+      hint: null,
       busy: false,
     };
   }
@@ -40,6 +42,7 @@ export class RemoteWatcher {
 
   // Reads Tailscale now. A read that runs already is shared.
   refresh(): Promise<RemoteStatus> {
+    if (this.stopped) return Promise.resolve(this.current);
     this.reading ??= this.read().finally(() => {
       this.reading = null;
     });
@@ -55,7 +58,7 @@ export class RemoteWatcher {
       await this.reading;
       const after = await this.refresh();
       if (result.problem !== null && after.step === "sign_in")
-        this.set({ ...after, problem: result.problem });
+        this.set({ ...after, problem: result.problem, hint: result.hint });
     } finally {
       this.set({ ...this.current, busy: false });
     }
@@ -63,16 +66,20 @@ export class RemoteWatcher {
   }
 
   watch(intervalMs: number): void {
-    this.stop();
-    void this.refresh();
-    this.timer = setInterval(() => void this.refresh(), intervalMs);
+    if (this.timer !== null) clearInterval(this.timer);
+    const tick = (): void => {
+      // A read never fails the server: the next tick tries again.
+      this.refresh().catch(() => undefined);
+    };
+    tick();
+    this.timer = setInterval(tick, intervalMs);
   }
 
   stop(): void {
+    this.stopped = true;
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
-    this.allowed?.undo();
-    this.allowed = null;
+    this.disallow();
   }
 
   private async read(): Promise<RemoteStatus> {
@@ -80,13 +87,15 @@ export class RemoteWatcher {
       kind: "stopped" as const,
       detail: error instanceof Error ? error.message : String(error),
     }));
-    const base = { ...this.current, link: null, problem: null, address: null };
+    const base = { ...this.current, link: null, problem: null, hint: null, address: null };
     const at = (step: RemoteStep, extra: Partial<RemoteStatus> = {}): RemoteStatus => ({
       ...base,
       step,
       ...extra,
     });
     if (state.kind !== "needs_login") this.signInLink = null;
+    // The tailnet name passes the Host guard only while the app is published there.
+    if (state.kind !== "running") this.disallow();
     if (state.kind === "missing") return this.set(at("install"));
     if (state.kind === "stopped") return this.set(at("start"));
     if (state.kind === "needs_login") {
@@ -95,26 +104,35 @@ export class RemoteWatcher {
     }
     const facts = state.facts;
     const account = facts.ownerLogin;
-    if (!facts.httpsEnabled) return this.set(at("https", { link: enableHttpsPage, account }));
+    if (!facts.httpsEnabled) {
+      this.disallow();
+      return this.set(at("https", { link: enableHttpsPage, account }));
+    }
     const address = tailnetAddress(facts.hostName, this.options.port);
-    this.allow(facts.hostName);
     this.readsSincePublish += 1;
-    if (
-      this.current.step === "ready" &&
-      this.current.address === address &&
-      this.readsSincePublish < republishEveryReads
-    )
+    const fresh = this.current.step === "ready" && this.current.address === address;
+    if (fresh && this.readsSincePublish < republishEveryReads) {
+      this.allow(facts.hostName);
       return this.set(at("ready", { address, account }));
+    }
     this.readsSincePublish = 0;
     const published = await this.options.client.serve(this.options.port);
-    if (published.ok) return this.set(at("ready", { address, account }));
+    if (published.ok) {
+      this.allow(facts.hostName);
+      return this.set(at("ready", { address, account }));
+    }
+    this.disallow();
     if (published.link !== null) return this.set(at("https", { link: published.link, account }));
-    return this.set(at("failed", { account, problem: published.problem }));
+    return this.set(at("failed", { account, problem: published.problem, hint: published.hint }));
   }
 
-  // The name stays allowed while it does not change: one failed read must not lock phones out,
-  // and while Tailscale stops, `tailscale serve` forwards nothing anyway.
+  private disallow(): void {
+    this.allowed?.undo();
+    this.allowed = null;
+  }
+
   private allow(hostName: string): void {
+    if (this.stopped) return;
     const host = this.options.port === 443 ? hostName : `${hostName}:${String(this.options.port)}`;
     if (this.allowed?.host === host) return;
     this.allowed?.undo();
@@ -122,6 +140,7 @@ export class RemoteWatcher {
   }
 
   private set(next: RemoteStatus): RemoteStatus {
+    if (this.stopped) return this.current;
     const before = this.current;
     this.current = next;
     if (JSON.stringify(before) !== JSON.stringify(next)) this.options.onChange(next);

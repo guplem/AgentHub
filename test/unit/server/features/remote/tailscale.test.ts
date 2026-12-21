@@ -75,7 +75,24 @@ test("the real client reads a missing program as not installed, and finds the HT
     ok: false,
     link: "https://login.tailscale.com/f/serve?node=x",
     problem: null,
+    hint: null,
   });
+  const denied: RunCommand = () =>
+    Promise.resolve({
+      exitCode: 1,
+      stdout: "",
+      stderr: "Access denied: serve config denied. Use --operator",
+    });
+  expect(await realTailscale(denied, () => "tailscale").serve(7460)).toMatchObject({
+    ok: false,
+    hint: "operator",
+  });
+  expect(await realTailscale(denied, () => "tailscale").signIn()).toMatchObject({
+    link: null,
+    hint: "operator",
+  });
+  const vanished: RunCommand = () => Promise.reject(new CommandMissingError("tailscale"));
+  expect((await realTailscale(vanished, () => "tailscale").serve(7460)).ok).toBe(false);
   const calls: string[][] = [];
   const ok: RunCommand = (argv) => {
     calls.push([...argv]);
