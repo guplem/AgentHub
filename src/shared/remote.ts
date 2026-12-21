@@ -27,16 +27,16 @@ export const ClaimBody = z.object({ secret: z.string().min(1).max(200) });
 export const PairingState = z.object({ state: z.enum(["pending", "allowed", "denied", "expired"]) });
 export type PairingState = z.infer<typeof PairingState>;
 
-// A request as a trusted page sees it, to approve or deny.
+// A request as a trusted page sees it. It carries no code: the person types the code that the
+// device shows, so a request from someone else cannot pass for theirs.
 export const PairingRequest = z.object({
   id: z.string(),
-  code: z.string(),
   label: z.string(),
   expiresAt: z.string(),
 });
 export type PairingRequest = z.infer<typeof PairingRequest>;
 
-export const AnswerBody = z.object({ answer: z.enum(["allow", "deny"]) });
+export const AllowBody = z.object({ code: z.string().min(1).max(20) });
 
 export const PairedDevice = z.object({
   id: z.string(),

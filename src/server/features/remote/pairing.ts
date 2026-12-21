@@ -17,20 +17,25 @@ export interface PairingOptions {
   readonly store: JsonStore<StoredDevices>;
   readonly now: () => Date;
   readonly onRequest: (request: PairingRequest) => void;
-  readonly onSettled: (id: string, answer: "allow" | "deny") => void;
+  readonly onSettled: (id: string, answer: "allow" | "deny" | "expired") => void;
   readonly onDevicesChanged: (count: number) => void;
 }
 
 interface Pending {
   readonly request: PairingRequest;
+  // Only the waiting device shows the code; the person types it on a trusted page.
+  readonly code: string;
+  // Where the request came from, so one device holds at most one waiting request.
+  readonly source: string;
   readonly secretHash: string;
   readonly expiresAtMs: number;
   answer: { readonly kind: "allow"; readonly collectByMs: number } | { readonly kind: "deny" } | null;
 }
 
 const lifetimeMs = 5 * 60_000;
-// Few, because each request that waits shows a prompt on the person's screens.
-const waitingAtOnce = 3;
+// Each source holds one waiting request; a new one replaces it. A cap on all of them keeps the
+// prompt short.
+const waitingAtOnce = 5;
 // No 0, O, 1 or I: the person compares the code by eye.
 const codeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const codeLength = 4;
@@ -55,26 +60,46 @@ export class DevicePairing {
     return new DevicePairing(options, (await options.store.read()).devices);
   }
 
-  start(label: string): PairingStarted {
+  start(label: string, source: string): PairingStarted {
     const nowMs = this.options.now().getTime();
     this.removeExpired(nowMs);
+    for (const [id, entry] of this.pendingById)
+      if (entry.source === source && entry.answer === null) {
+        this.pendingById.delete(id);
+        this.options.onSettled(id, "expired");
+      }
     if (this.pending().length >= waitingAtOnce)
       throw new HttpError(429, "Too many devices wait at once. Try again in five minutes.");
     const secret = randomBytes(32).toString("base64url");
     const request: PairingRequest = {
       id: randomUUID(),
-      code: newCode(),
       label: label.slice(0, 80),
       expiresAt: new Date(nowMs + lifetimeMs).toISOString(),
     };
+    const code = newCode();
     this.pendingById.set(request.id, {
       request,
+      code,
+      source,
       secretHash: hashOf(secret),
       expiresAtMs: nowMs + lifetimeMs,
       answer: null,
     });
     this.options.onRequest(request);
-    return { id: request.id, code: request.code, secret, expiresAt: request.expiresAt };
+    return { id: request.id, code, secret, expiresAt: request.expiresAt };
+  }
+
+  // Allows the one waiting request whose device shows this code, as the person typed it. False
+  // when none or two match; two are rare, and the person then asks again.
+  allowByCode(code: string): boolean {
+    this.removeExpired(this.options.now().getTime());
+    const wanted = code.trim().toUpperCase();
+    const found = [...this.pendingById.values()].filter(
+      (entry) => entry.answer === null && entry.code === wanted,
+    );
+    const [match] = found;
+    if (found.length !== 1 || match === undefined) return false;
+    return this.answer(match.request.id, "allow");
   }
 
   // The requests that wait for an answer, oldest first.
@@ -147,10 +172,15 @@ export class DevicePairing {
 
   // Changes run one after another on the stored list, so two changes never lose one another.
   private async change(edit: (devices: StoredDevices["devices"]) => StoredDevices["devices"]): Promise<void> {
-    const before = this.devices.length;
-    const saved = await this.options.store.update((current) => ({ devices: edit(current.devices) }));
+    const seen = { changed: false };
+    const saved = await this.options.store.update((current) => {
+      const next = edit(current.devices);
+      seen.changed = next !== current.devices;
+      return { devices: next };
+    });
     this.devices = saved.devices;
-    if (saved.devices.length !== before) this.options.onDevicesChanged(saved.devices.length);
+    // Also wakes every open socket, which closes the socket of a removed device.
+    if (seen.changed) this.options.onDevicesChanged(saved.devices.length);
   }
 
   private removeExpired(nowMs: number): void {

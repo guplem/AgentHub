@@ -39,10 +39,11 @@ async function pairPhone(): Promise<string> {
   const started = PairingStarted.parse(
     await (await remote("/api/remote/pairing", { method: "POST" })).json(),
   );
-  expect(
-    (await local(`/api/remote/pairing/${started.id}/answer`, { method: "POST", body: '{"answer":"allow"}' }))
-      .status,
-  ).toBe(204);
+  const allowed = await local("/api/remote/pairing/allow", {
+    method: "POST",
+    body: JSON.stringify({ code: started.code }),
+  });
+  expect(allowed.status).toBe(204);
   const claimed = await remote(`/api/remote/pairing/${started.id}/claim`, {
     method: "POST",
     body: JSON.stringify({ secret: started.secret }),
@@ -67,8 +68,9 @@ test("a device through Tailscale with no cookie must pair, for every route and t
   expect((await remote("/api/remote/pairing")).status).toBe(401);
   expect((await remote("/api/remote/devices/x", { method: "DELETE" })).status).toBe(401);
   expect(
-    (await remote("/api/remote/pairing/x/answer", { method: "POST", body: '{"answer":"allow"}' })).status,
+    (await remote("/api/remote/pairing/allow", { method: "POST", body: '{"code":"ABCD"}' })).status,
   ).toBe(401);
+  expect((await remote("/api/remote/pairing/x/deny", { method: "POST" })).status).toBe(401);
   expect((await remote("/api/events")).status).toBe(401);
   expect(await (await remote("/api/remote/access")).json()).toEqual({ local: false, trusted: false });
 });
@@ -84,14 +86,19 @@ test("an untrusted device cannot approve itself", async () => {
   const started = PairingStarted.parse(
     await (await remote("/api/remote/pairing", { method: "POST" })).json(),
   );
-  const answer = await remote(`/api/remote/pairing/${started.id}/answer`, {
+  const answer = await remote("/api/remote/pairing/allow", {
     method: "POST",
-    body: '{"answer":"allow"}',
+    body: JSON.stringify({ code: started.code }),
   });
   expect(answer.status).toBe(401);
   const pending = (await (await local("/api/remote/pairing")).json()) as { id: string; label: string }[];
   expect(pending.find((entry) => entry.id === started.id)?.label).toBe("Android, Chrome");
-  await local(`/api/remote/pairing/${started.id}/answer`, { method: "POST", body: '{"answer":"deny"}' });
+  const listed = (await (await local("/api/remote/pairing")).json()) as object[];
+  expect(JSON.stringify(listed)).not.toContain(started.code);
+  expect((await local("/api/remote/pairing/allow", { method: "POST", body: '{"code":"ZZZZ"}' })).status).toBe(
+    404,
+  );
+  await local(`/api/remote/pairing/${started.id}/deny`, { method: "POST" });
   const claimed = await remote(`/api/remote/pairing/${started.id}/claim`, {
     method: "POST",
     body: JSON.stringify({ secret: started.secret }),

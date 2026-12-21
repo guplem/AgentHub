@@ -3,8 +3,7 @@ import { expect, test } from "@playwright/test";
 // A request that a test leaves open would ask every later page to allow it.
 test.afterEach(async ({ request }) => {
   const pending = (await (await request.get("/api/remote/pairing")).json()) as { id: string }[];
-  for (const entry of pending)
-    await request.post(`/api/remote/pairing/${entry.id}/answer`, { data: { answer: "deny" } });
+  for (const entry of pending) await request.post(`/api/remote/pairing/${entry.id}/deny`, { data: {} });
 });
 
 // A phone reaches the demo as `tailscale serve` forwards it: with a proxy header.
@@ -25,7 +24,10 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await computer.goto("/");
     const prompt = computer.getByRole("dialog", { name: "A new device wants to connect" });
     await expect(prompt).toBeVisible();
-    await expect(prompt.getByTestId("prompt-code")).toHaveText(code);
+    await prompt.getByLabel("Code").fill("ZZZZ");
+    await prompt.getByRole("button", { name: "Allow", exact: true }).click();
+    await expect(prompt.getByText("This code does not match")).toBeVisible();
+    await prompt.getByLabel("Code").fill(code.toLowerCase());
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
 
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
@@ -39,8 +41,8 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await computer.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
     await expect(computer.getByText("The device was removed.")).toBeVisible();
 
-    await phone.reload();
     await expect(phone.getByRole("heading", { name: "Connect this device" })).toBeVisible();
+    await expect(phone.getByText("This device was removed")).toBeVisible();
   } finally {
     await phone.close();
     await computer.close();

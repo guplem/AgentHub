@@ -14,7 +14,7 @@ const denyPending = async (page: Page): Promise<void> => {
   const origin = new URL(page.url()).origin;
   const pending = (await (await request.get(`${origin}/api/remote/pairing`)).json()) as { id: string }[];
   for (const entry of pending)
-    await request.post(`${origin}/api/remote/pairing/${entry.id}/answer`, { data: { answer: "deny" } });
+    await request.post(`${origin}/api/remote/pairing/${entry.id}/deny`, { data: {} });
 };
 
 const pairing = async (page: Page): Promise<void> => {
@@ -29,7 +29,7 @@ const prompt = async (page: Page): Promise<void> => {
     headers: throughTailscale,
     data: {},
   });
-  await page.getByTestId("prompt-code").waitFor();
+  await page.getByRole("dialog").getByRole("textbox").waitFor();
 };
 
 const devices = async (page: Page): Promise<void> => {

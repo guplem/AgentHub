@@ -64,7 +64,7 @@ test("a short outage keeps waiting, a long one fails with the reason", async () 
   const lost = new Error("Network");
   const short = place([lost, lost, "allowed"]);
   expect(await runPairing(short.place, () => false)).toBe(true);
-  const long = place([lost, lost, lost, lost, lost]);
+  const long = place(Array.from({ length: 15 }, () => lost));
   expect(await runPairing(long.place, () => false)).toBe(false);
   expect(long.views.at(-1)).toEqual({ kind: "failed", reason: "unreachable" });
 });

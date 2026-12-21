@@ -1,7 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { EventDefinition, EventEnvelope } from "../../shared/events.ts";
 import { readEvent } from "../../shared/events.ts";
+import { ApiRequestError, reportApiRefusal } from "./api.ts";
 import { createEventStream, type EventStream, type StreamSocket } from "./event-stream.ts";
+
+// The server closes the socket with this code when the device may no longer use the app.
+const accessEndedCode = 4401;
 
 function browserSocket(url: string): StreamSocket {
   const socket = new WebSocket(url);
@@ -15,7 +19,10 @@ function browserSocket(url: string): StreamSocket {
   };
   socket.onopen = () => wrapped.onopen?.();
   socket.onmessage = (event) => wrapped.onmessage?.({ data: event.data });
-  socket.onclose = () => wrapped.onclose?.();
+  socket.onclose = (event) => {
+    if (event.code === accessEndedCode) reportApiRefusal(new ApiRequestError(401, "Access ended"));
+    wrapped.onclose?.();
+  };
   return wrapped;
 }
 

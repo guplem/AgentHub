@@ -8,13 +8,14 @@ import { jsonStore } from "../../../../../src/server/state/store.ts";
 
 let folder = "";
 let clock = 0;
+let source = 0;
 const events: string[] = [];
 
 const open = (): Promise<DevicePairing> =>
   DevicePairing.open({
     store: jsonStore(join(folder, "remote.devices.json"), StoredDevices, () => ({ devices: [] })),
     now: () => new Date(clock),
-    onRequest: (request) => void events.push(`request ${request.code}`),
+    onRequest: (request) => void events.push(`request ${request.label}`),
     onSettled: (_id, answer) => void events.push(`settled ${answer}`),
     onDevicesChanged: (count) => void events.push(`devices ${String(count)}`),
   });
@@ -30,13 +31,14 @@ afterEach(async () => {
 
 test("an allowed request gives the device a token once, and only hashes are stored", async () => {
   const pairing = await open();
-  const started = pairing.start("iPhone, Safari");
+  const started = pairing.start("iPhone, Safari", "100.64.0.2");
   expect(started.code).toMatch(/^[A-HJ-NP-Z2-9]{4}$/);
   expect(pairing.pending()).toEqual([
-    { id: started.id, code: started.code, label: "iPhone, Safari", expiresAt: started.expiresAt },
+    { id: started.id, label: "iPhone, Safari", expiresAt: started.expiresAt },
   ]);
   expect((await pairing.claim(started.id, started.secret)).state).toBe("pending");
-  expect(pairing.answer(started.id, "allow")).toBe(true);
+  expect(pairing.allowByCode("WRNG")).toBe(false);
+  expect(pairing.allowByCode(` ${started.code.toLowerCase()} `)).toBe(true);
   const claimed = await pairing.claim(started.id, started.secret);
   expect(claimed.state).toBe("allowed");
   const token = claimed.token ?? "";
@@ -46,12 +48,12 @@ test("an allowed request gives the device a token once, and only hashes are stor
   expect(file).not.toContain(token);
   expect(file).not.toContain(started.secret);
   expect(file).toContain("iPhone, Safari");
-  expect(events).toEqual([`request ${started.code}`, "settled allow", "devices 1"]);
+  expect(events).toEqual(["request iPhone, Safari", "settled allow", "devices 1"]);
 });
 
 test("a wrong secret collects nothing, and the device stays known after a restart", async () => {
   const pairing = await open();
-  const started = pairing.start("Android, Chrome");
+  const started = pairing.start("Android, Chrome", `100.64.0.${String(++source)}`);
   pairing.answer(started.id, "allow");
   expect((await pairing.claim(started.id, "guess")).state).toBe("expired");
   expect((await pairing.claim("unknown", started.secret)).state).toBe("expired");
@@ -64,7 +66,7 @@ test("a wrong secret collects nothing, and the device stays known after a restar
 
 test("a denied request says so once, and gives no token", async () => {
   const pairing = await open();
-  const started = pairing.start("Device");
+  const started = pairing.start("Device", `100.64.0.${String(++source)}`);
   expect(pairing.answer(started.id, "deny")).toBe(true);
   expect(pairing.answer(started.id, "allow")).toBe(false);
   expect(await pairing.claim(started.id, started.secret)).toEqual({ state: "denied" });
@@ -73,12 +75,12 @@ test("a denied request says so once, and gives no token", async () => {
 
 test("a request ends after five minutes, and an allowed one must be collected in five more", async () => {
   const pairing = await open();
-  const late = pairing.start("Device");
+  const late = pairing.start("Device", `100.64.0.${String(++source)}`);
   clock += 5 * 60_000;
   expect(pairing.pending()).toEqual([]);
   expect(pairing.answer(late.id, "allow")).toBe(false);
   expect((await pairing.claim(late.id, late.secret)).state).toBe("expired");
-  const slow = pairing.start("Device");
+  const slow = pairing.start("Device", `100.64.0.${String(++source)}`);
   clock += 4 * 60_000;
   pairing.answer(slow.id, "allow");
   clock += 5 * 60_000;
@@ -86,24 +88,26 @@ test("a request ends after five minutes, and an allowed one must be collected in
   expect(pairing.list(null)).toEqual([]);
 });
 
-test("at most three requests wait at once", async () => {
+test("one device holds one waiting request, and at most five wait at once", async () => {
   const pairing = await open();
-  const first = pairing.start("Device");
-  pairing.start("Device");
-  pairing.start("Device");
-  expect(() => pairing.start("Device")).toThrow(HttpError);
-  pairing.answer(first.id, "deny");
-  pairing.start("Device");
-  expect(() => pairing.start("Device")).toThrow(HttpError);
+  const first = pairing.start("Device", "phone");
+  const second = pairing.start("Device", "phone");
+  expect(pairing.pending().map((entry) => entry.id)).toEqual([second.id]);
+  expect((await pairing.claim(first.id, first.secret)).state).toBe("expired");
+  expect(events).toContain("settled expired");
+  for (let index = 0; index < 4; index += 1) pairing.start("Device", `other ${String(index)}`);
+  expect(() => pairing.start("Device", "one more")).toThrow(HttpError);
+  pairing.answer(second.id, "deny");
+  pairing.start("Device", "one more");
   clock += 5 * 60_000;
-  expect(pairing.start("Device").code).toHaveLength(4);
+  expect(pairing.start("Device", "later").code).toHaveLength(4);
 });
 
 test("the list marks the current device, and a removed device loses access", async () => {
   const pairing = await open();
   const tokens: string[] = [];
   for (const label of ["Phone", "Tablet"]) {
-    const started = pairing.start(label);
+    const started = pairing.start(label, label);
     pairing.answer(started.id, "allow");
     tokens.push((await pairing.claim(started.id, started.secret)).token ?? "");
   }

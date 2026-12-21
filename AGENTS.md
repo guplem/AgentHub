@@ -94,7 +94,8 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 - The `remote` feature (`src/server/features/remote/`, `src/web/features/remote/`) is the door from outside. Other devices reach the app only through Tailscale (`tailscale serve`, never Funnel); the server still listens on `127.0.0.1`.
 - A request is local when its Host is a loopback name and it carries no proxy header (`X-Forwarded-*`, `Forwarded`, `Tailscale-User-Login`). A local request needs no login. Any other request needs the cookie of a paired device, or it reaches only the routes that pair it. A forged header only makes a request look remote.
-- Pairing: the new device shows a 4-letter code, a trusted page allows it, and the device collects an HttpOnly cookie. Only SHA-256 hashes of tokens are stored (`remote.devices`). Removing a device closes its event socket.
+- Use only the HTTP mode of `tailscale serve` (`serve --bg --https=<port> http://127.0.0.1:<port>`). It adds the proxy headers. Raw TCP forwarding (`--tcp`, `--tls-terminated-tcp`) adds none, so every tailnet device would look local.
+- Pairing: the new device shows a 4-letter code, and the person types that code on a trusted page; the prompt never shows the code, so a request from someone else cannot pass for theirs. Each source holds one waiting request. The device then collects an HttpOnly cookie (`__Host-` over HTTPS). Only SHA-256 hashes of tokens are stored (`remote.devices`). Removing a device closes its event socket, and its page shows pairing again.
 - The base offers `services.checkAccess(check)` for this: every `/api` request and the socket pass it after the Host/Origin guard. On the page, a feature's `Gate` wraps the app (the pairing screen) and its `Overlay` shows on every page (the approval prompt). `onApiRefusal` (`src/web/app/api.ts`) hears every 401 and 403.
 - In the demo, a request with `X-Forwarded-For` acts as a phone through Tailscale.
 

@@ -46,7 +46,8 @@ export async function runPairing(place: PairingPlace, cancelled: () => boolean):
     } catch (error) {
       // The computer may be out of reach for a moment; keep the code on screen.
       failures += 1;
-      if (failures < 5) continue;
+      // About half a minute, such as a phone that moves from Wi-Fi to mobile data.
+      if (failures < 15) continue;
       place.onView({ kind: "failed", reason: reason(error) });
       return false;
     }

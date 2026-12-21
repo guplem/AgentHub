@@ -27,8 +27,8 @@ function RemoveDialog({
         toast.show("success", t("devicesRemoved"));
         onDone();
       },
-      (error: unknown) => {
-        toast.show("error", error instanceof Error ? error.message : String(error));
+      () => {
+        toast.show("error", t("devicesRemoveFailed"));
         onDone();
       },
     );
@@ -49,7 +49,10 @@ function RemoveDialog({
         </>
       }
     >
-      <p>{t("devicesRemoveText", { label: device.label })}</p>
+      <div className="stack">
+        <p>{t("devicesRemoveText", { label: device.label })}</p>
+        {device.current && <p>{t("devicesRemoveThis")}</p>}
+      </div>
     </Dialog>
   );
 }

@@ -3,6 +3,7 @@ import {
   deviceCookie,
   deviceCookieHeader,
   deviceLabel,
+  deviceToken,
   isLocalRequest,
   readCookie,
 } from "../../../../../src/server/features/remote/trust.ts";
@@ -45,6 +46,14 @@ test("the device cookie is read among others", () => {
   expect(readCookie(request({ cookie: "a=1" }), deviceCookie)).toBeNull();
   expect(readCookie(request({}), deviceCookie)).toBeNull();
   expect(readCookie(request({ cookie: `${deviceCookie}=%E0%A4%A` }), deviceCookie)).toBeNull();
+});
+
+test("the device token comes from the secure cookie first, then the plain one", () => {
+  expect(deviceToken(request({ cookie: `${deviceCookie}=plain; __Host-${deviceCookie}=secure` }))).toBe(
+    "secure",
+  );
+  expect(deviceToken(request({ cookie: `${deviceCookie}=plain` }))).toBe("plain");
+  expect(deviceToken(request({}))).toBeNull();
 });
 
 test("the cookie is HttpOnly, strict, long-lived, and Secure over HTTPS", () => {

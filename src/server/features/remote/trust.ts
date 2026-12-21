@@ -1,6 +1,9 @@
 // Which requests come from the computer itself, and the cookie of a paired device.
 
+// Over HTTPS the cookie takes the `__Host-` prefix, so another program served on the same
+// Tailscale name, on another port, cannot set it. Plain HTTP (only the demo and tests) cannot use it.
 export const deviceCookie = "agenthub_device";
+const secureDeviceCookie = `__Host-${deviceCookie}`;
 
 // Browsers keep a cookie at most 400 days; each visit of a paired device renews it.
 export const deviceCookieMaxAgeSeconds = 400 * 24 * 60 * 60;
@@ -47,6 +50,11 @@ export function readCookie(request: Request, name: string): string | null {
   return null;
 }
 
+// The token of a paired device, from its cookie.
+export function deviceToken(request: Request): string | null {
+  return readCookie(request, secureDeviceCookie) ?? readCookie(request, deviceCookie);
+}
+
 // Secure for every request that came through HTTPS, which is every request through Tailscale.
 export function deviceCookieHeader(
   request: Request,
@@ -55,7 +63,7 @@ export function deviceCookieHeader(
 ): string {
   const secure = request.headers.get("x-forwarded-proto") === "https" || !isLocalHost(request);
   return [
-    `${deviceCookie}=${encodeURIComponent(token)}`,
+    `${secure ? secureDeviceCookie : deviceCookie}=${encodeURIComponent(token)}`,
     "Path=/",
     `Max-Age=${String(maxAgeSeconds)}`,
     "HttpOnly",

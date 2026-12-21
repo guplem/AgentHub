@@ -14,6 +14,12 @@ export class ApiRequestError extends Error {
 
 const refusalListeners = new Set<(error: ApiRequestError) => void>();
 
+// Tells the listeners of `onApiRefusal`, also for a refusal that came another way, such as the
+// event socket that the server closed.
+export function reportApiRefusal(error: ApiRequestError): void {
+  for (const listener of refusalListeners) listener(error);
+}
+
 // Hears every answer of 401 or 403, such as a device that must pair again. Returns the undo.
 export function onApiRefusal(listener: (error: ApiRequestError) => void): () => void {
   refusalListeners.add(listener);

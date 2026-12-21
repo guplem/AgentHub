@@ -4,7 +4,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 export const messages = defineMessages({
   en: {
     devices: "Your devices",
-    devicesText: "Phones and computers that can open Agent Hub from outside this computer.",
+    devicesText: "Phones and computers that can open Agent Hub from other places.",
     nav: "Settings",
     title: "Settings",
     appearance: "Appearance",
@@ -21,7 +21,7 @@ export const messages = defineMessages({
   },
   es: {
     devices: "Tus dispositivos",
-    devicesText: "Móviles y ordenadores que pueden abrir Agent Hub desde fuera de este ordenador.",
+    devicesText: "Móviles y ordenadores que pueden abrir Agent Hub desde otros lugares.",
     nav: "Ajustes",
     title: "Ajustes",
     appearance: "Aspecto",
@@ -38,7 +38,7 @@ export const messages = defineMessages({
   },
   ca: {
     devices: "Els teus dispositius",
-    devicesText: "Mòbils i ordinadors que poden obrir Agent Hub des de fora d'aquest ordinador.",
+    devicesText: "Mòbils i ordinadors que poden obrir Agent Hub des d'altres llocs.",
     nav: "Configuració",
     title: "Configuració",
     appearance: "Aspecte",

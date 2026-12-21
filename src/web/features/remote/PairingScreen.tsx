@@ -19,6 +19,7 @@ const place = {
 
 function Ended({ view, onRetry }: { readonly view: PairingView; readonly onRetry: () => void }): ReactNode {
   const t = useT(messages);
+  const failed = view.kind === "failed";
   const title =
     view.kind === "denied"
       ? t("pairDeniedTitle")
@@ -32,20 +33,27 @@ function Ended({ view, onRetry }: { readonly view: PairingView; readonly onRetry
         ? t("pairExpiredText")
         : view.kind === "failed" && view.reason === "too_many"
           ? t("pairTooMany")
-          : t("checkFailed");
+          : t("pairUnreachableText");
   return (
     <div className="stack" role="alert">
       <h2 className="page__heading">{title}</h2>
       <p>{text}</p>
       <Button variant="primary" icon="arrow-right" onClick={onRetry}>
-        {t("pairNewCode")}
+        {failed ? t("checkRetry") : t("pairNewCode")}
       </Button>
     </div>
   );
 }
 
 // The screen of a device that is not paired yet: a code, and what to do on the computer.
-export function PairingScreen({ onPaired }: { readonly onPaired: () => void }): ReactNode {
+export function PairingScreen({
+  onPaired,
+  removed,
+}: {
+  readonly onPaired: () => void;
+  // The device could use the app until now: say why it must pair again.
+  readonly removed: boolean;
+}): ReactNode {
   const t = useT(messages);
   const [view, setView] = useState<PairingView>({ kind: "starting" });
   const [round, setRound] = useState(0);
@@ -69,7 +77,7 @@ export function PairingScreen({ onPaired }: { readonly onPaired: () => void }): 
             <Icon name="smartphone" size={32} />
           </span>
           <h1 className="page__title">{t("pairTitle")}</h1>
-          <p className="page__note">{t("pairIntro")}</p>
+          <p className="page__note">{removed ? t("pairRemoved") : t("pairIntro")}</p>
           {view.kind === "starting" && (
             <p className="remote-busy" role="status">
               <Spinner decorative />
