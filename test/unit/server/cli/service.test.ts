@@ -7,11 +7,9 @@ import type { System } from "../../../../src/server/platform/system.ts";
 import { cli, runningUrl, startCli, type CliRun } from "./harness.ts";
 
 let home = "";
-let config = "";
 let servers: CliRun[] = [];
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "agenthub-service-"));
-  config = join(home, "config");
   servers = [];
 });
 afterEach(async () => {
@@ -26,7 +24,6 @@ afterEach(async () => {
 const env = (): Record<string, string> => ({
   AGENTHUB_HOME: home,
   AGENTHUB_ENGINE: "fake",
-  XDG_CONFIG_HOME: config,
 });
 
 // Records each command. A start of Agent Hub runs a real server in this process instead.
@@ -39,7 +36,8 @@ function fakeSystem(
     commands.push(command.join(" "));
     const starts =
       command.join(" ").includes("Start-Process") ||
-      command.join(" ") === "systemctl --user start agenthub.service";
+      command.join(" ") === "systemctl --user start agenthub.service" ||
+      command.join(" ") === "/opt/agenthub/agenthub supervise";
     if (starts) servers.push(startCli(["run"], env()));
     return Promise.resolve(answers(command));
   };
@@ -56,7 +54,7 @@ function fakeSystem(
 test("on Linux, install writes the unit, enables it, keeps the port, and starts Agent Hub", async () => {
   const { commands, system } = fakeSystem("linux");
   const result = await cli(["service", "install"], env(), system);
-  const unit = join(config, "systemd", "user", "agenthub.service");
+  const unit = join(home, ".config", "systemd", "user", "agenthub.service");
   expect(readFileSync(unit, "utf8")).toContain('ExecStart="/opt/agenthub/agenthub" "supervise"');
   expect(commands).toContain("systemctl --user daemon-reload");
   expect(commands).toContain("systemctl --user enable agenthub.service");
@@ -69,7 +67,7 @@ test("on Linux, install writes the unit, enables it, keeps the port, and starts 
 
   const removed = await cli(["service", "remove"], env(), system);
   expect(removed.out).toContain("no longer starts");
-  expect(commands).toContain("systemctl --user disable --now agenthub.service");
+  expect(commands).toContain("systemctl --user disable agenthub.service");
   expect(existsSync(unit)).toBe(false);
   expect((await cli(["service", "status"], env(), system)).out).toContain("does not start by itself");
 });
@@ -77,7 +75,7 @@ test("on Linux, install writes the unit, enables it, keeps the port, and starts 
 test("on Linux, a refused linger says what an administrator can do, and the install goes on", async () => {
   const { system } = fakeSystem("linux", (command) => (command[0] === "loginctl" ? 1 : 0));
   const result = await cli(["service", "install"], env(), system);
-  expect(result.out).toContain("sudo loginctl enable-linger ana");
+  expect(result.out).toContain("Ask an administrator to keep it on");
   expect(result.code).toBe(0);
 });
 
@@ -96,7 +94,7 @@ test("on Windows, install saves the Run value and starts Agent Hub hidden", asyn
   ).toBe(true);
   expect(commands.some((line) => line.includes("Start-Process"))).toBe(true);
   expect(result.out).toContain("running at");
-  expect((await cli(["service", "status"], env(), system)).code).toBe(0);
+  expect((await cli(["service", "status"], env(), system)).out).toContain("starts by itself");
   await cli(["service", "remove"], env(), system);
   expect(saved).toBe(false);
 });
@@ -111,5 +109,28 @@ test("a stored port stays as it is", async () => {
 test("a wrong action shows the three choices", async () => {
   const result = await cli(["service", "fly"], env());
   expect(result.code).toBe(2);
-  expect(result.err).toContain("agenthub service install");
+  expect(result.err).toContain("install, remove or status");
+});
+
+test("with no user systemd, install writes no unit, still starts Agent Hub, and says it will not start by itself", async () => {
+  const { commands, system } = fakeSystem("linux", (command) =>
+    command.join(" ") === "systemctl --user show-environment" ? 1 : 0,
+  );
+  const result = await cli(["service", "install"], env(), system);
+  expect(existsSync(join(home, ".config", "systemd", "user", "agenthub.service"))).toBe(false);
+  expect(commands).toContain("/opt/agenthub/agenthub supervise");
+  expect(result.out).toContain("running at");
+  expect(result.err).toContain("could not be set to start when you sign in");
+  expect(result.code).toBe(1);
+});
+
+test("another program on 7460 makes the install store the next free port", async () => {
+  const blocker = Bun.serve({ hostname: "127.0.0.1", port: 7460, fetch: () => new Response("") });
+  try {
+    const { system } = fakeSystem("linux", (command) => (command.join(" ").includes(" start ") ? 1 : 0));
+    await cli(["service", "install"], env(), system);
+    expect(readStoredPort(join(home, "state", "port.json"))).toBeGreaterThan(7460);
+  } finally {
+    await blocker.stop(true);
+  }
 });

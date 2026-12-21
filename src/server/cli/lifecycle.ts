@@ -60,7 +60,7 @@ async function waitForStart(
 // With a systemd unit, systemd starts the supervisor, so that it keeps track of it.
 async function launchSupervisor(context: CliContext): Promise<boolean> {
   const { system, env } = context;
-  if (system.platform === "linux" && hasSystemdUnit(env, system.userHome)) {
+  if (system.platform === "linux" && hasSystemdUnit(system.userHome)) {
     const command = ["systemctl", "--user", "start", systemdUnitName];
     return (await system.spawn(command, { detached: false, env })) === 0;
   }

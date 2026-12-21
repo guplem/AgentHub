@@ -48,11 +48,8 @@ test("unit values keep spaces, percent signs and dollars as they are", () => {
   expect(servicePath("/a::/b:/a")).toBe("/a:/b");
 });
 
-test("the unit lives in the user's systemd folder, under XDG_CONFIG_HOME when set", () => {
-  expect(systemdUnitPath({}, "/home/ana")).toBe(
+test("the unit lives in the user's systemd folder, whatever the shell's XDG_CONFIG_HOME", () => {
+  expect(systemdUnitPath("/home/ana")).toBe(
     join("/home/ana", ".config", "systemd", "user", "agenthub.service"),
-  );
-  expect(systemdUnitPath({ XDG_CONFIG_HOME: "/cfg" }, "/home/ana")).toBe(
-    join("/cfg", "systemd", "user", "agenthub.service"),
   );
 });

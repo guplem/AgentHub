@@ -25,18 +25,14 @@ export function windowsRunKeyCommands(
   };
 }
 
-export function systemdUnitPath(env: Env, userHome: string): string {
-  const config = env["XDG_CONFIG_HOME"];
-  return join(
-    config !== undefined && config !== "" ? config : join(userHome, ".config"),
-    "systemd",
-    "user",
-    systemdUnitName,
-  );
+// Always under ~/.config: the user systemd reads its own environment, not the shell's
+// XDG_CONFIG_HOME, and would not find the unit elsewhere.
+export function systemdUnitPath(userHome: string): string {
+  return join(userHome, ".config", "systemd", "user", systemdUnitName);
 }
 
-export function hasSystemdUnit(env: Env, userHome: string): boolean {
-  return existsSync(systemdUnitPath(env, userHome));
+export function hasSystemdUnit(userHome: string): boolean {
+  return existsSync(systemdUnitPath(userHome));
 }
 
 // The PATH for the unit, without the folders that `bun run` adds for one run only.
@@ -55,20 +51,18 @@ export function systemdQuoted(text: string, place: "command" | "environment"): s
   return `"${place === "command" ? escaped.replaceAll("$", "$$$$") : escaped}"`;
 }
 
-// The unit. It passes on the variables that choose the data home and the language, so the
-// service finds the same Agent Hub as the terminal. Codes 2, 3 and 5 never restart: a restart
+// The unit. It passes on the variables that choose the data home, the port and the language, so
+// the service finds the same Agent Hub as the terminal. Codes 2, 3 and 5 never restart: a restart
 // cannot fix bad settings, a second instance or a taken port.
 export function systemdUnit(self: readonly string[], env: Env): string {
   const command = [...self, "supervise"].map((word) => systemdQuoted(word, "command")).join(" ");
   const variables = [`PATH=${servicePath(env["PATH"] ?? "/usr/local/bin:/usr/bin:/bin")}`];
-  for (const name of ["AGENTHUB_HOME", "AGENTHUB_LANG", "XDG_CONFIG_HOME", "LANG"]) {
+  for (const name of ["AGENTHUB_HOME", "AGENTHUB_PORT", "AGENTHUB_LANG", "XDG_CONFIG_HOME", "LANG"]) {
     const value = env[name];
     if (value !== undefined && value !== "") variables.push(`${name}=${value}`);
   }
   return `[Unit]
 Description=Agent Hub
-After=network-online.target
-Wants=network-online.target
 
 [Service]
 ExecStart=${command}
