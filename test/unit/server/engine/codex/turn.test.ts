@@ -108,6 +108,40 @@ test("a risky command that stays in the folder runs without a question", async (
   expect(events.findLast((event) => event.kind === "text")).toMatchObject({ kind: "text", text: "accept" });
 });
 
+test("a command that names no path still asks: it may want to leave the sandbox", async () => {
+  for (const command of ["cd; touch escaped.txt", "npm install -g tool", "rm -rf ./a && git push"]) {
+    const { asked, requestApproval } = asking("deny");
+    await run(engine(), request(`escalated:${command}`, { requestApproval }));
+    expect(asked.map((one) => one.summary)).toEqual([`Run: ${command}`]);
+  }
+});
+
+test("a file inside is free, but not when the sandbox refused it", async () => {
+  const inside = asking();
+  await run(engine(), request("file:notes.txt", inside));
+  expect(inside.asked).toEqual([]);
+  const retry = asking("deny");
+  await run(engine(), request("retry:link/notes.txt", retry));
+  expect(retry.asked.map((one) => one.actionKind)).toEqual(["write-outside"]);
+});
+
+test("a permission for files and the network asks for each, and gives only what was allowed", async () => {
+  const kinds: string[] = [];
+  const events = await run(
+    engine(),
+    request("permissions:all", {
+      requestApproval: (one) => {
+        kinds.push(`${one.actionKind}: ${one.summary}`);
+        return Promise.resolve(one.actionKind === "network" ? "allow" : "deny");
+      },
+    }),
+  );
+  expect(kinds).toEqual(["write-outside: Write to /elsewhere", "network: Use the internet"]);
+  expect(events.findLast((event) => event.kind === "text")).toMatchObject({
+    text: JSON.stringify({ permissions: { network: { enabled: true } }, scope: "turn" }),
+  });
+});
+
 test("the network, a file, a permission and a tool each ask with their kind", async () => {
   const kinds: string[] = [];
   for (const prompt of ["network", "file:/elsewhere/a.txt", "permissions", "tool"]) {
@@ -179,7 +213,12 @@ test("the steps of a helper agent stay out of the chat, and its end does not end
 
 test("a conversation goes on, and a lost one fails before the turn starts", async () => {
   const kept = await run(engine(), request("Hi", { history: { kind: "continue", engineSessionId: "t-1" } }));
-  expect(kept.at(-1)).toMatchObject({ kind: "turn_finished", engineSessionId: "t-1" });
+  // The usage of the older turn, which Codex tells again, does not count.
+  expect(kept.at(-1)).toMatchObject({
+    kind: "turn_finished",
+    engineSessionId: "t-1",
+    usage: { inputTokens: 10, outputTokens: 3 },
+  });
   const lost = await run(engine(), request("Hi", { history: { kind: "continue", engineSessionId: "lost" } }));
   expect(lost.map((event) => event.kind)).toEqual(["turn_failed"]);
 });
