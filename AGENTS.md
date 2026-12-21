@@ -105,7 +105,12 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Another server feature reaches agents only through `agentsOf(services)` from `src/server/features/agents/index.ts`: `list`, `get(id)`, `detail(id)` (layout and skills) and the changes. Removing an agent only takes it off the list; its folder stays.
 - Reading a folder (`folder.ts`) knows the standard layout and the older one: `AGENTS.md` or only `CLAUDE.md`, `memory/` or `data/`, skills in `skills/`, `.agents/skills/`, `.claude/skills/` and `.claude/commands/`.
 - `sync.ts` keeps the pointer files in `.agents/skills/` and `.claude/skills/` and the marked skills block of `AGENTS.md` in step with `skills/`. It never overwrites a file that it did not write, and it stays silent when the folder refuses writes. Call `detail(id)` after a change to the skills.
+- The files of an agent: `GET /api/agents/:id/files?path=` and `GET /api/agents/:id/file?path=` (`&download=1`). Every path goes through `inside.ts`, which refuses anything that leaves the folder, also on Windows and through links. Build a file's address with `fileUrl` (`src/shared/agent-files.ts`).
 - The demo agents live in the temporary home, under `Computer/Documents/Agents`.
+
+## Folders
+
+- The page cannot open the computer's file dialog, so the `folders` feature browses folders on the server: `GET /api/folders?path=` (home when empty) and `POST /api/folders` to make one. Any feature that needs the person to pick a folder uses it. The demo starts it in `Computer` inside the temporary home.
 
 ## Desktop
 
