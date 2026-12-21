@@ -21,7 +21,14 @@ export function FolderPickerDialog({
   onPick,
 }: FolderPickerDialogProps): ReactNode {
   const t = useT(messages);
-  const [current, setCurrent] = useState<string | null>(start);
+  // The folder the picker has reported. Null until it shows one, and again at each opening,
+  // so a folder from an earlier opening can never be chosen.
+  const [current, setCurrent] = useState<string | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setCurrent(null);
+  }
   return (
     <Dialog
       open={open}
