@@ -66,6 +66,9 @@ export interface TurnResult {
 
 type Reply = AskAnswerBody | "expired" | "stopped";
 
+// The longest look at the folder after a turn.
+const lookMs = 10_000;
+
 interface Waiting {
   readonly block: Extract<ChatBlock, { t: "approval" | "questions" }>;
   readonly settle: (reply: Reply) => void;
@@ -100,13 +103,22 @@ export class RunningTurn {
   private over = false;
   private stopKind: "person" | "silence" | "closing" | null = null;
   private readonly recorder: Recorder;
+  // The engine's conversation, until the chat keeps it.
+  private session: string | null = null;
 
   constructor(
     readonly turnId: string,
     private readonly hooks: TurnHooks,
     private readonly limits: TurnLimits,
   ) {
-    this.recorder = createRecorder(turnId, hooks.emit, limits.flushMs);
+    this.recorder = createRecorder(
+      turnId,
+      (change) => {
+        this.emit(change);
+      },
+      limits.flushMs,
+    );
+    this.touch();
   }
 
   // Ends the turn. The first reason counts.
@@ -125,15 +137,37 @@ export class RunningTurn {
     waiting.settle(reply);
   }
 
-  // The turn that was stopped before its engine could start.
-  get stopped(): boolean {
-    return this.controller.signal.aborted;
+  // Waits for something slow, such as a disk or a program that hangs, but never past a stop.
+  async unlessStopped<T>(work: Promise<T>): Promise<T | "stopped"> {
+    work.catch(() => undefined);
+    const { signal } = this.controller;
+    if (signal.aborted) return "stopped";
+    let onAbort = (): void => undefined;
+    const stop = new Promise<"stopped">((resolve) => {
+      onAbort = () => {
+        resolve("stopped");
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+    });
+    try {
+      return await Promise.race([work, stop]);
+    } finally {
+      signal.removeEventListener("abort", onAbort);
+    }
+  }
+
+  // The turn is over without an engine, or after it.
+  end(): void {
+    this.over = true;
+    if (this.silence !== null) clearTimeout(this.silence);
+    this.recorder.endText();
+    for (const each of [...this.waiting.values()]) each.settle("stopped");
   }
 
   async run(plan: TurnPlan): Promise<TurnResult> {
-    const before = await folderState(plan.agent.folder);
+    const before = await this.unlessStopped(folderState(plan.agent.folder));
+    if (before === "stopped") return { ...this.resultOf(null), files: [] };
     let end: TurnEnd | null = null;
-    this.touch();
     try {
       const events = runGuardedTurn(
         plan.engine,
@@ -152,19 +186,17 @@ export class RunningTurn {
       );
       for await (const event of events) {
         this.touch();
-        if (event.kind === "session_started") this.hooks.onSession(event.engineSessionId);
+        if (event.kind === "session_started") this.session = event.engineSessionId;
         this.recorder.handle(event);
         if (isTurnEnd(event)) end = event;
       }
     } finally {
-      this.over = true;
-      if (this.silence !== null) clearTimeout(this.silence);
-      this.recorder.endText();
-      for (const each of [...this.waiting.values()]) each.settle("stopped");
+      this.end();
     }
-    if (end?.engineSessionId !== undefined) this.hooks.onSession(end.engineSessionId);
-    const files = madeFiles(before, await folderState(plan.agent.folder));
-    return { ...this.resultOf(end), files };
+    if (end?.kind === "turn_finished") this.hooks.onSession(end.engineSessionId);
+    // A disk that hangs now must not keep the finished answer back.
+    const after = await Promise.race([folderState(plan.agent.folder), Bun.sleep(lookMs).then(() => null)]);
+    return { ...this.resultOf(end), files: after === null ? [] : madeFiles(before, after) };
   }
 
   // How a turn ended, in the words of the chat.
@@ -181,6 +213,16 @@ export class RunningTurn {
       return failed("engine");
     }
     return failed(end.loginExpired === true ? "login" : "engine", end.reason);
+  }
+
+  // The chat keeps the engine's conversation only once something was said in it. One that ended
+  // before that starts again, with the history of the chat.
+  private emit(change: ChatChange): void {
+    this.hooks.emit(change);
+    if (this.session === null) return;
+    const session = this.session;
+    this.session = null;
+    this.hooks.onSession(session);
   }
 
   private async askApproval(request: ApprovalRequest): Promise<PersonAnswer> {
@@ -217,10 +259,10 @@ export class RunningTurn {
 
   // Shows a card and waits for the person, or for the end of the turn.
   private ask(block: Waiting["block"]): Promise<Reply> {
-    if (this.over || this.stopped) return Promise.resolve("stopped");
+    if (this.over || this.controller.signal.aborted) return Promise.resolve("stopped");
     this.recorder.endText();
     return new Promise((resolve) => {
-      this.hooks.emit({ t: "block", turnId: this.turnId, block });
+      this.emit({ t: "block", turnId: this.turnId, block });
       const undo = this.hooks.onAsk();
       const timer = setTimeout(() => {
         settle("expired");
@@ -231,7 +273,7 @@ export class RunningTurn {
         undo();
         // The end of the turn settles its cards by itself.
         if (reply !== "stopped")
-          this.hooks.emit({
+          this.emit({
             t: "answered",
             turnId: this.turnId,
             askId: block.id,

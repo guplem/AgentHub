@@ -1,6 +1,7 @@
-// What a chat looks like after Agent Hub stopped in the middle of its work.
+// Reads the chats at the start, and repairs what one looks like after Agent Hub stopped in the middle of its work.
 import { applyChange } from "../../../shared/chat-changes.ts";
 import type { Chat, ChatMessage, ChatTurn } from "../../../shared/chats.ts";
+import type { JsonStore } from "../../state/store.ts";
 
 export function newTurn(
   id: string,
@@ -42,4 +43,16 @@ export function recoverChat(chat: Chat, now: string, newId: () => string): Chat 
     at: now,
   });
   return applyChange(repaired, { t: "fields", fields: { news: repaired.news + 1 } });
+}
+
+// On Windows an antivirus or a backup holds a file for a moment. A chat must not vanish for that.
+export async function readPatiently(file: JsonStore<Chat | null>): Promise<Chat | null> {
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    try {
+      return await file.read();
+    } catch {
+      await Bun.sleep(attempt * 50);
+    }
+  }
+  return null;
 }

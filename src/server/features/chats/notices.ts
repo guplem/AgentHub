@@ -3,7 +3,7 @@ import type { Agent } from "../../../shared/agents.ts";
 import type { ChatSummary } from "../../../shared/chats.ts";
 import type { PushMessage } from "../../../shared/remote.ts";
 import { defineMessages, languages, translate } from "../../platform/texts.ts";
-import type { NewsKind } from "./manager.ts";
+import type { NewsKind } from "./deps.ts";
 
 const messages = defineMessages({
   en: {

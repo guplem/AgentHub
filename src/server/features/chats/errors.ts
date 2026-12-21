@@ -6,6 +6,7 @@ const statusOf: Readonly<Record<ChatError, number>> = {
   "already-answered": 409,
   "not-now": 409,
   "file-too-big": 413,
+  "folder-missing": 409,
 };
 
 // An error answer whose message is the reason code, so the page shows its own text for it.

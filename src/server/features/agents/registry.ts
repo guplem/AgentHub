@@ -43,7 +43,8 @@ export function agentError(reason: AgentError): HttpError {
   return new HttpError(statusOf[reason], reason);
 }
 
-function samePath(a: string, b: string): boolean {
+// True when two paths name the same folder. Windows sees no difference between capitals.
+export function samePath(a: string, b: string): boolean {
   const left = resolve(a);
   const right = resolve(b);
   return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
