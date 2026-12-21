@@ -148,3 +148,16 @@ test("removing a device closes its open event socket at once", async () => {
   });
   expect(await closed).toBe(4401);
 });
+
+test("a device cannot dodge the one-request rule with its own forwarded address", async () => {
+  const start = (forged: string): Promise<Response> =>
+    fetch(`${app.url}/api/remote/pairing`, {
+      method: "POST",
+      headers: { host: tailnet, "x-forwarded-for": `${forged}, 100.64.0.7` },
+    });
+  await start("1.1.1.1");
+  await start("2.2.2.2");
+  const pending = (await (await local("/api/remote/pairing")).json()) as { id: string }[];
+  expect(pending).toHaveLength(1);
+  await local(`/api/remote/pairing/${pending[0]?.id ?? ""}/deny`, { method: "POST" });
+});

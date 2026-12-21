@@ -22,7 +22,8 @@ const openRoutes: readonly (readonly [string, RegExp])[] = [
 
 // The device behind a request, as `tailscale serve` names it.
 function sourceOf(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  // The last entry is the one the proxy wrote; a device can put anything before it.
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return forwarded ?? request.headers.get("tailscale-user-login") ?? "unknown";
 }
 

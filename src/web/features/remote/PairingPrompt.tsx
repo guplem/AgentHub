@@ -60,6 +60,7 @@ export function PairingPrompt(): ReactNode {
       .post("/api/remote/pairing/allow", { code }, z.undefined())
       .then(
         () => {
+          setCode("");
           toast.show("success", t("promptAllowed"));
         },
         (error: unknown) => {
