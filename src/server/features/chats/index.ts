@@ -1,0 +1,175 @@
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { z } from "zod";
+import { chatListed, chatRemoved, chatUpdated } from "../../../shared/chat-changes.ts";
+import {
+  AskAnswerBody,
+  Chat,
+  ClientId,
+  maxUploadBytes,
+  RenameChatBody,
+  RetryBody,
+  SeenBody,
+  SendMessageBody,
+  type ChatList,
+  type ChatSnapshot,
+  type UploadedFile,
+} from "../../../shared/chats.ts";
+import { agentsChanged } from "../../../shared/agents.ts";
+import { readEvent } from "../../../shared/events.ts";
+import { engineNames, type EnginePort } from "../../../shared/engine-port.ts";
+import { del, get, json, patch, post, respondToError, type Route } from "../../http/router.ts";
+import type { ServerFeature, Services } from "../../services.ts";
+import { agentsOf } from "../agents/index.ts";
+import { approvalGate, defaultEngine } from "../engines/index.ts";
+import { notify } from "../remote/index.ts";
+import { chatError } from "./errors.ts";
+import { saveAttachment } from "./files.ts";
+import { ChatManager, type ChatLimits } from "./manager.ts";
+import { chatNotice } from "./notices.ts";
+
+// The chats of the agents. Each chat is one file in `state/chats/`.
+
+const limits: ChatLimits = {
+  flushMs: 50,
+  silenceMs: 60 * 60_000,
+  askMs: 24 * 60 * 60_000,
+  graceMs: 4_000,
+  saveMs: 2_000,
+};
+
+interface Running {
+  readonly chats: ChatManager;
+  readonly undo: () => void;
+}
+const running = new WeakMap<Services, Running>();
+
+function chatsOf(services: Services): ChatManager {
+  const found = running.get(services);
+  if (found === undefined) throw new Error("The chats feature has not started.");
+  return found.chats;
+}
+
+const isFolder = (path: string): Promise<boolean> =>
+  stat(path).then(
+    (info) => info.isDirectory(),
+    () => false,
+  );
+
+// The engine that runs an agent: its own choice, else the default, else the first one that is ready.
+async function engineFor(services: Services, wanted: EnginePort["name"] | null): Promise<EnginePort | null> {
+  const name = wanted ?? (await defaultEngine(services));
+  if (name !== null) return services.engines.get(name);
+  for (const each of engineNames) {
+    const engine = services.engines.get(each);
+    const status = await engine?.setup.detect().catch(() => null);
+    if (engine !== null && status?.installed === true && status.loggedIn) return engine;
+  }
+  return null;
+}
+
+function environmentOf(services: Services): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(services.env)) if (value !== undefined) result[key] = value;
+  return result;
+}
+
+function createChats(services: Services): ChatManager {
+  const folder = join(services.paths.state, "chats");
+  const agents = agentsOf(services);
+  const gate = approvalGate(services);
+  return new ChatManager({
+    files: {
+      ids: async () => {
+        await mkdir(folder, { recursive: true });
+        return (await readdir(folder))
+          .filter((name) => name.endsWith(".json"))
+          .map((name) => name.slice(0, -".json".length))
+          .filter((id) => ClientId.safeParse(id).success);
+      },
+      open: (id) => services.store(`chats/${id}`, Chat.nullable(), () => null),
+      remove: (id) => rm(services.paths.stateFile(`chats/${id}`), { force: true }),
+    },
+    agents: () => agents.list(),
+    folderExists: isFolder,
+    engineFor: (agent) => engineFor(services, agent.engine),
+    approve: (agent, request, ask) =>
+      gate.answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
+    environment: environmentOf(services),
+    publish: {
+      change: (chatId, change) => services.bus.publish(chatUpdated, { chatId, change }),
+      listed: (summary) => services.bus.publish(chatListed, summary),
+      removed: (id) => services.bus.publish(chatRemoved, { id }),
+    },
+    mark: services.activity.mark,
+    notify: (agent, chat, kind) => void notify(services, chatNotice(agent, chat, kind)),
+    now: services.now,
+    newId: () => crypto.randomUUID(),
+    limits,
+  });
+}
+
+// Takes the bytes of one file as the body, with its name in the address.
+function uploadRoute(services: Services): Route {
+  return {
+    method: "POST",
+    path: "/api/agents/:id/attachments",
+    handle: async (request, params) => {
+      try {
+        const agent = await agentsOf(services).mustGet(params["id"] ?? "");
+        if (Number(request.headers.get("content-length") ?? 0) > maxUploadBytes)
+          throw chatError("file-too-big");
+        const content = new Uint8Array(await request.arrayBuffer());
+        if (content.byteLength > maxUploadBytes) throw chatError("file-too-big");
+        const name = new URL(request.url).searchParams.get("name") ?? "";
+        const saved: UploadedFile = { path: await saveAttachment(agent.folder, name, content) };
+        return json(saved);
+      } catch (error) {
+        return respondToError(error);
+      }
+    },
+  };
+}
+
+export const feature: ServerFeature = {
+  name: "chats",
+  start: (services) => {
+    const chats = createChats(services);
+    const undo = services.bus.subscribe((envelope) => {
+      const changed = readEvent(agentsChanged, envelope);
+      if (changed !== null) void chats.agentsChanged(changed.agents.map((entry) => entry.agent));
+    });
+    running.set(services, { chats, undo });
+  },
+  stop: async (services) => {
+    const found = running.get(services);
+    found?.undo();
+    await found?.chats.close();
+    running.delete(services);
+  },
+  routes: (services) => {
+    const chats = chatsOf(services);
+    return [
+      get("/api/chats", async (): Promise<ChatList> => ({
+        chats: await chats.list(),
+        seq: services.bus.seq(),
+      })),
+      get("/api/chats/:id", async ({ params }): Promise<ChatSnapshot> => ({
+        chat: await chats.get(params.id),
+        seq: services.bus.seq(),
+      })),
+      patch("/api/chats/:id", RenameChatBody, ({ params, body }) => chats.rename(params.id, body.title)),
+      del("/api/chats/:id", ({ params }) => chats.remove(params.id)),
+      post("/api/chats/:id/messages", SendMessageBody, ({ params, body }) =>
+        chats.send(ClientId.parse(params.id), body),
+      ),
+      post("/api/chats/:id/stop", z.unknown(), ({ params }) => chats.stop(params.id)),
+      post("/api/chats/:id/retry", RetryBody, ({ params, body }) => chats.retry(params.id, body.turnId)),
+      post("/api/chats/:id/asks/:askId", AskAnswerBody, ({ params, body }) =>
+        chats.answer(params.id, params.askId, body),
+      ),
+      post("/api/chats/:id/seen", SeenBody, ({ params, body }) => chats.seen(params.id, body.news)),
+      uploadRoute(services),
+    ];
+  },
+};
