@@ -5,7 +5,7 @@ import { startSupervisorInBackground } from "../platform/background.ts";
 import { isLockFresh, runningInstancePid } from "../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../platform/local-server.ts";
 import { readStartProblem } from "../platform/start-problem.ts";
-import { sendSupervisorRequest } from "../platform/supervisor-request.ts";
+import { isParked, sendSupervisorRequest } from "../platform/supervisor-request.ts";
 import { agenthubPaths, type AgentHubPaths } from "../state/paths.ts";
 import type { DesktopStatus } from "../../shared/desktop.ts";
 import type { CliContext } from "./command.ts";
@@ -15,8 +15,9 @@ const pollMs = 250;
 const startWaitMs = 90_000;
 // The supervisor's own stop of the server is bounded by 15 s, then a hard stop.
 const stopWaitMs = 45_000;
-// How long a launched supervisor may take to take its lock.
-const launchGraceMs = 10_000;
+// How long a launched supervisor may take to take its lock: an antivirus can scan a new program
+// for a long time at its first start.
+const launchGraceMs = 60_000;
 
 export type StartResult =
   | { readonly kind: "running"; readonly status: DesktopStatus; readonly already: boolean }
@@ -63,8 +64,8 @@ export async function startAgentHub(context: CliContext, config: AppConfig): Pro
   const paths = agenthubPaths(config.home);
   const since = Date.now() - 1_000;
   if (supervisorRuns(paths, context)) {
-    if (!heldNow(paths.lockFile, context))
-      await sendSupervisorRequest(paths.supervisorRequestFile, "restart");
+    // A server that is still starting must not restart: only a parked supervisor gets a request.
+    if (isParked(paths.supervisorRequests)) await sendSupervisorRequest(paths.supervisorRequests, "restart");
   } else if (!heldNow(paths.lockFile, context)) {
     const launched = await startSupervisorInBackground(
       context.system.self,
@@ -85,7 +86,7 @@ export async function stopAgentHub(
 ): Promise<"stopped" | "not_running" | "failed"> {
   const paths = agenthubPaths(config.home);
   const answering = (await readLocalStatus(config.port)) !== null;
-  if (supervisorRuns(paths, context)) await sendSupervisorRequest(paths.supervisorRequestFile, "stop");
+  if (supervisorRuns(paths, context)) await sendSupervisorRequest(paths.supervisorRequests, "stop");
   else if (!answering) return "not_running";
   else if (!(await requestLocal(config.port, "quit"))) return "failed";
   const deadline = Date.now() + stopWaitMs;
