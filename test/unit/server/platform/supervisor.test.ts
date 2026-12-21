@@ -256,3 +256,17 @@ describe("superviseServer", () => {
     ]);
   });
 });
+
+describe("endOnRestart", () => {
+  test("after an update, the supervisor ends with the restart code when its own program changed", async () => {
+    const fake = fakeSupervisor([{ exit: 4 }, { exit: 0 }], { endOnRestart: () => true });
+    expect(await fake.supervisor.done).toBe(4);
+    expect(fake.starts()).toBe(1);
+  });
+
+  test("without a change, a restart starts the server again in the same supervisor", async () => {
+    const fake = fakeSupervisor([{ exit: 4 }, { exit: 0 }], { endOnRestart: () => false });
+    expect(await fake.supervisor.done).toBe(0);
+    expect(fake.starts()).toBe(2);
+  });
+});

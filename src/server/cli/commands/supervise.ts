@@ -1,4 +1,6 @@
+import { statSync } from "node:fs";
 import { readConfig } from "../../config.ts";
+import { startSupervisorInBackground } from "../../platform/background.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
 import { acquireInstanceLock, InstanceLockedError } from "../../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../../platform/local-server.ts";
@@ -56,8 +58,25 @@ function parks(code: number): boolean {
   return code === exitCodes.badConfig || code === exitCodes.portTaken;
 }
 
+// The size and time of the program file, for a binary; null when it runs from the source.
+function programIdentity(self: readonly string[]): string | null {
+  const [path] = self;
+  if (self.length !== 1 || path === undefined) return null;
+  try {
+    const stat = statSync(path);
+    return `${String(stat.size)}:${String(stat.mtimeMs)}`;
+  } catch {
+    return null;
+  }
+}
+
+function programChanged(self: readonly string[], atStart: string | null): boolean {
+  return atStart !== null && programIdentity(self) !== atStart;
+}
+
 async function superviseUntilDone(context: CliContext, log: LogFile): Promise<number> {
   const system = context.system;
+  const programAtStart = programIdentity(system.self);
   const sleeper = cancellableSleep();
   const state: {
     supervisor: Supervisor | null;
@@ -120,6 +139,8 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
           if ((await readLocalStatus(port, 2_000))?.pid === pid) await requestLocal(port, "quit");
         },
         // The icon shows a start until the server answers, and the wait after a crash.
+        // After an update of this very program, the supervisor itself must run the new one too.
+        endOnRestart: () => programChanged(system.self, programAtStart),
         onPhase: (phase) => {
           tray?.setPhase(
             phase.kind === "started" ? { kind: "starting" } : { kind: "waiting", afterMs: phase.afterMs },
@@ -181,7 +202,21 @@ export const command: Command = {
     try {
       const code = await superviseUntilDone(context, log);
       log.line(`The supervisor ends with code ${String(code)}.`);
-      return code;
+      if (code !== exitCodes.restart) return code;
+      // An update replaced the program: a new supervisor runs it. systemd starts one by itself on
+      // this code; elsewhere this supervisor starts it, once its lock is free.
+      if ((context.env["INVOCATION_ID"] ?? "") !== "") return code;
+      lock.release();
+      const started = await startSupervisorInBackground(
+        system.self,
+        system.platform,
+        context.env,
+        system.spawn,
+      ).catch(() => false);
+      log.line(
+        started ? "A new supervisor starts the updated program." : "The new supervisor did not start.",
+      );
+      return exitCodes.clean;
     } finally {
       lock.release();
       log.close();
