@@ -1,0 +1,158 @@
+name: Release
+
+# Runs after the Checks workflow passed on a push to main. It picks the next version from the
+# commit titles, builds and smoke-tests each binary, signs SHA256SUMS and publishes the release.
+# Keep the asset names and SHA256SUMS stable: installed copies update from them.
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Pick the next version from the commit titles
+        id: next
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bun scripts/next-release.ts --sha "$SHA" --notes release-notes.md
+      - uses: actions/upload-artifact@v4
+        if: steps.next.outputs.version != ''
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  build:
+    needs: version
+    if: needs.version.outputs.version != ''
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: linux-x64
+            os: ubuntu-latest
+            asset: agenthub-linux-x64
+            smoke: true
+          # Built on Linux and not started: no arm64 runner is assumed for this repository.
+          - target: linux-arm64
+            os: ubuntu-latest
+            asset: agenthub-linux-arm64
+            smoke: false
+          # Built on Windows, because Bun sets the executable icon only there.
+          - target: windows-x64
+            os: windows-latest
+            asset: agenthub-windows-x64.exe
+            smoke: true
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Build
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bun scripts/build.ts --target "$TARGET" --version "$VERSION" --sha "$SHA" --outdir dist
+      - name: Smoke test
+        if: matrix.smoke
+        shell: bash
+        env:
+          ASSET: ${{ matrix.asset }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/smoke-binary.ts "dist/$ASSET" "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: agenthub-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: meta
+      - name: Write the checksums
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/write-checksums.ts dist "$VERSION"
+      # No agent can create the secret. Until the owner adds it (bun scripts/new-release-key.ts
+      # prints the steps), the run stops here with a notice and stays green.
+      - name: Check that the signing key exists
+        id: key
+        env:
+          KEY: ${{ secrets.AGENTHUB_RELEASE_SIGNING_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [ -z "$KEY" ] || grep -q "releasePublicKey: string | null = null" src/server/platform/release-key.ts; then
+            echo "::notice title=Release not published::v$VERSION was built and checked, but not published. The signing key is missing. Run 'bun scripts/new-release-key.ts' and follow its steps: put the private key in the secret AGENTHUB_RELEASE_SIGNING_KEY and the public key in src/server/platform/release-key.ts."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sign the checksums
+        if: steps.key.outputs.ready == 'true'
+        env:
+          AGENTHUB_RELEASE_SIGNING_KEY: ${{ secrets.AGENTHUB_RELEASE_SIGNING_KEY }}
+        run: bun scripts/sign-release.ts dist
+      - name: Publish the release
+        if: steps.key.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          gh release create "v$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" \
+            --title "Agent Hub $VERSION" \
+            --notes-file meta/release-notes.md \
+            --latest \
+            dist/agenthub-linux-x64 dist/agenthub-linux-arm64 dist/agenthub-windows-x64.exe \
+            dist/SHA256SUMS dist/SHA256SUMS.sig
