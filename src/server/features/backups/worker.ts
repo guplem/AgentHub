@@ -78,11 +78,12 @@ export class PlaceWorker {
     this.results.delete(id);
   }
 
-  // Stops the copy that runs and starts no other one until `release`.
+  // Stops the copy that runs and starts no other one until `release`. A place that hangs, such as a
+  // lost network folder, is not waited for: its copy ends by itself after the file it is in.
   async hold(): Promise<void> {
     this.#held += 1;
     this.#stop.abort();
-    await this.#running;
+    await Promise.race([this.#running, Bun.sleep(endWithinMs)]);
   }
 
   release(): void {

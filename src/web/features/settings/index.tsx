@@ -5,6 +5,7 @@ import { usePreferences, type LanguageChoice } from "../../app/preferences.tsx";
 import type { ThemeChoice } from "../../app/theme.ts";
 import { Link } from "../../app/router.tsx";
 import { Card, Choice, Icon } from "../../app/ui/index.ts";
+import { BackupsSummary } from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { DevicesList, NotificationsSwitch } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
@@ -65,6 +66,7 @@ function SettingsPage(): ReactNode {
           <NotificationsSwitch />
         </div>
       </Card>
+      <BackupsSummary />
       <ComputerSettings />
     </section>
   );

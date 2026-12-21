@@ -1,0 +1,187 @@
+import { useState, type ReactNode } from "react";
+import { BackupsView, type BackupPlace } from "../../../shared/backups.ts";
+import { api } from "../../app/api.ts";
+import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
+import { useT } from "../../app/i18n/index.ts";
+import { Button, Dialog, Icon, useToast } from "../../app/ui/index.ts";
+import { useAgo } from "./data.ts";
+import { messages } from "./messages.ts";
+import { errorKey, folderName, placeKey } from "./words.ts";
+
+interface PartProps {
+  readonly view: BackupsView;
+  readonly onChange: (view: BackupsView) => void;
+}
+
+function PlaceRow({
+  place,
+  onChange,
+  onRemove,
+}: {
+  readonly place: BackupPlace;
+  readonly onChange: (view: BackupsView) => void;
+  readonly onRemove: () => void;
+}): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const ago = useAgo();
+  const [busy, setBusy] = useState(false);
+  const send = (path: string): void => {
+    setBusy(true);
+    api.post(path, {}, BackupsView).then(
+      (view) => {
+        setBusy(false);
+        onChange(view);
+      },
+      () => {
+        setBusy(false);
+        toast.show("error", t("failed"));
+      },
+    );
+  };
+  const name = folderName(place.path);
+  const needs = place.problem !== null && place.problem !== "offline";
+  return (
+    <li className="backups-place" data-problem={place.problem ?? "none"}>
+      <span className={`backups-place__icon${needs ? " backups-place__icon--bad" : ""}`}>
+        <Icon name={needs ? "warning" : "drive"} size={22} />
+      </span>
+      <div className="backups-place__text">
+        <p className="backups-place__name">{name}</p>
+        <p className="backups-place__path">{place.path}</p>
+        <p className={needs ? "backups-place__bad" : "page__note"}>
+          {t(placeKey(place), { when: place.lastCopyAt === null ? "" : ago(place.lastCopyAt) })}
+        </p>
+        {place.problem !== null && (
+          <div>
+            <Button
+              size="sm"
+              icon="refresh"
+              busy={busy}
+              onClick={() => {
+                send(
+                  place.problem === "changed" ? `/api/backups/places/${place.id}/again` : "/api/backups/now",
+                );
+              }}
+            >
+              {place.problem === "changed" ? t("startAgain") : t("retry")}
+            </Button>
+          </div>
+        )}
+      </div>
+      <Button
+        iconOnly
+        size="sm"
+        variant="ghost"
+        icon="trash"
+        label={t("remove", { name })}
+        onClick={onRemove}
+      />
+    </li>
+  );
+}
+
+// The places that hold the copies: add one, remove one, and what each one needs.
+export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const [picking, setPicking] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<BackupPlace | null>(null);
+  const add = async (path: string): Promise<void> => {
+    setPicking(false);
+    setAdding(true);
+    setError(null);
+    try {
+      onChange(await api.post("/api/backups/places", { path }, BackupsView));
+      toast.show("success", t("added", { name: folderName(path) }));
+    } catch (failure) {
+      setError(t(errorKey(failure)));
+    }
+    setAdding(false);
+  };
+  const remove = async (place: BackupPlace): Promise<void> => {
+    setRemoving(null);
+    try {
+      onChange(await api.delete(`/api/backups/places/${place.id}`, BackupsView));
+      toast.show("success", t("removed", { name: folderName(place.path) }));
+    } catch {
+      toast.show("error", t("failed"));
+    }
+  };
+  const first = view.places.length === 0;
+  return (
+    <div className="stack">
+      {!first && (
+        <ul className="backups-places">
+          {view.places.map((place) => (
+            <PlaceRow
+              key={place.id}
+              place={place}
+              onChange={onChange}
+              onRemove={() => {
+                setRemoving(place);
+              }}
+            />
+          ))}
+        </ul>
+      )}
+      {error !== null && (
+        <p className="backups-place__bad" role="alert">
+          {error}
+        </p>
+      )}
+      <div>
+        <Button
+          variant={first ? "primary" : "secondary"}
+          icon="folder-plus"
+          busy={adding}
+          onClick={() => {
+            setPicking(true);
+          }}
+        >
+          {first ? t("addFirst") : t("addPlace")}
+        </Button>
+      </div>
+      <p className="page__note">{t("placesHint")}</p>
+      <FolderPickerDialog
+        open={picking}
+        start={null}
+        title={t("pickTitle")}
+        onClose={() => {
+          setPicking(false);
+        }}
+        onPick={(path) => void add(path)}
+      />
+      <Dialog
+        open={removing !== null}
+        title={t("removeTitle")}
+        onClose={() => {
+          setRemoving(null);
+        }}
+        actions={
+          <>
+            <Button
+              onClick={() => {
+                setRemoving(null);
+              }}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (removing !== null) void remove(removing);
+              }}
+            >
+              {t("removeYes")}
+            </Button>
+          </>
+        }
+      >
+        {removing !== null && <p>{t("removeText", { name: folderName(removing.path) })}</p>}
+      </Dialog>
+    </div>
+  );
+}

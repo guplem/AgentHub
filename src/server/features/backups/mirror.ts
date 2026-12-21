@@ -278,7 +278,10 @@ export async function mirror(
         return one();
       });
       if (outcome === "copied") copied += 1;
-      else if (outcome !== "gone") skipped.push({ path, reason: outcome === "torn" ? "busy" : outcome });
+      else if (outcome === "gone") {
+        // A source that went away as a whole throws here. It must not look like removed files.
+        if (!(await isGone(source, path))) skipped.push({ path, reason: "busy" });
+      } else skipped.push({ path, reason: outcome === "torn" ? "busy" : outcome });
       done += 1;
       options.onProgress?.(done, changed.length);
     }

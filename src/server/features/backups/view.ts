@@ -24,6 +24,7 @@ export interface BackupFacts {
   readonly enabled: boolean;
   readonly historyDays: number;
   readonly agents: readonly Agent[];
+  readonly halfRestored: string | null;
   readonly places: readonly PlaceFacts[];
   readonly now: Date;
 }
@@ -38,7 +39,7 @@ const newest = (times: readonly (string | undefined)[]): string | null =>
     .sort()
     .at(-1) ?? null;
 
-function agentView(agent: Agent, places: readonly PlaceFacts[]): BackupAgent {
+function agentView(agent: Agent, places: readonly PlaceFacts[], halfRestored: boolean): BackupAgent {
   const results = places.map((place) => place.results.get(agent.id)).filter((result) => result !== undefined);
   // A file counts only when no place has it.
   const skipped = new Map<string, SkippedFile>();
@@ -53,7 +54,11 @@ function agentView(agent: Agent, places: readonly PlaceFacts[]): BackupAgent {
     icon: agent.icon,
     backup: agent.backup,
     lastCopyAt: newest(places.map((place) => place.copies[agent.id])),
-    problem: agent.backup ? (results.find((result) => result.problem !== null)?.problem ?? null) : null,
+    problem: halfRestored
+      ? "half-restored"
+      : agent.backup
+        ? (results.find((result) => result.problem !== null)?.problem ?? null)
+        : null,
     skipped: agent.backup ? [...skipped.values()].slice(0, shownSkipped) : [],
   };
 }
@@ -96,7 +101,7 @@ export function backupsView(facts: BackupFacts): BackupsView {
     waiting: place.waiting,
     lastCopyAt: newest(Object.entries(place.copies).map(([id, at]) => (ids.has(id) ? at : undefined))),
   }));
-  const agents = facts.agents.map((agent) => agentView(agent, facts.places));
+  const agents = facts.agents.map((agent) => agentView(agent, facts.places, agent.id === facts.halfRestored));
   return {
     enabled: facts.enabled,
     historyDays: facts.historyDays,

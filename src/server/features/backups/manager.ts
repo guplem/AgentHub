@@ -13,6 +13,7 @@ import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { folderDestination } from "./destination.ts";
+import { demoView, type DemoScene } from "./scenes.ts";
 import { openPlace, rootOf } from "./place.ts";
 import { PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
@@ -63,6 +64,8 @@ const statusOf: Readonly<Record<BackupError, number>> = {
   "holds-agent": 409,
   "inside-agent": 409,
   "cannot-write": 409,
+  busy: 409,
+  working: 409,
 };
 
 export function backupError(reason: BackupError): HttpError {
@@ -98,7 +101,10 @@ export class BackupManager {
   #check: ReturnType<typeof setInterval> | null = null;
   #saying: ReturnType<typeof setTimeout> | null = null;
   #refreshing: Promise<void> = Promise.resolve();
+  // The agent whose restore broke off, or runs now. It stays out of the copies.
+  halfRestored: string | null = null;
   #ended = false;
+  #scene: DemoScene = "real";
 
   constructor(services: Services, times: BackupTimes) {
     this.#services = services;
@@ -156,11 +162,23 @@ export class BackupManager {
     this.#say();
   }
 
+  // Shows a scripted state on top of the real one. Only the demo uses it.
+  show(scene: DemoScene): BackupsView {
+    this.#scene = scene;
+    this.#say();
+    return this.view();
+  }
+
   view(): BackupsView {
+    return demoView(this.#scene, this.#realView(), this.#services.now());
+  }
+
+  #realView(): BackupsView {
     return backupsView({
       enabled: this.#settings.enabled,
       historyDays: this.#settings.historyDays,
       agents: this.#agents,
+      halfRestored: this.halfRestored,
       now: this.#services.now(),
       places: this.#places.map((place): PlaceFacts => ({
         id: place.id,
@@ -234,6 +252,23 @@ export class BackupManager {
     return this.view();
   }
 
+  // Runs `work` while no copy runs, then compares every agent.
+  async whilePaused<T>(work: () => Promise<T>): Promise<T> {
+    const held = [...this.#places];
+    await Promise.all(held.map((place) => place.worker.hold()));
+    try {
+      return await work();
+    } finally {
+      for (const place of held) place.worker.release();
+      void this.refresh().catch(() => undefined);
+    }
+  }
+
+  // The folders of the places, for a restore that must not write into them.
+  get placePaths(): readonly string[] {
+    return this.#places.map((place) => place.path);
+  }
+
   // Compares every agent now, also in a place that waits after a problem.
   copyNow(): BackupsView {
     for (const place of this.#places) {
@@ -257,7 +292,8 @@ export class BackupManager {
   // The agents to copy now.
   #wanted(): readonly Agent[] {
     if (!this.#settings.enabled || this.#places.length === 0) return [];
-    return this.#agents.filter((agent) => agent.backup);
+    // An agent that is half restored must not replace its good copy.
+    return this.#agents.filter((agent) => agent.backup && agent.id !== this.halfRestored);
   }
 
   #ids(): string[] {

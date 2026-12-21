@@ -22,11 +22,13 @@ export async function put(root: string, files: Record<string, string>): Promise<
   }
 }
 
-// Every file of a folder with its text.
+// Every file of a folder with its text. A copy may run meanwhile, so a file that goes away between
+// the list and the read is not there.
 export async function read(root: string): Promise<Record<string, string>> {
   const found: Record<string, string> = {};
   for (const path of [...(await scanFolder(root)).files.keys()].sort()) {
-    found[path] = await readFile(fullPath(root, path), "utf8");
+    const text = await readFile(fullPath(root, path), "utf8").catch(() => null);
+    if (text !== null) found[path] = text;
   }
   return found;
 }

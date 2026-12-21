@@ -101,6 +101,16 @@ export async function findCopies(root: string): Promise<FoundCopy[]> {
   return found.filter((copy) => copy !== null);
 }
 
+// Gives the copy in `folder` to another agent id, so a restored agent goes on in the same copy.
+export async function adoptCopy(root: string, folder: string, agentId: string): Promise<void> {
+  const record = await readRecord(root, folder);
+  if (record === null) return;
+  await writeFileAtomic(
+    fullPath(recordFile(root, folder)),
+    `${JSON.stringify({ ...record, id: agentId }, null, 2)}\n`,
+  );
+}
+
 // The days with a daily copy, newest first.
 export async function historyDays(root: string, folder: string): Promise<string[]> {
   const names = await namesIn(join(root, historyFolder, folder));

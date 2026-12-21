@@ -1,0 +1,181 @@
+/* The backup screens: the state at a glance, the places, the agents and the restore steps. */
+
+.backups-state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.backups-state__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  color: var(--muted);
+}
+
+.backups-state__icon--good {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.backups-state__icon--bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.backups-state__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.backups-state__title {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.backups-state__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.backups-places,
+.backups-agents,
+.backups-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.backups-place {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.backups-place__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.backups-place__icon--bad {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.backups-place__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.backups-place__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.backups-place__path {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.backups-place__bad {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.backups-agent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.backups-agent__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.backups-agent__skipped {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.backups-agent__skipped summary {
+  min-height: 32px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.backups-agent__skipped li,
+.backups-files li {
+  overflow-wrap: anywhere;
+}
+
+.backups-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.backups-option__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.backups-option__title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.backups-option__title::first-letter {
+  text-transform: uppercase;
+}
+
+.backups-option__note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.backups-looking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.backups-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.backups-wrap {
+  overflow-wrap: anywhere;
+}

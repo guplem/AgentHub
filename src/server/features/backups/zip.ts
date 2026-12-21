@@ -5,6 +5,7 @@ import { mkdir, open, rm, stat, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { crc32 } from "node:zlib";
 import { fromFd, type Entry, type ZipFile as OpenZip } from "yauzl";
 import { ZipFile } from "yazl";
 import { insidePath } from "../agents/index.ts";
@@ -107,11 +108,21 @@ async function nextEntry(zip: OpenZip): Promise<Entry | null> {
 }
 
 // Writes the files of the zip `file` into `folder`. An entry that would land outside is refused.
-export async function unzipTo(file: string, folder: string): Promise<void> {
+export async function unzipTo(
+  file: string,
+  folder: string,
+  onProgress: (done: number, total: number) => void = () => undefined,
+  signal?: AbortSignal,
+): Promise<void> {
+  await mkdir(fullPath(folder), { recursive: true });
   const handle = await open(fullPath(file), "r");
   try {
     const zip = await openZip(handle.fd);
+    let done = 0;
     for (let entry = await nextEntry(zip); entry !== null; entry = await nextEntry(zip)) {
+      if (signal?.aborted === true) throw new Stopped();
+      done += 1;
+      onProgress(done, zip.entryCount);
       const isFolder = entry.fileName.endsWith("/");
       const path = isFolder ? entry.fileName.slice(0, -1) : entry.fileName;
       const full = insidePath(folder, path);
@@ -123,10 +134,19 @@ export async function unzipTo(file: string, folder: string): Promise<void> {
       }
       await mkdir(fullPath(dirname(join(folder, path))), { recursive: true });
       const mode = (entry.externalFileAttributes >>> 16) & 0o777;
+      // The zip keeps a checksum of each file, and the reader does not compare it.
+      let sum = 0;
       await pipeline(
         await streamOf(zip, entry),
+        async function* (chunks: AsyncIterable<Buffer>) {
+          for await (const chunk of chunks) {
+            sum = crc32(chunk, sum);
+            yield chunk;
+          }
+        },
         createWriteStream(target, { mode: mode === 0 ? 0o644 : mode | 0o600 }),
       );
+      if (sum !== entry.crc32) throw new Error(`The backup holds a damaged file: ${path}`);
       const when = entry.getLastModDate();
       await utimes(target, when, when);
     }
