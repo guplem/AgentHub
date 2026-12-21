@@ -4,7 +4,23 @@ Agent Hub lets a person with no technical background manage their own AI agents,
 
 An agent is a folder on your computer. The folder holds what the agent is (`AGENTS.md`), what it remembers (`memory/`), what it knows how to do (`skills/`) and what it has made (`exports/`). Agent Hub runs on that computer, shows your agents in a web page, and lets you chat with each one from any device.
 
-> **Status: in development.** The base is built: the server, the web app with its style and three languages, a fake AI engine for tests, and signed releases. The features come next. There is nothing to install for everyday use yet; this page will hold the install command and a step-by-step guide with pictures.
+> **Status: in development.** The base is built: the server, the web app with its style and three languages, a fake AI engine for tests, and signed releases. The features come next.
+
+## Install
+
+Never used PowerShell? [Follow the step-by-step guide first](docs/install/en.md). Also in [Español](docs/install/es.md) and [Català](docs/install/ca.md).
+
+On Windows, open PowerShell and paste this line:
+
+```
+irm https://github.com/guplem/AgentHub/releases/latest/download/install.ps1 | iex
+```
+
+On Linux, open a terminal and paste this line:
+
+```
+curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.sh | sh
+```
 
 ## What it will do
 
