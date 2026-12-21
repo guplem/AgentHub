@@ -23,8 +23,10 @@ self.addEventListener("fetch", (event) => {
     fetch(request)
       .then((response) => {
         if (response.ok) {
+          // Every page of the app is the same page: keep it once, as "/".
+          const key = request.mode === "navigate" ? "/" : request;
           const copy = response.clone();
-          caches.open(shell).then((cache) => cache.put(request, copy));
+          caches.open(shell).then((cache) => cache.put(key, copy));
         }
         return response;
       })
@@ -43,7 +45,9 @@ self.addEventListener("fetch", (event) => {
 async function showNewest() {
   let notice = null;
   try {
-    const response = await fetch("/api/remote/notifications/latest", { credentials: "same-origin" });
+    const subscription = await self.registration.pushManager.getSubscription();
+    const endpoint = subscription ? encodeURIComponent(subscription.endpoint) : "";
+    const response = await fetch("/api/remote/notifications/latest?endpoint=" + endpoint, { credentials: "same-origin" });
     if (response.status === 200) notice = await response.json();
   } catch {}
   await self.registration.showNotification(notice ? notice.title : "Agent Hub", {
@@ -59,17 +63,20 @@ self.addEventListener("push", (event) => event.waitUntil(showNewest()));
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const path = event.notification.data && event.notification.data.url ? event.notification.data.url : "/";
-  const url = new URL(path, self.location.origin).href;
+  // Only a page of this app: anything else opens the start page.
+  const target = new URL(path, self.location.origin);
+  const url = target.origin === self.location.origin ? target.href : self.location.origin + "/";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window" });
       for (const client of windows) {
-        if ("focus" in client) {
-          if ("navigate" in client) client.navigate(url);
-          return client.focus();
-        }
+        try {
+          const moved = await client.navigate(url);
+          return (moved || client).focus();
+        } catch {}
       }
       return self.clients.openWindow(url);
-    }),
+    })(),
   );
 });
 `;

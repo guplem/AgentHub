@@ -3,22 +3,42 @@ import { z } from "zod";
 import { PushInfo } from "../../../shared/remote.ts";
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { usePreferences } from "../../app/preferences.tsx";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
 import { keyBytes, platformOf, pushSupport } from "./phone.ts";
 import { phoneMessages } from "./phone-messages.ts";
 import { isStandalone } from "./use-service-worker.ts";
 
+// The worker may never start, such as in a private window: give up after a while.
+function workerReady(): Promise<ServiceWorkerRegistration> {
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error("The service worker did not start."));
+      }, 10_000);
+    }),
+  ]);
+}
+
 async function currentSubscription(): Promise<PushSubscription | null> {
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await workerReady();
   return registration.pushManager.getSubscription();
+}
+
+function sameKey(had: ArrayBuffer | null, wanted: Uint8Array): boolean {
+  if (had === null) return false;
+  const bytes = new Uint8Array(had);
+  return bytes.length === wanted.length && bytes.every((byte, index) => byte === wanted[index]);
 }
 
 // The switch for notifications on this device, with a plain word on the browser's question.
 export function NotificationsSwitch(): ReactNode {
   const t = useT(phoneMessages);
   const toast = useToast();
+  const { language } = usePreferences();
   const support = pushSupport({
-    platform: platformOf(navigator.userAgent),
+    platform: platformOf(navigator.userAgent, navigator.maxTouchPoints),
     standalone: isStandalone(),
     hasPushManager: "PushManager" in window && "serviceWorker" in navigator,
     secure: window.isSecureContext,
@@ -46,14 +66,19 @@ export function NotificationsSwitch(): ReactNode {
       return;
     }
     const { publicKey } = await api.get("/api/remote/push", PushInfo);
-    const registration = await navigator.serviceWorker.ready;
-    const subscription =
-      (await registration.pushManager.getSubscription()) ??
-      (await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: keyBytes(publicKey),
-      }));
-    await api.put("/api/remote/push", subscription.toJSON(), z.undefined());
+    const registration = await workerReady();
+    const key = keyBytes(publicKey);
+    let subscription = await registration.pushManager.getSubscription();
+    // A subscription made with an older key of this computer can never work: make a new one.
+    if (subscription !== null && !sameKey(subscription.options.applicationServerKey, key)) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+    subscription ??= await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: key,
+    });
+    await api.put("/api/remote/push", { ...subscription.toJSON(), language }, z.undefined());
     setOn(true);
   };
   const turnOff = async (): Promise<void> => {

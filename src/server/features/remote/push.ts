@@ -4,7 +4,7 @@
 // payload encryption, only the VAPID signature (RFC 8292). The key lives in the data home.
 import { createPrivateKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { z } from "zod";
-import type { PushNotice, PushSubscriptionBody } from "../../../shared/remote.ts";
+import { PushNotice, type PushMessage, type PushSubscriptionBody } from "../../../shared/remote.ts";
 import { HttpError } from "../../http/router.ts";
 import type { JsonStore } from "../../state/store.ts";
 
@@ -19,6 +19,10 @@ export const StoredPush = z.object({
       // The paired device that subscribed, so its removal ends the subscription. Null: the computer.
       deviceId: z.string().nullable(),
       createdAt: z.string(),
+      language: z.enum(["en", "es", "ca"]),
+      // The newest notice for this device, which its worker reads when a push wakes it. Kept on
+      // disk, because a push may wait a day for a phone that sleeps.
+      notice: PushNotice.nullable(),
     }),
   ),
 });
@@ -38,7 +42,6 @@ const pushHosts = ["fcm.googleapis.com", "push.apple.com", "push.services.mozill
 const ttlSeconds = 86_400;
 const vapidSubject = "https://github.com/guplem/agenthub";
 const maxDevices = 20;
-const keptNotices = 20;
 
 export const fetchSender: PushSender = async (request) => {
   const response = await fetch(request.endpoint, {
@@ -67,8 +70,6 @@ export function isPushEndpoint(endpoint: string): boolean {
 const base64url = (data: Buffer | string): string => Buffer.from(data).toString("base64url");
 
 export class WebPush {
-  private readonly notices: (PushNotice & { readonly at: string })[] = [];
-
   constructor(
     private readonly store: JsonStore<StoredPush>,
     private readonly now: () => Date,
@@ -97,6 +98,8 @@ export class WebPush {
         auth: body.keys.auth,
         deviceId,
         createdAt: this.now().toISOString(),
+        language: body.language,
+        notice: null,
       };
       return { ...current, subscriptions: [...others, entry] };
     });
@@ -117,22 +120,37 @@ export class WebPush {
     }));
   }
 
-  // The newest notice, for the service worker that a push woke.
-  latest(): PushNotice | null {
-    const newest = this.notices.at(-1);
-    if (newest === undefined) return null;
-    const { at: _at, ...notice } = newest;
-    return notice;
+  // The newest notice of one device, for its worker that a push woke.
+  async latest(endpoint: string): Promise<PushNotice | null> {
+    return (await this.store.read()).subscriptions.find((each) => each.endpoint === endpoint)?.notice ?? null;
   }
 
-  // Shows a notice on every subscribed device, or only on `endpoint`. Never throws: a notice must
-  // not break the feature that sends it.
-  async notify(notice: PushNotice, endpoint: string | null = null): Promise<void> {
-    this.notices.push({ ...notice, at: this.now().toISOString() });
-    if (this.notices.length > keptNotices) this.notices.shift();
+  // Shows a message on every subscribed device, each in its own language. Never throws: a notice
+  // must not break the feature that sends it.
+  async notify(message: PushMessage): Promise<void> {
+    await this.deliver((target) => {
+      const text = message.texts[target.language];
+      return { ...text, url: message.url, ...(message.tag === undefined ? {} : { tag: message.tag }) };
+    });
+  }
+
+  // A test notice, to the one device that asked, in the words it sent.
+  async test(notice: PushNotice, endpoint: string): Promise<void> {
+    await this.deliver((target) => (target.endpoint === endpoint ? notice : null));
+  }
+
+  private async deliver(
+    noticeFor: (target: StoredPush["subscriptions"][number]) => PushNotice | null,
+  ): Promise<void> {
     try {
-      const all = (await this.store.read()).subscriptions;
-      const targets = all.filter((each) => endpoint === null || each.endpoint === endpoint);
+      const saved = await this.store.update((current) => ({
+        ...current,
+        subscriptions: current.subscriptions.map((each) => {
+          const notice = noticeFor(each);
+          return notice === null ? each : { ...each, notice };
+        }),
+      }));
+      const targets = saved.subscriptions.filter((each) => noticeFor(each) !== null);
       if (targets.length === 0) return;
       const key = await this.privateKey();
       const publicKey = publicKeyOf(key);
@@ -148,8 +166,9 @@ export class WebPush {
               "Content-Length": "0",
             },
           }).catch(() => 0);
-          // 404 and 410: the browser ended the subscription.
-          if (status === 404 || status === 410) ended.add(target.endpoint);
+          // 404 and 410: the browser ended the subscription. 401 and 403: it was made with a key
+          // that this computer no longer has, so it can never work again.
+          if ([401, 403, 404, 410].includes(status)) ended.add(target.endpoint);
         }),
       );
       if (ended.size > 0)

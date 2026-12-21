@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { notify } from "../../../../../src/server/features/remote/index.ts";
+import { PushMessage } from "../../../../../src/shared/remote.ts";
 
 let home = "";
 let app: RunningApp;
@@ -49,18 +50,17 @@ test("the service worker is served for the whole app, and a phone must pair to g
   expect((await fetch(`${app.url}/api/remote/notifications/latest`)).status).toBe(204);
 });
 
-test("another feature sends a notice through the index, and the worker reads it", async () => {
-  await notify(app.services, {
-    title: "Recipes",
-    body: "The chat finished.",
-    url: "/agents/a1",
-    tag: "chat-1",
-  });
-  const latest = await fetch(`${app.url}/api/remote/notifications/latest`);
-  expect(await latest.json()).toEqual({
-    title: "Recipes",
-    body: "The chat finished.",
-    url: "/agents/a1",
-    tag: "chat-1",
-  });
+test("another feature sends a notice through the index, and a page path is required", async () => {
+  const texts = {
+    en: { title: "t", body: "b" },
+    es: { title: "t", body: "b" },
+    ca: { title: "t", body: "b" },
+  };
+  await notify(app.services, { url: "/agents/a1", tag: "chat-1", texts });
+  const latest = await fetch(`${app.url}/api/remote/notifications/latest?endpoint=x`);
+  expect(latest.status).toBe(204);
+  expect(PushMessage.safeParse({ url: "//evil.example", texts }).success).toBe(false);
+  expect(PushMessage.safeParse({ url: "/\\evil.example", texts }).success).toBe(false);
+  expect(PushMessage.safeParse({ url: "https://evil.example", texts }).success).toBe(false);
+  expect(PushMessage.safeParse({ url: "/agents/a1", texts }).success).toBe(true);
 });

@@ -3,10 +3,11 @@
 
 export type Platform = "iphone" | "android" | "other";
 
-export function platformOf(userAgent: string): Platform {
+// `touchPoints` is `navigator.maxTouchPoints`: an iPad asks for the desktop site and names itself a
+// Mac, but a Mac has no touch screen.
+export function platformOf(userAgent: string, touchPoints = 0): Platform {
   if (/iPhone|iPad|iPod/.test(userAgent)) return "iphone";
-  // An iPad that asks for the desktop site names itself a Mac with touch.
-  if (userAgent.includes("Macintosh") && userAgent.includes("Mobile/")) return "iphone";
+  if (userAgent.includes("Macintosh") && touchPoints > 1) return "iphone";
   if (userAgent.includes("Android")) return "android";
   return "other";
 }

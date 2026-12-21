@@ -44,8 +44,13 @@ export function pushRoutes(pushOf: () => WebPush): Route[] {
     // A test notice to the device that asks, with texts in its own language.
     post("/api/remote/push/test", TestBody, async ({ body }) => {
       const { endpoint, ...notice } = body;
-      await pushOf().notify(notice, endpoint);
+      await pushOf().test(notice, endpoint);
     }),
-    get("/api/remote/notifications/latest", () => pushOf().latest() ?? new Response(null, { status: 204 })),
+    // The worker names its own subscription, so each device reads its own notice.
+    get(
+      "/api/remote/notifications/latest",
+      async ({ query }) =>
+        (await pushOf().latest(query.get("endpoint") ?? "")) ?? new Response(null, { status: 204 }),
+    ),
   ];
 }

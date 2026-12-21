@@ -4,6 +4,9 @@ import { readEvent } from "../../shared/events.ts";
 import { ApiRequestError, reportApiRefusal } from "./api.ts";
 import { createEventStream, type EventStream, type StreamSocket } from "./event-stream.ts";
 
+// A page hidden longer than this opens a new socket when it shows again.
+const sleepMs = 30_000;
+
 // The server closes the socket with this code when the device may no longer use the app.
 const accessEndedCode = 4401;
 
@@ -43,9 +46,17 @@ export function EventStreamProvider({ children }: { readonly children: ReactNode
       },
     });
     const stop = created.onConnection(setConnected);
-    // A phone that wakes, or a network that comes back, tries at once.
+    // A phone that wakes, or a network that comes back, tries at once. After a long sleep the
+    // socket may look open while nobody answers, so it starts again.
+    let hiddenAt = 0;
     const retry = (): void => {
-      if (document.visibilityState === "visible") created.reconnectNow();
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        return;
+      }
+      if (hiddenAt !== 0 && Date.now() - hiddenAt > sleepMs) created.restart();
+      else created.reconnectNow();
+      hiddenAt = 0;
     };
     window.addEventListener("online", retry);
     document.addEventListener("visibilitychange", retry);

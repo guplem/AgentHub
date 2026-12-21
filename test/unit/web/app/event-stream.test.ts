@@ -132,3 +132,14 @@ test("a wake or an online event tries again at once, but never opens a second so
   stream.reconnectNow();
   expect(sockets).toHaveLength(2);
 });
+
+test("a restart after a long sleep drops a socket that looks open and opens a new one", () => {
+  const { sockets, stream, states } = setup();
+  sockets[0]?.onopen?.();
+  stream.restart();
+  expect(sockets[0]?.closed).toBe(true);
+  expect(sockets).toHaveLength(2);
+  sockets[0]?.onclose?.();
+  expect(sockets).toHaveLength(2);
+  expect(states).toEqual([true]);
+});

@@ -13,7 +13,7 @@ interface InstallPrompt extends Event {
 // browser offers its own install (Chrome on Android), a button starts it.
 export function InstallHelp(): ReactNode {
   const t = useT(phoneMessages);
-  const detected = platformOf(navigator.userAgent);
+  const detected = platformOf(navigator.userAgent, navigator.maxTouchPoints);
   const [platform, setPlatform] = useState<Exclude<Platform, "other">>(
     detected === "iphone" ? "iphone" : "android",
   );
@@ -51,6 +51,7 @@ export function InstallHelp(): ReactNode {
           </Button>
         </div>
       )}
+      {prompt !== null && <p>{t("installOr")}</p>}
       {detected === "other" && (
         <Choice
           label={t("installFor")}
