@@ -16,7 +16,8 @@ export interface Services {
   readonly now: () => Date;
   // One JSON file in the state folder, named after the feature, such as `agents` or `backups.settings`.
   readonly store: <T>(name: string, schema: z.ZodType<T>, initial: () => T) => JsonStore<T>;
-  // Lets one more host reach the server, such as a Tailscale name. Returns the undo.
+  // Lets one more host reach the API, as the Host header names it: `name` or `name:port`, such as a
+  // Tailscale name. Returns the undo. Two features may allow the same host; each undo removes one.
   readonly allowHost: (host: string) => () => void;
 }
 

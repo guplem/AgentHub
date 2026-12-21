@@ -48,3 +48,37 @@ test("the event socket says hello first", async () => {
   socket.close();
   expect(EventEnvelope.parse(JSON.parse(first)).type).toBe("stream.hello");
 });
+
+test("when a feature fails to start, the features that started are stopped", async () => {
+  const events: string[] = [];
+  const failure = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0" },
+    features: [
+      { name: "a", start: () => void events.push("start a"), stop: () => void events.push("stop a") },
+      {
+        name: "b",
+        start: () => {
+          throw new Error("b broke");
+        },
+      },
+    ],
+  }).then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(failure).toBeInstanceOf(Error);
+  expect(events).toEqual(["start a", "stop a"]);
+});
+
+test("an allowed host passes until its last undo", async () => {
+  const undoOne = app.services.allowHost("hub.example");
+  const undoTwo = app.services.allowHost("hub.example");
+  const ping = (): Promise<number> =>
+    fetch(`${app.url}/api/system/ping`, { headers: { host: "hub.example" } }).then((r) => r.status);
+  expect(await ping()).toBe(200);
+  undoOne();
+  undoOne();
+  expect(await ping()).toBe(200);
+  undoTwo();
+  expect(await ping()).toBe(403);
+});
