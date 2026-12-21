@@ -18,7 +18,7 @@ import {
 import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
 import { writeNewAgent, folderNameFor } from "./create.ts";
-import { isFolder, readLayout, warningsOf } from "./folder.ts";
+import { exists, isFolder, readLayout, warningsOf } from "./folder.ts";
 import { syncAgentFolder } from "./sync.ts";
 
 const AgentsState = z.object({
@@ -33,7 +33,7 @@ const statusOf: Readonly<Record<AgentError, number>> = {
   "folder-missing": 400,
   "not-a-folder": 400,
   "already-added": 409,
-  "folder-not-empty": 409,
+  "name-taken": 409,
   "cannot-write": 500,
 };
 
@@ -125,7 +125,8 @@ export function createAgentRegistry(services: Services): AgentRegistry {
     },
     add: async (body) => {
       const folder = resolve(body.folder);
-      if (!(await isFolder(folder))) throw agentError("folder-missing");
+      if (!(await isFolder(folder)))
+        throw agentError((await exists(folder)) ? "not-a-folder" : "folder-missing");
       return insert((agents) =>
         newAgent({
           name: body.name ?? (basename(folder) || folder),
@@ -139,10 +140,11 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       const parent = resolve(body.parent);
       const folder = join(parent, folderNameFor(body.name));
       if ((await store.read()).agents.some((agent) => samePath(agent.folder, folder))) {
-        throw agentError("already-added");
+        throw agentError("name-taken");
       }
       const written = await writeNewAgent(folder, body);
-      if (!written.ok) throw agentError(written.reason);
+      if (!written.ok)
+        throw agentError(written.reason === "folder-not-empty" ? "name-taken" : written.reason);
       await store.update((state) => ({ ...state, parent }));
       return insert(() => newAgent({ name: body.name, folder, color: body.color, icon: body.icon ?? "bot" }));
     },

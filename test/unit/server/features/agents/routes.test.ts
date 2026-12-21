@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
@@ -31,6 +31,16 @@ async function call(method: string, path: string, body?: unknown): Promise<Respo
     headers: body === undefined ? {} : { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+}
+
+// Every file of a folder with its content, to prove that nothing changed.
+async function snapshot(folder: string): Promise<Record<string, string>> {
+  const files: Record<string, string> = {};
+  for (const path of (await readdir(folder, { recursive: true })).sort()) {
+    const content = await readFile(join(folder, path)).catch(() => null);
+    files[path] = content === null ? "(folder)" : content.toString("base64");
+  }
+  return files;
 }
 
 const lastList = (): AgentEntry[] | undefined =>
@@ -87,12 +97,20 @@ test("refuses to create an agent in a folder that holds something", async () => 
     language: "en",
   });
   expect(response.status).toBe(409);
-  expect(await response.json()).toEqual({ error: "folder-not-empty" });
+  expect(await response.json()).toEqual({ error: "name-taken" });
+  const again = await call("POST", "/api/agents/create", {
+    name: "Gym  routines",
+    purpose: "",
+    color: "blue",
+    parent: disk,
+    language: "en",
+  });
+  expect(await again.json()).toEqual({ error: "name-taken" });
 });
 
 test("adds the folder of a real agent that has only CLAUDE.md, without a warning or a change", async () => {
   const folder = await makeJobSearchAgent(disk);
-  const before = (await readdir(folder, { recursive: true })).sort();
+  const before = await snapshot(folder);
   const response = await call("POST", "/api/agents/add", { folder });
   expect(response.status).toBe(200);
   const agent = Agent.parse(await response.json());
@@ -101,7 +119,8 @@ test("adds the folder of a real agent that has only CLAUDE.md, without a warning
   const detail = AgentDetail.parse(await (await call("GET", `/api/agents/${agent.id}`)).json());
   expect(detail.layout).toMatchObject({ instructions: "claude", memory: "data", warnings: [] });
   expect(detail.layout.skills.map((skill) => skill.name)).toEqual(["cover-letter", "tailor cv"]);
-  expect((await readdir(folder, { recursive: true })).sort()).toEqual(before);
+  await call("GET", "/api/agents");
+  expect(await snapshot(folder)).toEqual(before);
 });
 
 test("refuses a folder that is already in the list, or that does not exist", async () => {
@@ -111,6 +130,9 @@ test("refuses a folder that is already in the list, or that does not exist", asy
   const missing = await call("POST", "/api/agents/add", { folder: join(disk, "nowhere") });
   expect(missing.status).toBe(400);
   expect(await missing.json()).toEqual({ error: "folder-missing" });
+  await writeFile(join(disk, "a-file.txt"), "x");
+  const file = await call("POST", "/api/agents/add", { folder: join(disk, "a-file.txt") });
+  expect(await file.json()).toEqual({ error: "not-a-folder" });
 });
 
 test("lists a folder with no instructions with a warning", async () => {
