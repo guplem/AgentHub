@@ -11,10 +11,10 @@ on:
   # A retry by hand, such as after the owner adds the signing key. Runs on the tip of main.
   workflow_dispatch:
 
-# One release at a time. A run for a failed Checks run gets its own group, so it never replaces a
-# pending release; a newer pending release includes every commit of the one it replaces.
+# One release at a time. A run that will not release (failed checks, another branch) gets its own
+# group, so it never replaces a pending release; a newer pending release includes every commit of the one it replaces.
 concurrency:
-  group: release-${{ (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') && 'main' || github.run_id }}
+  group: release-${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')) && 'main' || github.run_id }}
   cancel-in-progress: false
 
 env:
@@ -178,6 +178,12 @@ jobs:
               echo "::notice title=Already published::v$VERSION is already published."
               exit 0
             fi
+            # A draft that an older run left for another commit is deleted and made again.
+            if [ "$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" != "$SHA" ]; then
+              gh release delete "v$VERSION" --repo "$GITHUB_REPOSITORY" --yes
+            fi
+          fi
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             # shellcheck disable=SC2086
             gh release upload "v$VERSION" $files --repo "$GITHUB_REPOSITORY" --clobber
           else
