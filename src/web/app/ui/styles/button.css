@@ -1,3 +1,9 @@
+/* A link may look like a button, such as a link to another page or to a download page. */
+a.ui-button {
+  text-decoration: none;
+  align-self: flex-start;
+}
+
 .ui-button {
   display: inline-flex;
   align-items: center;

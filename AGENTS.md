@@ -15,7 +15,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 - `src/shared/` zod schemas and types that cross the wire. Imports nothing of ours.
 - `src/server/http/` router, Host/Origin guard, event bus, WebSocket `/api/events`.
 - `src/server/state/` data home paths, atomic file writes, the JSON store.
-- `src/server/platform/` build info, and the code that touches the system: the lock, the port, the exit codes, the activity registry.
+- `src/server/platform/` build info, and the code that touches the system: the lock, the port, the exit codes, the activity registry, and `runCommand` (`command.ts`), which starts a program on Windows and Linux.
 - `src/server/engine/` the engine registry, `FakeEngine`, `runGuardedTurn`, and later one folder per real adapter. `src/shared/engine-port.ts` and `engine-events.ts` hold the port.
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
@@ -129,6 +129,8 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Use only the HTTP mode of `tailscale serve` (`serve --bg --https=<port> http://127.0.0.1:<port>`). It adds the proxy headers. Raw TCP forwarding (`--tcp`, `--tls-terminated-tcp`) adds none, so every tailnet device would look local.
 - Pairing: the new device shows a 4-letter code, and the person types that code on a trusted page; the prompt never shows the code, so a request from someone else cannot pass for theirs. Each source holds one waiting request. The device then collects an HttpOnly cookie (`__Host-` over HTTPS). Only SHA-256 hashes of tokens are stored (`remote.devices`). Removing a device closes its event socket, and its page shows pairing again.
 - The base offers `services.checkAccess(check)` for this: every `/api` request and the socket pass it after the Host/Origin guard. On the page, a feature's `Gate` wraps the app (the pairing screen) and its `Overlay` shows on every page (the approval prompt). `onApiRefusal` (`src/web/app/api.ts`) hears every 401 and 403.
+- `RemoteWatcher` (`watcher.ts`) reads Tailscale every 30 seconds and on demand, runs `tailscale serve` on the app's own port (`https://<name>.ts.net:7460`, so it never takes 443 from another program), and allows that host through `services.allowHost`. Its step (install, start, sign in, HTTPS, ready, failed) drives the guided setup at `/connect`. Keep the real Tailscale code thin (`tailscale.ts`); `AGENTHUB_TAILSCALE=fake` picks the scripted fake, which the demo uses and `POST /api/remote/fake` moves on.
+- The web feature exports `RemoteSetup`, `useRemoteStatus` and `DevicesList` for the setup wizard and settings.
 - In the demo, a request with `X-Forwarded-For` acts as a phone through Tailscale.
 
 ## Demo, browser tests and captures

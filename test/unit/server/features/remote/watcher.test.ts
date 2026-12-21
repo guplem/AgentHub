@@ -1,0 +1,90 @@
+import { expect, test } from "bun:test";
+import { fakeTailscale } from "../../../../../src/server/features/remote/tailscale-fake.ts";
+import { RemoteWatcher } from "../../../../../src/server/features/remote/watcher.ts";
+import type { RemoteStatus } from "../../../../../src/shared/remote.ts";
+
+function setup(): {
+  watcher: RemoteWatcher;
+  fake: ReturnType<typeof fakeTailscale>;
+  hosts: string[];
+  changes: RemoteStatus[];
+} {
+  const fake = fakeTailscale();
+  const hosts: string[] = [];
+  const changes: RemoteStatus[] = [];
+  const watcher = new RemoteWatcher({
+    client: fake,
+    port: 7460,
+    allowHost: (host) => {
+      hosts.push(host);
+      return () => {
+        hosts.splice(hosts.indexOf(host), 1);
+      };
+    },
+    onChange: (status) => void changes.push(status),
+  });
+  return { watcher, fake, hosts, changes };
+}
+
+test("each Tailscale stage is one step, and ready gives the address", async () => {
+  const { watcher, fake, hosts } = setup();
+  const steps: string[] = [];
+  for (let index = 0; index < 5; index += 1) {
+    steps.push((await watcher.refresh()).step);
+    fake.advance();
+  }
+  expect(steps).toEqual(["install", "start", "sign_in", "https", "ready"]);
+  expect(watcher.status()).toMatchObject({
+    address: "https://home-pc.tail1234.ts.net:7460",
+    localAddress: "http://localhost:7460",
+    account: "person@example.com",
+  });
+  expect(hosts).toEqual(["home-pc.tail1234.ts.net:7460"]);
+});
+
+test("the sign-in step carries Tailscale's link, and HTTPS its page", async () => {
+  const { watcher, fake } = setup();
+  fake.set("needs_login");
+  expect((await watcher.refresh()).link).toBe("https://login.tailscale.com/a/example");
+  fake.set("no_https");
+  expect((await watcher.refresh()).link).toBe("https://login.tailscale.com/admin/dns");
+});
+
+test("the name is allowed only while the app is published, and never after stop", async () => {
+  const { watcher, fake, hosts } = setup();
+  fake.set("ready");
+  await watcher.refresh();
+  expect(hosts).toHaveLength(1);
+  fake.set("stopped");
+  expect((await watcher.refresh()).step).toBe("start");
+  expect(hosts).toEqual([]);
+  fake.set("refused");
+  expect(await watcher.refresh()).toMatchObject({ step: "failed", hint: "operator" });
+  expect(hosts).toEqual([]);
+  fake.set("ready");
+  const reading = watcher.refresh();
+  watcher.stop();
+  await reading;
+  expect(hosts).toEqual([]);
+});
+
+test("a failed publish says what Tailscale said", async () => {
+  const { watcher, fake } = setup();
+  fake.set("ready");
+  fake.serve = () => Promise.resolve({ ok: false, link: null, problem: "serve config denied", hint: null });
+  expect(await watcher.refresh()).toMatchObject({ step: "failed", problem: "serve config denied" });
+});
+
+test("a change is told once, and a sign-in asks Tailscale for a link", async () => {
+  const { watcher, fake, changes } = setup();
+  await watcher.refresh();
+  await watcher.refresh();
+  expect(changes.map((change) => change.step)).toEqual(["install"]);
+  fake.set("needs_login");
+  const after = await watcher.signIn();
+  expect(after).toMatchObject({
+    step: "sign_in",
+    busy: false,
+    link: "https://login.tailscale.com/a/example",
+  });
+});
