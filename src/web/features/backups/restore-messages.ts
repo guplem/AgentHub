@@ -53,6 +53,10 @@ export const restoreMessages = defineMessages({
     stop: "Stop",
     lookFailedTitle: "This place could not be opened",
     loadFailed: "This could not be loaded. Check that Agent Hub is running on your computer.",
+    "problem-no-internet": "GitHub could not be reached. Check your internet connection and try again.",
+    "problem-signed-out": "GitHub asks you to sign in again. Do it in Backups, then try again.",
+    leftOut: "Files with passwords and very large files were never on GitHub, so they are not here.",
+    lookFailedOnline: "Check your internet connection. If it works, sign in to GitHub again in Backups.",
     unchanged: "Nothing was changed.",
     safetyThere: "What it had before is safe in this folder:",
     retry: "Try again",
@@ -111,6 +115,14 @@ export const restoreMessages = defineMessages({
     stop: "Parar",
     lookFailedTitle: "No se ha podido abrir este lugar",
     loadFailed: "No se ha podido cargar. Comprueba que Agent Hub está en marcha en tu ordenador.",
+    "problem-no-internet":
+      "No se ha podido llegar a GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
+    "problem-signed-out":
+      "GitHub te pide que inicies sesión otra vez. Hazlo en Copias de seguridad y vuelve a intentarlo.",
+    leftOut:
+      "Los archivos con contraseñas y los muy grandes nunca han estado en GitHub, así que no están aquí.",
+    lookFailedOnline:
+      "Comprueba tu conexión a internet. Si funciona, inicia sesión en GitHub otra vez en Copias de seguridad.",
     unchanged: "No ha cambiado nada.",
     safetyThere: "Lo que tenía antes está a salvo en esta carpeta:",
     retry: "Volver a intentar",
@@ -169,6 +181,13 @@ export const restoreMessages = defineMessages({
     stop: "Atura",
     lookFailedTitle: "No s'ha pogut obrir aquest lloc",
     loadFailed: "No s'ha pogut carregar. Comprova que Agent Hub està en marxa al teu ordinador.",
+    "problem-no-internet":
+      "No s'ha pogut arribar a GitHub. Comprova la connexió a internet i torna-ho a provar.",
+    "problem-signed-out":
+      "GitHub et demana que tornis a iniciar la sessió. Fes-ho a Còpies de seguretat i torna-ho a provar.",
+    leftOut: "Els fitxers amb contrasenyes i els molt grans no han estat mai a GitHub, així que no són aquí.",
+    lookFailedOnline:
+      "Comprova la connexió a internet. Si funciona, torna a iniciar la sessió a GitHub a Còpies de seguretat.",
     unchanged: "No ha canviat res.",
     safetyThere: "El que tenia abans està fora de perill en aquesta carpeta:",
     retry: "Torna-ho a provar",

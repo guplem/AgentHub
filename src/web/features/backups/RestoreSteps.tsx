@@ -190,7 +190,9 @@ export function AgentStep({
       <EmptyState
         icon={found === "failed" ? "warning" : "folder"}
         title={found === "failed" ? t("lookFailedTitle") : t("noneTitle")}
-        text={found === "failed" ? t("lookFailed") : t("noneText")}
+        text={
+          found === "failed" ? t(source.kind === "github" ? "lookFailedOnline" : "lookFailed") : t("noneText")
+        }
         actions={
           <>
             {found === "failed" && (

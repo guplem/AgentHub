@@ -12,7 +12,7 @@ export const githubMessages = defineMessages({
     makeOpen: "Open GitHub to make an account",
     makeDone: "I have my account now",
     codeTitle: "Type this code on GitHub",
-    codeText: "Open GitHub, type the code, and press the green button to say yes.",
+    codeText: "Open GitHub, type the code and press “Continue”. Then press the green button, “Authorize”.",
     codeAccess:
       "GitHub asks to give Agent Hub access to your private places. Agent Hub only uses the one it makes for your backup.",
     openGitHub: "Open GitHub",
@@ -30,15 +30,17 @@ export const githubMessages = defineMessages({
     "problem-expired": "The code is too old. Try again to get a new one.",
     "problem-failed": "Something did not work on GitHub. Try again in a few minutes.",
     name: "GitHub",
+    openSettings: "Open its settings on GitHub",
     open: "See it on GitHub",
     signIn: "Sign in again",
     ownCopy: "It already has its own copy on the internet",
-    "place-offline": "No connection to the internet. The copy goes on by itself. Last copy: {when}",
-    "place-offline-never": "No connection to the internet. The copy goes on by itself.",
+    "place-offline":
+      "GitHub cannot be reached now. The copy goes on when the connection is back. Last copy: {when}",
+    "place-offline-never": "GitHub cannot be reached now. The copy goes on when the connection is back.",
     "place-slow": "GitHub asks to wait a little. The copy goes on by itself.",
     "place-signed-out": "GitHub asks you to sign in again.",
     "place-public":
-      "Everybody can see this place on GitHub now, so nothing more is copied. Open it on GitHub and make it private in its settings.",
+      "Everybody can see this place on GitHub now, so nothing more is copied. Open its settings, press “Change visibility” and choose private.",
     "place-changed": "Your private place is no longer on GitHub. Sign in again to make a new one.",
     "place-cannot-write": "GitHub did not take the copy. Agent Hub tries again soon.",
     removeText: "The copies that are already on GitHub stay there. Agent Hub forgets your sign-in.",
@@ -47,8 +49,7 @@ export const githubMessages = defineMessages({
   es: {
     title: "Guardar también una copia en internet",
     what: "GitHub es una web gratuita donde la gente guarda archivos. Agent Hub crea ahí un lugar privado que solo ves tú.",
-    notReady:
-      "Aún no está listo en esta versión de Agent Hub. Un lugar de copia en un disco ya funciona hoy.",
+    notReady: "Aún no está listo en esta versión de Agent Hub. Por ahora, guarda la copia en un disco.",
     haveAccount: "Tengo cuenta de GitHub",
     noAccount: "No tengo cuenta",
     makeTitle: "Crea tu cuenta",
@@ -56,7 +57,7 @@ export const githubMessages = defineMessages({
     makeOpen: "Abrir GitHub para crear la cuenta",
     makeDone: "Ya tengo mi cuenta",
     codeTitle: "Escribe este código en GitHub",
-    codeText: "Abre GitHub, escribe el código y pulsa el botón verde para decir que sí.",
+    codeText: "Abre GitHub, escribe el código y pulsa «Continue». Luego pulsa el botón verde, «Authorize».",
     codeAccess:
       "GitHub pregunta si Agent Hub puede entrar en tus lugares privados. Agent Hub solo usa el que crea para tu copia.",
     openGitHub: "Abrir GitHub",
@@ -75,15 +76,18 @@ export const githubMessages = defineMessages({
     "problem-expired": "El código ha caducado. Vuelve a intentarlo para tener uno nuevo.",
     "problem-failed": "Algo no ha funcionado en GitHub. Vuelve a intentarlo en unos minutos.",
     name: "GitHub",
+    openSettings: "Abrir sus ajustes en GitHub",
     open: "Verlo en GitHub",
     signIn: "Iniciar sesión otra vez",
     ownCopy: "Ya tiene su propia copia en internet",
-    "place-offline": "No hay conexión a internet. La copia sigue sola. Última copia: {when}",
-    "place-offline-never": "No hay conexión a internet. La copia sigue sola.",
-    "place-slow": "GitHub pide esperar un poco. La copia sigue sola.",
+    "place-offline":
+      "Ahora no se puede llegar a GitHub. La copia continuará automáticamente cuando vuelva la conexión. Última copia: {when}",
+    "place-offline-never":
+      "Ahora no se puede llegar a GitHub. La copia continuará automáticamente cuando vuelva la conexión.",
+    "place-slow": "GitHub pide esperar un poco. La copia continuará automáticamente.",
     "place-signed-out": "GitHub te pide que inicies sesión otra vez.",
     "place-public":
-      "Ahora todo el mundo puede ver este lugar en GitHub, así que ya no se copia nada. Ábrelo en GitHub y hazlo privado en sus ajustes.",
+      "Ahora todo el mundo puede ver este lugar en GitHub, así que ya no se copia nada. Abre sus ajustes, pulsa «Change visibility» y elige que sea privado.",
     "place-changed": "Tu lugar privado ya no está en GitHub. Inicia sesión otra vez para crear uno nuevo.",
     "place-cannot-write": "GitHub no ha aceptado la copia. Agent Hub lo vuelve a intentar pronto.",
     removeText: "Las copias que ya hay en GitHub se quedan ahí. Agent Hub olvida tu sesión.",
@@ -92,8 +96,7 @@ export const githubMessages = defineMessages({
   ca: {
     title: "Desa també una còpia a internet",
     what: "GitHub és un web gratuït on la gent desa fitxers. Agent Hub hi crea un lloc privat que només veus tu.",
-    notReady:
-      "Encara no està a punt en aquesta versió d'Agent Hub. Un lloc de còpia en un disc ja funciona avui.",
+    notReady: "Encara no està a punt en aquesta versió d'Agent Hub. De moment, desa la còpia en un disc.",
     haveAccount: "Tinc compte de GitHub",
     noAccount: "No tinc compte",
     makeTitle: "Crea el teu compte",
@@ -101,13 +104,13 @@ export const githubMessages = defineMessages({
     makeOpen: "Obre GitHub per crear el compte",
     makeDone: "Ja tinc el compte",
     codeTitle: "Escriu aquest codi a GitHub",
-    codeText: "Obre GitHub, escriu el codi i prem el botó verd per dir que sí.",
+    codeText: "Obre GitHub, escriu el codi i prem «Continue». Després prem el botó verd, «Authorize».",
     codeAccess:
       "GitHub pregunta si Agent Hub pot entrar als teus llocs privats. Agent Hub només fa servir el que crea per a la teva còpia.",
     openGitHub: "Obre GitHub",
     copy: "Copia el codi",
     copied: "Copiat",
-    waiting: "S'espera que ho facis a GitHub",
+    waiting: "Esperant que ho facis a GitHub",
     starting: "S'està demanant el teu codi",
     finishing: "S'està creant el teu lloc privat",
     cancel: "Cancel·la",
@@ -119,15 +122,18 @@ export const githubMessages = defineMessages({
     "problem-expired": "El codi ha caducat. Torna-ho a provar per tenir-ne un de nou.",
     "problem-failed": "Alguna cosa no ha funcionat a GitHub. Torna-ho a provar d'aquí a uns minuts.",
     name: "GitHub",
+    openSettings: "Obre'n la configuració a GitHub",
     open: "Mostra-ho a GitHub",
     signIn: "Torna a iniciar la sessió",
     ownCopy: "Ja té la seva pròpia còpia a internet",
-    "place-offline": "No hi ha connexió a internet. La còpia continua sola. Última còpia: {when}",
-    "place-offline-never": "No hi ha connexió a internet. La còpia continua sola.",
-    "place-slow": "GitHub demana esperar una mica. La còpia continua sola.",
+    "place-offline":
+      "Ara no es pot arribar a GitHub. La còpia continuarà automàticament quan torni la connexió. Última còpia: {when}",
+    "place-offline-never":
+      "Ara no es pot arribar a GitHub. La còpia continuarà automàticament quan torni la connexió.",
+    "place-slow": "GitHub demana esperar una mica. La còpia continuarà automàticament.",
     "place-signed-out": "GitHub et demana que tornis a iniciar la sessió.",
     "place-public":
-      "Ara tothom pot veure aquest lloc a GitHub, així que ja no s'hi copia res. Obre'l a GitHub i fes-lo privat a la configuració.",
+      "Ara tothom pot veure aquest lloc a GitHub, així que ja no s'hi copia res. Obre'n la configuració, prem «Change visibility» i tria que sigui privat.",
     "place-changed":
       "El teu lloc privat ja no és a GitHub. Torna a iniciar la sessió per crear-ne un de nou.",
     "place-cannot-write": "GitHub no ha acceptat la còpia. Agent Hub ho torna a provar aviat.",

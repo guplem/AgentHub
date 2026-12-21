@@ -64,8 +64,13 @@ function PlaceRow({
           {words === null ? t(placeKey(place), when) : tGitHub(words, when)}
         </p>
         {place.link !== null && !signIn && (
-          <a href={place.link} target="_blank" rel="noreferrer" className="backups-place__link">
-            {tGitHub("open")}
+          <a
+            href={place.problem === "public" ? `${place.link}/settings` : place.link}
+            target="_blank"
+            rel="noreferrer"
+            className="backups-place__link"
+          >
+            {tGitHub(place.problem === "public" ? "openSettings" : "open")}
             <Icon name="external-link" size={16} />
           </a>
         )}

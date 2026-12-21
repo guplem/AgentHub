@@ -78,6 +78,7 @@ function Outcome({
           <p className="backups-place__path">{status.safetyCopy}</p>
         </div>
       )}
+      {status.leftOut && <p className="page__note">{t("leftOut")}</p>}
       {status.skipped.length > 0 && (
         <div>
           <p>{t("doneSkipped")}</p>
