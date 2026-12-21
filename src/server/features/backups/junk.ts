@@ -1,0 +1,21 @@
+// What a backup leaves out: things that a program makes again by itself, and never a person's own
+// file. `.git` stays out too: a copy taken while git works can be broken, its many small files are
+// slow in a folder that another program syncs, and its settings can hold a password. The person's
+// files themselves are always copied.
+const junkFolders = new Set(["node_modules", "__pycache__", ".git"]);
+const junkFiles = new Set([".ds_store", "thumbs.db", "desktop.ini", ".git"]);
+
+export function isJunkFolder(name: string): boolean {
+  return junkFolders.has(name.toLowerCase());
+}
+
+export function isJunkFile(name: string): boolean {
+  // Office keeps a `~$name` file next to a document while it is open.
+  return junkFiles.has(name.toLowerCase()) || name.startsWith("~$");
+}
+
+// True when a path that changed, relative to the agent's folder, lies in something left out.
+export function isJunkPath(path: string): boolean {
+  const parts = path.split(/[\\/]/);
+  return parts.some((part) => isJunkFolder(part)) || isJunkFile(parts.at(-1) ?? "");
+}

@@ -1,0 +1,133 @@
+// One folder as one zip file, and back. Files go through as streams, so a very large one does not
+// fill the memory.
+import { createReadStream, createWriteStream } from "node:fs";
+import { mkdir, open, rm, stat, utimes } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import type { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { fromFd, type Entry, type ZipFile as OpenZip } from "yauzl";
+import { ZipFile } from "yazl";
+import { insidePath } from "../agents/index.ts";
+import { Stopped } from "./problems.ts";
+import { fullPath, scanFolder } from "./scan.ts";
+
+// Files that are compressed already. Squeezing them again only takes time.
+const packed =
+  /\.(jpe?g|png|gif|webp|heic|mp[34]|m4[av]|mov|avi|mkv|webm|ogg|zip|7z|rar|gz|docx|xlsx|pptx|pdf)$/i;
+
+// Writes everything in `folder` to the zip file `file`.
+export async function zipFolder(folder: string, file: string, signal?: AbortSignal): Promise<void> {
+  const { files, folders } = await scanFolder(folder);
+  const zip = new ZipFile();
+  const failed = Promise.withResolvers<never>();
+  failed.promise.catch(() => undefined);
+  zip.on("error", (error) => failed.reject(error));
+  // Folders first, so an empty one comes back too.
+  for (const path of [...folders].sort()) {
+    zip.addEmptyDirectory(path, { mtime: (await stat(fullPath(folder, path))).mtime });
+  }
+  for (const [path, found] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    zip.addReadStreamLazy(
+      path,
+      {
+        mtime: new Date(found.mtimeMs),
+        mode: 0o100000 | (found.mode & 0o777),
+        compress: !packed.test(path),
+      },
+      (give) => {
+        if (signal?.aborted === true) {
+          failed.reject(new Stopped());
+          return;
+        }
+        const stream = createReadStream(fullPath(folder, path));
+        stream.on("error", (error) => failed.reject(error));
+        give(null, stream);
+      },
+    );
+  }
+  zip.end();
+  const written = createWriteStream(fullPath(file));
+  try {
+    await Promise.race([pipeline(zip.outputStream, written), failed.promise]);
+  } catch (error) {
+    written.destroy();
+    await rm(fullPath(file), { force: true }).catch(() => undefined);
+    throw error;
+  }
+  const done = await open(fullPath(file), "r+");
+  await done.sync().catch(() => undefined);
+  await done.close();
+}
+
+function openZip(fd: number): Promise<OpenZip> {
+  return new Promise((resolve, reject) => {
+    fromFd(fd, { lazyEntries: true, autoClose: false }, (error, zip) => {
+      if (error === null) resolve(zip);
+      else reject(error);
+    });
+  });
+}
+
+function streamOf(zip: OpenZip, entry: Entry): Promise<Readable> {
+  return new Promise((resolve, reject) => {
+    zip.openReadStream(entry, (error, stream) => {
+      if (error === null) resolve(stream);
+      else reject(error);
+    });
+  });
+}
+
+async function nextEntry(zip: OpenZip): Promise<Entry | null> {
+  return new Promise((resolve, reject) => {
+    const clear = (): void => {
+      zip.removeListener("entry", onEntry);
+      zip.removeListener("end", onEnd);
+      zip.removeListener("error", onError);
+    };
+    const onEntry = (entry: Entry): void => {
+      clear();
+      resolve(entry);
+    };
+    const onEnd = (): void => {
+      clear();
+      resolve(null);
+    };
+    const onError = (error: Error): void => {
+      clear();
+      reject(error);
+    };
+    zip.on("entry", onEntry);
+    zip.on("end", onEnd);
+    zip.on("error", onError);
+    zip.readEntry();
+  });
+}
+
+// Writes the files of the zip `file` into `folder`. An entry that would land outside is refused.
+export async function unzipTo(file: string, folder: string): Promise<void> {
+  const handle = await open(fullPath(file), "r");
+  try {
+    const zip = await openZip(handle.fd);
+    for (let entry = await nextEntry(zip); entry !== null; entry = await nextEntry(zip)) {
+      const isFolder = entry.fileName.endsWith("/");
+      const path = isFolder ? entry.fileName.slice(0, -1) : entry.fileName;
+      const full = insidePath(folder, path);
+      if (full === null) throw new Error(`The backup holds a file with a name that is not allowed: ${path}`);
+      const target = fullPath(full);
+      if (isFolder) {
+        await mkdir(target, { recursive: true });
+        continue;
+      }
+      await mkdir(fullPath(dirname(join(folder, path))), { recursive: true });
+      const mode = (entry.externalFileAttributes >>> 16) & 0o777;
+      await pipeline(
+        await streamOf(zip, entry),
+        createWriteStream(target, { mode: mode === 0 ? 0o644 : mode | 0o600 }),
+      );
+      const when = entry.getLastModDate();
+      await utimes(target, when, when);
+    }
+  } finally {
+    await handle.close();
+  }
+}

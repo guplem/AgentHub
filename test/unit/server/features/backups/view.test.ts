@@ -1,0 +1,65 @@
+import { expect, test } from "bun:test";
+import type { Agent } from "../../../../../src/shared/agents.ts";
+import type { BackupState, PlaceProblem } from "../../../../../src/shared/backups.ts";
+import { backupsView, type PlaceFacts } from "../../../../../src/server/features/backups/view.ts";
+
+const now = new Date("2026-12-21T12:00:00.000Z");
+const agent: Agent = {
+  id: "1",
+  name: "Clase",
+  folder: "/a",
+  color: "blue",
+  icon: "bot",
+  engine: null,
+  trust: "ask",
+  backup: true,
+  createdAt: now.toISOString(),
+};
+
+function place(
+  problem: PlaceProblem | null,
+  copiedDaysAgo: number | null,
+  more: Partial<PlaceFacts> = {},
+): PlaceFacts {
+  const at = copiedDaysAgo === null ? null : new Date(now.getTime() - copiedDaysAgo * 86_400_000);
+  return {
+    id: crypto.randomUUID(),
+    path: "/disk",
+    problem,
+    copying: null,
+    waiting: false,
+    copies: at === null ? {} : { "1": at.toISOString() },
+    results: new Map(),
+    ...more,
+  };
+}
+
+const state = (...places: PlaceFacts[]): BackupState =>
+  backupsView({ enabled: true, historyDays: 14, agents: [agent], places, now }).state;
+
+test("the state at a glance follows the place that needs the most", () => {
+  expect(state()).toBe("no-place");
+  expect(state(place(null, 0))).toBe("safe");
+  expect(state(place(null, 0), place("full", 0))).toBe("problem");
+  expect(state(place(null, 0, { waiting: true }))).toBe("copying");
+  expect(state(place(null, null))).toBe("copying");
+});
+
+test("a disk that is away is calm for a week, then it needs the person", () => {
+  expect(state(place("offline", 2), place(null, 0))).toBe("offline");
+  expect(state(place("offline", 8), place(null, 0))).toBe("problem");
+  expect(state(place("offline", null))).toBe("problem");
+});
+
+test("the newest copy among the places counts for an agent", () => {
+  const view = backupsView({
+    enabled: true,
+    historyDays: 14,
+    agents: [agent, { ...agent, id: "2", backup: false }],
+    places: [place(null, 3), place(null, 1)],
+    now,
+  });
+  expect(view.agents[0]?.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
+  expect(view.agents[1]?.lastCopyAt).toBeNull();
+  expect(view.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
+});
