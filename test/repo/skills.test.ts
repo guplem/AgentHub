@@ -28,8 +28,8 @@ test("the pointer folder holds the same skills", () => {
 for (const skill of skills) {
   test(`${skill} has a name that matches its folder and a description`, () => {
     const fields = frontMatter(join(home, skill, "SKILL.md"));
-    expect(fields.name).toBe(skill);
-    expect(fields.description?.length ?? 0).toBeGreaterThan(20);
+    expect(fields["name"]).toBe(skill);
+    expect(fields["description"]?.length ?? 0).toBeGreaterThan(20);
   });
 
   test(`${skill} has a pointer with the same name and description`, () => {

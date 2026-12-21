@@ -1,0 +1,5 @@
+# The fast checks run before each push. `bun run check` adds dead code and the unit tests.
+pre-push:
+  commands:
+    check:
+      run: bun run check:fast
