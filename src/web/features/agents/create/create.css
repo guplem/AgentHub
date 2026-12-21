@@ -1,0 +1,90 @@
+/* Creating and adding an agent. */
+.agents-create__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.agents-create__ideas {
+  /* On a phone the ideas come first, so they are seen without scrolling past the form. */
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.agents-create__ideas-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.agents-create__idea-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agents-create__idea {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.agents-create__idea:hover {
+  background: var(--surface-soft);
+}
+
+.agents-create__place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.agents-create__path {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.agents-create__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.agents-create__error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .agents-create__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+  }
+
+  .agents-create__ideas {
+    order: 0;
+  }
+
+  .agents-create__idea-list {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -10,6 +10,7 @@ export const messages = defineMessages({
     notFoundTitle: "This page does not exist",
     notFoundText: "The address may be old. Go back to your agents.",
     notFoundAction: "Go to my agents",
+    navCount: "{count} new",
   },
   es: {
     appName: "Agent Hub",
@@ -20,6 +21,7 @@ export const messages = defineMessages({
     notFoundTitle: "Esta página no existe",
     notFoundText: "Puede que la dirección sea antigua. Vuelve a tus agentes.",
     notFoundAction: "Ir a mis agentes",
+    navCount: "{count} nuevos",
   },
   ca: {
     appName: "Agent Hub",
@@ -30,5 +32,6 @@ export const messages = defineMessages({
     notFoundTitle: "Aquesta pàgina no existeix",
     notFoundText: "Potser l'adreça és antiga. Torna als teus agents.",
     notFoundAction: "Ves als meus agents",
+    navCount: "{count} nous",
   },
 });

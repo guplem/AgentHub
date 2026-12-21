@@ -12,7 +12,8 @@
     "src/web/app/events.tsx",
     "src/web/app/router.tsx",
     "test/e2e/**/*.ts",
-    "src/shared/engine-*.ts"
+    "src/shared/engine-*.ts",
+    "src/web/features/*/index.tsx"
   ],
   "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "scripts/**/*.ts"],
   "ignoreExportsUsedInFile": true

@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
+import { FolderListing, type FolderPlace } from "../../../shared/folders.ts";
+import { api } from "../api.ts";
+import { useT } from "../i18n/index.ts";
+import { Button, Icon, Spinner, TextField, type IconName } from "../ui/index.ts";
+import { messages } from "./messages.ts";
+import {
+  errorKey,
+  isFolderMissing,
+  listingPath,
+  selectedPlace,
+  type PickerErrorKey,
+} from "./picker-logic.ts";
+
+export interface FolderPickerProps {
+  // The folder to show. Null shows the home folder.
+  readonly value: string | null;
+  // Called each time another folder is open, with its full path.
+  readonly onChange: (path: string) => void;
+}
+
+const placeIcons: Readonly<Record<FolderPlace["kind"], IconName>> = {
+  home: "home",
+  documents: "file",
+  desktop: "monitor",
+  downloads: "download",
+  drive: "drive",
+};
+
+export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode {
+  const t = useT(messages);
+  const [target, setTarget] = useState<string | null>(value);
+  const [listing, setListing] = useState<FolderListing | null>(null);
+  const [failure, setFailure] = useState<PickerErrorKey | null>(null);
+  const [version, setVersion] = useState(0);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [createError, setCreateError] = useState<PickerErrorKey | null>(null);
+  const [saving, setSaving] = useState(false);
+  const fellBack = useRef(false);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const shown = useRef<string | null>(null);
+  shown.current = listing?.path ?? null;
+
+  // A new value from the parent that is not the folder on screen opens that folder.
+  useEffect(() => {
+    if (value !== null && value !== shown.current) setTarget(value);
+  }, [value]);
+
+  useEffect(() => {
+    let current = true;
+    setFailure(null);
+    api.get(listingPath(target), FolderListing).then(
+      (next) => {
+        if (!current) return;
+        setListing(next);
+        onChangeRef.current(next.path);
+      },
+      (error: unknown) => {
+        if (!current) return;
+        if (target !== null && !fellBack.current && isFolderMissing(error)) {
+          fellBack.current = true;
+          setTarget(null);
+          return;
+        }
+        setFailure(errorKey(error));
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [target, version]);
+
+  const open = (path: string): void => {
+    setCreating(false);
+    setCreateError(null);
+    setTarget(path);
+  };
+
+  const create = (event: SyntheticEvent): void => {
+    event.preventDefault();
+    if (listing === null || saving) return;
+    setSaving(true);
+    setCreateError(null);
+    api.post("/api/folders", { parent: listing.path, name }, FolderListing).then(
+      (next) => {
+        setSaving(false);
+        setCreating(false);
+        setName("");
+        setListing(next);
+        setTarget(next.path);
+        onChangeRef.current(next.path);
+      },
+      (error: unknown) => {
+        setSaving(false);
+        setCreateError(errorKey(error));
+      },
+    );
+  };
+
+  if (listing === null) {
+    return (
+      <div className="folder-picker">
+        {failure === null ? (
+          <Spinner />
+        ) : (
+          <div className="folder-picker__problem">
+            <p role="alert" className="folder-picker__error">
+              {t(failure)}
+            </p>
+            <Button
+              icon="refresh"
+              onClick={() => {
+                setVersion((n) => n + 1);
+              }}
+            >
+              {t("tryAgain")}
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const place = selectedPlace(listing.places, listing.path);
+  const placeLabel = (item: FolderPlace): string => (item.kind === "drive" ? item.name : t(item.kind));
+  return (
+    <div className="folder-picker">
+      <ul className="folder-picker__places" aria-label={t("places")}>
+        {listing.places.map((item) => (
+          <li key={item.path}>
+            <button
+              type="button"
+              className="folder-picker__place"
+              aria-pressed={place === item}
+              onClick={() => {
+                open(item.path);
+              }}
+            >
+              <Icon name={placeIcons[item.kind]} size={18} />
+              {placeLabel(item)}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <section className="folder-picker__current" aria-label={t("current")}>
+        <div className="folder-picker__where">
+          <h3 className="folder-picker__name">{listing.name}</h3>
+          <p className="folder-picker__path">{listing.path}</p>
+        </div>
+        {listing.parent !== null && (
+          <Button
+            iconOnly
+            variant="secondary"
+            icon="arrow-up"
+            label={t("goUp")}
+            onClick={() => {
+              if (listing.parent !== null) open(listing.parent);
+            }}
+          />
+        )}
+      </section>
+      {failure !== null && (
+        <p role="alert" className="folder-picker__error">
+          {t(failure)}
+        </p>
+      )}
+      {listing.folders.length === 0 ? (
+        <p className="folder-picker__empty">{t("noFolders")}</p>
+      ) : (
+        <ul className="folder-picker__list" aria-label={t("folders", { name: listing.name })}>
+          {listing.folders.map((folder) => (
+            <li key={folder.path}>
+              <button
+                type="button"
+                className="folder-picker__row"
+                aria-label={t("open", { name: folder.name })}
+                onClick={() => {
+                  open(folder.path);
+                }}
+              >
+                <Icon name="folder" />
+                <span className="folder-picker__row-name">{folder.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {creating ? (
+        <form className="folder-picker__form" onSubmit={create}>
+          <TextField
+            label={t("newFolderName")}
+            value={name}
+            autoFocus
+            autoComplete="off"
+            onChange={(event) => {
+              setName(event.target.value);
+            }}
+            {...(createError === null ? {} : { error: t(createError) })}
+          />
+          <div className="folder-picker__form-actions">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setCreating(false);
+                setCreateError(null);
+              }}
+            >
+              {t("cancel")}
+            </Button>
+            <Button type="submit" variant="primary" busy={saving} disabled={name.trim() === ""}>
+              {t("create")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button
+          icon="folder-plus"
+          onClick={() => {
+            setCreating(true);
+          }}
+        >
+          {t("newFolder")}
+        </Button>
+      )}
+    </div>
+  );
+}
