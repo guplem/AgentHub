@@ -3,7 +3,8 @@ import type { WebFeature } from "../../app/feature.ts";
 import { text, useT } from "../../app/i18n/index.ts";
 import { usePreferences, type LanguageChoice } from "../../app/preferences.tsx";
 import type { ThemeChoice } from "../../app/theme.ts";
-import { Card, Choice } from "../../app/ui/index.ts";
+import { Link } from "../../app/router.tsx";
+import { Card, Choice, Icon } from "../../app/ui/index.ts";
 import { DevicesList } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
 
@@ -50,6 +51,10 @@ function SettingsPage(): ReactNode {
         <div className="stack">
           <h2 className="page__heading">{t("devices")}</h2>
           <p className="page__note">{t("devicesText")}</p>
+          <Link to="/connect" className="ui-button ui-button--secondary ui-button--md">
+            <Icon name="smartphone" size={20} />
+            <span className="ui-button__text">{t("openOnDevice")}</span>
+          </Link>
           <DevicesList />
         </div>
       </Card>

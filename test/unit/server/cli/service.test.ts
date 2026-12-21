@@ -134,3 +134,26 @@ test("another program on 7460 makes the install store the next free port", async
     await blocker.stop(true);
   }
 });
+
+test("on Windows, a query that never answers is no proof that the start at sign-in is off", async () => {
+  const { system } = fakeSystem("win32", (command) => (command.includes("query") ? -1 : 0));
+  const result = await cli(["service", "remove"], env(), system);
+  expect(result.code).toBe(1);
+  expect(result.err).toContain("could not be turned off");
+});
+
+test("on Linux, a failed re-install keeps the unit that worked before", async () => {
+  const { system } = fakeSystem("linux");
+  await cli(["service", "install"], env(), system);
+  const unit = join(home, ".config", "systemd", "user", "agenthub.service");
+  const before = readFileSync(unit, "utf8");
+  const failing = fakeSystem("linux", (command) =>
+    command.join(" ") === "systemctl --user enable agenthub.service" ? 1 : 0,
+  );
+  await cli(
+    ["service", "install"],
+    { ...env(), AGENTHUB_LANG: "ca" },
+    { ...failing.system, self: ["/new/agenthub"] },
+  );
+  expect(readFileSync(unit, "utf8")).toBe(before);
+});

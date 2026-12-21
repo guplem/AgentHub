@@ -161,3 +161,10 @@ test("a device cannot dodge the one-request rule with its own forwarded address"
   expect(pending).toHaveLength(1);
   await local(`/api/remote/pairing/${pending[0]?.id ?? ""}/deny`, { method: "POST" });
 });
+
+test("the status says where remote access stands, and the fake moves on only in the demo", async () => {
+  const status = (await (await local("/api/remote/status")).json()) as { localAddress: string };
+  expect(status.localAddress).toStartWith("http://localhost:");
+  expect((await local("/api/remote/fake", { method: "POST", body: "{}" })).status).toBe(404);
+  expect((await remote("/api/remote/status")).status).toBe(401);
+});

@@ -1,0 +1,71 @@
+import { type ReactNode } from "react";
+import { useT } from "../../app/i18n/index.ts";
+import { Link } from "../../app/router.tsx";
+import { Button, Card, EmptyState, Icon } from "../../app/ui/index.ts";
+import { connectMessages } from "./connect-messages.ts";
+import { DevicesPage } from "./Devices.tsx";
+import { AddressBlock, OpenOnDevice } from "./OpenOnDevice.tsx";
+import { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
+import { isLocalPage } from "./setup-steps.ts";
+import { useRemoteStatus } from "./use-remote-status.ts";
+
+// "Open on another device": the guided setup until remote access works, then the address with
+// copy, share and a QR code, and the steps for the phone. On the computer, also its own address.
+function Connect(): ReactNode {
+  const t = useT(connectMessages);
+  const remote = useRemoteStatus();
+  const status = remote.status;
+  const local = isLocalPage(location.hostname);
+  if (remote.failed && status === undefined)
+    return (
+      <EmptyState
+        icon="wifi-off"
+        title={t("loadFailed")}
+        actions={
+          <Button variant="primary" onClick={remote.check}>
+            {t("retry")}
+          </Button>
+        }
+      />
+    );
+  if (status === undefined) return null;
+  if (status.step !== "ready" || status.address === null)
+    return (
+      <>
+        <p className="page__note">{t("setupIntro")}</p>
+        <RemoteSetup remote={remote} />
+      </>
+    );
+  return (
+    <>
+      {local && <PhoneSteps status={status} />}
+      <OpenOnDevice address={status.address} />
+      <p className="page__note">{t("notOpening")}</p>
+      <div className="remote-actions">
+        <Link to="/connect/devices" className="ui-button ui-button--ghost ui-button--md">
+          <Icon name="smartphone" size={20} />
+          <span className="ui-button__text">{t("devices")}</span>
+        </Link>
+      </div>
+      {local && (
+        <Card>
+          <div className="stack">
+            <h2 className="page__heading">{t("localTitle")}</h2>
+            <AddressBlock address={status.localAddress} qr={false} />
+          </div>
+        </Card>
+      )}
+    </>
+  );
+}
+
+export function ConnectPage({ rest }: { readonly rest: string }): ReactNode {
+  const t = useT(connectMessages);
+  if (rest === "/devices") return <DevicesPage />;
+  return (
+    <section className="page">
+      <h1 className="page__title">{t("title")}</h1>
+      <Connect />
+    </section>
+  );
+}
