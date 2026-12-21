@@ -137,6 +137,9 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - `worker.ts` works through the agents of one place, and each place has its own worker. `destination.ts` is the port: something new that keeps copies is a new `Destination`. Throw `PlaceFailure` when the whole place waits, `AgentFailure` when only this agent does.
 - `watch.ts` hears changes; every 10 minutes `manager.ts` compares every agent, for the changes that the system did not tell. Only the agent's folder is read when nothing changed.
 - `GET /api/backups` gives the `BackupsView`; `backups.changed` sends each new one. A place that is away is calm (`offline`) for a week, then a `problem`.
+- Restore (`restore.ts`): the copy arrives whole in a hidden folder beside its place, then becomes a new agent, or takes the place of what an agent holds after a safety copy (`<folder> (before <day>)`). All copies pause meanwhile. `sources.ts` is the port to read copies from. A restore of the live copy on a new computer goes on in the same copy. `GET`, `POST` and `DELETE /api/backups/restore`, and `backups.restore` for the progress.
+- The web feature (`src/web/features/backups/`) exports `BackupsSummary` (a card for settings), `BackupsSetup` (the places, for the setup wizard), `RestoreAgent` (the whole restore) and `useBackupHealth()`, whose `broken` is the red mark. Its page is `/settings/backups`, with `/settings/backups/restore`.
+- In the demo, `POST /api/backups/demo` with a `scene` (`src/server/features/backups/scenes.ts`) shows a state that is hard to bring about: `empty`, `copying`, `offline`, `full`, and `real` to end it.
 - Build a path of a copy with `fullPath` (`scan.ts`), which gives Windows the long form.
 
 ## Folders
