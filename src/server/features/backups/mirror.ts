@@ -25,6 +25,7 @@ export interface MirrorResult {
   readonly skipped: readonly SkippedFile[];
 }
 
+const clockStepMs = 50;
 const fullCodes = new Set(["ENOSPC", "EDQUOT"]);
 const nameCodes = new Set(["EINVAL", "ENAMETOOLONG", "EILSEQ", "ENOENT"]);
 
@@ -92,6 +93,10 @@ async function copyWhole(
   let before = await stat(from).catch(() => null);
   for (let attempt = 1; ; attempt += 1) {
     if (before === null) return "gone";
+    // The clock of a disk moves in steps, on Windows of up to 16 ms. A file that changed just now
+    // could change again within one step and keep its time, so the copy waits for the next steps.
+    const young = clockStepMs - (Date.now() - before.mtimeMs);
+    if (young > 0) await Bun.sleep(Math.min(young, clockStepMs));
     await (options.copy ?? copyFile)(from, temporary);
     const after = await stat(from).catch(() => null);
     const steady = after?.size === before.size && after.mtimeMs === before.mtimeMs;

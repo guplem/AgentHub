@@ -192,14 +192,14 @@ test('a copy that was deleted by hand comes back with "Check now"', async () => 
 });
 
 test("turning the switch off stops the copy that runs", async () => {
-  const files = Object.fromEntries(Array.from({ length: 1500 }, (_, index) => [`${String(index)}.md`, "x"]));
+  const files = Object.fromEntries(Array.from({ length: 400 }, (_, index) => [`${String(index)}.md`, "x"]));
   await hub.addAgent("Grande", files);
   await hub.addPlace();
-  await hub.until((view) => view.places[0]?.copying !== null && view.places[0]!.copying.done > 20);
+  await hub.until((view) => view.places[0]?.copying !== null && view.places[0]!.copying.done > 5);
   await hub.call("PATCH", "/api/backups", { enabled: false });
   await hub.until((view) => view.places[0]?.copying === null);
-  expect((await readdir(join(hub.backup, "Grande"))).length).toBeLessThan(1500);
+  expect((await readdir(join(hub.backup, "Grande"))).length).toBeLessThan(400);
   await hub.call("PATCH", "/api/backups", { enabled: true });
   await hub.until(safe);
-  expect(await readdir(join(hub.backup, "Grande"))).toHaveLength(1500);
-});
+  expect(await readdir(join(hub.backup, "Grande"))).toHaveLength(400);
+}, 30_000);
