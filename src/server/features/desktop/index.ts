@@ -40,6 +40,7 @@ export const feature: ServerFeature = {
         port: Number(new URL(request.url).port || services.config.port),
         activity: services.activity.state(),
         supervised: (services.env[supervisedVariable] ?? "") !== "",
+        pid: process.pid,
         startedAt,
       })),
       exitRoute(services, "/api/desktop/quit", "quit"),
