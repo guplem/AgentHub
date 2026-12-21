@@ -1,21 +1,21 @@
 // Lists and gives the files of an agent, only inside its folder (`inside.ts` keeps them there).
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
-import { fileTypeOf, type FileEntry, type FileListing } from "../../../shared/agent-files.ts";
+import { basename, join } from "node:path";
+import { fileErrors, fileTypeOf, type FileEntry, type FileListing } from "../../../shared/agent-files.ts";
 import { HttpError } from "../../http/router.ts";
 import { realInside } from "./inside.ts";
 
 // The answer for any path that is outside the folder, missing, or of the wrong kind. One answer for
 // all, so a request learns nothing about what lies outside.
-const notFound = (): HttpError => new HttpError(404, "file-not-found");
+const notFound = (): HttpError => new HttpError(404, fileErrors[0]);
 
 const joinPath = (folder: string, name: string): string => (folder === "" ? name : `${folder}/${name}`);
 
 // The folder at `path` inside the agent's folder, sorted with folders first. Hidden names are left out.
 export async function listFiles(root: string, path: string): Promise<FileListing> {
-  const clean = path.replaceAll("\\", "/").replace(/^\/+|\/+$/g, "");
-  const folder = await realInside(root, clean);
+  const folder = await realInside(root, path);
   if (folder === null) throw notFound();
+  const clean = path.replace(/\/+$/, "").replace(/^(\.\/)+/, "");
   let names: string[];
   try {
     names = await readdir(folder);
@@ -57,7 +57,7 @@ export async function listFiles(root: string, path: string): Promise<FileListing
 }
 
 // The file at `path` inside the agent's folder. A download comes as an attachment with its own name.
-// Every file comes sandboxed: an HTML file that an agent made cannot run code in Agent Hub's page.
+// Every file but a PDF comes sandboxed: an HTML file that an agent made cannot run code in Agent Hub's page.
 export async function fileResponse(root: string, path: string, download: boolean): Promise<Response> {
   const full = await realInside(root, path);
   if (full === null) throw notFound();
@@ -67,7 +67,7 @@ export async function fileResponse(root: string, path: string, download: boolean
   } catch {
     throw notFound();
   }
-  const name = path.replaceAll("\\", "/").split("/").at(-1) ?? "file";
+  const name = basename(full);
   const type = fileTypeOf(name);
   const contentType =
     type === "markdown" || type === "text" || type === "html"
@@ -78,7 +78,8 @@ export async function fileResponse(root: string, path: string, download: boolean
     headers: {
       "content-type": contentType,
       "content-disposition": disposition,
-      "content-security-policy": "sandbox",
+      // A PDF runs no script in the page, and the browser's PDF viewer does not load in a sandbox.
+      ...(type === "pdf" ? {} : { "content-security-policy": "sandbox" }),
       "x-content-type-options": "nosniff",
       "cache-control": "no-store",
     },

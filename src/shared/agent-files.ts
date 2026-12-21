@@ -48,6 +48,10 @@ export const FileListing = z.object({
 });
 export type FileListing = z.infer<typeof FileListing>;
 
+// The reason in an error answer of the files routes: the path is outside the folder, missing, or of
+// the wrong kind. An unknown agent answers `not-found` (see `agentErrors`).
+export const fileErrors = ["file-not-found"] as const;
+
 // The address of a file of an agent, to show it in the page or to download it.
 export function fileUrl(agentId: string, path: string, download = false): string {
   const query = new URLSearchParams({ path });

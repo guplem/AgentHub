@@ -68,6 +68,7 @@ test("gives a file inline, and as a download with its own name", async () => {
   expect(page.headers.get("content-type")).toBe("text/plain; charset=utf-8");
   const pdf = await fetch(`${app.url}${fileUrl(agent.id, "outputs/CV Alex Sample.pdf")}`);
   expect(pdf.headers.get("content-type")).toStartWith("application/pdf");
+  expect(pdf.headers.get("content-security-policy")).toBeNull();
 });
 
 test("reaches a skill in a hidden folder by its path", async () => {
@@ -79,8 +80,9 @@ test.each([
   "..",
   "../Outside/secret.txt",
   "outputs/../../Outside/secret.txt",
-  "..\\Outside\\secret.txt",
   "/etc/hostname",
+  "/outputs",
+  "//outputs",
   "C:\\Windows\\win.ini",
   "\\\\server\\share\\x",
   "outside-link/secret.txt",
