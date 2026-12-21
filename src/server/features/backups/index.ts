@@ -7,14 +7,18 @@ import {
   RestoreSource,
   type BackupsView,
   type FoundBackup,
+  type GitHubStatus,
   type RestoreStatus,
 } from "../../../shared/backups.ts";
 import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import { seedDemoBackups } from "./demo.ts";
+import { fakeOf } from "./github/index.ts";
 import { BackupManager, usualTimes, type BackupTimes } from "./manager.ts";
 import { Restorer } from "./restore.ts";
 import { DemoBody } from "./scenes.ts";
+
+const FakeAnswer = z.object({ login: z.enum(["waiting", "approved", "refused"]) });
 
 interface Running {
   readonly manager: BackupManager;
@@ -58,6 +62,17 @@ export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFea
           restorer().start(body),
         ),
         del("/api/backups/restore", (): Promise<RestoreStatus> => restorer().clear()),
+        get("/api/backups/github", (): GitHubStatus => manager().github.status),
+        post("/api/backups/github/connect", z.object({}), (): Promise<GitHubStatus> =>
+          manager().github.connect(),
+        ),
+        del("/api/backups/github/connect", (): Promise<GitHubStatus> => manager().github.cancel()),
+        // What the person does on the page of the GitHub in memory.
+        post("/api/backups/github/fake", FakeAnswer, ({ body }): undefined => {
+          const fake = fakeOf(services);
+          if (fake === null) throw new HttpError(404, "Not found");
+          fake.login = body.login;
+        }),
         // The demo and the captures show a state that is hard to bring about.
         post("/api/backups/demo", DemoBody, ({ body }): BackupsView => {
           if (services.env["AGENTHUB_ENGINE"] !== "fake") throw new HttpError(404, "Not found");

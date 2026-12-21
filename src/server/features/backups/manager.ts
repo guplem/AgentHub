@@ -1,7 +1,6 @@
 // The backups of one running app: which places there are, which agents wait, and what the page shows.
 import { stat } from "node:fs/promises";
 import { isAbsolute, resolve } from "node:path";
-import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
 import {
   backupsChanged,
@@ -11,10 +10,25 @@ import {
 } from "../../../shared/backups.ts";
 import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
-import { agentsOf, samePath } from "../agents/index.ts";
-import { folderDestination } from "./destination.ts";
+import { agentsOf } from "../agents/index.ts";
+import type { RepositoryName } from "./github/api.ts";
+import { createGitHub } from "./github/index.ts";
+import type { Remote } from "./github/remote.ts";
+import type { GitHubService } from "./github/service.ts";
+import {
+  firstSettings,
+  holdsFolder,
+  openDestination,
+  sameRepository,
+  settingsStore,
+  shownPlace,
+  Status,
+  type PlaceStatus,
+  type Settings,
+  type StoredPlace,
+} from "./settings.ts";
 import { demoView, type DemoScene } from "./scenes.ts";
-import { openPlace, rootOf } from "./place.ts";
+import { openPlace } from "./place.ts";
 import { PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
 import { backupsView, type PlaceFacts } from "./view.ts";
@@ -40,23 +54,6 @@ export const usualTimes: BackupTimes = {
   retryMs: 60_000,
 };
 
-const Settings = z.object({
-  enabled: z.boolean(),
-  historyDays: z.number().int(),
-  places: z.array(z.object({ id: z.string(), path: z.string() })),
-});
-type Settings = z.infer<typeof Settings>;
-
-const PlaceStatus = z.object({
-  // True once the place held a copy.
-  opened: z.boolean(),
-  // When each agent last had a current copy, by agent id.
-  copies: z.record(z.string(), z.string()),
-});
-type PlaceStatus = z.infer<typeof PlaceStatus>;
-const Status = z.object({ places: z.record(z.string(), PlaceStatus) });
-type Status = z.infer<typeof Status>;
-
 const statusOf: Readonly<Record<BackupError, number>> = {
   "not-found": 404,
   "folder-missing": 400,
@@ -72,24 +69,16 @@ export function backupError(reason: BackupError): HttpError {
   return new HttpError(statusOf[reason], reason);
 }
 
-const firstSettings = (): Settings => ({ enabled: true, historyDays: 14, places: [] });
-
-// Puts a place in the settings before the backups start. Only the demo does this.
-export async function addPlaceToStore(services: Services, path: string): Promise<void> {
-  await services
-    .store("backups", Settings, firstSettings)
-    .write({ ...firstSettings(), places: [{ id: crypto.randomUUID(), path }] });
-}
-
 interface Place {
-  readonly id: string;
-  readonly path: string;
+  readonly stored: StoredPlace;
   readonly status: PlaceStatus;
   readonly worker: PlaceWorker;
   readonly forget: () => void;
 }
 
 export class BackupManager {
+  // The login to GitHub and its repository.
+  readonly github: GitHubService;
   readonly #services: Services;
   readonly #times: BackupTimes;
   readonly #settingsStore;
@@ -108,8 +97,9 @@ export class BackupManager {
 
   constructor(services: Services, times: BackupTimes) {
     this.#services = services;
+    this.github = createGitHub(services, (repo) => this.#connected(repo));
     this.#times = times;
-    this.#settingsStore = services.store("backups", Settings, firstSettings);
+    this.#settingsStore = settingsStore(services);
     this.#statusStore = services.store("backups.status", Status, (): Status => ({ places: {} }));
     this.#watch = new FolderWatch({
       settleMs: times.settleMs,
@@ -132,6 +122,7 @@ export class BackupManager {
 
   async stop(): Promise<void> {
     this.#ended = true;
+    await this.github.cancel();
     if (this.#check !== null) clearInterval(this.#check);
     if (this.#saying !== null) clearTimeout(this.#saying);
     await this.#refreshing;
@@ -181,8 +172,7 @@ export class BackupManager {
       halfRestored: this.halfRestored,
       now: this.#services.now(),
       places: this.#places.map((place): PlaceFacts => ({
-        id: place.id,
-        path: place.path,
+        ...shownPlace(place.stored),
         problem: place.worker.problem,
         copying: place.worker.copying,
         waiting: place.worker.waiting,
@@ -206,7 +196,7 @@ export class BackupManager {
     const path = resolve(given);
     const found = isAbsolute(given) ? await stat(fullPath(path)).catch(() => null) : null;
     if (found?.isDirectory() !== true) throw backupError("folder-missing");
-    if (this.#settings.places.some((place) => samePath(place.path, path))) throw backupError("already-added");
+    if (holdsFolder(this.#settings, path)) throw backupError("already-added");
     const real = await realOf(path);
     for (const agent of await agentsOf(this.#services).list()) {
       const folder = await realOf(agent.folder).catch(() => resolve(agent.folder));
@@ -219,14 +209,41 @@ export class BackupManager {
       if (error instanceof PlaceFailure) throw backupError("cannot-write");
       throw error;
     }
-    const place = { id: crypto.randomUUID(), path };
-    this.#settings = await this.#settingsStore.update((settings) => {
-      if (settings.places.some((other) => samePath(other.path, path))) throw backupError("already-added");
-      return { ...settings, places: [...settings.places, place] };
+    await this.#add({ kind: "folder", id: crypto.randomUUID(), path }, (settings) => {
+      if (holdsFolder(settings, path)) throw backupError("already-added");
+      return settings.places;
     });
+    return this.view();
+  }
+
+  // The person signed in to GitHub, and `repo` is their repository. One repository at a time.
+  async #connected(repo: RepositoryName): Promise<void> {
+    const same = this.#places.find((place) => sameRepository(place.stored, repo));
+    if (same !== undefined) {
+      this.startAgain(same.stored.id);
+      return;
+    }
+    const old = this.#places.filter((place) => place.stored.kind === "github");
+    this.#places = this.#places.filter((place) => !old.includes(place));
+    await Promise.all(old.map((place) => place.worker.end()));
+    await this.#add({ kind: "github", id: crypto.randomUUID(), ...repo }, (settings) =>
+      settings.places.filter((place) => place.kind !== "github"),
+    );
+  }
+
+  // Where a restore reads from GitHub. Null while it is not connected.
+  get githubRemote(): Remote | null {
+    const stored = this.#places.find((place) => place.stored.kind === "github")?.stored;
+    return stored?.kind === "github" ? this.github.remote(stored) : null;
+  }
+
+  async #add(place: StoredPlace, others: (settings: Settings) => readonly StoredPlace[]): Promise<void> {
+    this.#settings = await this.#settingsStore.update((settings) => ({
+      ...settings,
+      places: [...others(settings), place],
+    }));
     this.#places.push(this.#open(place, undefined));
     await this.refresh();
-    return this.view();
   }
 
   // Takes a place off the list. Its copies stay on the disk.
@@ -238,6 +255,8 @@ export class BackupManager {
     }));
     this.#places = this.#places.filter((other) => other !== place);
     await place.worker.end();
+    // The repository stays on GitHub. Only the login goes.
+    if (place.stored.kind === "github") await this.github.signOut();
     await this.#saveStatus();
     this.#say();
     return this.view();
@@ -248,6 +267,7 @@ export class BackupManager {
     const place = this.#mustFind(id);
     place.status.opened = false;
     place.forget();
+    place.worker.clearProblem();
     place.worker.mark(this.#ids(), true);
     return this.view();
   }
@@ -266,7 +286,7 @@ export class BackupManager {
 
   // The folders of the places, for a restore that must not write into them.
   get placePaths(): readonly string[] {
-    return this.#places.map((place) => place.path);
+    return this.#settings.places.flatMap((place) => (place.kind === "folder" ? [place.path] : []));
   }
 
   // Compares every agent now, also in a place that waits after a problem.
@@ -284,7 +304,7 @@ export class BackupManager {
   }
 
   #mustFind(id: string): Place {
-    const place = this.#places.find((other) => other.id === id);
+    const place = this.#places.find((other) => other.stored.id === id);
     if (place === undefined) throw backupError("not-found");
     return place;
   }
@@ -306,14 +326,13 @@ export class BackupManager {
     for (const place of this.#places) place.worker.mark(list);
   }
 
-  #open(place: { id: string; path: string }, saved: PlaceStatus | undefined): Place {
+  #open(stored: StoredPlace, saved: PlaceStatus | undefined): Place {
     const status: PlaceStatus = saved ?? { opened: false, copies: {} };
-    const destination = folderDestination({
-      ...place,
-      now: this.#services.now,
+    const destination = openDestination(stored, {
+      services: this.#services,
+      github: this.github,
       historyDays: () => this.#settings.historyDays,
       hadCopies: () => status.opened,
-      exclude: [this.#services.paths.state, rootOf(place.path)],
     });
     const worker = new PlaceWorker({
       destination,
@@ -329,7 +348,7 @@ export class BackupManager {
         status.copies[id] = at;
       },
     });
-    return { ...place, status, worker, forget: destination.forget };
+    return { stored, status, worker, forget: destination.forget };
   }
 
   // Tells the pages, and saves the times of the copies. Many changes at once make one message.
@@ -344,7 +363,7 @@ export class BackupManager {
 
   async #saveStatus(): Promise<void> {
     await this.#statusStore.write({
-      places: Object.fromEntries(this.#places.map((place) => [place.id, place.status])),
+      places: Object.fromEntries(this.#places.map((place) => [place.stored.id, place.status])),
     });
   }
 }

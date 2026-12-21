@@ -20,7 +20,7 @@ const shows =
 
 // Goes through the restore up to the list of agents.
 async function restoreList(page: Page): Promise<void> {
-  await page.locator(".backups-option").first().click();
+  await page.locator(".backups-option", { hasText: "Backup disk" }).click();
   await expect(page.locator(".backups-option .ui-avatar").first()).toBeVisible();
 }
 
@@ -28,6 +28,37 @@ async function restoreDays(page: Page): Promise<void> {
   await restoreList(page);
   await page.locator(".backups-option").first().click();
   await expect(page.locator(".backups-option").nth(3)).toBeVisible();
+}
+
+// Answers the login of the GitHub in memory, as the person would on GitHub's page.
+async function github(page: Page, login: "waiting" | "approved"): Promise<void> {
+  const url = `${new URL(page.url()).origin}/api/backups/github/fake`;
+  expect((await page.request.post(url, { data: { login } })).ok()).toBe(true);
+}
+
+async function githubCode(page: Page): Promise<void> {
+  await github(page, "waiting");
+  await page.locator(".backups-actions .ui-button--primary").first().click();
+  await expect(page.locator(".backups-code")).toBeVisible();
+}
+
+async function githubConnected(page: Page): Promise<void> {
+  await githubCode(page);
+  await github(page, "approved");
+  await expect(page.locator(".backups-place__link")).toBeVisible();
+  await expect(page.locator('.backups-state[data-state="safe"]')).toBeVisible();
+}
+
+// Leaves the demo with no GitHub and no login.
+async function noGitHub(page: Page): Promise<void> {
+  const origin = new URL(page.url()).origin;
+  await page.request.delete(`${origin}/api/backups/github/connect`);
+  const view = (await (await page.request.get(`${origin}/api/backups`)).json()) as {
+    places: { id: string; kind: string }[];
+  };
+  for (const place of view.places.filter((each) => each.kind === "github"))
+    await page.request.delete(`${origin}/api/backups/places/${place.id}`);
+  await github(page, "waiting");
 }
 
 const path = "/settings/backups";
@@ -38,6 +69,8 @@ export const screens: readonly Screen[] = [
   { name: "backups-copying", path, prepare: shows("copying", "copying"), after: real },
   { name: "backups-offline", path, prepare: shows("offline", "offline"), after: real },
   { name: "backups-full", path, prepare: shows("full", "problem"), after: real },
+  { name: "backups-github-code", path, fullPage: true, prepare: githubCode, after: noGitHub },
+  { name: "backups-github", path, fullPage: true, prepare: githubConnected, after: noGitHub },
   { name: "restore-agents", path: `${path}/restore`, fullPage: true, prepare: restoreList },
   { name: "restore-days", path: `${path}/restore`, fullPage: true, prepare: restoreDays },
   {

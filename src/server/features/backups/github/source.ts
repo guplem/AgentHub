@@ -1,0 +1,106 @@
+// Reads the copies on GitHub for a restore.
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
+import type { FoundAgent } from "../../../../shared/backups.ts";
+import { insidePath } from "../../agents/index.ts";
+import { dayOf } from "../place.ts";
+import { PlaceFailure, Stopped } from "../problems.ts";
+import { fullPath } from "../scan.ts";
+import type { CopySource } from "../sources.ts";
+import { partMark, staysHere } from "./copy.ts";
+import { blobName, recordPath, recordText, type Known, type Remote } from "./remote.ts";
+
+const mostDays = 30;
+const mostPages = 10;
+const atOnce = 4;
+
+export function githubSource(remote: Remote): CopySource {
+  // The commit at the end of each day, by agent folder.
+  const daysOf = async (folder: string): Promise<Map<string, string>> => {
+    const days = new Map<string, string>();
+    for (let page = 1; page <= mostPages && days.size < mostDays; page += 1) {
+      const commits = await remote.api.commitsOf(remote.repo, folder, page);
+      for (const { sha, at, message } of commits) {
+        const day = dayOf(new Date(at));
+        if (!message.endsWith(partMark) && !days.has(day) && days.size < mostDays) days.set(day, sha);
+      }
+      if (commits.length < 100) break;
+    }
+    return days;
+  };
+  // A long restore meets GitHub's limits and small holes in the connection. It waits and goes on with
+  // the same file.
+  const patiently = async <T>(signal: AbortSignal, work: () => Promise<T>): Promise<T> => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await work();
+      } catch (error) {
+        if (!(error instanceof PlaceFailure)) throw error;
+        if (error.reason === "slow") await remote.sleep(error.retryAfterMs ?? 60_000);
+        else if (error.reason === "offline" && attempt < 5) await remote.sleep(attempt * 2_000);
+        else throw error;
+        if (signal.aborted) throw new Stopped();
+      }
+    }
+  };
+  return {
+    root: null,
+    staysHere,
+    list: async () => {
+      const known = await remote.now();
+      const found: FoundAgent[] = [];
+      for (const { folder, record } of await remote.copies(known)) {
+        const days = await daysOf(folder);
+        found.push({
+          key: folder,
+          agentId: record?.id ?? null,
+          name: record?.name ?? folder,
+          color: record?.color ?? "blue",
+          icon: record?.icon ?? "bot",
+          copiedAt: record?.copiedAt ?? null,
+          days: [...days.keys()],
+        });
+      }
+      return found.sort((a, b) => a.name.localeCompare(b.name));
+    },
+    fetch: async (key, day, target, options) => {
+      let known: Known = await remote.now();
+      if (day !== null) {
+        const commit = (await daysOf(key)).get(day);
+        if (commit === undefined) throw new Error("That day has no copy.");
+        known = await remote.at(commit);
+      }
+      const files = [...known.files].filter(([path]) => path.startsWith(`${key}/`));
+      await mkdir(fullPath(target), { recursive: true });
+      const skipped: string[] = [];
+      let done = 0;
+      const queue = files.values();
+      const work = async (): Promise<void> => {
+        for (const [at, file] of queue) {
+          if (options.signal.aborted) throw new Stopped();
+          const path = at.slice(key.length + 1);
+          const full = insidePath(target, path);
+          // A name from Linux that Windows does not take.
+          if (full === null) skipped.push(path);
+          else {
+            const bytes = await patiently(options.signal, () => remote.api.download(remote.repo, file.sha));
+            if (blobName(bytes) !== file.sha) throw new Error("GitHub sent other bytes than it keeps.");
+            await mkdir(fullPath(dirname(full)), { recursive: true });
+            await writeFile(fullPath(full), bytes, { mode: file.mode === "100755" ? 0o755 : 0o644 });
+          }
+          done += 1;
+          options.onProgress(done, files.length);
+        }
+      };
+      await Promise.all(Array.from({ length: atOnce }, work));
+      return skipped;
+    },
+    adopt: async (key, agentId) => {
+      const known = await remote.now();
+      const record = await remote.record(known, key);
+      if (record === null) return;
+      const content = recordText({ ...record, id: agentId });
+      await remote.save(known, [{ path: recordPath(key), mode: "100644", content }], record.name);
+    },
+  };
+}

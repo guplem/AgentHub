@@ -5,7 +5,14 @@ import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Choice, Toggle, useToast } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
+import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
+
+// Files with passwords stay here on purpose, which is not the same as "not yet".
+function skippedKey(files: BackupAgent["skipped"]): "skippedSecret" | "skippedOne" | "skippedMany" {
+  if (files.every((file) => file.reason === "secret")) return "skippedSecret";
+  return files.length === 1 ? "skippedOne" : "skippedMany";
+}
 
 function AgentRow({
   agent,
@@ -17,13 +24,16 @@ function AgentRow({
   readonly onSwitch: (on: boolean) => void;
 }): ReactNode {
   const t = useT(messages);
+  const tGitHub = useT(githubMessages);
   const ago = useAgo();
   const status = !agent.backup
     ? t("agentOff")
     : agent.problem !== null
       ? t(`agent-${agent.problem}`)
       : agent.lastCopyAt === null
-        ? t("agentNever")
+        ? agent.ownCopy
+          ? tGitHub("ownCopy")
+          : t("agentNever")
         : t("agentCopied", { when: ago(agent.lastCopyAt) });
   return (
     <li className="backups-agent">
@@ -38,11 +48,7 @@ function AgentRow({
         />
         {agent.skipped.length > 0 && (
           <details className="backups-agent__skipped">
-            <summary>
-              {agent.skipped.length === 1
-                ? t("skippedOne")
-                : t("skippedMany", { count: agent.skipped.length })}
-            </summary>
+            <summary>{t(skippedKey(agent.skipped), { count: agent.skipped.length })}</summary>
             <ul>
               {agent.skipped.map((file) => (
                 <li key={file.path}>{t(`skipped-${file.reason}`, { path: file.path })}</li>

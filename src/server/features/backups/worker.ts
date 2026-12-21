@@ -30,6 +30,8 @@ export interface AgentResult {
   readonly skipped: readonly SkippedFile[];
 }
 
+// The problems that `check` finds. The others show only while copying.
+const checked = new Set<PlaceProblem>(["offline", "changed", "signed-out", "public"]);
 const endWithinMs = 5_000;
 
 export class PlaceWorker {
@@ -65,6 +67,12 @@ export class PlaceWorker {
       this.#clearRetry();
     }
     this.#start();
+  }
+
+  // The person dealt with the problem. It comes back if it is still there.
+  clearProblem(): void {
+    this.problem = null;
+    this.#options.onChange();
   }
 
   // Drops an agent, also the one whose copy runs now.
@@ -131,6 +139,8 @@ export class PlaceWorker {
       this.#current = id;
       try {
         await this.#options.destination.check();
+        // The place is there again. The page must not ask for it while a long copy runs.
+        if (this.problem !== null && checked.has(this.problem)) this.problem = null;
         this.#waiting.delete(id);
         await this.#copyOne(id, signal);
         this.problem = null;

@@ -31,7 +31,13 @@ export interface Hub {
 
 export async function startHub(root: string, times: Partial<BackupTimes> = {}): Promise<Hub> {
   const app = await startApp({
-    env: { AGENTHUB_HOME: join(root, "home"), AGENTHUB_PORT: "0", AGENTHUB_ENGINE: "fake" },
+    env: {
+      AGENTHUB_HOME: join(root, "home"),
+      AGENTHUB_PORT: "0",
+      AGENTHUB_ENGINE: "fake",
+      AGENTHUB_GITHUB: "fake",
+      AGENTHUB_LANG: "en",
+    },
     features: [agents, createBackupsFeature({ ...fast, ...times })],
   });
   const place = join(root, "Disco de seguridad");

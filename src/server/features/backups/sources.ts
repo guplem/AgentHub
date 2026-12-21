@@ -25,6 +25,8 @@ export interface FetchOptions {
 export interface CopySource {
   // The backup folder, which must never get an agent inside it. Null for one that is not a folder.
   readonly root: string | null;
+  // True for a file that this backup never holds. Null when it holds every file.
+  readonly staysHere: ((path: string, size: number) => boolean) | null;
   readonly list: () => Promise<FoundAgent[]>;
   // Writes one copy into the empty folder `target`. Gives the files that could not be read.
   readonly fetch: (
@@ -54,6 +56,7 @@ export async function folderSource(path: string): Promise<CopySource | null> {
   if (root === null) return null;
   return {
     root,
+    staysHere: null,
     list: async () => {
       const found = await Promise.all(
         (await findCopies(root)).map(async ({ folder, record }): Promise<FoundAgent> => {
