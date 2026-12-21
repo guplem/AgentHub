@@ -4,22 +4,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
 import type { TurnRequest } from "../../../shared/engine-port.ts";
-import { recordOf, RpcClosedError, type RpcPeer, type RpcRecord } from "../../platform/json-rpc.ts";
+import { recordOf, RpcClosedError, textOf, type RpcPeer, type RpcRecord } from "../../platform/json-rpc.ts";
 import type { PipeProcessStarter } from "../../platform/pipe-process.ts";
 import { pushTurn, type PushTurn } from "../push-turn.ts";
+import { short, type FolderView } from "../words.ts";
 import { answerRequest } from "./approvals.ts";
 import { answerTimeoutMs, openAppServer } from "./client.ts";
-import {
-  answerText,
-  asyncQuestions,
-  failureOf,
-  itemCompleted,
-  itemStarted,
-  loginFailed,
-  short,
-  textOf,
-  type MapOptions,
-} from "./map.ts";
+import { answerText, asyncQuestions, failureOf, itemCompleted, itemStarted, loginFailed } from "./map.ts";
 
 export interface CodexTurnOptions {
   // The command that starts the program. Null: not installed.
@@ -52,7 +43,7 @@ async function work(
   request: TurnRequest,
   options: CodexTurnOptions & { readonly command: readonly string[] },
 ): Promise<void> {
-  const shown: MapOptions = { folder: request.agentFolder, platform: options.platform };
+  const shown: FolderView = { folder: request.agentFolder, platform: options.platform };
   const items = new Map<string, RpcRecord>();
   let threadId = "";
   let turnId: string | null = null;

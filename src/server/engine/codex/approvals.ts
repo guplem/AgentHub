@@ -2,13 +2,13 @@
 // the agent's folder, so what arrives here wants to leave the folder, or looks risky to Codex. The
 // shared policy lets the second kind run when it stays inside; the person decides the rest.
 import { posix, win32 } from "node:path";
-import { methodNotFound, recordOf, RpcError, type RpcRecord } from "../../platform/json-rpc.ts";
+import { methodNotFound, recordOf, RpcError, textOf, type RpcRecord } from "../../platform/json-rpc.ts";
 import { commandStaysInside, isInside, type ToolAction } from "../permissions.ts";
 import type { PushTurn } from "../push-turn.ts";
-import { answerText, changedPaths, commandOf, requestQuestions, short, shownPath, textOf } from "./map.ts";
-import type { MapOptions } from "./map.ts";
+import { short, shownPath, type FolderView } from "../words.ts";
+import { answerText, changedPaths, commandOf, requestQuestions } from "./map.ts";
 
-export function describeCommand(params: RpcRecord, options: MapOptions): ToolAction {
+export function describeCommand(params: RpcRecord, options: FolderView): ToolAction {
   const host = textOf(recordOf(params["networkApprovalContext"])["host"]);
   if (host !== "") return { inside: false, kind: "network", summary: `Open ${short(host)}` };
   const command = commandOf(params);
@@ -26,7 +26,7 @@ export function describeCommand(params: RpcRecord, options: MapOptions): ToolAct
   };
 }
 
-export function describeChange(paths: readonly string[], options: MapOptions): ToolAction {
+export function describeChange(paths: readonly string[], options: FolderView): ToolAction {
   const { folder, platform } = options;
   const join = (platform === "win32" ? win32 : posix).join;
   // The program's own settings: a write there could let later actions skip the questions.
@@ -64,7 +64,7 @@ export function describePermissions(params: RpcRecord): ToolAction {
 
 export interface ApprovalContext {
   readonly turn: PushTurn;
-  readonly options: MapOptions;
+  readonly options: FolderView;
   // The item that a request talks about, from its `item/started`.
   readonly item: (id: string) => RpcRecord;
 }

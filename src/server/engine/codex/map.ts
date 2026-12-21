@@ -1,33 +1,7 @@
 // Turns the messages of `codex app-server` into engine events. Pure, for tests.
-import { posix, win32 } from "node:path";
 import type { EngineEvent, EngineQuestion, QuestionAnswer } from "../../../shared/engine-events.ts";
-import { recordOf, type RpcRecord } from "../../platform/json-rpc.ts";
-import { isInside } from "../permissions.ts";
-
-export interface MapOptions {
-  readonly folder: string;
-  readonly platform: NodeJS.Platform;
-}
-
-export function textOf(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
-export function listOf(value: unknown): RpcRecord[] {
-  return Array.isArray(value) ? value.map(recordOf) : [];
-}
-
-export function short(value: string, limit = 120): string {
-  const line = value.replace(/\s+/g, " ").trim();
-  return line.length > limit ? `${line.slice(0, limit - 1)}…` : line;
-}
-
-// A path as a person knows it: from the agent's folder when it is inside.
-export function shownPath(path: string, options: MapOptions): string {
-  if (!isInside(options.folder, path, options.platform)) return path;
-  const paths = options.platform === "win32" ? win32 : posix;
-  return paths.relative(options.folder, paths.resolve(options.folder, path)) || path;
-}
+import { listOf, recordOf, textOf, type RpcRecord } from "../../platform/json-rpc.ts";
+import { short, shownPath, type FolderView } from "../words.ts";
 
 // The command that the model wrote, without the shell that Codex wraps around it.
 export function commandOf(item: RpcRecord): string {
@@ -53,7 +27,7 @@ interface Step {
 }
 
 // The item as a step that the chat shows, or null for an item that is not one.
-function stepOf(item: RpcRecord, options: MapOptions): Step | null {
+function stepOf(item: RpcRecord, options: FolderView): Step | null {
   switch (item["type"]) {
     case "commandExecution": {
       const command = commandOf(item);
@@ -92,12 +66,12 @@ function outputOf(item: RpcRecord): string {
     .slice(0, 2000);
 }
 
-export function itemStarted(item: RpcRecord, options: MapOptions): EngineEvent[] {
+export function itemStarted(item: RpcRecord, options: FolderView): EngineEvent[] {
   const step = stepOf(item, options);
   return step === null ? [] : [{ kind: "tool_started", toolUseId: textOf(item["id"]), ...step }];
 }
 
-export function itemCompleted(item: RpcRecord, options: MapOptions): EngineEvent[] {
+export function itemCompleted(item: RpcRecord, options: FolderView): EngineEvent[] {
   if (item["type"] === "agentMessage") {
     const text = textOf(item["text"]);
     // A message with questions shows as a card, not as text.
