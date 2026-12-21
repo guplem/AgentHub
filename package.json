@@ -22,7 +22,8 @@
     "icons": "bun scripts/make-icons.ts",
     "demo": "bun test/e2e/serve-demo.ts",
     "e2e": "playwright test --trace off",
-    "capture": "bun scripts/capture.ts"
+    "capture": "bun scripts/capture.ts",
+    "build": "bun scripts/build.ts"
   },
   "dependencies": {
     "lucide-react": "1.94.0",

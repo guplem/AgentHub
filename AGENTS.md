@@ -118,6 +118,13 @@ Every text that a person reads, also `aria-label`, `title`, `placeholder` and `a
 
 Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<name>.css` (imported from `styles/index.css`), its texts in `ui/messages.ts`, export it from `ui/index.ts`, and show it on the `/kit` page.
 
+## Release
+
+- Every push to `main` whose checks passed runs `.github/workflows/release.yml`. It picks the version from the commit titles since the last `v*` tag (`scripts/lib/release-version.ts`): `feat` minor, `!` or `BREAKING CHANGE:` major, `fix`, `perf`, `refactor`, `build` patch, a revert patch when what it reverts released something; other types release nothing. The first release is 0.1.0. Never push a `v*` tag by hand.
+- It builds `agenthub-linux-x64`, `agenthub-linux-arm64` (on an arm runner) and `agenthub-windows-x64.exe` (on Windows, for the icon), smoke-tests each (`scripts/smoke-binary.ts`), writes `SHA256SUMS` with a `# version` line, signs it (`SHA256SUMS.sig`, Ed25519), and publishes a draft that it then marks as the latest release. `scripts/release-guard.ts` stops a stale run from publishing an older build. Run the workflow by hand (Actions, Release) to retry on the tip of `main`.
+- Keep the asset names, `SHA256SUMS` and the key stable (`src/server/platform/release-files.ts`, `release-key.ts`): installed copies update from them. Changing one is a breaking change.
+- The signing key is the secret `AGENTHUB_RELEASE_SIGNING_KEY`; its public half is in `src/server/platform/release-key.ts`. Without both, the release builds and checks the binaries, then stops with a notice and stays green. `bun scripts/new-release-key.ts` prints a new pair and the owner's steps.
+
 ## Commands
 
 - `bun install`: install, and set up the git hooks.
@@ -125,4 +132,5 @@ Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<nam
 - `bun test`: the unit tests. `bun run format`: fix the formatting.
 - `bun run texts`: find texts outside the catalogues. `bun run icons`: make the icon files from the SVG (needs Playwright's Chromium).
 - `bun run demo`: the app with the fake engine and example data. `bun run e2e`: the browser specs. `bun run capture`: the screenshots.
+- `bun run build`: compile the binary for this machine into `dist/` (`--target`, `--version`).
 - `bun run start`: run the server from the source. `bun src/server/main.ts version` prints the version.
