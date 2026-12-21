@@ -90,6 +90,14 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks the steps: "tool", "error", "notice", "approval", "question", "login", "fail", or a plain reply.
 - Add a real adapter in `src/server/engine/<name>/index.ts` that exports an `EngineAdapter`, list it in `src/server/engine/adapters.ts`, and run `engineContract` (`test/unit/server/engine/contract.ts`) from its test file. Shared process code (start a program on Windows and Linux) goes in `src/server/platform/`.
 
+## Agents
+
+- An agent is a folder (`docs/product.md`, "An agent"). `src/shared/agents.ts` holds its schema, the routes' bodies, the error reasons and the event `agents.changed`, which carries the whole list.
+- Another server feature reaches agents only through `agentsOf(services)` from `src/server/features/agents/index.ts`: `list`, `get(id)`, `detail(id)` (layout and skills) and the changes. Removing an agent only takes it off the list; its folder stays.
+- Reading a folder (`folder.ts`) knows the standard layout and the older one: `AGENTS.md` or only `CLAUDE.md`, `memory/` or `data/`, skills in `skills/`, `.agents/skills/`, `.claude/skills/` and `.claude/commands/`.
+- `sync.ts` keeps the pointer files in `.agents/skills/` and `.claude/skills/` and the marked skills block of `AGENTS.md` in step with `skills/`. It never overwrites a file that it did not write, and it stays silent when the folder refuses writes. Call `detail(id)` after a change to the skills.
+- The demo agents live in the temporary home, under `Computer/Documents/Agents`.
+
 ## Demo, browser tests and captures
 
 - `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*`. `AGENTHUB_DEMO_HOME` must not exist yet, or be a folder the demo made. Port 7461, or `AGENTHUB_DEMO_PORT`.
