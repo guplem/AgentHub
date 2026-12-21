@@ -29,13 +29,19 @@ module.exports = {
       name: "only-app-imports-the-server-registry",
       severity: "error",
       from: { path: "^src/", pathNot: "^src/server/app\\.ts$" },
-      to: { path: "^src/server/features/(index|all)\\.ts$" },
+      to: { path: "^src/server/features/index\\.ts$" },
     },
     {
       name: "only-the-cli-imports-the-command-registry",
       severity: "error",
       from: { path: "^src/", pathNot: "^src/server/cli/index\\.ts$" },
-      to: { path: "^src/server/cli/commands/(index|all)\\.ts$" },
+      to: { path: "^src/server/cli/commands/index\\.ts$" },
+    },
+    {
+      name: "features-never-import-the-wiring",
+      severity: "error",
+      from: { path: "^src/server/features/" },
+      to: { path: "^src/server/cli/|^src/server/(app|main)\\.ts$" },
     },
     {
       name: "server-features-meet-through-their-index",
@@ -59,7 +65,7 @@ module.exports = {
       name: "only-the-web-entry-imports-the-web-registry",
       severity: "error",
       from: { path: "^src/web/", pathNot: "^src/web/main\\.tsx$" },
-      to: { path: "^src/web/features/(index|all)\\.ts$" },
+      to: { path: "^src/web/features/index\\.ts$" },
     },
     {
       name: "no-circular",
