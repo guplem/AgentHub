@@ -34,3 +34,10 @@ test("state files live in the state folder", () => {
   const paths = agenthubPaths("/hub");
   expect(paths.stateFile("settings")).toBe(join("/hub", "state", "settings.json"));
 });
+
+test("the lock, the port and the start problem live in the state folder", () => {
+  const paths = agenthubPaths("/hub");
+  expect(paths.lockFile).toBe(join("/hub", "state", "instance.lock"));
+  expect(paths.portFile).toBe(join("/hub", "state", "port.json"));
+  expect(paths.startProblemFile).toBe(join("/hub", "state", "start-problem.json"));
+});

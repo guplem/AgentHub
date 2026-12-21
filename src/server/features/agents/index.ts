@@ -1,0 +1,49 @@
+import {
+  AddAgentBody,
+  CreateAgentBody,
+  UpdateAgentBody,
+  type Agent,
+  type AgentDefaults,
+  type AgentDetail,
+  type AgentEntry,
+} from "../../../shared/agents.ts";
+import { del, get, patch, post } from "../../http/router.ts";
+import type { ServerFeature, Services } from "../../services.ts";
+import { seedDemoAgents } from "./demo.ts";
+import { createAgentRegistry, type AgentRegistry } from "./registry.ts";
+
+export type { AgentRegistry } from "./registry.ts";
+
+const registries = new WeakMap<Services, AgentRegistry>();
+
+// The agents, for any server feature: `agentsOf(services).get(id)`. Listen to `agentsChanged`
+// (`src/shared/agents.ts`) on `services.bus` to hear when the list changes.
+export function agentsOf(services: Services): AgentRegistry {
+  let registry = registries.get(services);
+  if (registry === undefined) {
+    registry = createAgentRegistry(services);
+    registries.set(services, registry);
+  }
+  return registry;
+}
+
+export const feature: ServerFeature = {
+  name: "agents",
+  routes: (services) => {
+    const agents = agentsOf(services);
+    return [
+      get("/api/agents", (): Promise<AgentEntry[]> => agents.entries()),
+      get("/api/agents/defaults", (): Promise<AgentDefaults> => agents.defaults()),
+      post("/api/agents/add", AddAgentBody, ({ body }): Promise<Agent> => agents.add(body)),
+      post("/api/agents/create", CreateAgentBody, ({ body }): Promise<Agent> => agents.create(body)),
+      get("/api/agents/:id", ({ params }): Promise<AgentDetail> => agents.detail(params.id)),
+      patch("/api/agents/:id", UpdateAgentBody, ({ params, body }): Promise<Agent> =>
+        agents.update(params.id, body),
+      ),
+      del("/api/agents/:id", async ({ params }): Promise<void> => {
+        await agents.remove(params.id);
+      }),
+    ];
+  },
+  demo: (services) => seedDemoAgents(services, agentsOf(services)),
+};

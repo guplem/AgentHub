@@ -1,13 +1,14 @@
 import { expect, test } from "bun:test";
 import type { EngineEvent, TurnEvent } from "../../../../src/shared/engine-events.ts";
 import type { EnginePort, TurnRequest } from "../../../../src/shared/engine-port.ts";
+import { createFakeSetup } from "../../../../src/server/engine/fake-setup.ts";
 import { runGuardedTurn } from "../../../../src/server/engine/turn.ts";
 
 function engine(run: () => AsyncIterable<EngineEvent>): EnginePort {
   return {
     name: "pi",
     runTurn: run,
-    status: () => Promise.resolve({ installed: true, loggedIn: true, version: "1" }),
+    setup: createFakeSetup("pi", { delayMs: 0 }),
   };
 }
 

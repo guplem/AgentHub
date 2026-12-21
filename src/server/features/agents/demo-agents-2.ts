@@ -1,0 +1,216 @@
+// Example agents of the demo, part two: older layouts and a bookkeeper. All data is invented.
+import { agentsFileText } from "./create.ts";
+import type { DemoAgent } from "./demo-types.ts";
+import { samplePdf, sampleXlsx } from "./sample-files.ts";
+
+// Hand-written instructions and the older folders `data/` and `.agents/skills/`.
+export function homeRecipes(): DemoAgent {
+  return {
+    folder: "Home recipes",
+    name: "Home recipes",
+    color: "orange",
+    icon: "chef-hat",
+    trust: "full",
+    files: {
+      "AGENTS.md": [
+        "# Home recipes",
+        "",
+        "You help a family of four plan meals and cook with what they have.",
+        "",
+        "- Read `data/pantry.md` before you suggest a recipe.",
+        "- Read `data/family likes.md`: one child does not eat mushrooms.",
+        "- Keep recipes under 40 minutes on weekdays.",
+        "- Save menus and lists in `exports/`.",
+        "",
+      ].join("\n"),
+      "data/pantry.md": [
+        "# Pantry",
+        "",
+        "- Rice, pasta, lentils, flour",
+        "- Canned tomatoes, chickpeas, tuna",
+        "- Eggs, milk, butter, cheese",
+        "- Onions, garlic, carrots, potatoes",
+        "- Olive oil, salt, paprika, cumin",
+        "",
+      ].join("\n"),
+      "data/family likes.md": [
+        "# Family likes",
+        "",
+        "- Lucia: pasta, anything with cheese",
+        "- Tomas: lentil stew, fried eggs",
+        "- Mum: fish, salads",
+        "- Dad: rice dishes, spicy food",
+        "- Nobody likes: mushrooms, liver",
+        "",
+      ].join("\n"),
+      ".agents/skills/weekly-menu/SKILL.md": [
+        "---",
+        "name: weekly-menu",
+        "description: Plans dinners for the week and a shopping list for what is missing.",
+        "---",
+        "",
+        "1. Read `data/pantry.md` and `data/family likes.md`.",
+        "2. Plan seven dinners. Use fish twice and lentils or chickpeas twice.",
+        "3. Write the menu in `exports/`.",
+        "4. List what is missing from the pantry in a second file.",
+        "",
+      ].join("\n"),
+      "exports/Menú de la semana.md": [
+        "# Menu of the week",
+        "",
+        "- Monday: lentil stew",
+        "- Tuesday: pasta with tomato and cheese",
+        "- Wednesday: baked fish with potatoes",
+        "- Thursday: chickpea curry with rice",
+        "- Friday: omelette and salad",
+        "- Saturday: paella",
+        "- Sunday: roast chicken with carrots",
+        "",
+      ].join("\n"),
+      "exports/Shopping list.md": [
+        "# Shopping list",
+        "",
+        "- [ ] White fish, 600 g",
+        "- [ ] Chicken, 1 whole",
+        "- [ ] Lettuce and cucumber",
+        "- [ ] Curry powder",
+        "- [ ] Rice, 1 kg",
+        "- [ ] Lemons, 3",
+        "",
+      ].join("\n"),
+    },
+  };
+}
+
+// Only a `CLAUDE.md`, and commands instead of skills.
+export function knotBracelets(): DemoAgent {
+  return {
+    folder: "Knot bracelets",
+    name: "Knot bracelets",
+    color: "pink",
+    icon: "gem",
+    files: {
+      "CLAUDE.md": [
+        "# Knot bracelets",
+        "",
+        "You help me design and sell knotted friendship bracelets.",
+        "",
+        "I use cotton thread in 8 colours. A bracelet takes about an hour.",
+        "I sell at the Sunday market and online. Keep patterns simple enough to write in plain steps.",
+        "",
+        "Save new patterns in `patterns/` and catalogues in `exports/`.",
+        "",
+      ].join("\n"),
+      ".claude/commands/new-pattern.md": [
+        "---",
+        "description: Writes a new bracelet pattern with colours and steps.",
+        "---",
+        "",
+        "Ask for the number of strings and the colours.",
+        "Write the pattern as numbered steps, with the knot to use in each row.",
+        "Save it in `patterns/`.",
+        "",
+      ].join("\n"),
+      ".claude/commands/price-list.md": [
+        "# Price list",
+        "",
+        "Read the order book in `exports/` and make a price list.",
+        "Count 3 euros for the thread and 8 euros for each hour of work.",
+        "",
+      ].join("\n"),
+      "patterns/Chevron 6 strings.md": [
+        "# Chevron, 6 strings",
+        "",
+        "Colours: 3 coral, 3 cream.",
+        "",
+        "1. Cut 6 strings of 70 cm. Tie them at the top.",
+        "2. Put them in order: coral, coral, coral, cream, cream, cream.",
+        "3. Tie a forward knot with the left string on each string until the middle.",
+        "4. Do the same from the right side.",
+        "5. Join the two knots in the middle.",
+        "6. Repeat until the bracelet is 16 cm long. Tie the end.",
+        "",
+      ].join("\n"),
+      "exports/Patterns catalogue.html": [
+        "<!doctype html>",
+        '<html lang="en">',
+        '<head><meta charset="utf-8"><title>Patterns</title></head>',
+        '<body style="font-family: sans-serif; padding: 16px">',
+        "<h1>Patterns catalogue</h1>",
+        "<ul>",
+        "<li>Chevron, 6 strings: coral and cream</li>",
+        "<li>Stripes, 8 strings: blue and white</li>",
+        "<li>Diamonds, 10 strings: green and yellow</li>",
+        "</ul>",
+        "</body>",
+        "</html>",
+        "",
+      ].join("\n"),
+      "exports/Order book.xlsx": sampleXlsx("Orders", [
+        ["Customer", "Pattern", "Quantity", "Price"],
+        ["Marta", "Chevron, 6 strings", 2, 12],
+        ["Jonas", "Stripes, 8 strings", 1, 7],
+        ["Ines", "Diamonds, 10 strings", 3, 24],
+      ]),
+    },
+  };
+}
+
+export function invoices(): DemoAgent {
+  const name = "Invoices";
+  return {
+    folder: "Invoices",
+    name,
+    color: "purple",
+    icon: "receipt",
+    backup: false,
+    files: {
+      "AGENTS.md": agentsFileText({
+        name,
+        purpose: "Write invoices for my small garden design business and keep track of who paid.",
+        language: "en",
+      }),
+      "CLAUDE.md": "@AGENTS.md\n",
+      "memory/clients.md": [
+        "# Clients",
+        "",
+        "- Green Corner Cafe: terrace garden, pays in 15 days.",
+        "- Mr. and Mrs. Palmer: small yard, pays at once.",
+        "- Hillside Nursery: monthly plant orders, pays in 30 days.",
+        "",
+        "Invoice numbers look like 2026-014. VAT is 21 percent.",
+        "",
+      ].join("\n"),
+      "skills/new-invoice/SKILL.md": [
+        "---",
+        "name: new-invoice",
+        "description: Writes a new invoice for a client with the next number.",
+        "---",
+        "",
+        "1. Ask for the client and the work done.",
+        "2. Read `memory/clients.md` for the payment time.",
+        "3. Take the next number from `exports/Invoices 2026.xlsx`.",
+        "4. Add 21 percent VAT and write the invoice as a PDF in `exports/`.",
+        "5. Add one row to the invoices table.",
+        "",
+      ].join("\n"),
+      "exports/Invoice 2026-014.pdf": samplePdf("Invoice 2026-014", [
+        "Client: Green Corner Cafe",
+        "Date: 12 March 2026",
+        "",
+        "Terrace garden design: 800.00 EUR",
+        "Plants and pots: 240.00 EUR",
+        "VAT 21%: 218.40 EUR",
+        "",
+        "Total: 1,258.40 EUR",
+        "Payment in 15 days.",
+      ]),
+      "exports/Invoices 2026.xlsx": sampleXlsx("Invoices", [
+        ["Number", "Client", "Total EUR", "Paid"],
+        ["2026-012", "Hillside Nursery", 430.5, "yes"],
+        ["2026-013", "Mr. and Mrs. Palmer", 968, "yes"],
+        ["2026-014", "Green Corner Cafe", 1258.4, "no"],
+      ]),
+    },
+  };
+}
