@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { EngineInfo, LoginInput, LoginStep } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon, Spinner, TextField } from "../../app/ui/index.ts";
@@ -11,22 +11,29 @@ type T = ReturnType<typeof useT<keyof (typeof messages)["en"]>>;
 
 function CopyCode({ code, t }: { readonly code: string; readonly t: T }): ReactNode {
   const [copied, setCopied] = useState(false);
+  // A phone that opens Agent Hub by a plain local address has no clipboard: the code stays to read.
+  const canCopy = typeof navigator !== "undefined" && "clipboard" in navigator && window.isSecureContext;
   return (
     <div className="engine-code">
       <p className="page__note">{t("typeCode")}</p>
       <p className="engine-code__value">{code}</p>
-      <Button
-        variant="secondary"
-        size="sm"
-        icon={copied ? "check" : "copy"}
-        onClick={() => {
-          void navigator.clipboard.writeText(code).then(() => {
-            setCopied(true);
-          });
-        }}
-      >
-        {copied ? t("copied") : t("copy")}
-      </Button>
+      {canCopy && (
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={copied ? "check" : "copy"}
+          onClick={() => {
+            navigator.clipboard.writeText(code).then(
+              () => {
+                setCopied(true);
+              },
+              () => undefined,
+            );
+          }}
+        >
+          {copied ? t("copied") : t("copy")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -47,7 +54,7 @@ function Answer(props: {
       className="stack"
       onSubmit={(event) => {
         event.preventDefault();
-        if (value.trim() === "") return;
+        if (busy || value.trim() === "") return;
         setBusy(true);
         void props.onSend(value.trim()).finally(() => {
           setBusy(false);
@@ -79,20 +86,33 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
   const t = useT(messages);
   const name = t(engineKeys[engine.name].name);
   const [failed, setFailed] = useState(false);
-  const act = (work: Promise<unknown>): Promise<void> =>
-    work.then(
-      () => {
-        setFailed(false);
-      },
-      () => {
-        setFailed(true);
-      },
-    );
+  // True while one answer is on its way: a second tap waits.
+  const [sending, setSending] = useState(false);
+  const step: LoginStep = engine.login;
+  // A new step clears an old "that did not work".
+  useEffect(() => {
+    setFailed(false);
+  }, [step.step]);
+  const act = (work: Promise<unknown>): Promise<void> => {
+    setSending(true);
+    return work
+      .then(
+        () => {
+          setFailed(false);
+        },
+        () => {
+          setFailed(true);
+        },
+      )
+      .finally(() => {
+        setSending(false);
+      });
+  };
   const start = (): void => {
     void act(engineActions.startLogin(engine.name));
   };
-  const answer = (input: LoginInput): Promise<void> => act(engineActions.answer(engine.name, input));
-  const step: LoginStep = engine.login;
+  const answer = (input: LoginInput): Promise<void> =>
+    sending ? Promise.resolve() : act(engineActions.answer(engine.name, input));
   const problem = "problem" in step && step.problem !== undefined ? t("problemWrongCode") : undefined;
   return (
     <div className="stack">
@@ -101,7 +121,7 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
       {(step.step === "idle" || step.step === "done") && (
         <>
           <p>{t("loginText", { name })}</p>
-          <Button variant="primary" onClick={start}>
+          <Button variant="primary" busy={sending} onClick={start}>
             {t("logIn")}
           </Button>
         </>
@@ -114,6 +134,7 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
               as="button"
               key={option.id}
               className="engine-option"
+              disabled={sending}
               onClick={() => {
                 void answer({ kind: "choose", option: option.id });
               }}
@@ -128,16 +149,18 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
       )}
       {step.step === "open-url" && (
         <div className="stack">
+          {/* Where to open it comes first: a page that only this computer can finish is no use on a phone. */}
+          <p>{step.where === "this-computer" ? t("thisComputer") : t("anyDevice")}</p>
           <a
-            className="ui-button ui-button--primary ui-button--md"
+            className={`ui-button ui-button--${step.where === "this-computer" ? "secondary" : "primary"} ui-button--md`}
             href={step.url}
+            aria-label={t("opensNewTab", { label: t("openPage") })}
             target="_blank"
             rel="noreferrer"
           >
             <Icon name="external-link" size={20} />
             <span className="ui-button__text">{t("openPage")}</span>
           </a>
-          <p className="page__note">{step.where === "this-computer" ? t("thisComputer") : t("anyDevice")}</p>
           {step.code !== null && <CopyCode code={step.code} t={t} />}
           {step.then === "paste" ? (
             <Answer

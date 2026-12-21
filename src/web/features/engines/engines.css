@@ -96,3 +96,16 @@
   font-weight: 800;
   letter-spacing: 0.12em;
 }
+
+/* An icon keeps its size beside a long line. */
+.engine-problem__text,
+.engine-ok,
+.engine-waiting {
+  align-items: flex-start;
+}
+
+.engine-problem__text svg,
+.engine-ok svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+}

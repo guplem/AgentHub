@@ -25,7 +25,8 @@ export function EngineSetup({ engine, defaultEngine, onReady }: EngineSetupProps
   if (part === "unavailable") return null;
   const titles = { install: t("stepInstall"), login: t("stepLogin"), check: t("stepCheck") };
   return (
-    <Card>
+    // A key per engine: another engine starts its steps fresh, with no answer of the last one.
+    <Card key={engine.name}>
       <div className="stack">
         <Steps current={order.indexOf(part) + 1} total={order.length} title={titles[part]} />
         {part === "install" && <InstallPart engine={engine} />}

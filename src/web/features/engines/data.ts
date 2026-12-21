@@ -13,7 +13,7 @@ import {
   type LoginInput,
 } from "../../../shared/engine-setup.ts";
 import { api } from "../../app/api.ts";
-import { useEvent } from "../../app/events.tsx";
+import { useConnected, useEvent } from "../../app/events.tsx";
 import { sorted, withEngine } from "./flow.ts";
 
 export interface Engines {
@@ -30,6 +30,8 @@ export function useEngines(): Engines {
   const [defaultEngine, setDefault] = useState<EngineName | null>(null);
   const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
+  // After the connection comes back, events may be missing: load the list again.
+  const connected = useConnected();
   useEffect(() => {
     let current = true;
     api.get("/api/engines", EngineList).then(
@@ -46,7 +48,7 @@ export function useEngines(): Engines {
     return () => {
       current = false;
     };
-  }, [version]);
+  }, [version, connected]);
   useEvent(engineChanged, (info) => {
     setList((old) => (old === null ? old : sorted(withEngine(old, info))));
   });

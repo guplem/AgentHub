@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Progress } from "../../app/ui/index.ts";
@@ -12,8 +12,24 @@ export function InstallPart({ engine }: { readonly engine: EngineInfo }): ReactN
   const t = useT(messages);
   const name = t(engineKeys[engine.name].name);
   const state = engine.install;
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const start = (): void => {
-    void engineActions.install(engine.name).catch(() => undefined);
+    if (busy) return;
+    setBusy(true);
+    engineActions
+      .install(engine.name)
+      .then(
+        () => {
+          setFailed(false);
+        },
+        () => {
+          setFailed(true);
+        },
+      )
+      .finally(() => {
+        setBusy(false);
+      });
   };
   const line =
     state.phase === "downloading"
@@ -41,7 +57,8 @@ export function InstallPart({ engine }: { readonly engine: EngineInfo }): ReactN
       ) : (
         <>
           <p>{t("installText", { name })}</p>
-          <Button variant="primary" icon="download" onClick={start}>
+          {failed && <p role="alert">{t("actionFailed")}</p>}
+          <Button variant="primary" icon="download" busy={busy} onClick={start}>
             {t("install")}
           </Button>
         </>
