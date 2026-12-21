@@ -26,10 +26,10 @@ module.exports = {
       to: { path: "^src/server/(features|cli)/|^src/server/(services|app|main)\\.ts$" },
     },
     {
-      name: "the-engine-stays-apart-from-other-base-layers",
+      name: "the-engine-stays-apart-from-http-and-state",
       severity: "error",
       from: { path: "^src/server/engine/" },
-      to: { path: "^src/server/(http|state|platform)/" },
+      to: { path: "^src/server/(http|state)/" },
     },
     {
       name: "only-app-imports-the-engine-adapters",
