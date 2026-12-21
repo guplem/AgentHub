@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// A place to start from in the folder picker: the person's home, Documents, Desktop, or a drive.
+// A place to start from in the folder picker: the person's home, Documents, Desktop, Downloads, or a drive.
 export const FolderPlace = z.object({
-  kind: z.enum(["home", "documents", "desktop", "drive"]),
+  kind: z.enum(["home", "documents", "desktop", "downloads", "drive"]),
   path: z.string(),
   // The name of a drive, such as "D:". Empty for the others: the page words them.
   name: z.string(),

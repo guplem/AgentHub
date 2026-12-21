@@ -27,8 +27,8 @@ export const feature: ServerFeature = {
         listFolder(await roots(), query.get("path")),
       ),
       post("/api/folders", CreateFolderBody, async ({ body }): Promise<FolderListing> => {
-        const made = await createFolder(body.parent, body.name);
-        return listFolder(await roots(), made);
+        const where = await roots();
+        return listFolder(where, await createFolder(where, body.parent, body.name));
       }),
     ];
   },
