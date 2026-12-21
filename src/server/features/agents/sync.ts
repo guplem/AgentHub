@@ -11,13 +11,22 @@ import { isPointer, pointerText, withSkillsBlock } from "./skill-text.ts";
 
 const pointerBases = [".agents/skills", ".claude/skills"] as const;
 
-async function readOrNull(path: string): Promise<string | null> {
+// The text of a file, "missing" when there is none, or "unreadable" for any other error: a file that
+// cannot be read is never taken for a missing one and written over.
+type FileState = { kind: "text"; text: string } | { kind: "missing" } | { kind: "unreadable" };
+
+async function readState(path: string): Promise<FileState> {
   try {
-    return await readFile(path, "utf8");
-  } catch {
-    return null;
+    return { kind: "text", text: await readFile(path, "utf8") };
+  } catch (error) {
+    return { kind: (error as NodeJS.ErrnoException).code === "ENOENT" ? "missing" : "unreadable" };
   }
 }
+
+const readOrNull = async (path: string): Promise<string | null> => {
+  const state = await readState(path);
+  return state.kind === "text" ? state.text : null;
+};
 
 async function quietly(work: () => Promise<unknown>): Promise<void> {
   try {
@@ -34,16 +43,17 @@ async function writePointer(folder: string, base: string, skill: Skill): Promise
   const dir = join(folder, base, folderName(skill));
   const file = join(dir, "SKILL.md");
   const want = pointerText(skill.name, skill.description, folderName(skill));
-  const have = await readOrNull(file);
-  if (have === want) return;
-  if (have !== null && !isPointer(have)) return;
+  const have = await readState(file);
+  if (have.kind === "unreadable") return;
+  if (have.kind === "text" && (have.text === want || !isPointer(have.text))) return;
   await quietly(async () => {
     await mkdir(dir, { recursive: true });
     await writeFile(file, want);
   });
 }
 
-// Removes the pointers whose skill left `skills/`.
+// Removes the pointers whose skill left `skills/`. Names are compared without case, because Windows
+// sees `Invoice` and `invoice` as the same folder.
 async function removeStalePointers(folder: string, base: string, names: ReadonlySet<string>): Promise<void> {
   let entries: string[];
   try {
@@ -52,7 +62,7 @@ async function removeStalePointers(folder: string, base: string, names: Readonly
     return;
   }
   for (const name of entries) {
-    if (names.has(name)) continue;
+    if (names.has(name.toLowerCase())) continue;
     const file = join(folder, base, name, "SKILL.md");
     const text = await readOrNull(file);
     if (text === null || !isPointer(text)) continue;
@@ -65,7 +75,7 @@ async function removeStalePointers(folder: string, base: string, names: Readonly
 
 export async function syncPointers(folder: string, skills: readonly Skill[]): Promise<void> {
   const own = skills.filter((skill) => skill.place === "skills");
-  const names = new Set(own.map(folderName));
+  const names = new Set(own.map((skill) => folderName(skill).toLowerCase()));
   for (const base of pointerBases) {
     for (const skill of own) await writePointer(folder, base, skill);
     await removeStalePointers(folder, base, names);

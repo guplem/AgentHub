@@ -153,6 +153,22 @@ describe("syncAgentFolder", () => {
     expect(await readdir(join(root, ".claude"))).toEqual(["commands"]);
   });
 
+  test("never deletes a pointer whose skill folder changed only its letter case", async () => {
+    await put({ "skills/invoice/SKILL.md": skillMd("invoice", "Makes one.") });
+    await syncAgentFolder(root);
+    await rm(join(root, "skills"), { recursive: true });
+    await put({ "skills/Invoice/SKILL.md": skillMd("Invoice", "Makes one.") });
+    await syncAgentFolder(root);
+    expect(await readdir(join(root, ".claude/skills"))).toContain("invoice");
+  });
+
+  test("skips silently when a pointer folder cannot be made", async () => {
+    await put({ "skills/a/SKILL.md": skillMd("a", "A."), ".claude/skills": "a file in the way" });
+    expect((await syncAgentFolder(root)).map((skill) => skill.name)).toEqual(["a"]);
+    expect(await readFile(join(root, ".claude/skills"), "utf8")).toBe("a file in the way");
+    expect(isPointer(await readFile(join(root, ".agents/skills/a/SKILL.md"), "utf8"))).toBe(true);
+  });
+
   test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     "skips silently when the folder cannot be written",
     async () => {
@@ -181,6 +197,25 @@ describe("a new agent", () => {
     expect(agents).toContain("<!-- agenthub:skills:start -->");
   });
 
+  test("writes a name with $ signs as it is", async () => {
+    expect(agentsFileText({ name: "Savings $& costs", purpose: "", language: "en" })).toContain(
+      "I am Savings $& costs,",
+    );
+  });
+
+  test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+    "leaves nothing behind when it cannot finish",
+    async () => {
+      await mkdir(join(root, "Locked"));
+      await chmod(join(root, "Locked"), 0o555);
+      expect(await writeNewAgent(join(root, "Locked"), { name: "L", purpose: "", language: "en" })).toEqual({
+        ok: false,
+        reason: "cannot-write",
+      });
+      expect(await readdir(join(root, "Locked"))).toEqual([]);
+    },
+  );
+
   test("never writes into a folder that holds something", async () => {
     await put({ "Mine/notes.md": "keep" });
     expect(await writeNewAgent(join(root, "Mine"), { name: "Mine", purpose: "", language: "en" })).toEqual({
@@ -195,6 +230,8 @@ describe("a new agent", () => {
     expect(folderNameFor('  Notes: "big"/small?  ')).toBe("Notes big small");
     expect(folderNameFor("Ends with dots...")).toBe("Ends with dots");
     expect(folderNameFor("CON")).toBe("CON agent");
+    expect(folderNameFor("Aux. notes")).toBe("Aux agent. notes");
+    expect(folderNameFor(".Recipes")).toBe("Recipes");
     expect(folderNameFor("///")).toBe("Agent");
   });
 });

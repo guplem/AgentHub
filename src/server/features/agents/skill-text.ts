@@ -102,16 +102,24 @@ export function skillsBlock(skills: readonly Skill[]): string {
   return [blockStart, ...blockLines(skills), blockEnd].join("\n");
 }
 
-// AGENTS.md with its skills block in step. Only the block changes. A file with no block gets one at
-// its end, under a heading. Returns the same text when nothing changes.
+const count = (text: string, part: string): number => text.split(part).length - 1;
+
+// AGENTS.md with its skills block in step. Only the block changes. A file with no marker gets a block
+// at its end, under a heading. A file whose markers are broken (one missing, doubled, or in the
+// wrong order) stays as it is, so the person's own text is never replaced. Returns the same text
+// when nothing changes.
 export function withSkillsBlock(text: string, skills: readonly Skill[], heading = "## Skills"): string {
   const newline = text.includes("\r\n") ? "\r\n" : "\n";
   const block = skillsBlock(skills).replaceAll("\n", newline);
-  const start = text.indexOf(blockStart);
-  const end = start === -1 ? -1 : text.indexOf(blockEnd, start);
-  if (start !== -1 && end !== -1) {
+  const starts = count(text, blockStart);
+  const ends = count(text, blockEnd);
+  if (starts === 1 && ends === 1) {
+    const start = text.indexOf(blockStart);
+    const end = text.indexOf(blockEnd);
+    if (end < start) return text;
     return `${text.slice(0, start)}${block}${text.slice(end + blockEnd.length)}`;
   }
+  if (starts !== 0 || ends !== 0) return text;
   const body = [heading, "", block, ""].join(newline);
   const trimmed = text.replace(/\s+$/, "");
   return trimmed === "" ? body : `${trimmed}${newline}${newline}${body}`;
