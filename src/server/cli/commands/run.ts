@@ -29,6 +29,7 @@ export const command: Command = {
         env: context.env,
         build: context.build,
         ...(context.webPage === undefined ? {} : { webPage: context.webPage }),
+        ...(context.webFiles === undefined ? {} : { webFiles: context.webFiles }),
       });
     } catch (error) {
       context.err(`${startFailure(error, context.env)}\n`);

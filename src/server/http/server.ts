@@ -10,6 +10,8 @@ export interface HttpServerOptions {
   readonly bus: EventBus;
   readonly allowedHosts: (port: number) => readonly string[];
   readonly webPage?: HTMLBundle;
+  // Fixed addresses served from files, such as the manifest icons.
+  readonly webFiles?: Readonly<Record<string, string>>;
 }
 
 interface SocketData {
@@ -59,6 +61,12 @@ export function startHttpServer(options: HttpServerOptions): Server<SocketData> 
     idleTimeout: 255,
     development: false,
     routes: {
+      ...Object.fromEntries(
+        Object.entries(options.webFiles ?? {}).map(([path, file]) => [
+          path,
+          () => new Response(Bun.file(file)),
+        ]),
+      ),
       "/api/*": api,
       "/*": options.webPage ?? guarded(() => new Response("Not found", { status: 404 })),
     },
