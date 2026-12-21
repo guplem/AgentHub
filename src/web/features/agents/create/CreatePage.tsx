@@ -1,4 +1,4 @@
-import { useEffect, useState, type SyntheticEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import type { AgentColor } from "../../../../shared/agent-colors.ts";
 import { Agent, AgentDefaults, type AgentIcon, type CreateAgentBody } from "../../../../shared/agents.ts";
 import { useFeatures } from "../../../app/agents-context.tsx";
@@ -60,6 +60,17 @@ export function CreatePage(): ReactNode {
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstStep = useRef(true);
+
+  // A new step replaces the fields, so the focus moves to its heading instead of getting lost.
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    heading.current?.focus();
+  }, [step]);
 
   useEffect(() => {
     let current = true;
@@ -82,6 +93,8 @@ export function CreatePage(): ReactNode {
   };
   const next = (event: SyntheticEvent): void => {
     event.preventDefault();
+    // The second click of a double click lands on the button of the next step: ignore it.
+    if ((event as MouseEvent).detail > 1 || step >= 3) return;
     if (step === 1 && name.trim() === "") {
       setError(t("nameNeeded"));
       return;
@@ -117,20 +130,12 @@ export function CreatePage(): ReactNode {
       <Steps current={step} total={3} />
       <div className="agents-create__body">
         <Card>
-          <form
-            className="stack"
-            onSubmit={
-              step < 3
-                ? next
-                : (event) => {
-                    event.preventDefault();
-                    void create();
-                  }
-            }
-          >
+          <form className="stack" onSubmit={next}>
             {step === 1 && (
               <>
-                <h2 className="page__heading">{t("nameStep")}</h2>
+                <h2 ref={heading} tabIndex={-1} className="page__heading">
+                  {t("nameStep")}
+                </h2>
                 <TextField
                   label={t("name")}
                   hint={t("nameHint")}
@@ -156,14 +161,18 @@ export function CreatePage(): ReactNode {
             )}
             {step === 2 && (
               <>
-                <h2 className="page__heading">{t("lookStep")}</h2>
+                <h2 ref={heading} tabIndex={-1} className="page__heading">
+                  {t("lookStep")}
+                </h2>
                 <ColorPicker label={t("color")} value={color} onChange={setColor} />
                 <IconPicker label={t("icon")} color={color} value={icon} onChange={setIcon} />
               </>
             )}
             {step === 3 && (
               <>
-                <h2 className="page__heading">{t("placeStep")}</h2>
+                <h2 ref={heading} tabIndex={-1} className="page__heading">
+                  {t("placeStep")}
+                </h2>
                 <p>{t("placeText")}</p>
                 <div className="agents-create__place">
                   <Icon name="folder" />
@@ -199,9 +208,24 @@ export function CreatePage(): ReactNode {
                   {t("back")}
                 </Button>
               )}
-              <Button type="submit" variant="primary" busy={busy} disabled={step === 3 && parent === null}>
-                {step < 3 ? t("next") : t("createButton")}
-              </Button>
+              {step < 3 ? (
+                <Button key="next" variant="primary" onClick={next}>
+                  {t("next")}
+                </Button>
+              ) : (
+                <Button
+                  key="create"
+                  variant="primary"
+                  busy={busy}
+                  disabled={parent === null}
+                  onClick={(event) => {
+                    if (event.detail > 1 || busy) return;
+                    void create();
+                  }}
+                >
+                  {t("createButton")}
+                </Button>
+              )}
             </div>
           </form>
         </Card>

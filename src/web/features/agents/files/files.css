@@ -83,6 +83,13 @@
   color: var(--muted);
 }
 
+.agent-files__crumbs a,
+.agent-files__crumbs [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+
 .agent-files__crumbs a {
   color: var(--agent-ink, var(--accent));
   font-weight: 700;

@@ -6,16 +6,26 @@ import { translate } from "../../app/i18n/define.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link, useRouter } from "../../app/router.tsx";
-import { AgentAvatar, EmptyState, Icon, Spinner, TabPanel, Tabs } from "../../app/ui/index.ts";
-import { useAgentDetail } from "./data.ts";
+import { AgentAvatar, Button, EmptyState, Icon, Spinner, TabPanel, Tabs } from "../../app/ui/index.ts";
+import { removingAgents, useAgentDetail } from "./data.ts";
 import { filesTab } from "./files/index.ts";
 import { messages } from "./messages.ts";
 import { agentPath } from "./paths.ts";
 import { AgentSettings } from "./Settings.tsx";
 
-// The tabs of every feature, with the files tab of this feature, in their order.
+// Tab ids that the agent page keeps for itself: "settings" is the address of the settings.
+const reservedTabs = new Set(["settings", filesTab.id]);
+
+// The tabs of every feature, with the files tab of this feature, in their order. A tab with a kept
+// id, or the same id as an earlier one, is left out.
 export function agentTabs(tabs: readonly AgentTab[]): AgentTab[] {
-  return [...tabs, filesTab].sort((a, b) => a.order - b.order);
+  const seen = new Set<string>();
+  const usable = tabs.filter((tab) => {
+    if (reservedTabs.has(tab.id) || seen.has(tab.id)) return false;
+    seen.add(tab.id);
+    return true;
+  });
+  return [...usable, filesTab].sort((a, b) => a.order - b.order);
 }
 
 function Header({ detail }: { readonly detail: AgentDetail }): ReactNode {
@@ -34,7 +44,7 @@ function Header({ detail }: { readonly detail: AgentDetail }): ReactNode {
         <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
         <div className="agent-page__names">
           <h1 className="agent-page__name">{agent.name}</h1>
-          <p className="agent-page__folder">{folderName}</p>
+          <p className="agent-page__folder">{t("folderLabel", { name: folderName })}</p>
         </div>
         <Link
           to={agentPath(agent.id, "settings")}
@@ -83,7 +93,8 @@ export function AgentPage({
   const t = useT(messages);
   const { navigate } = useRouter();
   const features = useFeatures();
-  const { detail, error } = useAgentDetail(id);
+  const { detail, error, reload, setAgent } = useAgentDetail(id);
+  if (error === "not-found" && removingAgents.has(id)) return <Spinner />;
   if (error === "not-found") {
     return (
       <EmptyState
@@ -95,6 +106,19 @@ export function AgentPage({
             <Icon name="chevron-left" size={18} />
             {t("back")}
           </Link>
+        }
+      />
+    );
+  }
+  if (detail === undefined && error !== null) {
+    return (
+      <EmptyState
+        icon="wifi-off"
+        title={t("loadError")}
+        actions={
+          <Button variant="secondary" icon="refresh" onClick={reload}>
+            {t("tryAgain")}
+          </Button>
         }
       />
     );
@@ -111,7 +135,7 @@ export function AgentPage({
       <div className="agent-page__main">
         <Warnings detail={detail} />
         {settings ? (
-          <AgentSettings agent={detail.agent} />
+          <AgentSettings agent={detail.agent} onSaved={setAgent} />
         ) : (
           current !== undefined && (
             <>

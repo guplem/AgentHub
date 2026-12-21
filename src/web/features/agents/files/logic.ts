@@ -38,6 +38,13 @@ export function areasOf(layout: AgentLayout): AreaItem[] {
   return items;
 }
 
+// The part that a folder at the top of the agent's folder is, such as "exports", or null.
+export function areaOfFolder(name: string, layout: AgentLayout): "memory" | "skills" | "exports" | null {
+  if (name !== "" && name === layout.memory) return "memory";
+  if (name === "exports" && layout.exports) return "exports";
+  return name === "skills" ? "skills" : null;
+}
+
 // True for a name at the top of the folder that the tab shows in its own part already.
 export function shownInArea(name: string, layout: AgentLayout): boolean {
   if (name === "AGENTS.md" || name === "CLAUDE.md" || name === "skills") return true;

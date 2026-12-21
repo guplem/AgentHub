@@ -7,7 +7,7 @@ import { useT } from "../../../app/i18n/index.ts";
 import { Link } from "../../../app/router.tsx";
 import { Button, Spinner } from "../../../app/ui/index.ts";
 import { FileView } from "./FileView.tsx";
-import { areaIcons, areasOf, filesPath, readFilesRoute, shownInArea } from "./logic.ts";
+import { areaIcons, areaOfFolder, areasOf, filesPath, readFilesRoute, shownInArea } from "./logic.ts";
 import "./files.css";
 import { messages } from "./messages.ts";
 import { EntryRow, Row } from "./Rows.tsx";
@@ -97,9 +97,19 @@ function Overview({ agent, layout }: { readonly agent: Agent; readonly layout: A
 }
 
 // The way from the top of the files to the place shown: "Files / exports / 2026".
-function Crumbs({ agent, path }: { readonly agent: Agent; readonly path: string }): ReactNode {
+function Crumbs({
+  agent,
+  layout,
+  path,
+}: {
+  readonly agent: Agent;
+  readonly layout: AgentLayout | null;
+  readonly path: string;
+}): ReactNode {
   const t = useT(messages);
   const parts = path.split("/");
+  // The first folder gets the name of its part, such as "Made for you" for exports.
+  const area = layout === null ? null : areaOfFolder(parts[0] ?? "", layout);
   return (
     <nav className="agent-files__crumbs" aria-label={t("path")}>
       <Link to={filesPath(agent, { kind: "overview" })}>{t("top")}</Link>
@@ -110,9 +120,11 @@ function Crumbs({ agent, path }: { readonly agent: Agent; readonly path: string 
           <span key={sub} className="agent-files__crumb">
             <span aria-hidden="true">/</span>
             {last ? (
-              <span aria-current="page">{part}</span>
+              <span aria-current="page">{index === 0 && area !== null ? t(area) : part}</span>
             ) : (
-              <Link to={filesPath(agent, { kind: "folder", path: sub })}>{part}</Link>
+              <Link to={filesPath(agent, { kind: "folder", path: sub })}>
+                {index === 0 && area !== null ? t(area) : part}
+              </Link>
             )}
           </span>
         );
@@ -128,11 +140,11 @@ export function FilesTab({ agent, layout, rest }: AgentViewProps): ReactNode {
   if (route.kind === "overview") return <Overview agent={agent} layout={layout} />;
   return (
     <div className="agent-files">
-      <Crumbs agent={agent} path={route.path} />
+      <Crumbs agent={agent} layout={layout} path={route.path} />
       {route.kind === "folder" ? (
-        <Listing agent={agent} path={route.path} />
+        <Listing key={route.path} agent={agent} path={route.path} />
       ) : (
-        <FileView agent={agent} path={route.path} />
+        <FileView key={route.path} agent={agent} path={route.path} />
       )}
     </div>
   );

@@ -33,6 +33,7 @@ export const messages = defineMessages({
     kindOther: "File",
     path: "Where you are",
     top: "Files",
+    pdfHint: "If nothing shows, open it in a new tab.",
   },
   es: {
     tab: "Archivos",
@@ -66,6 +67,7 @@ export const messages = defineMessages({
     kindOther: "Archivo",
     path: "Dónde estás",
     top: "Archivos",
+    pdfHint: "Si no se ve nada, ábrelo en otra pestaña.",
   },
   ca: {
     tab: "Fitxers",
@@ -82,7 +84,7 @@ export const messages = defineMessages({
     panelText: "La seva pròpia pàgina",
     other: "Altres fitxers",
     allFiles: "Tots els fitxers",
-    empty: "Aquesta carpeta és buida.",
+    empty: "Aquesta carpeta està buida.",
     loadError: "Aquests fitxers no s'han carregat. Torna-ho a provar.",
     tryAgain: "Torna-ho a provar",
     notFound: "Aquest fitxer ja no hi és.",
@@ -100,5 +102,6 @@ export const messages = defineMessages({
     kindOther: "Fitxer",
     path: "On ets",
     top: "Fitxers",
+    pdfHint: "Si no es veu res, obre'l en una altra pestanya.",
   },
 });

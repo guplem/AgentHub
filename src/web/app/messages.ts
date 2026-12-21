@@ -32,6 +32,6 @@ export const messages = defineMessages({
     notFoundTitle: "Aquesta pàgina no existeix",
     notFoundText: "Potser l'adreça és antiga. Torna als teus agents.",
     notFoundAction: "Ves als meus agents",
-    navCount: "{count} de nous",
+    navCount: "{count} nous",
   },
 });

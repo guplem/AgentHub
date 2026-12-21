@@ -27,9 +27,9 @@ function AgentsPage({ rest }: PageProps): ReactNode {
     case "add":
       return <AddPage />;
     case "agent":
-      return <AgentPage id={route.id} tab={route.tab} rest={route.rest} settings={false} />;
+      return <AgentPage key={route.id} id={route.id} tab={route.tab} rest={route.rest} settings={false} />;
     case "settings":
-      return <AgentPage id={route.id} tab={null} rest="/" settings />;
+      return <AgentPage key={route.id} id={route.id} tab={null} rest="/" settings />;
   }
 }
 

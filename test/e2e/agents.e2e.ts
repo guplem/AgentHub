@@ -92,6 +92,26 @@ test("the settings change the name, the trust, and remove the agent", async ({ p
   await page.getByLabel("Name").fill("E2E renamed");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved")).toBeVisible();
+
+  const colour = page.getByRole("radio", { name: "Purple", exact: true });
+  const picture = page.getByRole("radio", { name: "Sport", exact: true });
+  const engine = page.getByRole("group", { name: "AI that runs it" }).getByRole("radio", { name: "ChatGPT" });
+  const backup = page.getByRole("switch", { name: "Include in backups" });
+  // Each change shows once the server saved it; wait for it, so the reload cancels nothing.
+  await colour.click();
+  await expect(colour).toHaveAttribute("aria-checked", "true");
+  await picture.click();
+  await expect(picture).toHaveAttribute("aria-checked", "true");
+  await engine.click();
+  await expect(engine).toBeChecked();
+  await backup.click();
+  await expect(backup).toHaveAttribute("aria-checked", "false");
+  await page.reload();
+  await expect(colour).toHaveAttribute("aria-checked", "true");
+  await expect(picture).toHaveAttribute("aria-checked", "true");
+  await expect(engine).toBeChecked();
+  await expect(backup).toHaveAttribute("aria-checked", "false");
+
   await page.getByRole("link", { name: "Back to the agent" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E renamed" })).toBeVisible();
 
@@ -99,6 +119,11 @@ test("the settings change the name, the trust, and remove the agent", async ({ p
   const trust = page.getByRole("switch", { name: "Full trust" });
   await expect(trust).toHaveAttribute("aria-checked", "false");
   await trust.click();
+  // Full trust asks first; "Keep asking me" leaves it off.
+  await page.getByRole("dialog").getByRole("button", { name: "Keep asking me" }).click();
+  await expect(trust).toHaveAttribute("aria-checked", "false");
+  await trust.click();
+  await page.getByRole("dialog").getByRole("button", { name: "Give full trust" }).click();
   await expect(trust).toHaveAttribute("aria-checked", "true");
 
   await page.getByRole("button", { name: "Remove from my agents" }).click();
@@ -115,7 +140,7 @@ test("a folder that exists can be added, then removed", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "School" })).toBeVisible();
   await page.getByRole("button", { name: "Add this folder" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "School" })).toBeVisible();
-  await expect(page.getByRole("note")).toContainText("no AGENTS.md or CLAUDE.md");
+  await expect(page.getByRole("note")).toContainText("no description yet");
   await page.getByRole("link", { name: "Agent settings" }).click();
   await page.getByRole("button", { name: "Remove from my agents" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { AgentDetail, AgentList, agentsChanged, type AgentEntry } from "../../../shared/agents.ts";
+import {
+  AgentDetail,
+  AgentList,
+  agentsChanged,
+  type Agent,
+  type AgentEntry,
+} from "../../../shared/agents.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { streamReset } from "../../../shared/events.ts";
@@ -48,10 +54,13 @@ export interface DetailState {
   // "not-found" when the agent is not in the list, else the error message.
   readonly error: string | null;
   readonly reload: () => void;
+  // Shows a changed agent at once, such as the answer of a saved setting.
+  readonly setAgent: (agent: Agent) => void;
 }
 
-// One agent with what its folder holds. Loads again when the list changes, so a new name or
-// colour shows at once.
+// One agent with what its folder holds. Takes the new name or colour from `agents.changed`, and
+// loads again after the event stream missed events. Give the page that uses it `key={id}`, so
+// another agent never shows the data of the one before.
 export function useAgentDetail(id: string): DetailState {
   const [detail, setDetail] = useState<AgentDetail | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -76,10 +85,20 @@ export function useAgentDetail(id: string): DetailState {
       current = false;
     };
   }, [id, version]);
+  const setAgent = useCallback((agent: Agent) => {
+    setDetail((before) => (before === undefined ? before : { ...before, agent }));
+  }, []);
   useEvent(agentsChanged, (data) => {
     const entry = data.agents.find((item) => item.agent.id === id);
     if (entry === undefined) setError("not-found");
-    else setDetail((before) => (before === undefined ? before : { ...before, agent: entry.agent }));
+    else setAgent(entry.agent);
   });
-  return { detail, error, reload };
+  useEventStream((envelope) => {
+    if (envelope.type === streamReset.type) reload();
+  });
+  return { detail, error, reload, setAgent };
 }
+
+// The agents that the person is removing now. Their page waits for the move to "My agents"
+// instead of saying for a moment that the agent is not in the list.
+export const removingAgents = new Set<string>();

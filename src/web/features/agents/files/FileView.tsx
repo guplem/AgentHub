@@ -61,12 +61,17 @@ export function FileView({ agent, path }: { readonly agent: Agent; readonly path
         }}
       />
     );
-  } else if (text.state === "ready") {
+  } else if (asText && text.state === "ready") {
     body = <pre className="agent-files__pre">{text.text}</pre>;
   } else if (type === "image") {
     body = <img className="agent-files__image" src={url} alt={name} />;
   } else if (type === "pdf") {
-    body = <iframe className="agent-files__pdf" src={url} title={name} />;
+    body = (
+      <>
+        <iframe className="agent-files__pdf" src={url} title={name} />
+        <p className="page__note">{t("pdfHint")}</p>
+      </>
+    );
   } else {
     body = (
       <div className="agent-files__none">
@@ -82,13 +87,18 @@ export function FileView({ agent, path }: { readonly agent: Agent; readonly path
         <h3 className="agent-files__view-name">{name}</h3>
         <div className="agent-files__view-actions">
           {type === "pdf" && (
-            <a className="ui-button ui-button--ghost ui-button--sm" href={url} target="_blank" rel="noopener">
+            <a
+              className="ui-button ui-button--secondary ui-button--md"
+              href={url}
+              target="_blank"
+              rel="noopener"
+            >
               <Icon name="external-link" size={18} />
               <span className="ui-button__text">{t("openNew")}</span>
             </a>
           )}
           <a
-            className="ui-button ui-button--secondary ui-button--sm"
+            className={`ui-button ui-button--${kind === "sheet" || kind === "other" ? "primary" : "secondary"} ui-button--md`}
             href={fileUrl(agent.id, path, true)}
             download={name}
           >

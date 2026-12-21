@@ -1,29 +1,47 @@
-import { useEffect, useState, type SyntheticEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
 import { engineNames, type EngineName } from "../../../shared/engine-port.ts";
 import { Agent, type UpdateAgentBody } from "../../../shared/agents.ts";
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { Button, Card, Choice, Dialog, Icon, TextField, Toggle, useToast } from "../../app/ui/index.ts";
+import { removingAgents } from "./data.ts";
 import { messages } from "./messages.ts";
 import { agentPath } from "./paths.ts";
 import { ColorPicker, IconPicker } from "./pickers.tsx";
 
 // The settings of one agent. Each change saves at once.
-export function AgentSettings({ agent }: { readonly agent: Agent }): ReactNode {
+export function AgentSettings({
+  agent,
+  onSaved,
+}: {
+  readonly agent: Agent;
+  readonly onSaved: (agent: Agent) => void;
+}): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const { navigate } = useRouter();
   const [name, setName] = useState(agent.name);
   const [asking, setAsking] = useState(false);
+  const [askingTrust, setAskingTrust] = useState(false);
+  const sent = useRef(0);
+  const shown = useRef(0);
   const [removing, setRemoving] = useState(false);
   useEffect(() => {
     setName(agent.name);
   }, [agent.name]);
 
   const save = async (change: UpdateAgentBody): Promise<void> => {
+    // The server saves the changes in order, so the answer to the latest one holds them all. An
+    // older answer that arrives late must not undo a newer change on the screen.
+    sent.current += 1;
+    const mine = sent.current;
     try {
-      await api.patch(`/api/agents/${encodeURIComponent(agent.id)}`, change, Agent);
+      const saved = await api.patch(`/api/agents/${encodeURIComponent(agent.id)}`, change, Agent);
+      if (mine > shown.current) {
+        shown.current = mine;
+        onSaved(saved);
+      }
       toast.show("success", t("saved"));
     } catch {
       toast.show("error", t("saveError"));
@@ -37,14 +55,18 @@ export function AgentSettings({ agent }: { readonly agent: Agent }): ReactNode {
   };
   const remove = async (): Promise<void> => {
     setRemoving(true);
+    removingAgents.add(agent.id);
     try {
       await api.delete(`/api/agents/${encodeURIComponent(agent.id)}`, Agent.optional());
-      toast.show("success", t("removed", { name: agent.name }));
-      navigate("/");
     } catch {
+      removingAgents.delete(agent.id);
       setRemoving(false);
       toast.show("error", t("errGeneric"));
+      return;
     }
+    removingAgents.delete(agent.id);
+    toast.show("success", t("removed", { name: agent.name }));
+    navigate("/");
   };
   const engines = [
     { id: "none", label: t("engineNone") },
@@ -99,7 +121,10 @@ export function AgentSettings({ agent }: { readonly agent: Agent }): ReactNode {
             label={t("trust")}
             description={t("trustText")}
             checked={agent.trust === "full"}
-            onChange={(on) => void save({ trust: on ? "full" : "ask" })}
+            onChange={(on) => {
+              if (on) setAskingTrust(true);
+              else void save({ trust: "ask" });
+            }}
           />
           <Toggle
             label={t("backup")}
@@ -128,6 +153,36 @@ export function AgentSettings({ agent }: { readonly agent: Agent }): ReactNode {
           </div>
         </div>
       </Card>
+      <Dialog
+        open={askingTrust}
+        title={t("trustTitle")}
+        onClose={() => {
+          setAskingTrust(false);
+        }}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setAskingTrust(false);
+              }}
+            >
+              {t("trustNo")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setAskingTrust(false);
+                void save({ trust: "full" });
+              }}
+            >
+              {t("trustYes")}
+            </Button>
+          </>
+        }
+      >
+        <p>{t("trustAsk")}</p>
+      </Dialog>
       <Dialog
         open={asking}
         title={t("removeTitle")}
