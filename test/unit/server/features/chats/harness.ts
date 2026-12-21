@@ -2,11 +2,8 @@
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  ChatManager,
-  type ChatDeps,
-  type NewsKind,
-} from "../../../../../src/server/features/chats/manager.ts";
+import type { ChatDeps, NewsKind } from "../../../../../src/server/features/chats/deps.ts";
+import { ChatManager } from "../../../../../src/server/features/chats/manager.ts";
 import { jsonStore } from "../../../../../src/server/state/store.ts";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import { applyChange, type ChatChange } from "../../../../../src/shared/chat-changes.ts";
@@ -69,6 +66,7 @@ export function handEngine(name: EnginePort["name"] = "claude-code"): EnginePort
 
 export interface Harness {
   readonly chats: ChatManager;
+  readonly files: ChatDeps["files"];
   readonly home: string;
   readonly agent: Agent;
   readonly engine: ReturnType<typeof handEngine>;
@@ -107,16 +105,18 @@ function build(home: string, over: Partial<ChatDeps>): Harness {
   const marks = { working: 0, needs_you: 0 };
   let clock = Date.parse("2026-01-01T10:00:00.000Z");
   const file = (id: string): string => join(home, "chats", `${id}.json`);
-  const chats = new ChatManager({
-    files: {
-      ids: async () => {
-        await mkdir(join(home, "chats"), { recursive: true });
-        return (await readdir(join(home, "chats"))).map((name) => name.replace(/\.json$/, ""));
-      },
-      open: (id) => jsonStore(file(id), Chat.nullable(), () => null),
-      remove: (id) => rm(file(id), { force: true }),
+  const files: ChatDeps["files"] = {
+    ids: async () => {
+      await mkdir(join(home, "chats"), { recursive: true });
+      return (await readdir(join(home, "chats"))).map((name) => name.replace(/\.json$/, ""));
     },
+    open: (id) => jsonStore(file(id), Chat.nullable(), () => null),
+    remove: (id) => rm(file(id), { force: true }),
+  };
+  const chats = new ChatManager({
+    files,
     agents: () => Promise.resolve([agent]),
+    sameFolder: (a, b) => a === b,
     folderExists: () => Promise.resolve(true),
     engineFor: () => Promise.resolve(engine),
     approve: async (_agent, request, ask) => (await ask(request)).answer,
@@ -141,6 +141,7 @@ function build(home: string, over: Partial<ChatDeps>): Harness {
   });
   return {
     chats,
+    files,
     home,
     agent,
     engine,

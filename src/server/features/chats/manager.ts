@@ -13,48 +13,12 @@ import type {
   SendMessageBody,
   TurnFailure,
 } from "../../../shared/chats.ts";
-import type { EnginePort } from "../../../shared/engine-port.ts";
 import type { JsonStore } from "../../state/store.ts";
+import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { promptOf, titleOf } from "./prompt.ts";
-import { newTurn, recoverChat } from "./recover.ts";
-import { RunningTurn, type Approve, type TurnLimits, type TurnResult } from "./turn.ts";
-
-export type NewsKind = "finished" | "needs-you" | "failed";
-
-export interface ChatLimits extends TurnLimits {
-  // The person may be looking: news waits this long for a page to show it before it goes out.
-  readonly graceMs: number;
-  // A running answer is saved at most this often.
-  readonly saveMs: number;
-}
-
-export interface ChatDeps {
-  // One file per chat. Null: the file is missing or broken.
-  readonly files: {
-    readonly ids: () => Promise<string[]>;
-    readonly open: (id: string) => JsonStore<Chat | null>;
-    readonly remove: (id: string) => Promise<void>;
-  };
-  readonly agents: () => Promise<readonly Agent[]>;
-  readonly folderExists: (folder: string) => Promise<boolean>;
-  // The AI that runs an agent. Null when the person has not set one up.
-  readonly engineFor: (agent: Agent) => Promise<EnginePort | null>;
-  readonly approve: Approve;
-  readonly environment: Readonly<Record<string, string>>;
-  readonly publish: {
-    // The place in the event stream now.
-    readonly seq: () => number;
-    readonly change: (chatId: string, change: ChatChange) => void;
-    readonly listed: (summary: ChatSummary) => void;
-    readonly removed: (id: string) => void;
-  };
-  readonly mark: (kind: "working" | "needs_you") => () => void;
-  readonly notify: (agent: Agent, chat: ChatSummary, kind: NewsKind) => void;
-  readonly now: () => Date;
-  readonly newId: () => string;
-  readonly limits: ChatLimits;
-}
+import { newTurn, readPatiently, recoverChat } from "./recover.ts";
+import { RunningTurn, type TurnResult } from "./turn.ts";
 
 interface LiveChat {
   chat: Chat;
@@ -168,7 +132,7 @@ export class ChatManager {
     this.agentsById = new Map(agents.map((agent) => [agent.id, agent]));
     for (const summary of [...this.summaries.values()]) {
       if (this.agentsById.has(summary.agentId)) continue;
-      const heir = agents.find((agent) => agent.folder === summary.folder);
+      const heir = agents.find((agent) => this.deps.sameFolder(agent.folder, summary.folder));
       if (heir !== undefined) {
         const live = await this.open(summary.id);
         if (live === null) continue;
@@ -201,11 +165,11 @@ export class ChatManager {
     const agents = [...this.agentsById.values()];
     for (const id of await this.deps.files.ids()) {
       const file = this.deps.files.open(id);
-      const chat = await file.read().catch(() => null);
+      const chat = await readPatiently(file);
       if (chat === null) continue;
       let current = recoverChat(chat, this.at(), this.deps.newId) ?? chat;
       if (!this.agentsById.has(current.agentId)) {
-        const heir = agents.find((agent) => agent.folder === current.folder);
+        const heir = agents.find((agent) => this.deps.sameFolder(agent.folder, current.folder));
         if (heir !== undefined) current = { ...current, agentId: heir.id };
       }
       if (current !== chat) await file.write(current).catch(() => undefined);
@@ -352,11 +316,15 @@ export class ChatManager {
       failure: { kind, detail: "" },
       files: [],
     });
+    const stopped = (): TurnResult => ({ ...running.resultOf(null), files: [] });
     const agent = this.agentsById.get(live.chat.agentId);
-    if (agent === undefined || !(await this.deps.folderExists(agent.folder))) return failed("folder-missing");
-    const engine = await this.deps.engineFor(agent);
+    if (agent === undefined) return failed("folder-missing");
+    const there = await running.unlessStopped(this.deps.folderExists(agent.folder));
+    if (there === "stopped") return stopped();
+    if (!there) return failed("folder-missing");
+    const engine = await running.unlessStopped(this.deps.engineFor(agent));
+    if (engine === "stopped") return stopped();
     if (engine === null) return failed("no-engine");
-    if (running.stopped) return { ...running.resultOf(null), files: [] };
     const engineSessionId = live.chat.engine === engine.name ? live.chat.engineSessionId : null;
     if (live.chat.engine !== engine.name)
       this.emit(live, { t: "fields", fields: { engine: engine.name, engineSessionId: null } });
@@ -371,13 +339,16 @@ export class ChatManager {
 
   private finish(live: LiveChat, turnId: string, result: TurnResult): void {
     const at = this.at();
+    live.turn?.end();
     live.turn = null;
     this.emit(live, { t: "turn-ended", turnId, ...result, at });
     this.emit(live, { t: "fields", fields: { lastActivityAt: at } });
     // The person stopped it, so that is no news.
     if (result.state !== "stopped") this.news(live, result.state === "done" ? "finished" : "failed");
     // After a failure nothing starts by itself: the messages that wait join the next try.
-    if (result.state !== "failed" && live.chat.queue.length > 0) this.start(live, live.chat.queue, null);
+    // Nor for an agent that the person took off the list.
+    const goesOn = result.state !== "failed" && this.agentsById.has(live.chat.agentId);
+    if (goesOn && live.chat.queue.length > 0) this.start(live, live.chat.queue, null);
   }
 
   // Something for the person to see. A page that shows the chat marks it as seen at once; when none

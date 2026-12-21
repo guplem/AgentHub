@@ -20,12 +20,13 @@ import { readEvent } from "../../../shared/events.ts";
 import { engineNames, type EnginePort } from "../../../shared/engine-port.ts";
 import { del, get, json, patch, post, respondToError, type Route } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
-import { agentsOf } from "../agents/index.ts";
+import { agentsOf, samePath } from "../agents/index.ts";
 import { approvalGate, defaultEngine } from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
+import type { ChatLimits } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { saveAttachment } from "./files.ts";
-import { ChatManager, type ChatLimits } from "./manager.ts";
+import { ChatManager } from "./manager.ts";
 import { chatNotice } from "./notices.ts";
 
 // The chats of the agents. Each chat is one file in `state/chats/`.
@@ -91,6 +92,7 @@ function createChats(services: Services): ChatManager {
       remove: (id) => rm(services.paths.stateFile(`chats/${id}`), { force: true }),
     },
     agents: () => agents.list(),
+    sameFolder: samePath,
     folderExists: isFolder,
     engineFor: (agent) => engineFor(services, agent.engine),
     approve: (agent, request, ask) =>

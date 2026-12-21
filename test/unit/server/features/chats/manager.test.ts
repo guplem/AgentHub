@@ -149,7 +149,8 @@ test("stop ends the turn, keeps its text, and is no news; what waited runs next"
   expect(second.request.history).toEqual({ kind: "continue", engineSessionId: "s1" });
   await h.send(chatA, "message-3", "Three");
   await h.chats.stop(chatA);
-  expect((await turn(2)).request.prompt).toBe("Three");
+  // The AI may never have heard "Two", so it comes again.
+  expect((await turn(2)).request.prompt).toBe("Two\n\nThree");
 });
 
 test("a stop before the engine starts also ends the turn", async () => {
@@ -477,4 +478,104 @@ test("a broken chat file costs only that chat", async () => {
   await writeFile(join(h.home, "chats", `${chatA}.json`), "{ broken");
   h = h.again();
   expect((await h.chats.list()).chats.map((each) => each.id)).toEqual([chatB]);
+});
+
+test("a new conversation that failed before it said anything starts again with the history", async () => {
+  let engine = handEngine("claude-code");
+  await h.cleanUp();
+  h = await harness({ engineFor: () => Promise.resolve(engine) });
+  await h.send(chatA, "message-1", "One", true);
+  await until(() => engine.turns.length === 1);
+  engine.turns[0]?.finish("First answer.");
+  await idle();
+  engine = handEngine("codex");
+  await h.send(chatA, "message-2", "Two");
+  await until(() => engine.turns.length === 1);
+  engine.turns[0]?.send({ kind: "session_started", engineSessionId: "codex-new" });
+  engine.turns[0]?.send({ kind: "turn_failed", reason: "Expired.", loginExpired: true });
+  await idle();
+  await h.chats.retry(chatA, (await h.chat(chatA)).turns[1]?.id ?? "");
+  await until(() => engine.turns.length === 2);
+  expect(engine.turns[1]?.request.history).toEqual({ kind: "new" });
+  expect(engine.turns[1]?.request.prompt).toContain("You: First answer.");
+});
+
+test("stop and close also end a turn whose AI does not even start", async () => {
+  await h.cleanUp();
+  h = await harness({ engineFor: () => new Promise(() => undefined) });
+  await h.send(chatA, "message-1", "One", true);
+  await h.chats.stop(chatA);
+  await idle();
+  expect((await h.chat(chatA)).turns[0]?.state).toBe("stopped");
+  await h.send(chatA, "message-2", "Two");
+  await h.chats.close();
+  expect(h.marks.working).toBe(0);
+});
+
+test("the time limit also counts while the AI gets ready", async () => {
+  await h.cleanUp();
+  h = await harness({
+    engineFor: () => new Promise(() => undefined),
+    limits: { flushMs: 0, silenceMs: 30, askMs: 1000, graceMs: 5, saveMs: 5 },
+  });
+  await h.send(chatA, "message-1", "One", true);
+  await idle();
+  expect((await h.chat(chatA)).turns[0]?.failure?.kind).toBe("no-answer");
+});
+
+test("a message that was stopped before the AI heard it goes with the next one", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  (await turn(0)).finish();
+  await idle();
+  await h.send(chatA, "message-2", "The exam is on Friday.");
+  await h.chats.stop(chatA);
+  await idle();
+  const before = h.engine.turns.length;
+  await h.send(chatA, "message-3", "When is it?");
+  expect((await turn(before)).request.prompt).toBe("The exam is on Friday.\n\nWhen is it?");
+});
+
+test("removing an agent does not start the messages that wait", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  await turn(0);
+  await h.send(chatA, "message-2", "Two");
+  await h.chats.agentsChanged([]);
+  await idle();
+  await h.chats.agentsChanged([h.agent]);
+  const chat = await h.chat(chatA);
+  expect(chat.turns.map((each) => each.state)).toEqual(["stopped"]);
+  expect(chat.queue).toHaveLength(1);
+});
+
+test("a chat file that another program holds for a moment is read again", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  await h.chats.close();
+  const first = h.files;
+  let busy = 2;
+  h = h.again({
+    files: {
+      ...first,
+      open: (id) => {
+        const file = first.open(id);
+        const read = (): ReturnType<typeof file.read> =>
+          busy-- > 0 ? Promise.reject(Object.assign(new Error("busy"), { code: "EBUSY" })) : file.read();
+        return { ...file, read };
+      },
+    },
+  });
+  expect((await h.chats.list()).chats.map((each) => each.id)).toEqual([chatA]);
+});
+
+test("a notice in the middle of a text does not repeat the text", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  const running = await turn(0);
+  running.send({ kind: "text_delta", text: "Hello " });
+  running.send({ kind: "notice", text: "A note." });
+  running.send({ kind: "text_delta", text: "world" });
+  running.finish("Hello world");
+  await idle();
+  expect((await h.chat(chatA)).turns[0]?.blocks).toMatchObject([
+    { t: "text", text: "Hello world" },
+    { t: "notice" },
+  ]);
 });

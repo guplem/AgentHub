@@ -1,6 +1,7 @@
 // The files that go in and out of a chat, always inside the agent's folder.
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { chatError } from "./errors.ts";
 
 const attachments = "attachments";
 const windowsDevice = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
@@ -26,7 +27,12 @@ export async function saveAttachment(folder: string, name: string, content: Uint
   const safe = safeFileName(name);
   const dot = safe.lastIndexOf(".");
   const [stem, extension] = dot > 0 ? [safe.slice(0, dot), safe.slice(dot)] : [safe, ""];
-  await mkdir(join(folder, attachments), { recursive: true });
+  // Never makes the agent's folder itself: a lost folder must not come back empty.
+  const there = await stat(folder).catch(() => null);
+  if (there?.isDirectory() !== true) throw chatError("folder-missing");
+  await mkdir(join(folder, attachments)).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+  });
   for (let copy = 1; ; copy += 1) {
     const file = copy === 1 ? safe : `${stem} (${String(copy)})${extension}`;
     try {
@@ -45,43 +51,53 @@ const maxEntries = 5_000;
 const maxDepth = 8;
 const maxShown = 10;
 
-export type FolderState = ReadonlyMap<string, string>;
+export interface FolderState {
+  // What was looked at. A folder with too many files shows only what is in `exports/`.
+  readonly scope: "all" | "exports" | "none";
+  // Each file with a mark that changes when the file does.
+  readonly files: ReadonlyMap<string, string>;
+}
 
-// The files of the folder that could be made for the person, each with a mark that changes when it does.
-export async function folderState(folder: string): Promise<FolderState> {
+// Every file under `start`, or null when there are more than `most`.
+async function filesUnder(folder: string, start: string, most: number): Promise<Map<string, string> | null> {
   const found = new Map<string, string>();
-  const visit = async (path: string, depth: number): Promise<void> => {
-    let entries;
-    try {
-      entries = await readdir(join(folder, path), { withFileTypes: true });
-    } catch {
-      return;
+  const folders: { path: string; depth: number }[] = [{ path: start, depth: 0 }];
+  for (let next = folders.shift(); next !== undefined; next = folders.shift()) {
+    const { path, depth } = next;
+    const entries = await readdir(join(folder, path), { withFileTypes: true }).catch(() => []);
+    const files: string[] = [];
+    for (const entry of entries) {
+      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+      if (path === "" && ownPlaces.has(entry.name.toLowerCase())) continue;
+      const inside = path === "" ? entry.name : `${path}/${entry.name}`;
+      if (entry.isDirectory() && depth < maxDepth) folders.push({ path: inside, depth: depth + 1 });
+      else if (entry.isFile()) files.push(inside);
     }
+    if (found.size + files.length > most || folders.length > most) return null;
     await Promise.all(
-      entries.map(async (entry) => {
-        if (found.size >= maxEntries) return;
-        if (entry.name.startsWith(".") || entry.name === "node_modules") return;
-        if (path === "" && ownPlaces.has(entry.name.toLowerCase())) return;
-        const inside = path === "" ? entry.name : `${path}/${entry.name}`;
-        if (entry.isDirectory() && depth < maxDepth) return visit(inside, depth + 1);
-        if (!entry.isFile()) return;
-        try {
-          const info = await stat(join(folder, inside));
-          found.set(inside, `${String(info.mtimeMs)}:${String(info.size)}`);
-        } catch {
-          // The file went away between the two looks.
-        }
+      files.map(async (inside) => {
+        // A file may go away between the two looks.
+        const info = await stat(join(folder, inside)).catch(() => null);
+        if (info !== null) found.set(inside, `${String(info.mtimeMs)}:${String(info.size)}`);
       }),
     );
-  };
-  await visit("", 0);
+  }
   return found;
+}
+
+// The files of the folder that could be made for the person.
+export async function folderState(folder: string, most = maxEntries): Promise<FolderState> {
+  const all = await filesUnder(folder, "", most);
+  if (all !== null) return { scope: "all", files: all };
+  const exported = await filesUnder(folder, "exports", most);
+  return exported === null ? { scope: "none", files: new Map() } : { scope: "exports", files: exported };
 }
 
 // The files that are new or different since `before`.
 export function madeFiles(before: FolderState, after: FolderState): string[] {
-  return [...after]
-    .filter(([path, mark]) => before.get(path) !== mark)
+  if (before.scope !== after.scope) return [];
+  return [...after.files]
+    .filter(([path, mark]) => before.files.get(path) !== mark)
     .map(([path]) => path)
     .sort((a, b) => a.localeCompare(b))
     .slice(0, maxShown);

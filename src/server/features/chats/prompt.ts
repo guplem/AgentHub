@@ -36,12 +36,12 @@ function historyText(chat: Chat, sending: ReadonlySet<string>): string {
   return lines.join("\n\n").slice(-maxHistory);
 }
 
-// The messages of the last turns that failed before the engine did anything: it never heard them.
+// The messages of the last turns that ended before the engine did anything: it may never have heard them.
 function unheard(chat: Chat, sending: ReadonlySet<string>): ChatMessage[] {
   const found = new Map<string, ChatMessage>();
   for (const turn of [...chat.turns].reverse()) {
     if (turn.state === "running") continue;
-    if (turn.state !== "failed" || turn.blocks.length > 0) break;
+    if (turn.state === "done" || turn.blocks.length > 0) break;
     for (const message of [...turn.messages].reverse())
       if (!sending.has(message.id)) found.set(message.id, message);
   }

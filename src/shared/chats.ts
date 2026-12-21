@@ -180,5 +180,11 @@ export const maxUploadBytes = 50 * 1024 * 1024;
 // The reason in an error answer of the chats API. The page shows a text for each one.
 // "already-answered": another device answered first. "not-now": the chat moved on, such as a retry
 // of a turn that is no longer the last one.
-export const chatErrors = ["chat-not-found", "already-answered", "not-now", "file-too-big"] as const;
+export const chatErrors = [
+  "chat-not-found",
+  "already-answered",
+  "not-now",
+  "file-too-big",
+  "folder-missing",
+] as const;
 export type ChatError = (typeof chatErrors)[number];

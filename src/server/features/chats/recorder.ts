@@ -80,8 +80,9 @@ export function createRecorder(
           });
           return;
         }
+        // A notice does not end the text that the model writes: that text goes on in its own block.
         case "notice":
-          endText();
+          flush();
           notices += 1;
           emit({
             t: "block",

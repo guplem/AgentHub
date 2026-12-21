@@ -65,6 +65,24 @@ test("an attachment never writes over another one", async () => {
   expect(await readFile(join(folder, "attachments", "photo.png"), "utf8")).toMatch(/one|two/);
 });
 
+test("an attachment never makes a lost agent folder again", async () => {
+  const lost = join(folder, "moved-away");
+  const refused = await saveAttachment(lost, "a.png", new Uint8Array([1])).catch((error: unknown) => error);
+  expect(refused).toMatchObject({ message: "folder-missing" });
+  expect(await Bun.file(join(lost, "attachments", "a.png")).exists()).toBe(false);
+});
+
+test("a folder with too many files shows only what is new in exports", async () => {
+  const big = join(folder, "big");
+  for (const name of ["a", "b", "c"]) {
+    for (let index = 0; index < 4; index += 1) await Bun.write(join(big, name, `${String(index)}.txt`), "x");
+  }
+  const before = await folderState(big, 5);
+  await Bun.write(join(big, "exports", "exam.pdf"), "pdf");
+  await Bun.write(join(big, "a", "0.txt"), "changed");
+  expect(madeFiles(before, await folderState(big, 5))).toEqual(["exports/exam.pdf"]);
+});
+
 test("new and changed files count as made; attachments do not", async () => {
   await Bun.write(join(folder, "exports", "old.md"), "old");
   await Bun.write(join(folder, "exports", "same.md"), "same");
@@ -73,7 +91,7 @@ test("new and changed files count as made; attachments do not", async () => {
   await Bun.write(join(folder, "exports", "new.md"), "new");
   await saveAttachment(folder, "more.png", new Uint8Array([1]));
   expect(madeFiles(before, await folderState(folder))).toEqual(["exports/new.md", "exports/old.md"]);
-  expect((await folderState(join(folder, "nothing-here"))).size).toBe(0);
+  expect((await folderState(join(folder, "nothing-here"))).files.size).toBe(0);
 });
 
 test("the prompt names the skill and the files", () => {
