@@ -8,8 +8,9 @@ import { createEventBus } from "./http/bus.ts";
 import { localHosts } from "./http/guard.ts";
 import type { Route } from "./http/router.ts";
 import { startHttpServer } from "./http/server.ts";
+import { createActivity } from "./platform/activity.ts";
 import { buildInfo, type BuildInfo } from "./platform/build.ts";
-import type { ServerFeature, Services } from "./services.ts";
+import type { ExitReason, ServerFeature, Services } from "./services.ts";
 import { agenthubPaths } from "./state/paths.ts";
 import { jsonStore } from "./state/store.ts";
 
@@ -21,6 +22,8 @@ export interface StartOptions {
   readonly features?: readonly ServerFeature[];
   // Runs each feature's `demo` hook first. Only the demo server sets it.
   readonly demo?: boolean;
+  // Called when a feature asks the process to end. `agenthub run` stops the app and exits.
+  readonly onExitRequest?: (reason: ExitReason) => void;
 }
 
 export interface RunningApp {
@@ -71,6 +74,10 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     store: (name, schema, initial) => jsonStore(paths.stateFile(name), schema, initial),
     allowHost: extraHosts.allow,
     checkAccess: access.add,
+    activity: createActivity(),
+    requestExit: (reason) => {
+      options.onExitRequest?.(reason);
+    },
   };
   const features = options.features ?? serverFeatures;
   const started: ServerFeature[] = [];

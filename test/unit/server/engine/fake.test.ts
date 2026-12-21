@@ -78,8 +78,12 @@ test("a stopped turn fails", async () => {
   expect(kinds(await run("Hello", { signal: controller.signal })).at(-1)).toBe("turn_failed");
 });
 
-test("the fake engine is always ready", async () => {
-  expect(await createFakeEngine().status()).toEqual({ installed: true, loggedIn: true, version: "fake" });
+test("the fake engine starts ready", async () => {
+  expect(await createFakeEngine().setup.detect()).toEqual({
+    installed: true,
+    loggedIn: true,
+    version: "1.0.0-fake",
+  });
 });
 
 test("the other scripts: a failed tool step, a notice, an expired login", async () => {

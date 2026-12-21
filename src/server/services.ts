@@ -4,9 +4,12 @@ import type { EngineRegistry } from "./engine/registry.ts";
 import type { AccessCheck } from "./http/access.ts";
 import type { EventBus } from "./http/bus.ts";
 import type { Route } from "./http/router.ts";
+import type { Activity } from "./platform/activity.ts";
 import type { BuildInfo } from "./platform/build.ts";
 import type { AgentHubPaths } from "./state/paths.ts";
 import type { JsonStore } from "./state/store.ts";
+
+export type ExitReason = "quit" | "restart";
 
 // What every server feature receives. Add a field here only for a need that many features share.
 export interface Services {
@@ -26,6 +29,12 @@ export interface Services {
   // Adds a check that every `/api` request and the event socket must pass, after the Host/Origin
   // guard. The first refusal wins. Returns the undo. The `remote` feature trusts devices with it.
   readonly checkAccess: (check: AccessCheck) => () => void;
+  // What Agent Hub is busy with. Mark a running turn as "working" and a question for the person as
+  // "needs_you"; the tray shows it, and an update waits until `activity.isIdle()`.
+  readonly activity: Activity;
+  // Asks the process to end: "quit" stops Agent Hub, "restart" makes the supervisor start it again
+  // at once, such as after an update. Without a supervisor, both end the process.
+  readonly requestExit: (reason: ExitReason) => void;
 }
 
 // One server feature. List it in `src/server/features/index.ts`. Features start in the order of
