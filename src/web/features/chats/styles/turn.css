@@ -1,0 +1,295 @@
+/* What the person said, at the right, and what the agent did and answered, at the left. */
+.chats-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.chats-said {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-end;
+  gap: var(--space-2);
+  max-width: min(85%, 520px);
+}
+
+.chats-said__bubble {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--agent-ink);
+  color: var(--surface);
+}
+
+.chats-said__skill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.chats-said__text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.chats-said__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.chats-answer {
+  display: flex;
+  gap: var(--space-3);
+  max-width: 680px;
+}
+
+.chats-answer__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.chats-working {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 26px;
+  color: var(--muted);
+}
+
+.chats-steps {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.chats-steps summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding-right: var(--space-2);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.chats-steps summary::-webkit-details-marker {
+  display: none;
+}
+
+.chats-steps summary svg {
+  transition: transform 0.15s;
+}
+
+.chats-steps[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.chats-steps ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  padding: 0 0 0 var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.chats-steps__failed {
+  margin-left: var(--space-2);
+  font-weight: 700;
+}
+
+.chats-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chats-file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 100%;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.chats-file:hover {
+  background: var(--surface-soft);
+}
+
+.chats-file svg {
+  flex: none;
+  color: var(--agent-ink);
+}
+
+.chats-file__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chats-file__picture {
+  width: 44px;
+  height: 44px;
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+/* A question of the agent, or a problem: a card with big buttons. */
+.chats-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--agent-ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.chats-card--problem {
+  border: 1px solid var(--border-strong);
+}
+
+.chats-card__title {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  line-height: 1.35;
+}
+
+.chats-card__title svg {
+  flex: none;
+  color: var(--agent-ink);
+}
+
+.chats-card__what {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  overflow-wrap: anywhere;
+}
+
+.chats-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chats-card__always {
+  padding: 0 var(--space-3);
+}
+
+.chats-card__detail {
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.chats-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chats-question__text {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.chats-question__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.chats-question__option:has(input:checked) {
+  border-color: var(--agent-ink);
+  background: color-mix(in srgb, var(--agent-ink) 10%, var(--surface));
+}
+
+.chats-question__option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.chats-question__option input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--agent-ink);
+}
+
+.chats-question__option input:focus-visible {
+  box-shadow: none;
+}
+
+.chats-question__label,
+.chats-question__more {
+  display: block;
+}
+
+.chats-question__label {
+  font-weight: 700;
+}
+
+.chats-question__more {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.chats-settled {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.chats-settled svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.chats-settled__about::after {
+  content: " · ";
+}
+
+.chats-ending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}

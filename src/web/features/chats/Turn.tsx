@@ -1,0 +1,250 @@
+import { memo, useState, type ReactNode } from "react";
+import { fileTypeOf, fileUrl } from "../../../shared/agent-files.ts";
+import type { Agent } from "../../../shared/agents.ts";
+import type { ChatMessage, FailureKind } from "../../../shared/chats.ts";
+import { useT } from "../../app/i18n/index.ts";
+import { Link } from "../../app/router.tsx";
+import { AgentAvatar, Button, Icon, Markdown, useToast } from "../../app/ui/index.ts";
+import { agentPath, fileIcon, filePath } from "../agents/index.tsx";
+import { AskCard } from "./AskCard.tsx";
+import { chatActions } from "./data.ts";
+import { messages } from "./messages.ts";
+import { currentStep, fileName, pathInFolder, skillLabel, type Part, type TurnView } from "./view.ts";
+
+type Key = keyof (typeof messages)["en"];
+
+// A file as a chip that opens in the files view.
+export function FileChip({ agent, path }: { readonly agent: Agent; readonly path: string }): ReactNode {
+  const t = useT(messages);
+  const name = fileName(path);
+  return (
+    <Link to={filePath(agent, path)} className="chats-file" aria-label={t("made", { name })}>
+      {fileTypeOf(name) === "image" ? (
+        <img className="chats-file__picture" src={fileUrl(agent.id, path)} alt="" loading="lazy" />
+      ) : (
+        <Icon name={fileIcon(name)} />
+      )}
+      <span className="chats-file__name">{name}</span>
+    </Link>
+  );
+}
+
+// What the person wrote, at the right.
+export function Bubble({
+  agent,
+  message,
+  note,
+}: {
+  readonly agent: Agent;
+  readonly message: Pick<ChatMessage, "text" | "files" | "skill">;
+  // A line under the message, such as why it waits.
+  readonly note?: ReactNode;
+}): ReactNode {
+  return (
+    <div className="chats-said">
+      {(message.text.trim() !== "" || message.skill !== null) && (
+        <div className="chats-said__bubble">
+          {message.skill !== null && (
+            <p className="chats-said__skill">
+              <Icon name="sparkles" size={18} />
+              {skillLabel(message.skill.name)}
+            </p>
+          )}
+          {message.text.trim() !== "" && <p className="chats-said__text">{message.text}</p>}
+        </div>
+      )}
+      {message.files.length > 0 && (
+        <div className="chats-files">
+          {message.files.map((path) => (
+            <FileChip key={path} agent={agent} path={path} />
+          ))}
+        </div>
+      )}
+      {note !== undefined && <div className="chats-said__note">{note}</div>}
+    </div>
+  );
+}
+
+function StepsLine({ steps }: { readonly steps: Extract<Part, { t: "steps" }>["steps"] }): ReactNode {
+  const t = useT(messages);
+  return (
+    <details className="chats-steps">
+      <summary>
+        <Icon name="chevron-right" size={16} />
+        {steps.length === 1 ? t("oneStep") : t("steps", { count: steps.length })}
+      </summary>
+      <ul>
+        {steps.map((step) => (
+          <li key={step.id}>
+            {step.t === "notice" ? step.text : step.summary}
+            {step.t === "step" && step.state === "failed" && (
+              <span className="chats-steps__failed">{t("stepFailed")}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+const failures: Readonly<Record<FailureKind, { title: Key; text: Key; settings: "app" | "agent" | null }>> = {
+  engine: { title: "failEngine", text: "failEngineText", settings: null },
+  login: { title: "failLogin", text: "failLoginText", settings: "app" },
+  "no-engine": { title: "failNoEngine", text: "failNoEngineText", settings: "agent" },
+  "folder-missing": { title: "failFolder", text: "failFolderText", settings: null },
+  interrupted: { title: "failInterrupted", text: "failInterruptedText", settings: null },
+  "no-answer": { title: "failNoAnswer", text: "failNoAnswerText", settings: null },
+};
+
+function RetryButton({ chatId, turnId }: { readonly chatId: string; readonly turnId: string }): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      icon="refresh"
+      busy={busy}
+      onClick={() => {
+        setBusy(true);
+        chatActions.retry(chatId, turnId).catch(() => {
+          setBusy(false);
+          toast.show("error", t("actionError"));
+        });
+      }}
+    >
+      {t("tryAgain")}
+    </Button>
+  );
+}
+
+// How a turn ended, when it did not end well. Only the last turn offers a new try.
+function Ending({
+  chatId,
+  agent,
+  view,
+}: {
+  readonly chatId: string;
+  readonly agent: Agent;
+  readonly view: TurnView;
+}): ReactNode {
+  const t = useT(messages);
+  const { turn, last, retried } = view;
+  if (retried || (turn.state !== "failed" && turn.state !== "stopped")) return null;
+  if (turn.state === "stopped" || turn.failure === null || !last) {
+    return (
+      <div className="chats-ending">
+        <p>{turn.state === "stopped" ? t("youStopped") : t("notFinished")}</p>
+        {last && <RetryButton chatId={chatId} turnId={turn.id} />}
+      </div>
+    );
+  }
+  const words = failures[turn.failure.kind];
+  return (
+    <section className="chats-card chats-card--problem" role="alert">
+      <h3 className="chats-card__title">
+        <Icon name="warning" />
+        <span>{t(words.title)}</span>
+      </h3>
+      <p>{t(words.text)}</p>
+      <div className="chats-card__actions">
+        <RetryButton chatId={chatId} turnId={turn.id} />
+        {words.settings !== null && (
+          <Link
+            to={words.settings === "app" ? "/settings" : agentPath(agent.id, "settings")}
+            className="ui-button ui-button--ghost ui-button--sm"
+          >
+            {words.settings === "app" ? t("openSettings") : t("agentSettings")}
+          </Link>
+        )}
+      </div>
+      {turn.failure.detail !== "" && (
+        <details className="chats-steps">
+          <summary>
+            <Icon name="chevron-right" size={16} />
+            {t("details")}
+          </summary>
+          <p className="chats-card__detail">{turn.failure.detail}</p>
+        </details>
+      )}
+    </section>
+  );
+}
+
+// One turn: what the person said, and what the agent did and answered. Older turns never change, so
+// they draw once.
+export const Turn = memo(function Turn({
+  chatId,
+  agent,
+  view,
+}: {
+  readonly chatId: string;
+  readonly agent: Agent;
+  readonly view: TurnView;
+}): ReactNode {
+  const t = useT(messages);
+  const { turn, parts } = view;
+  const running = turn.state === "running";
+  const waits = parts.some((part) => part.t === "ask" && part.ask.outcome === null);
+  const ending = !view.retried && (turn.state === "failed" || turn.state === "stopped");
+  return (
+    <article className="chats-turn">
+      {view.messages.map((message) => (
+        <Bubble key={message.id} agent={agent} message={message} />
+      ))}
+      {(parts.length > 0 || running || ending || turn.files.length > 0) && (
+        <div className="chats-answer">
+          <AgentAvatar color={agent.color} icon={agent.icon} size={32} />
+          <div className="chats-answer__body">
+            {parts.map((part) => {
+              if (part.t === "steps") return <StepsLine key={part.id} steps={part.steps} />;
+              if (part.t === "ask")
+                return <AskCard key={part.id} chatId={chatId} agent={agent} ask={part.ask} />;
+              return (
+                <Markdown
+                  key={part.id}
+                  text={part.text}
+                  resolveLink={(href) => {
+                    const path = pathInFolder(agent.folder, href);
+                    return path === null ? null : { href: filePath(agent, path), external: false };
+                  }}
+                  resolveImage={(src) => {
+                    const path = pathInFolder(agent.folder, src);
+                    return path === null ? null : fileUrl(agent.id, path);
+                  }}
+                />
+              );
+            })}
+            {turn.files.length > 0 && (
+              <div className="chats-files">
+                {turn.files.map((path) => (
+                  <FileChip key={path} agent={agent} path={path} />
+                ))}
+              </div>
+            )}
+            {running && !waits && (
+              <p className="chats-working">
+                <span className="chats-pulse" aria-hidden="true" />
+                {currentStep(turn) ?? t("working")}
+              </p>
+            )}
+            <Ending chatId={chatId} agent={agent} view={view} />
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}, sameTurn);
+
+function sameTurn(
+  before: { readonly agent: Agent; readonly view: TurnView },
+  after: { readonly agent: Agent; readonly view: TurnView },
+): boolean {
+  return (
+    before.agent === after.agent &&
+    before.view.turn === after.view.turn &&
+    before.view.last === after.view.last &&
+    before.view.retried === after.view.retried
+  );
+}

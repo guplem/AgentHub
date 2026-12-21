@@ -2,12 +2,14 @@ import type { Locator, Page } from "@playwright/test";
 import type { Screen } from "../screen.ts";
 
 const tile = (page: Page, name: string): Locator =>
-  page.getByRole("button", { name: new RegExp(`^${name}`) });
+  // An agent with news says "New messages" first.
+  page.getByRole("button", { name: new RegExp(`^(New messages )?${name}`) });
 const row = (page: Page, name: string): Locator => page.getByRole("link", { name: new RegExp(`^${name}`) });
 
 // The agent id is random, so each screen starts on "My agents" and clicks to its target.
 const classHelper = async (page: Page): Promise<void> => {
   await tile(page, "Class helper").click();
+  await page.getByRole("tab", { name: "Files" }).click();
   await row(page, "Memory").waitFor();
 };
 

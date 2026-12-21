@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("the home page shows my agents and says it reaches the computer", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Class helper/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(New messages )?Class helper/ })).toBeVisible();
   await expect(page.getByRole("status").getByText("Connected to your computer")).toBeVisible();
 });
 

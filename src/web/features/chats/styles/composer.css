@@ -1,0 +1,131 @@
+/* Where the person writes. */
+.chats-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+.chats-skills {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 3px var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chats-skills__item {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chats-skills__item:hover {
+  background: var(--surface-soft);
+}
+
+.chats-composer__box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.chats-composer__box:has(textarea:focus-visible) {
+  border-color: var(--agent-ink);
+}
+
+.chats-composer__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.chats-composer__text {
+  flex: 1;
+  min-width: 0;
+  max-height: min(200px, 30dvh);
+  padding: 12px var(--space-1);
+  border: 0;
+  background: transparent;
+  line-height: 24px;
+  resize: none;
+}
+
+.chats-composer__text:focus-visible {
+  box-shadow: none;
+}
+
+.chats-composer__text::placeholder {
+  color: var(--muted);
+}
+
+.chats-composer__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.chats-composer__file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding-left: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.chats-composer__file:has(.ui-spinner) {
+  min-height: 40px;
+  padding-right: var(--space-3);
+}
+
+.chats-composer__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chats-composer__file button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .chats-composer {
+    padding: var(--space-2) var(--space-6) var(--space-5);
+  }
+
+  .chats-skills {
+    flex-wrap: wrap;
+    max-height: 104px;
+    margin: 0;
+    padding: 3px 0;
+    overflow: hidden auto;
+  }
+}
