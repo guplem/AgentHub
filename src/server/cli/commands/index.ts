@@ -8,4 +8,5 @@ export { command as start } from "./start.ts";
 export { command as status } from "./status.ts";
 export { command as stop } from "./stop.ts";
 export { command as supervise } from "./supervise.ts";
+export { command as update } from "./update.ts";
 export { command as version } from "./version.ts";
