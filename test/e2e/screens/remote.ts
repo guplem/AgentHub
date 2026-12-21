@@ -54,7 +54,7 @@ export const screens: readonly Screen[] = [
   },
   {
     name: "devices",
-    path: "/devices",
+    path: "/connect/devices",
     prepare: devices,
   },
 ];

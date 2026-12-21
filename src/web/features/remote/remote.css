@@ -107,3 +107,23 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
+.remote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.remote-address {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.remote-qr {
+  width: min(100%, 260px);
+  height: auto;
+  border-radius: var(--radius-sm);
+  align-self: center;
+}
