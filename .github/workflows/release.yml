@@ -124,6 +124,8 @@ jobs:
         with:
           name: release-notes
           path: meta
+      - name: Add the install scripts
+        run: cp install/install.ps1 install/install.sh install/uninstall.ps1 install/uninstall.sh dist/
       - name: Write the checksums
         env:
           VERSION: ${{ needs.version.outputs.version }}
@@ -172,7 +174,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          files="dist/agenthub-linux-x64 dist/agenthub-linux-arm64 dist/agenthub-windows-x64.exe dist/SHA256SUMS dist/SHA256SUMS.sig"
+          files="dist/agenthub-linux-x64 dist/agenthub-linux-arm64 dist/agenthub-windows-x64.exe dist/SHA256SUMS dist/SHA256SUMS.sig dist/install.ps1 dist/install.sh dist/uninstall.ps1 dist/uninstall.sh"
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             if [ "$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]; then
               echo "::notice title=Already published::v$VERSION is already published."
