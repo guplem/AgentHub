@@ -43,6 +43,9 @@ function NavCount({ useCount }: { readonly useCount: () => number }): ReactNode 
   );
 }
 
+// How long the page waits before it explains a lost connection: a short blip needs no words.
+const explainAfterMs = 6000;
+
 function Connection(): ReactNode {
   const t = useT(messages);
   const connected = useConnected();
@@ -50,12 +53,52 @@ function Connection(): ReactNode {
   useEffect(() => {
     if (connected) setReached(true);
   }, [connected]);
-  const label = connected ? t("connected") : reached ? t("reconnecting") : t("connecting");
+  // After a while with no answer, the page has tried: say so, as the note below does.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (connected) return;
+    const timer = setTimeout(() => {
+      setWaited(true);
+    }, explainAfterMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [connected]);
+  const label = connected ? t("connected") : reached || waited ? t("reconnecting") : t("connecting");
   return (
     <p className="shell__connection" data-connected={connected} role="status">
       <span className="shell__connection-dot" aria-hidden="true" />
       {label}
     </p>
+  );
+}
+
+// A calm word when the computer stays out of reach. The page connects again by itself.
+function Unreachable(): ReactNode {
+  const t = useT(messages);
+  const connected = useConnected();
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (connected) {
+      setLong(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setLong(true);
+    }, explainAfterMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [connected]);
+  if (connected || !long) return null;
+  return (
+    <div className="shell__unreachable" role="status">
+      <Icon name="wifi-off" />
+      <div>
+        <p className="shell__unreachable-title">{t("unreachableTitle")}</p>
+        <p>{t("unreachableText")}</p>
+      </div>
+    </div>
   );
 }
 
@@ -98,6 +141,7 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
         ))}
       </nav>
       <main className="shell__main">
+        <Unreachable />
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}
       </main>
       {features.map(({ id, Overlay }) => (Overlay === undefined ? null : <Overlay key={id} />))}

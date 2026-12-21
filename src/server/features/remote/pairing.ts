@@ -44,6 +44,9 @@ const idLength = 16;
 
 export const hashOf = (value: string): string => createHash("sha256").update(value).digest("hex");
 
+// The id of the device that holds this token, as the list of devices shows it.
+export const deviceIdOf = (token: string): string => hashOf(token).slice(0, idLength);
+
 function newCode(): string {
   return [...randomBytes(codeLength)].map((byte) => codeLetters[byte % codeLetters.length]).join("");
 }
