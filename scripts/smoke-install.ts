@@ -15,7 +15,12 @@ const target = windows ? "windows-x64" : `linux-${process.arch}`;
 const asset = windows ? "agenthub-windows-x64.exe" : `agenthub-linux-${process.arch}`;
 const root = mkdtempSync(join(tmpdir(), "agenthub-install-smoke-"));
 const installed = windows
-  ? join(process.env["LOCALAPPDATA"] ?? join(homedir(), "AppData", "Local"), "Programs", "AgentHub", "agenthub.exe")
+  ? join(
+      process.env["LOCALAPPDATA"] ?? join(homedir(), "AppData", "Local"),
+      "Programs",
+      "AgentHub",
+      "agenthub.exe",
+    )
   : join(homedir(), ".local", "bin", "agenthub");
 const keys = generateKeyPairSync("ed25519");
 const env = {
@@ -40,11 +45,26 @@ function run(command: string[], extra: Record<string, string> = {}): { code: num
 function release(version: string, signed: boolean): string {
   const folder = join(root, `release-${version}`);
   mkdirSync(folder, { recursive: true });
-  const build = run([process.execPath, "scripts/build.ts", "--target", target, "--version", version, "--outdir", folder]);
+  const build = run([
+    process.execPath,
+    "scripts/build.ts",
+    "--target",
+    target,
+    "--version",
+    version,
+    "--outdir",
+    folder,
+  ]);
   if (build.code !== 0) throw new SmokeFailure(`the build of ${version} failed`);
-  const text = checksumsText(version, [{ name: asset, sha256: sha256Hex(readFileSync(join(folder, asset))) }]);
+  const text = checksumsText(version, [
+    { name: asset, sha256: sha256Hex(readFileSync(join(folder, asset))) },
+  ]);
   writeFileSync(join(folder, "SHA256SUMS"), text);
-  if (signed) writeFileSync(join(folder, "SHA256SUMS.sig"), sign(null, Buffer.from(text), keys.privateKey).toString("base64"));
+  if (signed)
+    writeFileSync(
+      join(folder, "SHA256SUMS.sig"),
+      sign(null, Buffer.from(text), keys.privateKey).toString("base64"),
+    );
   return folder;
 }
 
@@ -56,7 +76,9 @@ async function smoke(): Promise<void> {
   const first = release("0.0.1", false);
   const script = resolve("install", windows ? "install.ps1" : "install.sh");
   const install = windows
-    ? run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script], { AGENTHUB_INSTALL_FROM: first })
+    ? run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script], {
+        AGENTHUB_INSTALL_FROM: first,
+      })
     : run(["sh", script], { AGENTHUB_INSTALL_FROM: first });
   expectIn(install.out, "Agent Hub", "the install");
   if (!existsSync(installed)) throw new SmokeFailure(`the install put no program at ${installed}`);
@@ -72,15 +94,26 @@ async function smoke(): Promise<void> {
 
   const second = release("0.0.2", true);
   const publicKey = keys.publicKey.export({ type: "spki", format: "der" }).toString("base64");
-  const update = run([installed, "update"], { AGENTHUB_RELEASE_DIR: second, AGENTHUB_RELEASE_PUBLIC_KEY: publicKey });
+  const update = run([installed, "update"], {
+    AGENTHUB_RELEASE_DIR: second,
+    AGENTHUB_RELEASE_PUBLIC_KEY: publicKey,
+  });
   expectIn(update.out, "updated to 0.0.2", "the update");
   expectIn(run([installed, "version"]).out, "0.0.2", "the version after the update");
 
   const uninstall = windows
-    ? run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", resolve("install", "uninstall.ps1")])
+    ? run([
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        resolve("install", "uninstall.ps1"),
+      ])
     : run(["sh", resolve("install", "uninstall.sh")]);
   if (existsSync(installed)) throw new SmokeFailure(`the uninstall left ${installed}: ${uninstall.out}`);
-  if (!existsSync(join(root, "home"))) throw new SmokeFailure("the uninstall removed the data, though the answer was no");
+  if (!existsSync(join(root, "home")))
+    throw new SmokeFailure("the uninstall removed the data, though the answer was no");
 }
 
 try {
