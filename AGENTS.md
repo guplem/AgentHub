@@ -85,16 +85,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## Engines
 
 - The port is Eva's shape (`src/shared/engine-port.ts`): `runTurn` streams `EngineEvent`s and ends with exactly one `turn_finished` or `turn_failed`; `requestApproval` and `askQuestions` wait for the person. Never handle a person's AI credentials: an adapter starts the vendor's program, which keeps its own login.
-- Run every turn through `runGuardedTurn` (`src/server/engine/turn.ts`). It numbers the events (`seq`) and adds the single end event when an adapter forgets it or throws.
-- `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks a script: "tool", "approval", "question", "fail", or a plain reply.
-- Add a real adapter in `src/server/engine/<name>/index.ts` that exports an `EngineAdapter`, and list it in `src/server/engine/adapters.ts`.
+- An adapter sends `session_started` as soon as it knows its conversation id. Run every turn through `runGuardedTurn` (`src/server/engine/turn.ts`). It numbers the events (`seq`), adds the single end event when an adapter forgets it or throws, and ends the turn as `stopped` when the request's signal aborts, even if the adapter ignores it.
+- An adapter maps each tool that acts outside the agent's folder to an `ActionKind` (`src/shared/engine-events.ts`) and calls `requestApproval`. The core answers that call by itself for full trust or a saved "Do not ask again" (per agent and kind); the adapter never stores those choices.
+- `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks the steps: "tool", "error", "notice", "approval", "question", "login", "fail", or a plain reply.
+- Add a real adapter in `src/server/engine/<name>/index.ts` that exports an `EngineAdapter`, list it in `src/server/engine/adapters.ts`, and run `engineContract` (`test/unit/server/engine/contract.ts`) from its test file. Shared process code (start a program on Windows and Linux) goes in `src/server/platform/`.
 
 ## Demo, browser tests and captures
 
-- `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*` and refuses a folder that holds data it did not make. Port 7461, or `AGENTHUB_DEMO_PORT`.
+- `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*`. `AGENTHUB_DEMO_HOME` must not exist yet, or be a folder the demo made. Port 7461, or `AGENTHUB_DEMO_PORT`.
 - A server feature writes its example data in its optional `demo(services)` hook, which runs only for the demo, before `start`.
 - `bun run e2e` runs the Playwright specs against the demo. Wait for what the page shows (`await expect(locator).toBeVisible()`), never for a time. In a cloud session Chromium is pre-installed: never run `playwright install`.
-- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--out <folder>`. Add the screens of your area in its own file there.
+- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--out <folder>`. Add the screens of your area in its own file there; its `prepare` waits for what the data shows.
 
 ## Web
 

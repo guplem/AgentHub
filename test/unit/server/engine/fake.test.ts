@@ -2,6 +2,9 @@ import { expect, test } from "bun:test";
 import type { EngineEvent } from "../../../../src/shared/engine-events.ts";
 import type { TurnRequest } from "../../../../src/shared/engine-port.ts";
 import { createFakeEngine } from "../../../../src/server/engine/fake.ts";
+import { engineContract } from "./contract.ts";
+
+engineContract("the fake engine", () => createFakeEngine(), { plain: "Hello", approval: "needs approval" });
 
 function request(prompt: string, overrides: Partial<TurnRequest> = {}): TurnRequest {
   return {
@@ -27,7 +30,7 @@ const kinds = (events: EngineEvent[]): string[] => events.map((event) => event.k
 
 test("a plain turn streams text pieces, then the text, then finishes", async () => {
   const events = await run("Hello");
-  expect(kinds(events).at(0)).toBe("text_delta");
+  expect(kinds(events).slice(0, 2)).toEqual(["session_started", "text_delta"]);
   expect(kinds(events).slice(-2)).toEqual(["text", "turn_finished"]);
   const deltas = events.flatMap((event) => (event.kind === "text_delta" ? [event.text] : []));
   const text = events.find((event) => event.kind === "text");
@@ -77,4 +80,18 @@ test("a stopped turn fails", async () => {
 
 test("the fake engine is always ready", async () => {
   expect(await createFakeEngine().status()).toEqual({ installed: true, loggedIn: true, version: "fake" });
+});
+
+test("the other scripts: a failed tool step, a notice, an expired login", async () => {
+  const events = await run("error and notice");
+  expect(events.some((event) => event.kind === "tool_finished" && event.isError)).toBe(true);
+  expect(kinds(events)).toContain("notice");
+  const login = (await run("login")).at(-1);
+  expect(login?.kind === "turn_failed" && login.loginExpired).toBe(true);
+});
+
+test("an unanswered question is denied as timed out", async () => {
+  const events = await run("question", { askQuestions: () => Promise.resolve("expired") });
+  const resolved = events.find((event) => event.kind === "approval_resolved");
+  expect(resolved?.kind === "approval_resolved" && resolved.timedOut).toBe(true);
 });

@@ -1,6 +1,11 @@
 // The one vocabulary that crosses the engine port. An engine adapter emits these payloads; the
 // core stamps each one with its turn, a sequence number and a time (`TurnEvent`).
 
+// The kinds of action an agent asks about, outside its own folder. The person's "Do not ask again"
+// is stored per agent and per kind, so every adapter must map its tools to these kinds.
+export const actionKinds = ["read-outside", "write-outside", "run-command", "network", "other"] as const;
+export type ActionKind = (typeof actionKinds)[number];
+
 // A multiple-choice question of the model to the person.
 export interface EngineQuestion {
   readonly question: string;
@@ -23,6 +28,9 @@ export interface TurnUsage {
 }
 
 export type EngineEvent =
+  // The engine's conversation is known. Send it as soon as possible, so a stopped or failed turn
+  // can still name it and the chat goes on with it.
+  | { readonly kind: "session_started"; readonly engineSessionId: string }
   // A piece of the text the model writes now. The block's `text` event replaces the pieces.
   | { readonly kind: "text_delta"; readonly text: string }
   | { readonly kind: "text"; readonly text: string; readonly messageId: string }
@@ -46,6 +54,8 @@ export type EngineEvent =
       readonly requestId: string;
       readonly toolName: string;
       readonly summary: string;
+      // Absent for questions, which allow or deny nothing.
+      readonly actionKind?: ActionKind;
       readonly questions?: readonly EngineQuestion[];
     }
   | {
@@ -53,6 +63,10 @@ export type EngineEvent =
       readonly requestId: string;
       readonly answer: "allow" | "deny";
       readonly answers?: readonly QuestionAnswer[];
+      // Nobody answered in time, so the core denied it.
+      readonly timedOut?: true;
+      // The person stopped the turn while the request waited.
+      readonly stopped?: true;
     }
   | { readonly kind: "notice"; readonly text: string }
   | {
@@ -65,6 +79,10 @@ export type EngineEvent =
       readonly reason: string;
       // The engine's login no longer works, so the person must log in again.
       readonly loginExpired?: true;
+      // The person stopped the turn: no error to show.
+      readonly stopped?: true;
+      // The engine's conversation, when it began before the failure, so the chat can go on with it.
+      readonly engineSessionId?: string;
     };
 
 export type TurnEnd = Extract<EngineEvent, { kind: "turn_finished" | "turn_failed" }>;

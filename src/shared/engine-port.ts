@@ -1,7 +1,7 @@
 // The engine port: what the core asks of an engine adapter. Four adapters will implement it, each
 // driving the vendor's own program, which keeps its own login: Claude Code (Agent SDK), Codex
 // (`codex app-server`), Antigravity (`agy acp`) and Pi (`pi --mode rpc`). Shape from Eva.
-import type { EngineEvent, EngineQuestion, QuestionAnswer } from "./engine-events.ts";
+import type { ActionKind, EngineEvent, EngineQuestion, QuestionAnswer } from "./engine-events.ts";
 
 export const engineNames = ["claude-code", "codex", "antigravity", "pi"] as const;
 export type EngineName = (typeof engineNames)[number];
@@ -18,8 +18,8 @@ export interface ApprovalRequest {
   readonly toolName: string;
   // A short line a person understands, such as "Write to Documents/notes.txt".
   readonly summary: string;
-  // The kind of action, for "Do not ask again" per agent, such as "write-outside".
-  readonly actionKind: string;
+  // The kind of action, for "Do not ask again" per agent and kind.
+  readonly actionKind: ActionKind;
 }
 
 export type ApprovalAnswer = "allow" | "deny";
@@ -36,10 +36,12 @@ export interface TurnRequest {
   readonly fullTrust: boolean;
   // The whole environment of the engine process.
   readonly environment: Readonly<Record<string, string>>;
-  // Asks the person about an action outside the folder, and waits for the answer.
+  // Asks the person about an action outside the folder, and waits for the answer. The core
+  // answers by itself when the agent has full trust or "Do not ask again" for this kind.
   readonly requestApproval: (request: ApprovalRequest) => Promise<ApprovalAnswer>;
   // Shows the model's questions to the person and waits for the answers.
   readonly askQuestions: (questions: readonly EngineQuestion[]) => Promise<QuestionsOutcome>;
+  // One signal per turn: it aborts when the person stops this turn.
   readonly signal: AbortSignal;
 }
 
