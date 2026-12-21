@@ -25,7 +25,7 @@ export function sha256Hex(bytes: Uint8Array): string {
 
 export function checksumsText(version: string, files: readonly { name: string; sha256: string }[]): string {
   const lines = [...files]
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     .map((file) => `${file.sha256}  ${file.name}`);
   return `# version ${version}\n${lines.join("\n")}\n`;
 }
