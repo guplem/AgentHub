@@ -39,8 +39,12 @@ export function createEventStream(place: StreamPlace): EventStream {
     }
     const hello = readEvent(streamHello, envelope);
     const reset = readEvent(streamReset, envelope);
-    if (hello !== null) epoch = hello.epoch;
-    else if (reset !== null) lastSeq = reset.seq;
+    if (hello !== null) {
+      // A first connection, or a new server run: the page loads its data now, so it needs only
+      // the events after this hello.
+      if (epoch !== hello.epoch) lastSeq = hello.seq;
+      epoch = hello.epoch;
+    } else if (reset !== null) lastSeq = reset.seq;
     else lastSeq = Math.max(lastSeq, envelope.seq);
     for (const listener of listeners) listener(envelope);
   };

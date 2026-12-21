@@ -92,3 +92,31 @@ describe("event stream", () => {
     expect(timers.length).toBe(0);
   });
 });
+
+test("a page that drops before any event asks only for what came after the hello", () => {
+  const sockets: {
+    url: string;
+    onmessage: ((event: { data: unknown }) => void) | null;
+    onclose: (() => void) | null;
+  }[] = [];
+  let retry: (() => void) | null = null;
+  createEventStream({
+    url: (query) => `ws://hub/api/events${query}`,
+    connect: (url) => {
+      const socket = { url, onopen: null, onmessage: null, onclose: null, close: () => undefined };
+      sockets.push(socket);
+      return socket;
+    },
+    setTimer: (run) => {
+      retry = run;
+      return 1;
+    },
+    clearTimer: () => undefined,
+  });
+  sockets[0]?.onmessage?.({
+    data: JSON.stringify({ seq: 50, at: "", type: "stream.hello", data: { epoch: "e1", seq: 50 } }),
+  });
+  sockets[0]?.onclose?.();
+  (retry as (() => void) | null)?.();
+  expect(sockets[1]?.url).toBe("ws://hub/api/events?since=50&epoch=e1");
+});
