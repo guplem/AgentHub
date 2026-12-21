@@ -24,6 +24,8 @@ export default defineConfig({
     env: { AGENTHUB_DEMO_PORT: String(port), AGENTHUB_DEMO_DELAY_MS: "0" },
     url: `http://127.0.0.1:${String(port)}/api/system/ping`,
     reuseExistingServer: false,
+    // SIGTERM lets the demo remove its temporary home; the default is a hard kill.
+    gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     timeout: 60_000,
   },
 });
