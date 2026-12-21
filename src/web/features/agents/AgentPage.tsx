@@ -1,0 +1,188 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { AgentDetail } from "../../../shared/agents.ts";
+import { useFeatures } from "../../app/agents-context.tsx";
+import type { AgentTab } from "../../app/feature.ts";
+import { translate } from "../../app/i18n/define.ts";
+import { useT } from "../../app/i18n/index.ts";
+import { usePreferences } from "../../app/preferences.tsx";
+import { Link, useRouter } from "../../app/router.tsx";
+import { AgentAvatar, Button, EmptyState, Icon, Spinner, TabPanel, Tabs } from "../../app/ui/index.ts";
+import { removingAgents, useAgentDetail } from "./data.ts";
+import { filesTab } from "./files/index.ts";
+import { messages } from "./messages.ts";
+import { agentPath } from "./paths.ts";
+import { AgentSettings } from "./Settings.tsx";
+
+// Tab ids that the agent page keeps for itself: "settings" is the address of the settings.
+const reservedTabs = new Set(["settings", filesTab.id]);
+
+// The tabs of every feature, with the files tab of this feature, in their order. A tab with a kept
+// id, or the same id as an earlier one, is left out.
+export function agentTabs(tabs: readonly AgentTab[]): AgentTab[] {
+  const seen = new Set<string>();
+  const usable = tabs.filter((tab) => {
+    if (reservedTabs.has(tab.id) || seen.has(tab.id)) return false;
+    seen.add(tab.id);
+    return true;
+  });
+  return [...usable, filesTab].sort((a, b) => a.order - b.order);
+}
+
+function Header({ detail }: { readonly detail: AgentDetail }): ReactNode {
+  const t = useT(messages);
+  const features = useFeatures();
+  const sides = features.flatMap((feature) => feature.agent?.side ?? []).sort((a, b) => a.order - b.order);
+  const { agent, layout } = detail;
+  const folderName = agent.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? agent.folder;
+  return (
+    <aside className="agent-page__side">
+      <Link to="/" className="agent-page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
+      <div className="agent-page__who">
+        <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
+        <div className="agent-page__names">
+          <h1 className="agent-page__name">{agent.name}</h1>
+          <p className="agent-page__folder">{t("folderLabel", { name: folderName })}</p>
+        </div>
+        <Link
+          to={agentPath(agent.id, "settings")}
+          className="agent-page__settings"
+          aria-label={t("settingsLink")}
+        >
+          <Icon name="settings" />
+          <span className="agent-page__settings-text">{t("settingsLink")}</span>
+        </Link>
+      </div>
+      {sides.map((side) => (
+        <side.Panel key={side.id} agent={agent} layout={layout} rest="/" />
+      ))}
+    </aside>
+  );
+}
+
+function Warnings({ detail }: { readonly detail: AgentDetail }): ReactNode {
+  const t = useT(messages);
+  const warnings = detail.layout.warnings;
+  if (warnings.length === 0) return null;
+  return (
+    <div className="agent-page__warnings">
+      {warnings.map((warning) => (
+        <p key={warning} className="agent-page__warning" role="note">
+          <Icon name={warning === "missing-folder" ? "warning" : "info"} size={20} />
+          <span>{warning === "missing-folder" ? t("warnMissing") : t("warnNoInstructions")}</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+// One agent: its avatar and name, the side lists of other features, and the tabs.
+export function AgentPage({
+  id,
+  tab,
+  rest,
+  settings,
+}: {
+  readonly id: string;
+  readonly tab: string | null;
+  readonly rest: string;
+  readonly settings: boolean;
+}): ReactNode {
+  const t = useT(messages);
+  const { navigate } = useRouter();
+  const features = useFeatures();
+  const { detail, error, reload, setAgent } = useAgentDetail(id);
+  if (error === "not-found" && removingAgents.has(id)) return <Spinner />;
+  if (error === "not-found") {
+    return (
+      <EmptyState
+        icon="bot"
+        title={t("notFoundTitle")}
+        text={t("notFoundText")}
+        actions={
+          <Link to="/" className="agent-page__back">
+            <Icon name="chevron-left" size={18} />
+            {t("back")}
+          </Link>
+        }
+      />
+    );
+  }
+  if (detail === undefined && error !== null) {
+    return (
+      <EmptyState
+        icon="wifi-off"
+        title={t("loadError")}
+        actions={
+          <Button variant="secondary" icon="refresh" onClick={reload}>
+            {t("tryAgain")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (detail === undefined) return <Spinner />;
+  const tabs = agentTabs(features.flatMap((feature) => feature.agent?.tabs ?? []));
+  const current = tabs.find((item) => item.id === tab) ?? tabs[0];
+  return (
+    <div
+      className="agent-page"
+      style={{ "--agent-ink": `var(--agent-${detail.agent.color}-ink)` } as CSSProperties}
+    >
+      <Header detail={detail} />
+      <div className="agent-page__main">
+        <Warnings detail={detail} />
+        {settings ? (
+          <AgentSettings agent={detail.agent} onSaved={setAgent} />
+        ) : (
+          current !== undefined && (
+            <>
+              <TabsRow
+                tabs={tabs}
+                value={current.id}
+                color={detail.agent.color}
+                label={t("tabs")}
+                onChange={(next) => {
+                  navigate(agentPath(id, next));
+                }}
+              />
+              <TabPanel tabs="agent-tabs" item={current.id} className="agent-page__panel">
+                <current.Panel
+                  agent={detail.agent}
+                  layout={detail.layout}
+                  rest={current.id === tab ? rest : "/"}
+                />
+              </TabPanel>
+            </>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+function TabsRow({
+  tabs,
+  value,
+  color,
+  label,
+  onChange,
+}: {
+  readonly tabs: readonly AgentTab[];
+  readonly value: string;
+  readonly color: AgentDetail["agent"]["color"];
+  readonly label: string;
+  readonly onChange: (id: string) => void;
+}): ReactNode {
+  const { language } = usePreferences();
+  const items = tabs.map((tab) => ({
+    id: tab.id,
+    label: translate(tab.label.catalogue, language, tab.label.key),
+    icon: tab.icon,
+  }));
+  return (
+    <Tabs id="agent-tabs" items={items} value={value} onChange={onChange} agentColor={color} label={label} />
+  );
+}

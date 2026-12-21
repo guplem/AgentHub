@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useT } from "../../app/i18n/index.ts";
+import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { Button, Dialog, TextField, Toggle, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 import { Section, columnStyle, rowStyle } from "./Section.tsx";
@@ -155,5 +156,41 @@ export function Overlays(): ReactNode {
         </div>
       </Section>
     </>
+  );
+}
+
+export function FolderPicking(): ReactNode {
+  const t = useT(messages);
+  const [open, setOpen] = useState(false);
+  const [path, setPath] = useState<string | null>(null);
+  return (
+    <Section title={t("folderPicker")}>
+      <div style={columnStyle}>
+        <div style={rowStyle}>
+          <Button
+            icon="folder-open"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t("pickFolder")}
+          </Button>
+        </div>
+        <p style={{ margin: 0, color: "var(--muted)", overflowWrap: "anywhere" }}>
+          {path === null ? t("pickedNone") : t("pickedFolder", { path })}
+        </p>
+      </div>
+      <FolderPickerDialog
+        open={open}
+        start={path}
+        onClose={() => {
+          setOpen(false);
+        }}
+        onPick={(picked) => {
+          setPath(picked);
+          setOpen(false);
+        }}
+      />
+    </Section>
   );
 }

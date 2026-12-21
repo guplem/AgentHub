@@ -11,8 +11,11 @@ import {
   type SupervisorAction,
 } from "../../platform/supervisor-request.ts";
 import { superviseServer, type Supervisor } from "../../platform/supervisor.ts";
+import { readStartProblem } from "../../platform/start-problem.ts";
+import type { TrayPhase } from "../../platform/tray/view.ts";
 import { agenthubHome, agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
+import { startSupervisorTray } from "../supervise-tray.ts";
 
 // How long the server gets to stop by itself before a hard stop.
 const stopTimeoutMs = 15_000;
@@ -40,6 +43,12 @@ function cancellableSleep(): { sleep: (ms: number) => Promise<void>; cancel: () 
   };
 }
 
+// What the icon shows while the supervisor waits: the taken port, or an error.
+function parkedPhase(code: number, problemFile: string, context: CliContext): TrayPhase {
+  if (code !== exitCodes.portTaken) return { kind: "failed" };
+  return { kind: "port_taken", port: readStartProblem(problemFile)?.port ?? readConfig(context.env).port };
+}
+
 // The server stops for good on a clean stop (0) and a second instance (3). After bad settings
 // (2) or a taken port (5), the supervisor parks: a restart request, such as from `agenthub port
 // next` or the tray, starts the server again.
@@ -57,6 +66,8 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
   } = { supervisor: null, quit: false, wake: Promise.withResolvers() };
   const onRequest = (action: SupervisorAction): void => {
     log.line(`The supervisor got a ${action} request.`);
+    if (action === "stop") tray?.setPhase({ kind: "stopped" });
+    else if (state.supervisor === null) tray?.setPhase({ kind: "starting" });
     if (action === "stop") {
       state.quit = true;
       state.supervisor?.stop();
@@ -75,6 +86,16 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
   const onSignal = (): void => {
     onRequest("stop");
   };
+  // Windows only: the start at login has no window, so the icon is the only sign of life.
+  const tray = startSupervisorTray(context, {
+    restart: () => {
+      onRequest("restart");
+    },
+    quit: () => {
+      onRequest("stop");
+    },
+    log: log.line,
+  });
   process.on("SIGINT", onSignal);
   process.on("SIGTERM", onSignal);
   try {
@@ -98,6 +119,12 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
           const port = readConfig(context.env).port;
           if ((await readLocalStatus(port, 2_000))?.pid === pid) await requestLocal(port, "quit");
         },
+        // The icon shows a start until the server answers, and the wait after a crash.
+        onPhase: (phase) => {
+          tray?.setPhase(
+            phase.kind === "started" ? { kind: "starting" } : { kind: "waiting", afterMs: phase.afterMs },
+          );
+        },
       });
       const code = await state.supervisor.done;
       state.supervisor = null;
@@ -105,6 +132,7 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
       if (!parks(code)) return code;
       log.line(`The server stopped with code ${String(code)}. The supervisor waits for a restart request.`);
       state.wake = Promise.withResolvers();
+      tray?.setPhase(parkedPhase(code, paths.startProblemFile, context));
       markParked(paths.supervisorRequests, true);
       const action = await state.wake.promise;
       markParked(paths.supervisorRequests, false);
@@ -112,6 +140,7 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
     }
   } finally {
     clearInterval(poll);
+    await tray?.close();
     markParked(paths.supervisorRequests, false);
     sleeper.cancel();
     process.off("SIGINT", onSignal);

@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Markdown,
   Progress,
   Spinner,
   Steps,
@@ -14,7 +15,7 @@ import {
   type TabItem,
 } from "../../app/ui/index.ts";
 import { Agents } from "./Agents.tsx";
-import { Buttons, Fields, Overlays } from "./Controls.tsx";
+import { Buttons, Fields, FolderPicking, Overlays } from "./Controls.tsx";
 import { messages } from "./messages.ts";
 import { Section, columnStyle, rowStyle } from "./Section.tsx";
 
@@ -65,6 +66,7 @@ function Page(): ReactNode {
         </Section>
         <Fields />
         <Overlays />
+        <FolderPicking />
         <Section title={t("progress")}>
           <div style={columnStyle}>
             <Progress value={0.6} label={t("progressName")} />
@@ -90,6 +92,11 @@ function Page(): ReactNode {
                 </Button>
               }
             />
+          </Card>
+        </Section>
+        <Section title={t("markdown")}>
+          <Card>
+            <Markdown text={t("markdownSample")} />
           </Card>
         </Section>
         <Agents />

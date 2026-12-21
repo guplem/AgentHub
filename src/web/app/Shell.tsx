@@ -22,9 +22,24 @@ function NavItem({
   const label = useText(nav.label);
   return (
     <Link to={path} className="shell__nav-item" {...(active ? { "aria-current": "page" as const } : {})}>
-      <Icon name={nav.icon} />
+      <span className="shell__nav-icon">
+        <Icon name={nav.icon} />
+        {nav.useCount !== undefined && <NavCount useCount={nav.useCount} />}
+      </span>
       <span>{label}</span>
     </Link>
+  );
+}
+
+// A small round count on a navigation item, such as the unread chats. Hidden at 0.
+function NavCount({ useCount }: { readonly useCount: () => number }): ReactNode {
+  const t = useT(messages);
+  const count = useCount();
+  if (count <= 0) return null;
+  return (
+    <span className="shell__nav-count" role="img" aria-label={t("navCount", { count })}>
+      {count > 99 ? "99+" : count}
+    </span>
   );
 }
 
