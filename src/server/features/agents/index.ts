@@ -9,7 +9,9 @@ import {
 } from "../../../shared/agents.ts";
 import { del, get, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
+import type { FileListing } from "../../../shared/agent-files.ts";
 import { seedDemoAgents } from "./demo.ts";
+import { fileResponse, listFiles } from "./files.ts";
 import { createAgentRegistry, type AgentRegistry } from "./registry.ts";
 
 export type { AgentRegistry } from "./registry.ts";
@@ -39,6 +41,16 @@ export const feature: ServerFeature = {
       get("/api/agents/:id", ({ params }): Promise<AgentDetail> => agents.detail(params.id)),
       patch("/api/agents/:id", UpdateAgentBody, ({ params, body }): Promise<Agent> =>
         agents.update(params.id, body),
+      ),
+      get("/api/agents/:id/files", async ({ params, query }): Promise<FileListing> =>
+        listFiles((await agents.mustGet(params.id)).folder, query.get("path") ?? ""),
+      ),
+      get("/api/agents/:id/file", async ({ params, query }): Promise<Response> =>
+        fileResponse(
+          (await agents.mustGet(params.id)).folder,
+          query.get("path") ?? "",
+          query.get("download") === "1",
+        ),
       ),
       del("/api/agents/:id", async ({ params }): Promise<void> => {
         await agents.remove(params.id);

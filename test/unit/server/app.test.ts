@@ -3,7 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../src/server/app.ts";
-import { EventEnvelope } from "../../../src/shared/events.ts";
+import { get } from "../../../src/server/http/router.ts";
+import { EventEnvelope, streamHello } from "../../../src/shared/events.ts";
 
 let home = "";
 let app: RunningApp;
@@ -73,12 +74,13 @@ test("when a feature fails to start, the features that started are stopped", asy
 test("an allowed host passes until its last undo", async () => {
   const undoOne = app.services.allowHost("hub.example");
   const undoTwo = app.services.allowHost("hub.example");
+  // Past the Host guard, a device on another host must still pair: 401, not 403.
   const ping = (): Promise<number> =>
     fetch(`${app.url}/api/system/ping`, { headers: { host: "hub.example" } }).then((r) => r.status);
-  expect(await ping()).toBe(200);
+  expect(await ping()).toBe(401);
   undoOne();
   undoOne();
-  expect(await ping()).toBe(200);
+  expect(await ping()).toBe(401);
   undoTwo();
   expect(await ping()).toBe(403);
 });
@@ -106,4 +108,53 @@ test("the demo hook runs before start, and only for the demo", async () => {
   await (await startApp({ env, features: [feature] })).stop();
   await (await startApp({ env, features: [feature], demo: true })).stop();
   expect(events).toEqual(["start", "demo", "start"]);
+});
+
+test("an access check guards every API route and the event socket", async () => {
+  let open = false;
+  let revoked = false;
+  const guarded = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0" },
+    features: [
+      {
+        name: "door",
+        routes: () => [get("/api/door/ping", () => ({ ok: true }))],
+        start: (services) => {
+          services.checkAccess(() =>
+            open
+              ? { allowed: true, revoked: () => revoked }
+              : { allowed: false, response: Response.json({ error: "Pair first" }, { status: 401 }) },
+          );
+        },
+      },
+    ],
+  });
+  try {
+    expect((await fetch(`${guarded.url}/api/door/ping`)).status).toBe(401);
+    expect((await fetch(`${guarded.url}/api/nothing`)).status).toBe(401);
+    const refused = new WebSocket(`${guarded.url.replace("http", "ws")}/api/events`);
+    await new Promise<void>((resolve) => {
+      refused.onclose = () => {
+        resolve();
+      };
+    });
+    open = true;
+    expect((await fetch(`${guarded.url}/api/door/ping`)).status).toBe(200);
+    const socket = new WebSocket(`${guarded.url.replace("http", "ws")}/api/events`);
+    const closed = new Promise<void>((resolve) => {
+      socket.onclose = () => {
+        resolve();
+      };
+    });
+    await new Promise<void>((resolve) => {
+      socket.onmessage = () => {
+        resolve();
+      };
+    });
+    revoked = true;
+    guarded.services.bus.publish(streamHello, { epoch: "x", seq: 0 });
+    await closed;
+  } finally {
+    await guarded.stop();
+  }
 });
