@@ -5,7 +5,12 @@
     "src/web/main.tsx",
     "src/shared/*.ts",
     "src/server/http/router.ts",
-    "test/**/*.test.ts"
+    "test/**/*.test.ts",
+    "src/web/app/ui/index.ts",
+    "src/web/app/i18n/index.ts",
+    "src/web/app/api.ts",
+    "src/web/app/events.tsx",
+    "src/web/app/router.tsx"
   ],
   "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "scripts/**/*.ts"],
   "ignoreExportsUsedInFile": true

@@ -1,0 +1,70 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { EventDefinition, EventEnvelope } from "../../shared/events.ts";
+import { readEvent } from "../../shared/events.ts";
+import { createEventStream, type EventStream, type StreamSocket } from "./event-stream.ts";
+
+function browserSocket(url: string): StreamSocket {
+  const socket = new WebSocket(url);
+  const wrapped: StreamSocket = {
+    onopen: null,
+    onmessage: null,
+    onclose: null,
+    close: () => {
+      socket.close();
+    },
+  };
+  socket.onopen = () => wrapped.onopen?.();
+  socket.onmessage = (event) => wrapped.onmessage?.({ data: event.data });
+  socket.onclose = () => wrapped.onclose?.();
+  return wrapped;
+}
+
+const StreamContext = createContext<EventStream | null>(null);
+const ConnectedContext = createContext(false);
+
+export function EventStreamProvider({ children }: { readonly children: ReactNode }): ReactNode {
+  const [stream, setStream] = useState<EventStream | null>(null);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+    const created = createEventStream({
+      url: (query) => `${scheme}//${location.host}/api/events${query}`,
+      connect: browserSocket,
+      setTimer: (run, ms) => setTimeout(run, ms),
+      clearTimer: (timer) => {
+        clearTimeout(timer as ReturnType<typeof setTimeout>);
+      },
+    });
+    const stop = created.onConnection(setConnected);
+    setStream(created);
+    return () => {
+      stop();
+      created.close();
+    };
+  }, []);
+  return (
+    <StreamContext value={stream}>
+      <ConnectedContext value={connected}>{children}</ConnectedContext>
+    </StreamContext>
+  );
+}
+
+export function useEventStream(listener: (envelope: EventEnvelope) => void): void {
+  const stream = useContext(StreamContext);
+  const latest = useRef(listener);
+  useEffect(() => {
+    latest.current = listener;
+  });
+  useEffect(() => stream?.subscribe((envelope) => latest.current(envelope)), [stream]);
+}
+
+export function useEvent<T>(definition: EventDefinition<T>, handler: (data: T) => void): void {
+  useEventStream((envelope) => {
+    const data = readEvent(definition, envelope);
+    if (data !== null) handler(data);
+  });
+}
+
+export function useConnected(): boolean {
+  return useContext(ConnectedContext);
+}

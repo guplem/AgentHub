@@ -1,0 +1,90 @@
+import { useEffect, useState, type ReactNode } from "react";
+import logo from "../assets/icons/favicon.svg";
+import { useConnected } from "./events.tsx";
+import type { WebFeature } from "./feature.ts";
+import { useT, useText } from "./i18n/index.ts";
+import { messages } from "./messages.ts";
+import { Link, useRouter } from "./router.tsx";
+import { matchRoute } from "./routes.ts";
+import { Icon } from "./ui/Icon.tsx";
+
+type Nav = NonNullable<WebFeature["nav"]>;
+
+function NavItem({
+  path,
+  nav,
+  active,
+}: {
+  readonly path: string;
+  readonly nav: Nav;
+  readonly active: boolean;
+}): ReactNode {
+  const label = useText(nav.label);
+  return (
+    <Link to={path} className="shell__nav-item" {...(active ? { "aria-current": "page" as const } : {})}>
+      <Icon name={nav.icon} />
+      <span>{label}</span>
+    </Link>
+  );
+}
+
+function Connection(): ReactNode {
+  const t = useT(messages);
+  const connected = useConnected();
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    if (connected) setReached(true);
+  }, [connected]);
+  const label = connected ? t("connected") : reached ? t("reconnecting") : t("connecting");
+  return (
+    <p className="shell__connection" data-connected={connected} role="status">
+      <span className="shell__connection-dot" aria-hidden="true" />
+      {label}
+    </p>
+  );
+}
+
+function NotFound(): ReactNode {
+  const t = useT(messages);
+  return (
+    <section className="shell__not-found">
+      <h1>{t("notFoundTitle")}</h1>
+      <p>{t("notFoundText")}</p>
+      <Link to="/" className="shell__not-found-link">
+        {t("notFoundAction")}
+      </Link>
+    </section>
+  );
+}
+
+// The frame of every page: a side bar on a wide screen, a bottom tab bar on a phone.
+export function Shell({ features }: { readonly features: readonly WebFeature[] }): ReactNode {
+  const t = useT(messages);
+  const { pathname } = useRouter();
+  const match = matchRoute(features, pathname);
+  const navItems = features
+    .flatMap((feature) =>
+      feature.nav === undefined ? [] : [{ id: feature.id, path: feature.path, nav: feature.nav }],
+    )
+    .sort((a, b) => a.nav.order - b.nav.order);
+  const Page = match?.feature.Page;
+  return (
+    <div className="shell">
+      <header className="shell__top">
+        <p className="shell__brand">
+          <img src={logo} alt="" width={32} height={32} />
+          {t("appName")}
+        </p>
+        <Connection />
+      </header>
+      <nav className="shell__nav" aria-label={t("navigation")}>
+        {navItems.map((item) => (
+          <NavItem key={item.id} path={item.path} nav={item.nav} active={match?.feature.id === item.id} />
+        ))}
+      </nav>
+      <main className="shell__main">
+        {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}
+      </main>
+    </div>
+  );
+}

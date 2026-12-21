@@ -9,6 +9,7 @@ export interface CliContext {
   readonly out: (text: string) => void;
   readonly err: (text: string) => void;
   readonly webPage?: HTMLBundle;
+  readonly webFiles?: Readonly<Record<string, string>>;
 }
 
 // One `agenthub <name>` command. Put it in its own file in `commands/`, named after the command,

@@ -82,3 +82,15 @@ test("an allowed host passes until its last undo", async () => {
   undoTwo();
   expect(await ping()).toBe(403);
 });
+
+test("fixed web files are served from their file", async () => {
+  const file = join(home, "icon.png");
+  await Bun.write(file, "png bytes");
+  const withFiles = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0" },
+    webFiles: { "/assets/icons/icon-192.png": file },
+  });
+  const response = await fetch(`${withFiles.url}/assets/icons/icon-192.png`);
+  await withFiles.stop();
+  expect(await response.text()).toBe("png bytes");
+});

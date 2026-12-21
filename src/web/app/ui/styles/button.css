@@ -1,0 +1,128 @@
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  position: relative;
+  min-width: 44px;
+  height: var(--control-height);
+  padding: 0 var(--space-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+.ui-button--sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+
+/* Touch targets stay at 44px: the small button grows its hit area, not its look. */
+.ui-button--sm::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+.ui-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ui-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ui-button[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.ui-button--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow);
+}
+
+.ui-button--primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ui-button--agent.ui-button--primary {
+  background: var(--ui-button-ink);
+  color: var(--surface);
+}
+
+.ui-button--secondary {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.ui-button--secondary:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.ui-button--ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.ui-button--ghost:hover:not(:disabled) {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.ui-button--danger {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+
+.ui-button--danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ui-button--icon-only {
+  width: var(--control-height);
+  padding: 0;
+  border-radius: 50%;
+}
+
+.ui-button--icon-only.ui-button--sm {
+  width: var(--control-height-sm);
+}
+
+.ui-button--icon-only.ui-button--sm::after {
+  inset: -3px;
+}
+
+.ui-button__text {
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-button {
+    transition: none;
+  }
+
+  .ui-button:active:not(:disabled) {
+    transform: none;
+  }
+}

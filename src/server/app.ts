@@ -13,6 +13,7 @@ import { jsonStore } from "./state/store.ts";
 export interface StartOptions {
   readonly env: Env;
   readonly webPage?: HTMLBundle;
+  readonly webFiles?: Readonly<Record<string, string>>;
   readonly build?: BuildInfo;
   readonly features?: readonly ServerFeature[];
 }
@@ -82,6 +83,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
       bus: services.bus,
       allowedHosts: (port) => [...localHosts(port), ...extraHosts.hosts()],
       ...(options.webPage === undefined ? {} : { webPage: options.webPage }),
+      ...(options.webFiles === undefined ? {} : { webFiles: options.webFiles }),
     });
   } catch (error) {
     await stopStarted();

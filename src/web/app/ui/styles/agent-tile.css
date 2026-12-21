@@ -1,0 +1,120 @@
+.ui-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--ui-avatar-size, 44px);
+  height: var(--ui-avatar-size, 44px);
+  border-radius: 50%;
+  background: var(--ui-agent-bg);
+  color: var(--ui-agent-ink);
+}
+
+.ui-agent-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 136px;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.ui-agent-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-raised);
+}
+
+.ui-agent-tile:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow), var(--focus-ring);
+}
+
+.ui-agent-tile__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ui-agent-tile__name {
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ui-agent-tile__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ui-agent-tile--unread .ui-agent-tile__status {
+  color: var(--ui-agent-ink);
+  font-weight: 700;
+}
+
+.ui-agent-tile__unread,
+.ui-agent-tile__pulse {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ui-agent-ink);
+}
+
+.ui-agent-tile__pulse {
+  animation: ui-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ui-pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.7);
+  }
+}
+
+.ui-agent-tile--new {
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 2px dashed var(--muted);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.ui-agent-tile--new:hover {
+  box-shadow: none;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-agent-tile {
+    transition: none;
+  }
+
+  .ui-agent-tile:hover {
+    transform: none;
+  }
+
+  .ui-agent-tile__pulse {
+    animation: none;
+  }
+}
