@@ -5,6 +5,12 @@ export interface AgentHubPaths {
   readonly home: string;
   readonly state: string;
   readonly stateFile: (name: string) => string;
+  // Held by the one running server of this home (`src/server/platform/instance-lock.ts`).
+  readonly lockFile: string;
+  // The port that the install picked, or the person chose.
+  readonly portFile: string;
+  // Why the last start failed, such as a taken port.
+  readonly startProblemFile: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -34,5 +40,8 @@ export function agenthubPaths(home: string): AgentHubPaths {
     home,
     state,
     stateFile: (name) => join(state, `${name}.json`),
+    lockFile: join(state, "instance.lock"),
+    portFile: join(state, "port.json"),
+    startProblemFile: join(state, "start-problem.json"),
   };
 }
