@@ -6,7 +6,9 @@ import { applyChange, isWaiting, summaryOf, type ChatChange } from "../../../sha
 import type {
   AskAnswerBody,
   Chat,
+  ChatList,
   ChatMessage,
+  ChatSnapshot,
   ChatSummary,
   SendMessageBody,
   TurnFailure,
@@ -41,6 +43,8 @@ export interface ChatDeps {
   readonly approve: Approve;
   readonly environment: Readonly<Record<string, string>>;
   readonly publish: {
+    // The place in the event stream now.
+    readonly seq: () => number;
     readonly change: (chatId: string, change: ChatChange) => void;
     readonly listed: (summary: ChatSummary) => void;
     readonly removed: (id: string) => void;
@@ -75,16 +79,20 @@ export class ChatManager {
     this.ready.catch(() => undefined);
   }
 
-  async list(): Promise<ChatSummary[]> {
+  // The state and the place in the event stream are read in one go, so a page misses no change and
+  // applies none twice.
+  async list(): Promise<ChatList> {
     await this.ready;
-    return [...this.summaries.values()]
+    const chats = [...this.summaries.values()]
       .filter((each) => this.agentsById.has(each.agentId))
       .map(({ folder: _folder, ...summary }) => summary)
       .sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt));
+    return { chats, seq: this.deps.publish.seq() };
   }
 
-  async get(id: string): Promise<Chat> {
-    return (await this.mustOpen(id)).chat;
+  async get(id: string): Promise<ChatSnapshot> {
+    const live = await this.mustOpen(id);
+    return { chat: live.chat, seq: this.deps.publish.seq() };
   }
 
   // Takes a message. It starts a turn, or waits for the running one. The same id never runs twice.
@@ -180,7 +188,8 @@ export class ChatManager {
     for (const timer of this.timers) clearTimeout(timer);
     for (const each of await Promise.all(this.live.values())) each?.turn?.stop("closing");
     await Promise.all(this.work);
-    for (const each of await Promise.all(this.live.values())) if (each !== null && each.saveTimer !== null) await this.save(each);
+    for (const each of await Promise.all(this.live.values()))
+      if (each !== null && each.saveTimer !== null) await this.save(each);
   }
 
   private at(): string {

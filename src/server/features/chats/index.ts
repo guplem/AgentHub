@@ -97,6 +97,7 @@ function createChats(services: Services): ChatManager {
       gate.answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
     environment: environmentOf(services),
     publish: {
+      seq: () => services.bus.seq(),
       change: (chatId, change) => services.bus.publish(chatUpdated, { chatId, change }),
       listed: (summary) => services.bus.publish(chatListed, summary),
       removed: (id) => services.bus.publish(chatRemoved, { id }),
@@ -150,14 +151,8 @@ export const feature: ServerFeature = {
   routes: (services) => {
     const chats = chatsOf(services);
     return [
-      get("/api/chats", async (): Promise<ChatList> => ({
-        chats: await chats.list(),
-        seq: services.bus.seq(),
-      })),
-      get("/api/chats/:id", async ({ params }): Promise<ChatSnapshot> => ({
-        chat: await chats.get(params.id),
-        seq: services.bus.seq(),
-      })),
+      get("/api/chats", (): Promise<ChatList> => chats.list()),
+      get("/api/chats/:id", ({ params }): Promise<ChatSnapshot> => chats.get(params.id)),
       patch("/api/chats/:id", RenameChatBody, ({ params, body }) => chats.rename(params.id, body.title)),
       del("/api/chats/:id", ({ params }) => chats.remove(params.id)),
       post("/api/chats/:id/messages", SendMessageBody, ({ params, body }) =>
