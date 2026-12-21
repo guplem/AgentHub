@@ -5,8 +5,9 @@ import { readLocalStatus, requestLocal } from "../../platform/local-server.ts";
 import { openLogFile, type LogFile } from "../../platform/log-file.ts";
 import { systemLongProcessStarter } from "../../platform/long-process.ts";
 import {
-  clearSupervisorRequest,
-  takeSupervisorRequest,
+  clearSupervisorRequests,
+  markParked,
+  requestReader,
   type SupervisorAction,
 } from "../../platform/supervisor-request.ts";
 import { superviseServer, type Supervisor } from "../../platform/supervisor.ts";
@@ -65,10 +66,11 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
   };
   const paths = agenthubPaths(agenthubHome(context.env));
   // A request from before this supervisor started is not for it.
-  clearSupervisorRequest(paths.supervisorRequestFile);
+  clearSupervisorRequests(paths.supervisorRequests);
+  markParked(paths.supervisorRequests, false);
+  const requests = requestReader(paths.supervisorRequests);
   const poll = setInterval(() => {
-    const action = takeSupervisorRequest(paths.supervisorRequestFile);
-    if (action !== null) onRequest(action);
+    for (const action of requests.take()) onRequest(action);
   }, requestPollMs);
   const onSignal = (): void => {
     onRequest("stop");
@@ -103,10 +105,14 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
       if (!parks(code)) return code;
       log.line(`The server stopped with code ${String(code)}. The supervisor waits for a restart request.`);
       state.wake = Promise.withResolvers();
-      if ((await state.wake.promise) === "stop") return exitCodes.clean;
+      markParked(paths.supervisorRequests, true);
+      const action = await state.wake.promise;
+      markParked(paths.supervisorRequests, false);
+      if (action === "stop") return exitCodes.clean;
     }
   } finally {
     clearInterval(poll);
+    markParked(paths.supervisorRequests, false);
     sleeper.cancel();
     process.off("SIGINT", onSignal);
     process.off("SIGTERM", onSignal);
