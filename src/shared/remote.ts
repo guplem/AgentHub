@@ -53,3 +53,27 @@ export const pairingSettled = defineEvent(
   z.object({ id: z.string(), answer: z.enum(["allow", "deny", "expired"]) }),
 );
 export const devicesChanged = defineEvent("remote.devices.changed", z.object({ count: z.number() }));
+
+// Where remote access stands, as a guided setup draws it. One step at a time:
+// install Tailscale, start it, sign in, turn on HTTPS for the tailnet, then ready.
+export const RemoteStep = z.enum(["install", "start", "sign_in", "https", "ready", "failed"]);
+export type RemoteStep = z.infer<typeof RemoteStep>;
+
+export const RemoteStatus = z.object({
+  step: RemoteStep,
+  // The address on every device of the tailnet, once ready.
+  address: z.string().nullable(),
+  // The address on this computer.
+  localAddress: z.string(),
+  // The page that the step needs: Tailscale's sign-in link, or the page that turns HTTPS on.
+  link: z.string().nullable(),
+  // The Tailscale account that each phone signs in with.
+  account: z.string().nullable(),
+  // What Tailscale said when a step failed, as a detail under a plain text.
+  problem: z.string().nullable(),
+  // Agent Hub asks Tailscale for a sign-in link now.
+  busy: z.boolean(),
+});
+export type RemoteStatus = z.infer<typeof RemoteStatus>;
+
+export const remoteStatusChanged = defineEvent("remote.status.changed", RemoteStatus);
