@@ -36,7 +36,10 @@ export class Updater {
   private latest: string | null = null;
   private lastCheckAt: Date | null = null;
   private failingSince: Date | null = null;
-  private failedLast = false;
+  // The failures in a row, for the growing wait.
+  private failures = 0;
+  private manual = false;
+  private restartAsked = false;
   // True once a newer version waits for the agents to be idle.
   private pending = false;
 
@@ -64,20 +67,36 @@ export class Updater {
       return;
     }
     if (this.phase === "waiting") {
+      // An update the person asked for installs anyway; an automatic one stops when they turn it off.
+      if (!this.manual && !(await this.options.auto())) {
+        this.phase = "idle";
+        return;
+      }
       if (this.options.isIdle()) await this.install();
       return;
     }
     if (this.phase !== "idle" || !(await this.options.auto())) return;
-    const gap = this.failedLast ? retryAfterMs : checkEveryMs;
+    // After failures, the wait grows: 1, 2, 4 hours, then the usual 6. A blocked download must not
+    // come back every hour for days.
+    const gap =
+      this.failures > 0 ? Math.min(checkEveryMs, retryAfterMs * 2 ** (this.failures - 1)) : checkEveryMs;
     const due = this.lastCheckAt === null || this.options.now().getTime() - this.lastCheckAt.getTime() >= gap;
-    if (due) await this.updateNow();
+    if (due) await this.updateNow(false);
   }
 
-  // Checks now, and installs a newer version as soon as no agent is busy.
-  async updateNow(): Promise<UpdatesStatus> {
-    if (this.options.unavailable !== null || (this.phase !== "idle" && this.phase !== "restart_needed")) {
-      return this.status();
-    }
+  // Starts `updateNow` and answers at once: a download can take minutes, longer than a page waits.
+  async startUpdateNow(): Promise<UpdatesStatus> {
+    void this.updateNow();
+    return this.status();
+  }
+
+  // Checks now, and installs a newer version as soon as no agent is busy. `manual` is true when the
+  // person asked. After an install that waits for a restart by hand, nothing more happens.
+  async updateNow(manual = true): Promise<UpdatesStatus> {
+    // A click while an update waits for the agents makes it one the person asked for.
+    if (manual && this.phase === "waiting") this.manual = true;
+    if (this.options.unavailable !== null || this.phase !== "idle") return this.status();
+    this.manual = manual;
     this.phase = "checking";
     try {
       const found = await this.options.channel.check();
@@ -85,7 +104,6 @@ export class Updater {
       this.pending = found.newer;
       // With a version to install, only the install proves that updates work again.
       if (!found.newer) this.succeeded();
-      else this.failedLast = false;
     } catch (error) {
       this.failed("check", error);
     } finally {
@@ -111,22 +129,26 @@ export class Updater {
       this.restartWhenIdle();
     } catch (error) {
       this.failed("install", error);
+      // The wait before the next try starts now, not at the check hours ago.
+      this.lastCheckAt = this.options.now();
       this.phase = "idle";
     }
   }
 
   private restartWhenIdle(): void {
-    if (this.phase !== "restarting" || !this.options.isIdle()) return;
+    if (this.phase !== "restarting" || this.restartAsked || !this.options.isIdle()) return;
+    // Once: the process ends soon after, and a second request would change nothing.
+    this.restartAsked = true;
     this.options.restart();
   }
 
   private succeeded(): void {
-    this.failedLast = false;
+    this.failures = 0;
     this.failingSince = null;
   }
 
   private failed(step: "check" | "install", error: unknown): void {
-    this.failedLast = true;
+    this.failures += 1;
     this.failingSince ??= this.options.now();
     this.options.log(`The update ${step} failed: ${error instanceof Error ? error.message : String(error)}`);
   }

@@ -1,0 +1,89 @@
+// The Claude Code engine: turns through the Claude Agent SDK and the installed `claude` program,
+// which keeps its own login. Only an Anthropic Console login (billed by use) is used: Anthropic's
+// terms do not let a third-party program use a Claude subscription. See `map.ts` and `login.ts`.
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { Env } from "../../config.ts";
+import type { EnginePort } from "../../../shared/engine-port.ts";
+import { runCommand, type RunCommand } from "../../platform/command.ts";
+import { startTerminal, type TerminalStarter } from "../../platform/terminal.ts";
+import type { EngineAdapter } from "../registry.ts";
+import { startConsoleLogin } from "./login.ts";
+import { detectClaude, installClaude, locateClaude } from "./program.ts";
+import { runClaudeTurn, type QueryFunction } from "./turn.ts";
+
+export interface ClaudeCodeDependencies {
+  readonly environment: Readonly<Record<string, string>>;
+  readonly platform: NodeJS.Platform;
+  readonly homeFolder: string;
+  // Finds the program, read at each use: the page may install it while Agent Hub runs.
+  readonly locate: () => string | null;
+  readonly run: RunCommand;
+  readonly startTerminal: TerminalStarter;
+  readonly query: QueryFunction;
+}
+
+export function createClaudeCodeEngine(deps: ClaudeCodeDependencies): EnginePort {
+  const detect = (): ReturnType<typeof detectClaude> =>
+    detectClaude({ program: deps.locate(), run: deps.run, environment: deps.environment });
+  return {
+    name: "claude-code",
+    runTurn: (request) =>
+      runClaudeTurn(request, {
+        program: deps.locate(),
+        query: deps.query,
+        platform: deps.platform,
+        environment: deps.environment,
+      }),
+    setup: {
+      detect,
+      install: async (progress) => {
+        progress({ phase: "downloading", percent: null });
+        await installClaude({ platform: deps.platform, run: deps.run, environment: deps.environment });
+        progress({ phase: "checking", percent: null });
+      },
+      login: (show, signal) =>
+        startConsoleLogin(
+          {
+            start: deps.startTerminal,
+            program: deps.locate(),
+            cwd: deps.homeFolder,
+            environment: deps.environment,
+            loggedIn: async () => (await detect()).loggedIn,
+          },
+          show,
+          signal,
+        ),
+      logout: async () => {
+        const program = deps.locate();
+        if (program === null) return;
+        await deps.run([program, "auth", "logout"], { timeoutMs: 30_000, env: deps.environment });
+      },
+    },
+  };
+}
+
+function stringsOf(env: Env): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) if (value !== undefined) result[key] = value;
+  return result;
+}
+
+export const adapter: EngineAdapter = {
+  name: "claude-code",
+  create: (env) => {
+    const platform = process.platform;
+    const homeFolder = homedir();
+    return createClaudeCodeEngine({
+      environment: stringsOf(env),
+      platform,
+      homeFolder,
+      locate: () =>
+        locateClaude({ platform, homeFolder, which: (name) => Bun.which(name), exists: existsSync }),
+      run: runCommand,
+      startTerminal,
+      query: (args) => query(args),
+    });
+  },
+};

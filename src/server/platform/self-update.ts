@@ -60,6 +60,8 @@ export const systemVersionProbe: VersionProbe = async (path) => {
     const ended = await Promise.race([child.exited, Bun.sleep(probeTimeoutMs).then(() => null)]);
     if (ended === null) {
       child.kill();
+      // The file must be free again before it is removed.
+      await Promise.race([child.exited, Bun.sleep(5_000)]);
       return null;
     }
     if (ended !== 0) return null;
@@ -87,31 +89,70 @@ export async function installRelease(
   if (assetName === null) throw new UpdateError("no_build", "No Agent Hub build exists for this computer.");
   const expected = check.checksums.get(assetName);
   if (expected === undefined) throw new UpdateError("no_build", `The latest release has no ${assetName}.`);
-  const bytes = await source.fetch(assetName);
+  const bytes = await source.fetch(assetName, check.version);
   if (sha256Hex(bytes) !== expected) {
     throw new UpdateError("unverified", `${assetName} does not match its signed checksum. Nothing changed.`);
   }
-  const fresh = `${target.executablePath}.new`;
-  writeFileSync(fresh, bytes);
-  chmodSync(fresh, 0o755);
+  // The leftovers of earlier tries go first, before this try writes its own file.
+  const old = asideName(target.executablePath);
+  // A unique name: an antivirus or a probe can still hold the file of an earlier try.
+  const fresh = `${target.executablePath}.new-${String(Date.now())}`;
+  try {
+    writeFileSync(fresh, bytes);
+    chmodSync(fresh, 0o755);
+  } catch (error) {
+    removeQuietly(fresh);
+    throw new UpdateError("not_replaced", `The new version could not be saved: ${String(error)}`);
+  }
   // A file that does not start on this computer must never take the old one's place.
   const printed = await probe(fresh);
   if (printed !== check.version) {
-    rmSync(fresh, { force: true });
+    removeQuietly(fresh);
     throw new UpdateError("not_starting", `The new version did not start here. Nothing changed.`);
   }
-  const old = asideName(target.executablePath);
-  renameSync(target.executablePath, old);
   try {
-    renameSync(fresh, target.executablePath);
+    await renameRetrying(target.executablePath, old);
+  } catch (error) {
+    removeQuietly(fresh);
+    throw new UpdateError("not_replaced", `The old version could not move aside: ${String(error)}`);
+  }
+  try {
+    await renameRetrying(fresh, target.executablePath);
   } catch (error) {
     // Roll back: the old file comes back to its place.
-    renameSync(old, target.executablePath);
-    rmSync(fresh, { force: true });
+    try {
+      await renameRetrying(old, target.executablePath);
+    } catch {
+      // Nothing more can be done here: the old file waits beside, and the next start of the
+      // install script or an update puts a program back.
+    }
+    removeQuietly(fresh);
     throw new UpdateError(
       "not_replaced",
       `The new version could not take the old one's place: ${String(error)}`,
     );
+  }
+}
+
+// Windows refuses a rename for a moment while an antivirus reads the file, such as a file that just
+// ran for the first time.
+async function renameRetrying(from: string, to: string, attempts = 10): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      await Bun.sleep(attempt * 200);
+    }
+  }
+}
+
+function removeQuietly(path: string): void {
+  try {
+    rmSync(path, { force: true });
+  } catch {
+    // Held for a moment: the next update removes it with the other leftovers.
   }
 }
 
@@ -129,9 +170,10 @@ export function asideName(executablePath: string, now: () => number = Date.now):
     // Removing the leftovers is a courtesy: the update goes on without it.
   }
   // Only the names that this function gives: never a file of the person's own.
-  for (const name of names.filter(
-    (each) => each.startsWith(leftover) && /^\d+$/.test(each.slice(leftover.length)),
-  )) {
+  const fresh = `${basename(executablePath)}.new-`;
+  const ours = (each: string, start: string): boolean =>
+    each.startsWith(start) && /^\d+$/.test(each.slice(start.length));
+  for (const name of names.filter((each) => ours(each, leftover) || ours(each, fresh))) {
     try {
       rmSync(join(folder, name), { force: true });
     } catch {

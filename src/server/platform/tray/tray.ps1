@@ -40,7 +40,7 @@ function New-RoundedPath($x, $y, $width, $height, $radius) {
 
 # The app icon's shapes at 32 pixels: the square, the white speech bubble with its tail, and the
 # three dots in the colour of the square. The badge is a dot with a white ring at the corner.
-function New-StateIcon($background, $badge) {
+function New-StateIcon($background, $badge, $alert) {
   $size = 32
   $bitmap = New-Object System.Drawing.Bitmap($size, $size)
   $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -57,11 +57,17 @@ function New-StateIcon($background, $badge) {
     (New-Object System.Drawing.PointF(10.5, 26.2)),
     (New-Object System.Drawing.PointF(10.0, 21.5)))
   $graphics.FillPolygon($white, $tail)
-  foreach ($x in @(11, 16, 21)) { $graphics.FillEllipse($fill, $x - 2, 11.75, 4, 4) }
+  if ($alert) {
+    # A problem: an exclamation mark in the bubble, so it shows without colour too.
+    $graphics.FillRectangle($fill, [single]14.5, [single]8, [single]3, [single]7.5)
+    $graphics.FillEllipse($fill, [single]14.5, [single]16.5, [single]3, [single]3)
+  } else {
+    foreach ($x in @(11, 16, 21)) { $graphics.FillEllipse($fill, [single]($x - 2), [single]11.75, [single]4, [single]4) }
+  }
   if ($badge) {
-    $graphics.FillEllipse($white, 20, 20, 12, 12)
+    $graphics.FillEllipse($white, [single]17, [single]17, [single]15, [single]15)
     $dot = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml($badge))
-    $graphics.FillEllipse($dot, 22, 22, 8, 8)
+    $graphics.FillEllipse($dot, [single]19, [single]19, [single]11, [single]11)
     $dot.Dispose()
   }
   $graphics.Dispose()
@@ -88,17 +94,19 @@ $restartItem.add_Click({ Send-Line 'restart' })
 $quitItem = $menu.Items.Add('Quit')
 $quitItem.add_Click({ Send-Line 'quit' })
 $notifyIcon.ContextMenuStrip = $menu
-# The default action: a click or a double click opens Agent Hub, or offers the port when it is taken.
+# The default action: a left click opens Agent Hub, as many tray apps do. A double click also
+# opens it, once.
 $notifyIcon.add_MouseClick({
   param($sender, $click)
   if ($click.Button -ne [System.Windows.Forms.MouseButtons]::Left) { return }
-  if ($openItem.Enabled) { Send-Line 'open' } elseif ($portItem.Visible) { Send-Line 'port' }
+  # Only Open: a stray click must never change a saved setting such as the port.
+  if ($openItem.Enabled) { Send-Line 'open' }
 })
 
 $icons = @{}
 function Show-View($view) {
-  $key = "$($view.background)|$($view.badge)"
-  if (-not $icons.ContainsKey($key)) { $icons[$key] = New-StateIcon ([string]$view.background) ([string]$view.badge) }
+  $key = "$($view.background)|$($view.badge)|$($view.alert)"
+  if (-not $icons.ContainsKey($key)) { $icons[$key] = New-StateIcon ([string]$view.background) ([string]$view.badge) ([bool]$view.alert) }
   # Each change of a visible icon is a call to the taskbar, which can wait for seconds when the
   # taskbar is busy. So only a real change makes one.
   if (-not [object]::ReferenceEquals($notifyIcon.Icon, $icons[$key])) { $notifyIcon.Icon = $icons[$key] }
