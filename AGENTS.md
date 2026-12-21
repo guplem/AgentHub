@@ -15,7 +15,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 - `src/shared/` zod schemas and types that cross the wire. Imports nothing of ours.
 - `src/server/http/` router, Host/Origin guard, event bus, WebSocket `/api/events`.
 - `src/server/state/` data home paths, atomic file writes, the JSON store.
-- `src/server/platform/` build info, and later the code that touches the system.
+- `src/server/platform/` build info, and the code that touches the system: the lock, the port, the exit codes, the activity registry.
 - `src/server/engine/` the engine registry, `FakeEngine`, `runGuardedTurn`, and later one folder per real adapter. `src/shared/engine-port.ts` and `engine-events.ts` hold the port.
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
@@ -89,6 +89,14 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - An adapter maps each tool that acts outside the agent's folder to an `ActionKind` (`src/shared/engine-events.ts`) and calls `requestApproval`. The core answers that call by itself for full trust or a saved "Do not ask again" (per agent and kind); the adapter never stores those choices.
 - `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks the steps: "tool", "error", "notice", "approval", "question", "login", "fail", or a plain reply.
 - Add a real adapter in `src/server/engine/<name>/index.ts` that exports an `EngineAdapter`, list it in `src/server/engine/adapters.ts`, and run `engineContract` (`test/unit/server/engine/contract.ts`) from its test file. Shared process code (start a program on Windows and Linux) goes in `src/server/platform/`.
+
+## Desktop
+
+- `src/server/platform/` holds the code that runs Agent Hub as a program: the exit codes (`exit-codes.ts`, a contract with the supervisor and the systemd unit), the instance lock, the stored port (`port.ts`), the start problem file, and the activity registry.
+- One server runs per data home. `agenthub run` takes `state/instance.lock`, which a crash never leaves blocking.
+- The port: `AGENTHUB_PORT`, else `state/port.json`, else 7460. It never changes by itself. On a taken port, `run` writes `state/start-problem.json` and exits with code 5; `agenthub status` and the tray read it, and `agenthub port next` picks another port.
+- Mark busy work with `services.activity.mark("working")`, and a question for the person with `mark("needs_you")`; call the undo when it ends. The tray shows it, and an update waits for `activity.isIdle()`.
+- The command line and the tray speak the language of the system (`src/server/platform/texts.ts`, `AGENTHUB_LANG` first). Put the texts of a command in `src/server/cli/messages/<name>.ts`.
 
 ## Demo, browser tests and captures
 
