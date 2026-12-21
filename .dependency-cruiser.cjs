@@ -26,6 +26,18 @@ module.exports = {
       to: { path: "^src/server/(features|cli)/|^src/server/(services|app|main)\\.ts$" },
     },
     {
+      name: "the-engine-stays-apart-from-http-and-state",
+      severity: "error",
+      from: { path: "^src/server/engine/" },
+      to: { path: "^src/server/(http|state)/" },
+    },
+    {
+      name: "only-app-imports-the-engine-adapters",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/server/app\\.ts$" },
+      to: { path: "^src/server/engine/adapters\\.ts$" },
+    },
+    {
       name: "only-app-imports-the-server-registry",
       severity: "error",
       from: { path: "^src/", pathNot: "^src/server/app\\.ts$" },

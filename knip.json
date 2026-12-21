@@ -10,7 +10,9 @@
     "src/web/app/i18n/index.ts",
     "src/web/app/api.ts",
     "src/web/app/events.tsx",
-    "src/web/app/router.tsx"
+    "src/web/app/router.tsx",
+    "test/e2e/**/*.ts",
+    "src/shared/engine-*.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "scripts/**/*.ts"],
   "ignoreExportsUsedInFile": true

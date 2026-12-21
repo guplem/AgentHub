@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { AppConfig, Env } from "./config.ts";
+import type { EngineRegistry } from "./engine/registry.ts";
 import type { EventBus } from "./http/bus.ts";
 import type { Route } from "./http/router.ts";
 import type { BuildInfo } from "./platform/build.ts";
@@ -13,6 +14,8 @@ export interface Services {
   readonly paths: AgentHubPaths;
   readonly build: BuildInfo;
   readonly bus: EventBus;
+  // The engines. Run a turn with `runGuardedTurn` (`src/server/engine/turn.ts`).
+  readonly engines: EngineRegistry;
   readonly now: () => Date;
   // One JSON file in the state folder, named after the feature, such as `agents` or `backups.settings`.
   readonly store: <T>(name: string, schema: z.ZodType<T>, initial: () => T) => JsonStore<T>;
@@ -28,4 +31,6 @@ export interface ServerFeature {
   readonly routes?: (services: Services) => readonly Route[];
   readonly start?: (services: Services) => Promise<void> | void;
   readonly stop?: (services: Services) => Promise<void> | void;
+  // Writes example data for `bun run demo`. Runs once, in a fresh temporary home, before `start`.
+  readonly demo?: (services: Services) => Promise<void> | void;
 }

@@ -19,7 +19,10 @@
     "check:fast": "bun run typecheck && bun run lint && bun run format:check && bun run arch && bun run size && bun run texts && bun run commits",
     "check": "bun run check:fast && bun run deadcode && bun run test",
     "texts": "bun scripts/check-texts.ts",
-    "icons": "bun scripts/make-icons.ts"
+    "icons": "bun scripts/make-icons.ts",
+    "demo": "bun test/e2e/serve-demo.ts",
+    "e2e": "playwright test --trace off",
+    "capture": "bun scripts/capture.ts"
   },
   "dependencies": {
     "lucide-react": "1.94.0",

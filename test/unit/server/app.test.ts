@@ -10,7 +10,7 @@ let app: RunningApp;
 
 beforeAll(async () => {
   home = await mkdtemp(join(tmpdir(), "agenthub-app-"));
-  app = await startApp({ env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0" } });
+  app = await startApp({ env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0", AGENTHUB_ENGINE: "fake" } });
 });
 afterAll(async () => {
   await app.stop();
@@ -21,7 +21,7 @@ test("the server listens on 127.0.0.1 and answers the ping", async () => {
   expect(app.url).toStartWith("http://127.0.0.1:");
   const response = await fetch(`${app.url}/api/system/ping`);
   expect(response.status).toBe(200);
-  expect(await response.json()).toMatchObject({ app: "agenthub" });
+  expect(await response.json()).toMatchObject({ app: "agenthub", fakeEngine: true });
 });
 
 test("a request for another host is refused", async () => {
@@ -93,4 +93,17 @@ test("fixed web files are served from their file", async () => {
   const response = await fetch(`${withFiles.url}/assets/icons/icon-192.png`);
   await withFiles.stop();
   expect(await response.text()).toBe("png bytes");
+});
+
+test("the demo hook runs before start, and only for the demo", async () => {
+  const events: string[] = [];
+  const feature = {
+    name: "seeded",
+    demo: () => void events.push("demo"),
+    start: () => void events.push("start"),
+  };
+  const env = { AGENTHUB_HOME: home, AGENTHUB_PORT: "0" };
+  await (await startApp({ env, features: [feature] })).stop();
+  await (await startApp({ env, features: [feature], demo: true })).stop();
+  expect(events).toEqual(["start", "demo", "start"]);
 });

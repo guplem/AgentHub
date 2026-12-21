@@ -5,6 +5,10 @@ import type { ServerFeature } from "../../services.ts";
 export const feature: ServerFeature = {
   name: "system",
   routes: (services) => [
-    get("/api/system/ping", (): Ping => ({ app: "agenthub", version: services.build.version })),
+    get("/api/system/ping", (): Ping => ({
+      app: "agenthub",
+      version: services.build.version,
+      fakeEngine: services.engines.fake,
+    })),
   ],
 };
