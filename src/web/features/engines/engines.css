@@ -1,0 +1,111 @@
+/* The engine screens: the cards to choose an engine, and the steps to set one up. */
+
+.engine-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .engine-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.engine-card,
+.engine-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: 100%;
+  text-align: left;
+}
+
+.engine-card--selected {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.engine-card:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.engine-card__name {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.engine-card__need {
+  color: var(--muted);
+}
+
+.engine-card__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.engine-card__state--ready {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.engine-waiting,
+.engine-ok,
+.engine-problem__text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.engine-ok {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.engine-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+}
+
+.engine-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.engine-code__value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+/* An icon keeps its size beside a long line. */
+.engine-problem__text,
+.engine-ok,
+.engine-waiting {
+  align-items: flex-start;
+}
+
+.engine-problem__text svg,
+.engine-ok svg {
+  flex-shrink: 0;
+  margin-top: 0.2em;
+}

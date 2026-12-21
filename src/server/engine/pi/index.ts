@@ -1,0 +1,130 @@
+// The Pi engine: `pi --mode rpc`, for OpenRouter and API keys and pi's own account logins. Pi has
+// no permission questions; Agent Hub's extension asks before each tool call (`extensions.ts`).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { readConfig, type Env } from "../../config.ts";
+import type { EnginePort } from "../../../shared/engine-port.ts";
+import { runCommand, type RunCommand } from "../../platform/command.ts";
+import type { EngineAdapter } from "../registry.ts";
+import { approvalExtension, loginExtension, questionExtension } from "./extensions.ts";
+import { startPiLogin } from "./login.ts";
+import { startPi, type PiStarter } from "./process.ts";
+import { installPi, locatePi, piAgentFolder, readPiLogin, readVersion } from "./program.ts";
+import { runPiTurn } from "./turn.ts";
+
+export interface PiDependencies {
+  readonly environment: Readonly<Record<string, string>>;
+  readonly platform: NodeJS.Platform;
+  readonly homeFolder: string;
+  // Agent Hub's own folder for pi: the extensions and the conversations.
+  readonly workFolder: string;
+  readonly locate: () => string | null;
+  readonly run: RunCommand;
+  readonly start: PiStarter;
+  readonly readLogin: () => string | null;
+}
+
+// Writes a file only when its text changed, and gives its path.
+function written(folder: string, name: string, text: string): string {
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, name);
+  if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text);
+  return file;
+}
+
+export function createPiEngine(deps: PiDependencies): EnginePort {
+  const command = (): string[] | null => {
+    const program = deps.locate();
+    return program === null ? null : [program];
+  };
+  const extensions = join(deps.workFolder, "extensions");
+  const sessionsFolder = join(deps.workFolder, "sessions");
+  return {
+    name: "pi",
+    runTurn: (request) => {
+      mkdirSync(sessionsFolder, { recursive: true });
+      return runPiTurn(request, {
+        command: command(),
+        start: deps.start,
+        sessionsFolder,
+        environment: deps.environment,
+        platform: deps.platform,
+        extensionFiles: () => ({
+          approval: written(extensions, "agenthub-approval.ts", approvalExtension),
+          question: written(extensions, "agenthub-questions.ts", questionExtension),
+        }),
+      });
+    },
+    setup: {
+      detect: async () => {
+        const program = deps.locate();
+        if (program === null) return { installed: false, loggedIn: false, version: null };
+        const result = await deps
+          .run([program, "--version"], { timeoutMs: 15_000, env: deps.environment })
+          .catch(() => ({ exitCode: 1, stdout: "", stderr: "" }));
+        if (result.exitCode !== 0) return { installed: false, loggedIn: false, version: null };
+        return {
+          installed: true,
+          loggedIn: readPiLogin(deps.readLogin()),
+          version: readVersion(result.stdout),
+        };
+      },
+      install: async (progress) => {
+        progress({ phase: "downloading", percent: null });
+        await installPi({ platform: deps.platform, run: deps.run, environment: deps.environment });
+        progress({ phase: "checking", percent: null });
+      },
+      login: (show, signal) =>
+        startPiLogin(
+          {
+            command: command(),
+            start: deps.start,
+            loginExtensionFile: () => written(extensions, "agenthub-login.ts", loginExtension),
+            cwd: deps.homeFolder,
+            environment: deps.environment,
+          },
+          show,
+          signal,
+        ),
+    },
+  };
+}
+
+function stringsOf(env: Env): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [key, value] of Object.entries(env)) if (value !== undefined) result[key] = value;
+  return result;
+}
+
+export const adapter: EngineAdapter = {
+  name: "pi",
+  create: (env) => {
+    const platform = process.platform;
+    const homeFolder = homedir();
+    const environment = stringsOf(env);
+    const places = {
+      platform,
+      homeFolder,
+      environment,
+      which: (name: string) => Bun.which(name),
+      exists: existsSync,
+    };
+    return createPiEngine({
+      environment,
+      platform,
+      homeFolder,
+      workFolder: join(readConfig(env).home, "engines", "pi"),
+      locate: () => locatePi(places),
+      run: runCommand,
+      start: startPi,
+      readLogin: () => {
+        try {
+          return readFileSync(join(piAgentFolder(places), "auth.json"), "utf8");
+        } catch {
+          return null;
+        }
+      },
+    });
+  },
+};
