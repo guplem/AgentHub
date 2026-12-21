@@ -39,6 +39,15 @@ export function recordOf(value: unknown): RpcRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as RpcRecord) : {};
 }
 
+// The same for a text and for a list of records.
+export function textOf(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+export function listOf(value: unknown): RpcRecord[] {
+  return Array.isArray(value) ? value.map(recordOf) : [];
+}
+
 interface Pending {
   readonly resolve: (result: RpcRecord) => void;
   readonly reject: (error: Error) => void;
