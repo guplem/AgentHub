@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { AppConfig, Env } from "./config.ts";
 import type { EngineRegistry } from "./engine/registry.ts";
+import type { AccessCheck } from "./http/access.ts";
 import type { EventBus } from "./http/bus.ts";
 import type { Route } from "./http/router.ts";
 import type { BuildInfo } from "./platform/build.ts";
@@ -22,6 +23,9 @@ export interface Services {
   // Lets one more host reach the API, as the Host header names it: `name` or `name:port`, such as a
   // Tailscale name. Returns the undo. Two features may allow the same host; each undo removes one.
   readonly allowHost: (host: string) => () => void;
+  // Adds a check that every `/api` request and the event socket must pass, after the Host/Origin
+  // guard. The first refusal wins. Returns the undo. The `remote` feature trusts devices with it.
+  readonly checkAccess: (check: AccessCheck) => () => void;
 }
 
 // One server feature. List it in `src/server/features/index.ts`. Features start in the order of

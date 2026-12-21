@@ -1,5 +1,6 @@
 import type { HTMLBundle, Server, ServerWebSocket } from "bun";
 import { streamHello, streamReset } from "../../shared/events.ts";
+import type { AccessCheck } from "./access.ts";
 import type { EventBus, ReplayFrom } from "./bus.ts";
 import { guardRequest } from "./guard.ts";
 import { createRouter, json, type Route } from "./router.ts";
@@ -9,6 +10,8 @@ export interface HttpServerOptions {
   readonly routes: readonly Route[];
   readonly bus: EventBus;
   readonly allowedHosts: (port: number) => readonly string[];
+  // Who may use the API, after the Host/Origin guard. None: everyone the guard lets in.
+  readonly checkAccess?: AccessCheck;
   readonly webPage?: HTMLBundle;
   // Fixed addresses served from files, such as the manifest icons.
   readonly webFiles?: Readonly<Record<string, string>>;
@@ -16,6 +19,7 @@ export interface HttpServerOptions {
 
 interface SocketData {
   readonly from: ReplayFrom | null;
+  readonly revoked: (() => boolean) | null;
   stop: (() => void) | null;
 }
 
@@ -28,6 +32,11 @@ function replayFrom(url: URL): ReplayFrom | null {
 
 function openSocket(bus: EventBus, socket: ServerWebSocket<SocketData>): void {
   const send = (value: unknown): void => {
+    if (socket.data.revoked?.() === true) {
+      socket.data.stop?.();
+      socket.close(4401, "Access ended");
+      return;
+    }
     socket.send(JSON.stringify(value));
   };
   const at = new Date().toISOString();
@@ -48,9 +57,11 @@ export function startHttpServer(options: HttpServerOptions): Server<SocketData> 
       return refused === null ? handle(request, server) : json({ error: refused }, 403);
     };
   const api = guarded(async (request, server) => {
+    const access = (await options.checkAccess?.(request)) ?? { allowed: true };
+    if (!access.allowed) return access.response;
     const url = new URL(request.url);
     if (url.pathname === "/api/events") {
-      const data: SocketData = { from: replayFrom(url), stop: null };
+      const data: SocketData = { from: replayFrom(url), revoked: access.revoked ?? null, stop: null };
       return server.upgrade(request, { data }) ? undefined : json({ error: "WebSocket upgrade failed" }, 400);
     }
     return (await router(request)) ?? json({ error: "Not found" }, 404);

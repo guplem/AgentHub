@@ -3,6 +3,7 @@ import { readConfig, type Env } from "./config.ts";
 import * as registry from "./features/index.ts";
 import { adapters } from "./engine/adapters.ts";
 import { createEngineRegistry } from "./engine/registry.ts";
+import { accessChecks } from "./http/access.ts";
 import { createEventBus } from "./http/bus.ts";
 import { localHosts } from "./http/guard.ts";
 import type { Route } from "./http/router.ts";
@@ -58,6 +59,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
   const config = readConfig(options.env);
   const paths = agenthubPaths(config.home);
   const extraHosts = hostAllowList();
+  const access = accessChecks();
   const services: Services = {
     env: options.env,
     config,
@@ -68,6 +70,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     now: () => new Date(),
     store: (name, schema, initial) => jsonStore(paths.stateFile(name), schema, initial),
     allowHost: extraHosts.allow,
+    checkAccess: access.add,
   };
   const features = options.features ?? serverFeatures;
   const started: ServerFeature[] = [];
@@ -88,6 +91,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
       routes,
       bus: services.bus,
       allowedHosts: (port) => [...localHosts(port), ...extraHosts.hosts()],
+      checkAccess: access.run,
       ...(options.webPage === undefined ? {} : { webPage: options.webPage }),
       ...(options.webFiles === undefined ? {} : { webFiles: options.webFiles }),
     });
