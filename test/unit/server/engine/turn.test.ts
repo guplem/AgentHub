@@ -1,0 +1,66 @@
+import { expect, test } from "bun:test";
+import type { EngineEvent, TurnEvent } from "../../../../src/shared/engine-events.ts";
+import type { EnginePort, TurnRequest } from "../../../../src/shared/engine-port.ts";
+import { runGuardedTurn } from "../../../../src/server/engine/turn.ts";
+
+function engine(run: () => AsyncIterable<EngineEvent>): EnginePort {
+  return {
+    name: "pi",
+    runTurn: run,
+    status: () => Promise.resolve({ installed: true, loggedIn: true, version: "1" }),
+  };
+}
+
+const request = {} as TurnRequest;
+const finished: EngineEvent = { kind: "turn_finished", engineSessionId: "s1", usage: null };
+
+async function collect(port: EnginePort): Promise<TurnEvent[]> {
+  const events: TurnEvent[] = [];
+  const options = { turnId: "t1", now: () => new Date("2026-01-01T00:00:00Z") };
+  for await (const event of runGuardedTurn(port, request, options)) events.push(event);
+  return events;
+}
+
+test("each event gets the turn, the next sequence number and the time", async () => {
+  const events = await collect(
+    engine(async function* () {
+      yield { kind: "text_delta", text: "Hi" };
+      yield finished;
+    }),
+  );
+  expect(events.map((event) => [event.turnId, event.seq, event.at])).toEqual([
+    ["t1", 1, "2026-01-01T00:00:00.000Z"],
+    ["t1", 2, "2026-01-01T00:00:00.000Z"],
+  ]);
+});
+
+test("events after the end are dropped", async () => {
+  const events = await collect(
+    engine(async function* () {
+      yield finished;
+      yield { kind: "text_delta", text: "late" };
+      yield finished;
+    }),
+  );
+  expect(events.map((event) => event.kind)).toEqual(["turn_finished"]);
+});
+
+test("a stream with no end gets a failure at the end", async () => {
+  const events = await collect(
+    engine(async function* () {
+      yield { kind: "text_delta", text: "Hi" };
+    }),
+  );
+  expect(events.map((event) => event.kind)).toEqual(["text_delta", "turn_failed"]);
+});
+
+test("an engine that throws ends the turn with its reason", async () => {
+  const events = await collect(
+    engine(async function* () {
+      yield { kind: "text_delta", text: "Hi" };
+      throw new Error("the program closed");
+    }),
+  );
+  const last = events.at(-1);
+  expect(last?.kind === "turn_failed" && last.reason).toBe("the program closed");
+});
