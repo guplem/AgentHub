@@ -39,6 +39,8 @@ export interface TrayOptions {
   // The language until the script names the one of Windows; fixed when the person chose one.
   readonly language: Language;
   readonly languageFixed: boolean;
+  // False when AGENTHUB_PORT fixes the port.
+  readonly canChangePort: boolean;
   // The server's status, or null when it does not answer.
   readonly read: () => Promise<DesktopStatus | null>;
   readonly onChoice: (choice: TrayChoice) => void;
@@ -53,6 +55,8 @@ export interface Tray {
   alive(): boolean;
   // Removes the icon, and stops reading the server's status.
   close(): Promise<void>;
+  // Settles when the script ends, by itself or by a close.
+  readonly ended: Promise<void>;
 }
 
 // How often the icon reads the server's status while it runs.
@@ -104,7 +108,12 @@ export function startTray(options: TrayOptions): Tray | null {
   const show = (): void => {
     if (state.closed) return;
     const line = JSON.stringify(
-      trayView({ phase: state.phase, status: state.status, language: state.language }),
+      trayView({
+        phase: state.phase,
+        status: state.status,
+        language: state.language,
+        canChangePort: options.canChangePort,
+      }),
     );
     // The same line again would only redraw the icon.
     if (line === state.shown) return;
@@ -113,7 +122,7 @@ export function startTray(options: TrayOptions): Tray | null {
   };
   show();
 
-  void (async () => {
+  const ended = (async () => {
     try {
       for await (const line of child.lines) {
         if (line.startsWith("lang:")) {
@@ -165,6 +174,9 @@ export function startTray(options: TrayOptions): Tray | null {
           show();
         } else unanswered = 0;
       }
+      // A view whose write failed, such as while the script read the file, goes again here, in
+      // every phase: a lost "port taken" would hide the way out.
+      show();
       await options.sleep(trayPollMs);
     }
   })();
@@ -178,6 +190,7 @@ export function startTray(options: TrayOptions): Tray | null {
       show();
     },
     alive: () => !isOver(),
+    ended,
     close: async () => {
       state.closed = true;
       await child.close(trayCloseTimeoutMs);
