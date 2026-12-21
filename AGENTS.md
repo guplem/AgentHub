@@ -185,7 +185,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 ### Engine screens
 
-`src/web/features/engines/index.tsx` exports the pieces to embed: `EngineChooser` (the cards and the steps together), `EnginePicker` (the cards), `EngineSetup` (install, log in and check one engine; `onReady` runs after the person picks it for their agents), and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`.
+`src/web/features/engines/index.tsx` exports the pieces to embed: `EngineChooser` (the cards and the steps together), `EnginePicker` (the cards), `EngineSetup` (install, log in and check one engine; `onReady` runs after the person picks it for their agents, and never for an engine that is already the default, so a wizard needs its own way on), its parts `InstallPart`, `LoginPart` and `CheckPart`, and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`.
 
 ### Add to the agents screens
 
