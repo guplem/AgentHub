@@ -8,7 +8,7 @@ export interface LoginOptions extends Omit<AppServerOptions, "command"> {
   // Null: not installed.
   readonly command: readonly string[] | null;
   // Whether this computer can show a browser.
-  readonly hasBrowser: boolean;
+  readonly hasBrowser: () => Promise<boolean>;
 }
 
 export function startChatGptLogin(
@@ -55,7 +55,7 @@ async function run(
   signal.addEventListener("abort", close, { once: true });
   try {
     if (signal.aborted) return;
-    const { step, id } = await begin(peer, options.hasBrowser);
+    const { step, id } = await begin(peer, await options.hasBrowser());
     loginId = id;
     show(step);
     const ended = new Promise<RpcRecord>((resolve) => {
@@ -103,7 +103,9 @@ async function begin(peer: RpcPeer, hasBrowser: boolean): Promise<{ step: LoginS
   const started = await peer
     .request("account/login/start", { type: "chatgptDeviceCode" }, answerTimeoutMs)
     .catch((error: unknown) => {
-      throw new SetupError("network", error instanceof Error ? error.message : String(error));
+      const words = error instanceof Error ? error.message : String(error);
+      const offline = /error sending request|dns|timed out|connection|network/i.test(words);
+      throw new SetupError(offline ? "network" : "failed", words);
     });
   return {
     id: textOf(started["loginId"]),

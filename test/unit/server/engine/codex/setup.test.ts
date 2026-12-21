@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { LoginStep } from "../../../../../src/shared/engine-setup.ts";
 import type { EnginePort } from "../../../../../src/shared/engine-port.ts";
 import { validateEngine } from "../../../../../src/server/features/engines/validate.ts";
-import { engine } from "./fixture.ts";
+import { engine, request, run } from "./fixture.ts";
 
 async function login(port: EnginePort): Promise<LoginStep[]> {
   const steps: LoginStep[] = [];
@@ -83,4 +83,24 @@ test("the install asks nothing, and checks that the program is there", async () 
 test("the check runs a real one-line turn", async () => {
   expect(await validateEngine(engine())).toEqual({ ok: true });
   expect(await validateEngine(engine("logged-out"))).toMatchObject({ ok: false, problem: "login" });
+});
+
+test("a login that the service refuses counts as no login, until a new login works", async () => {
+  const port = engine();
+  const error = '{"message":"no","codexErrorInfo":"unauthorized"}';
+  await run(port, request(`error:${error}`));
+  expect((await port.setup.detect()).loggedIn).toBe(false);
+  await login(port);
+  expect((await port.setup.detect()).loggedIn).toBe(true);
+});
+
+test("on Linux the screen that systemd knows counts as a browser", async () => {
+  const answer = (stdout: string): EnginePort =>
+    engine("", {
+      platform: "linux",
+      environment: { PATH: process.env["PATH"] ?? "" },
+      run: () => Promise.resolve({ exitCode: 0, stdout, stderr: "" }),
+    });
+  expect((await login(answer("LANG=ca\nDISPLAY=:0\n")))[1]).toMatchObject({ where: "this-computer" });
+  expect((await login(answer("LANG=ca\n")))[1]).toMatchObject({ where: "any-device" });
 });

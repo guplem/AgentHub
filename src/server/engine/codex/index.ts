@@ -8,6 +8,7 @@ import { SetupError } from "../../../shared/engine-setup.ts";
 import { runCommand, type RunCommand } from "../../platform/command.ts";
 import { startPipeProcess, type PipeProcessStarter } from "../../platform/pipe-process.ts";
 import { locateProgram, runInstaller } from "../installer.ts";
+import { createLoginMemory } from "../login-memory.ts";
 import type { EngineAdapter } from "../registry.ts";
 import { startChatGptLogin } from "./login.ts";
 import { codexInstallEnvironment, codexScripts, codexWindowsFolder, detectCodex } from "./program.ts";
@@ -24,14 +25,30 @@ export interface CodexDependencies {
   readonly start: PipeProcessStarter;
 }
 
+// Agent Hub starts at sign-in before the desktop is ready, so its own environment can miss the
+// screen: systemd knows it later.
+async function hasDesktop(deps: CodexDependencies): Promise<boolean> {
+  if (deps.platform !== "linux") return true;
+  if (deps.environment["DISPLAY"] !== undefined || deps.environment["WAYLAND_DISPLAY"] !== undefined)
+    return true;
+  const shown = await deps
+    .run(["systemctl", "--user", "show-environment"], { timeoutMs: 5_000, env: deps.environment })
+    .catch(() => null);
+  return /^(?:WAYLAND_)?DISPLAY=./m.test(shown?.stdout ?? "");
+}
+
 export function createCodexEngine(deps: CodexDependencies): EnginePort {
   const { environment, platform } = deps;
+  const memory = createLoginMemory();
   return {
     name: "codex",
     runTurn: (request) =>
-      runCodexTurn(request, { command: deps.locate(), start: deps.start, platform, environment }),
+      memory.turn(
+        runCodexTurn(request, { command: deps.locate(), start: deps.start, platform, environment }),
+      ),
     setup: {
-      detect: () => detectCodex({ command: deps.locate(), run: deps.run, environment }),
+      detect: async () =>
+        memory.status(await detectCodex({ command: deps.locate(), run: deps.run, environment })),
       install: async (progress) => {
         progress({ phase: "downloading", percent: null });
         const env = { ...environment, ...codexInstallEnvironment };
@@ -47,12 +64,9 @@ export function createCodexEngine(deps: CodexDependencies): EnginePort {
             start: deps.start,
             cwd: deps.homeFolder,
             environment,
-            hasBrowser:
-              platform !== "linux" ||
-              environment["DISPLAY"] !== undefined ||
-              environment["WAYLAND_DISPLAY"] !== undefined,
+            hasBrowser: () => hasDesktop(deps),
           },
-          show,
+          memory.login(show),
           signal,
         ),
       logout: async () => {

@@ -42,7 +42,11 @@ const reply = (text: string): void => {
   item("completed", { type: "agentMessage", id, text, questions: null });
   say({
     method: "thread/tokenUsage/updated",
-    params: { threadId, tokenUsage: { last: { inputTokens: 10, outputTokens: 3 }, total: {} } },
+    params: {
+      threadId,
+      turnId: `u${String(turns)}`,
+      tokenUsage: { last: { inputTokens: 10, outputTokens: 3 }, total: {} },
+    },
   });
 };
 
@@ -86,6 +90,10 @@ async function turn(prompt: string): Promise<void> {
     case "network":
       reply(await command("curl x", { networkApprovalContext: { host: "example.com", protocol: "https" } }));
       break;
+    case "escalated":
+      reply(await command(rest, { reason: null }));
+      break;
+    case "retry":
     case "file": {
       const change = {
         type: "fileChange",
@@ -96,7 +104,7 @@ async function turn(prompt: string): Promise<void> {
       const { decision } = await ask("item/fileChange/requestApproval", {
         threadId,
         itemId: "f1",
-        reason: null,
+        reason: word === "retry" ? "command failed; retry without sandbox?" : null,
         grantRoot: null,
       });
       item("completed", { ...change, status: decision === "accept" ? "completed" : "declined" });
@@ -109,7 +117,17 @@ async function turn(prompt: string): Promise<void> {
             threadId,
             itemId: "p1",
             reason: null,
-            permissions: { network: null, fileSystem: { read: ["/elsewhere"], write: null } },
+            permissions:
+              rest === "all"
+                ? {
+                    network: { enabled: true },
+                    fileSystem: {
+                      read: null,
+                      write: null,
+                      entries: [{ path: { type: "path", path: "/elsewhere" }, access: "write" }],
+                    },
+                  }
+                : { network: null, fileSystem: { read: ["/elsewhere"], write: null } },
           }),
         ),
       );
@@ -209,6 +227,13 @@ async function answer(method: string, params: Json): Promise<Json> {
     case "thread/resume":
       if (params["threadId"] === "lost") throw new Error("no rollout found for thread id lost");
       threadId = String(params["threadId"]);
+      setTimeout(() => {
+        const last = { inputTokens: 500, outputTokens: 500 };
+        say({
+          method: "thread/tokenUsage/updated",
+          params: { threadId, turnId: "old", tokenUsage: { last } },
+        });
+      }, 1);
       return { thread: { id: threadId } };
     case "turn/start":
       setTimeout(() => void turn(input), 1);

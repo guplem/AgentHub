@@ -145,7 +145,7 @@ export function failureOf(error: RpcRecord): Failure {
   if (info === "unauthorized" || status === 401) return { reason: loginFailed, loginExpired: true };
   if (typeof info === "string" && limits.has(info)) return withWords("ChatGPT reached its usage limit.");
   if (status === 403)
-    return withWords("This ChatGPT account may not use Codex. It may need a paid plan, such as Plus.");
+    return withWords("Your ChatGPT plan does not allow this. You may need a paid plan, such as Plus.");
   if (info === "serverOverloaded") return withWords("ChatGPT is very busy now. Try again in some minutes.");
   if (info === "contextWindowExceeded") return withWords("This chat grew too long. Start a new chat.");
   if (typeof info === "object" && info !== null)

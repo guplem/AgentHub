@@ -35,7 +35,11 @@ export async function* runCodexTurn(
     };
     return;
   }
-  yield* pushTurn(request, "codex", (turn) => work(turn, request, { ...options, command }));
+  yield* pushTurn(request, "codex", (turn) =>
+    work(turn, request, { ...options, command }).catch((error: unknown) => {
+      failWith(turn, error);
+    }),
+  );
 }
 
 async function work(
@@ -55,6 +59,8 @@ async function work(
   const ended = new Promise<void>((resolve) => {
     end = resolve;
   });
+
+  const turns = new Set<string>();
 
   const peer: RpcPeer = await openAppServer(
     {
@@ -126,6 +132,7 @@ async function work(
     switch (method) {
       case "turn/started":
         turnId = textOf(recordOf(params["turn"])["id"]);
+        turns.add(turnId);
         break;
       case "item/started":
         for (const event of itemStarted(item, shown)) turn.emit(event);
@@ -142,6 +149,8 @@ async function work(
         }
         break;
       case "thread/tokenUsage/updated": {
+        // A resumed thread tells the usage of its last turn again.
+        if (!turns.has(textOf(params["turnId"]))) break;
         const last = recordOf(recordOf(params["tokenUsage"])["last"]);
         const add = (total: number | undefined, value: unknown): number =>
           (total ?? 0) + (typeof value === "number" ? value : 0);
@@ -169,47 +178,47 @@ async function work(
     }
   };
 
-  try {
-    const account = await peer.request("account/read", { refreshToken: false }, answerTimeoutMs);
-    if (account["requiresOpenaiAuth"] === true && (account["account"] ?? null) === null) {
-      turn.fail(loginFailed, { loginExpired: true });
-      return;
-    }
-    // Codex finds skills in `.agents/skills`, where Agent Hub keeps pointers. When the folder
-    // refuses those, it reads the agent's own `skills/`.
-    const skills = join(request.agentFolder, "skills");
-    if (existsSync(skills) && !existsSync(join(request.agentFolder, ".agents", "skills")))
-      await peer.request("skills/extraRoots/set", { extraRoots: [skills] }, answerTimeoutMs);
-    const setup = {
-      cwd: request.agentFolder,
-      sandbox: request.fullTrust ? "danger-full-access" : "workspace-write",
-      // Also with full trust, where the answer is yes at once: "never" would make Codex refuse some
-      // commands, such as `rm -rf`, with no question.
-      approvalPolicy: "on-request",
-      approvalsReviewer: "user",
-      ...(await windowsSandbox(peer, options.platform)),
-    };
-    const opened =
-      request.history.kind === "new"
-        ? await peer.request("thread/start", setup, answerTimeoutMs)
-        : await peer.request(
-            "thread/resume",
-            { threadId: request.history.engineSessionId, ...setup },
-            answerTimeoutMs,
-          );
-    threadId = textOf(recordOf(opened["thread"])["id"]);
-    turn.emit({ kind: "session_started", engineSessionId: threadId });
-    await startTurn(request.prompt);
-    await Promise.race([ended, peer.closed]);
-    turn.fail("ChatGPT stopped before it finished. Try again.");
-  } catch (error) {
-    const words = short(error instanceof Error ? error.message : String(error), 300);
-    const line =
-      error instanceof RpcClosedError
-        ? "The ChatGPT program stopped. Try again."
-        : "ChatGPT could not start the answer. Try again.";
-    turn.fail(`${line} (${words})`);
+  const account = await peer.request("account/read", { refreshToken: false }, answerTimeoutMs);
+  if (account["requiresOpenaiAuth"] === true && (account["account"] ?? null) === null) {
+    turn.fail(loginFailed, { loginExpired: true });
+    return;
   }
+  // Codex finds skills in `.agents/skills`, where Agent Hub keeps pointers. When the folder
+  // refuses those, it reads the agent's own `skills/`.
+  const skills = join(request.agentFolder, "skills");
+  if (existsSync(skills) && !existsSync(join(request.agentFolder, ".agents", "skills")))
+    await peer.request("skills/extraRoots/set", { extraRoots: [skills] }, answerTimeoutMs);
+  const setup = {
+    cwd: request.agentFolder,
+    sandbox: request.fullTrust ? "danger-full-access" : "workspace-write",
+    // Also with full trust, where the answer is yes at once: "never" would make Codex refuse some
+    // commands, such as `rm -rf`, with no question.
+    approvalPolicy: "on-request",
+    approvalsReviewer: "user",
+    ...(await windowsSandbox(peer, options.platform)),
+  };
+  const opened =
+    request.history.kind === "new"
+      ? await peer.request("thread/start", setup, answerTimeoutMs)
+      : await peer.request(
+          "thread/resume",
+          { threadId: request.history.engineSessionId, ...setup },
+          answerTimeoutMs,
+        );
+  threadId = textOf(recordOf(opened["thread"])["id"]);
+  turn.emit({ kind: "session_started", engineSessionId: threadId });
+  await startTurn(request.prompt);
+  await Promise.race([ended, peer.closed]);
+  turn.fail("ChatGPT stopped before it finished. Try again.");
+}
+
+function failWith(turn: PushTurn, error: unknown): void {
+  const words = short(error instanceof Error ? error.message : String(error), 300);
+  const line =
+    error instanceof RpcClosedError
+      ? "The ChatGPT program stopped. Try again."
+      : "ChatGPT could not start the answer. Try again.";
+  turn.fail(`${line} (${words})`);
 }
 
 // On Windows Codex needs a sandbox of its own to run commands freely in the folder. When none is

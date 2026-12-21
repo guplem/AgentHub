@@ -1,24 +1,33 @@
-// Answers the questions that Codex sends to its client. Its sandbox lets a command work freely in
-// the agent's folder, so what arrives here wants to leave the folder, or looks risky to Codex. The
-// shared policy lets the second kind run when it stays inside; the person decides the rest.
+// Answers the questions that Codex sends to its client. Its sandbox lets commands and edits work
+// freely in the agent's folder, so what arrives here wants to run outside the sandbox, or looks
+// risky to Codex. The two look the same when the model gives no reason, so the person decides.
 import { posix, win32 } from "node:path";
-import { methodNotFound, recordOf, RpcError, textOf, type RpcRecord } from "../../platform/json-rpc.ts";
+import {
+  listOf,
+  methodNotFound,
+  recordOf,
+  RpcError,
+  textOf,
+  type RpcRecord,
+} from "../../platform/json-rpc.ts";
 import { commandStaysInside, isInside, type ToolAction } from "../permissions.ts";
 import type { PushTurn } from "../push-turn.ts";
 import { short, shownPath, type FolderView } from "../words.ts";
 import { answerText, changedPaths, commandOf, requestQuestions } from "./map.ts";
 
+// One plain delete, with no other command beside it: Codex asks about it also inside the folder.
+const plainDelete = /^(?:rm|rmdir|del|Remove-Item)\s[^;&|<>$`(){}\n]*$/i;
+
 export function describeCommand(params: RpcRecord, options: FolderView): ToolAction {
   const host = textOf(recordOf(params["networkApprovalContext"])["host"]);
   if (host !== "") return { inside: false, kind: "network", summary: `Open ${short(host)}` };
   const command = commandOf(params);
-  // A reason or more permissions: the model asks to run it outside the sandbox.
-  const leaves = textOf(params["reason"]) !== "" || (params["additionalPermissions"] ?? null) !== null;
   const cwd = textOf(params["cwd"]) || options.folder;
   return {
     inside:
-      !leaves &&
-      command !== "" &&
+      textOf(params["reason"]) === "" &&
+      (params["kind"] ?? "command") === "command" &&
+      plainDelete.test(command) &&
       isInside(options.folder, cwd, options.platform) &&
       commandStaysInside(options.folder, command, options.platform),
     kind: "run-command",
@@ -26,16 +35,18 @@ export function describeCommand(params: RpcRecord, options: FolderView): ToolAct
   };
 }
 
-export function describeChange(paths: readonly string[], options: FolderView): ToolAction {
+// `retry`: the sandbox refused the change, such as one through a link to another folder, and Codex
+// wants to make it outside the sandbox.
+export function describeChange(paths: readonly string[], retry: boolean, options: FolderView): ToolAction {
   const { folder, platform } = options;
-  const join = (platform === "win32" ? win32 : posix).join;
+  const { join, resolve } = platform === "win32" ? win32 : posix;
   // The program's own settings: a write there could let later actions skip the questions.
   const free = (path: string): boolean =>
-    isInside(folder, path, platform) && !isInside(join(folder, ".codex"), path, platform);
+    isInside(folder, path, platform) && !isInside(join(folder, ".codex"), resolve(folder, path), platform);
   const outside = paths.filter((path) => !free(path));
   const shown = (outside.length > 0 ? outside : paths).map((path) => shownPath(path, options));
   return {
-    inside: paths.length > 0 && outside.length === 0,
+    inside: !retry && paths.length > 0 && outside.length === 0,
     kind: "write-outside",
     summary: `Write to ${short(shown.join(", "))}`,
   };
@@ -45,20 +56,30 @@ function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
 }
 
-export function describePermissions(params: RpcRecord): ToolAction {
-  const files = recordOf(recordOf(params["permissions"])["fileSystem"]);
-  const write = strings(files["write"]);
-  const read = strings(files["read"]);
+// What a permission request wants, one action per kind: the person answers each one.
+export function describePermissions(params: RpcRecord): { files: ToolAction[]; network: ToolAction | null } {
+  const wanted = recordOf(params["permissions"]);
+  const files = recordOf(wanted["fileSystem"]);
+  const paths = (access: "read" | "write"): string[] => [
+    ...strings(files[access]),
+    ...listOf(files["entries"])
+      .filter((entry) => entry["access"] === access)
+      .map((entry) => {
+        const path = recordOf(entry["path"]);
+        return textOf(path["path"]) || textOf(path["pattern"]) || "other folders";
+      }),
+  ];
+  const actions: ToolAction[] = [];
+  const write = paths("write");
+  const read = paths("read");
   if (write.length > 0)
-    return { inside: false, kind: "write-outside", summary: `Write to ${short(write.join(", "))}` };
+    actions.push({ inside: false, kind: "write-outside", summary: `Write to ${short(write.join(", "))}` });
   if (read.length > 0)
-    return { inside: false, kind: "read-outside", summary: `Read ${short(read.join(", "))}` };
-  if (recordOf(recordOf(params["permissions"])["network"])["enabled"] === true)
-    return { inside: false, kind: "network", summary: "Use the internet" };
+    actions.push({ inside: false, kind: "read-outside", summary: `Read ${short(read.join(", "))}` });
+  const online = recordOf(wanted["network"])["enabled"] === true;
   return {
-    inside: false,
-    kind: "other",
-    summary: short(textOf(params["reason"])) || "Do more on this computer",
+    files: actions,
+    network: online ? { inside: false, kind: "network", summary: "Use the internet" } : null,
   };
 }
 
@@ -84,12 +105,25 @@ export async function answerRequest(
     case "item/fileChange/requestApproval": {
       const root = textOf(params["grantRoot"]);
       const paths = [...changedPaths(item(textOf(params["itemId"]))), ...(root === "" ? [] : [root])];
-      return { decision: (await allowed("edit", describeChange(paths, options))) ? "accept" : "decline" };
+      return {
+        decision: (await allowed("edit", describeChange(paths, textOf(params["reason"]) !== "", options)))
+          ? "accept"
+          : "decline",
+      };
     }
     case "item/permissions/requestApproval": {
-      const ok = await allowed("permissions", describePermissions(params));
-      const wanted = Object.entries(recordOf(params["permissions"])).filter(([, value]) => value !== null);
-      return { permissions: ok ? Object.fromEntries(wanted) : {}, scope: "turn" };
+      const { files, network } = describePermissions(params);
+      const wanted = recordOf(params["permissions"]);
+      let filesOk = files.length > 0;
+      for (const action of files) filesOk &&= await turn.approve("permissions", action);
+      const networkOk = network !== null && (await turn.approve("permissions", network));
+      return {
+        permissions: {
+          ...(filesOk ? { fileSystem: wanted["fileSystem"] } : {}),
+          ...(networkOk ? { network: wanted["network"] } : {}),
+        },
+        scope: "turn",
+      };
     }
     case "item/tool/requestUserInput": {
       const questions = requestQuestions(params);
