@@ -17,7 +17,11 @@ export function parseUserDirs(text: string, home: string): KnownFolders {
     const line = new RegExp(`^\\s*${key}\\s*=\\s*"([^"]*)"`, "m").exec(text);
     const value = line?.[1];
     if (value === undefined || value === "" || value === "$HOME" || value === "$HOME/") return null;
-    return value.startsWith("$HOME/") ? posix.join(home, value.slice(6)) : value.startsWith("/") ? value : null;
+    return value.startsWith("$HOME/")
+      ? posix.join(home, value.slice(6))
+      : value.startsWith("/")
+        ? value
+        : null;
   };
   return {
     documents: read("XDG_DOCUMENTS_DIR"),
