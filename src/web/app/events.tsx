@@ -43,9 +43,17 @@ export function EventStreamProvider({ children }: { readonly children: ReactNode
       },
     });
     const stop = created.onConnection(setConnected);
+    // A phone that wakes, or a network that comes back, tries at once.
+    const retry = (): void => {
+      if (document.visibilityState === "visible") created.reconnectNow();
+    };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
     setStream(created);
     return () => {
       stop();
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
       created.close();
     };
   }, []);

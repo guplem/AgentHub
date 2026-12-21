@@ -155,3 +155,19 @@
     padding: var(--space-8) var(--space-8) var(--space-8);
   }
 }
+
+/* The calm note when the computer stays out of reach. */
+.shell__unreachable {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.shell__unreachable-title {
+  font-weight: 800;
+}

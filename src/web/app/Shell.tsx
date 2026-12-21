@@ -44,6 +44,38 @@ function Connection(): ReactNode {
   );
 }
 
+// How long the page waits before it explains a lost connection: a short blip needs no words.
+const explainAfterMs = 6000;
+
+// A calm word when the computer stays out of reach. The page connects again by itself.
+function Unreachable(): ReactNode {
+  const t = useT(messages);
+  const connected = useConnected();
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (connected) {
+      setLong(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setLong(true);
+    }, explainAfterMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [connected]);
+  if (connected || !long) return null;
+  return (
+    <div className="shell__unreachable" role="status">
+      <Icon name="wifi-off" />
+      <div>
+        <p className="shell__unreachable-title">{t("unreachableTitle")}</p>
+        <p>{t("unreachableText")}</p>
+      </div>
+    </div>
+  );
+}
+
 function NotFound(): ReactNode {
   const t = useT(messages);
   return (
@@ -83,6 +115,7 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
         ))}
       </nav>
       <main className="shell__main">
+        <Unreachable />
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}
       </main>
       {features.map(({ id, Overlay }) => (Overlay === undefined ? null : <Overlay key={id} />))}

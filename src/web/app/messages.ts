@@ -2,6 +2,8 @@ import { defineMessages } from "./i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    unreachableTitle: "Your computer cannot be reached",
+    unreachableText: "Check that it is on and connected to the internet. This page connects again by itself.",
     appName: "Agent Hub",
     navigation: "Main menu",
     connecting: "Connecting to your computer…",
@@ -12,6 +14,9 @@ export const messages = defineMessages({
     notFoundAction: "Go to my agents",
   },
   es: {
+    unreachableTitle: "No se puede llegar a tu ordenador",
+    unreachableText:
+      "Comprueba que está encendido y conectado a internet. Esta página se vuelve a conectar sola.",
     appName: "Agent Hub",
     navigation: "Menú principal",
     connecting: "Conectando con tu ordenador…",
@@ -22,6 +27,9 @@ export const messages = defineMessages({
     notFoundAction: "Ir a mis agentes",
   },
   ca: {
+    unreachableTitle: "No es pot arribar al teu ordinador",
+    unreachableText:
+      "Comprova que està encès i connectat a internet. Aquesta pàgina es torna a connectar sola.",
     appName: "Agent Hub",
     navigation: "Menú principal",
     connecting: "Connectant amb el teu ordinador…",

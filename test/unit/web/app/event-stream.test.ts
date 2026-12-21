@@ -120,3 +120,15 @@ test("a page that drops before any event asks only for what came after the hello
   (retry as (() => void) | null)?.();
   expect(sockets[1]?.url).toBe("ws://hub/api/events?since=50&epoch=e1");
 });
+
+test("a wake or an online event tries again at once, but never opens a second socket", () => {
+  const { sockets, stream } = setup();
+  stream.reconnectNow();
+  expect(sockets).toHaveLength(1);
+  sockets[0]?.onclose?.();
+  stream.reconnectNow();
+  expect(sockets).toHaveLength(2);
+  stream.close();
+  stream.reconnectNow();
+  expect(sockets).toHaveLength(2);
+});
