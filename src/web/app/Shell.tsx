@@ -100,6 +100,7 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
       <main className="shell__main">
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}
       </main>
+      {features.map(({ id, Overlay }) => (Overlay === undefined ? null : <Overlay key={id} />))}
     </div>
   );
 }

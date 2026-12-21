@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { Agent, AgentLayout } from "../../shared/agents.ts";
 import type { TextRef } from "./i18n/define.ts";
 import type { IconName } from "./ui/Icon.tsx";
@@ -64,6 +64,8 @@ interface AgentOnlyFeature {
   readonly path?: undefined;
   readonly paths?: undefined;
   readonly Page?: undefined;
+  readonly Gate?: undefined;
+  readonly Overlay?: undefined;
   readonly nav?: undefined;
   readonly agent: AgentExtension;
 }
@@ -74,6 +76,11 @@ interface PageFeature {
   // More addresses that the feature owns, such as "/agents" next to "/".
   readonly paths?: readonly string[];
   readonly Page: ComponentType<PageProps>;
+  // Wraps the whole app, outside the event stream, such as the pairing screen that stands in for
+  // the app until the device may use it. Gates nest in the order of the feature ids.
+  readonly Gate?: ComponentType<{ readonly children: ReactNode }>;
+  // Always shown above the page, such as a prompt that any page may need.
+  readonly Overlay?: ComponentType;
   readonly nav?: {
     readonly label: TextRef;
     readonly icon: IconName;

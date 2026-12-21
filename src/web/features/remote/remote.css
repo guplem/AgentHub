@@ -1,0 +1,140 @@
+/* Use from other devices: the pairing screen, its code, and the list of devices. */
+.remote-gate,
+.remote-pairing {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-5)
+    calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.remote-pairing__card {
+  width: 100%;
+  max-width: 460px;
+}
+
+.remote-pairing__icon,
+.remote-devices__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.remote-pairing__icon {
+  width: 64px;
+  height: 64px;
+}
+
+.remote-busy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+
+.remote-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.remote-code__label {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.remote-code__value {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.remote-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.remote-devices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remote-devices__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.remote-devices__icon {
+  width: 44px;
+  height: 44px;
+}
+
+.remote-devices__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.remote-devices__label {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.remote-devices__meta {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.remote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.remote-address {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.remote-qr {
+  width: min(100%, 260px);
+  height: auto;
+  border-radius: var(--radius-sm);
+  align-self: center;
+}
+
+.remote-command {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-family: ui-monospace, monospace;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+}

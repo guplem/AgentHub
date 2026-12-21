@@ -1,4 +1,5 @@
 // The web feature registry: one line per feature folder, sorted by name.
 export { feature as agents } from "./agents/index.tsx";
 export { feature as kit } from "./kit/index.tsx";
+export { feature as remote } from "./remote/index.tsx";
 export { feature as settings } from "./settings/index.tsx";

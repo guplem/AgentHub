@@ -3,13 +3,12 @@
 import { z } from "zod";
 import type { DesktopStatus } from "../../../shared/desktop.ts";
 import { get, HttpError, post } from "../../http/router.ts";
+import { isProcessAlive } from "../../platform/instance-lock.ts";
+import { supervisedVariable } from "../../platform/supervisor.ts";
 import type { ExitReason, ServerFeature, Services } from "../../services.ts";
 
 // Long enough for the answer to leave before the server stops.
 const exitDelayMs = 100;
-
-// The supervisor sets this variable for the server it runs (`src/server/platform/supervisor.ts`).
-const supervisedVariable = "AGENTHUB_SUPERVISED";
 
 // Quit and restart come only from this computer: a phone could stop Agent Hub, but never start it again.
 function requireThisComputer(request: Request): void {
@@ -29,6 +28,12 @@ function exitRoute(services: Services, path: string, reason: ExitReason): Return
   });
 }
 
+// True while the supervisor that started this server still runs: only then does a restart come back.
+function supervisorAlive(services: Services): boolean {
+  const pid = Number(services.env[supervisedVariable]);
+  return Number.isSafeInteger(pid) && pid > 0 && isProcessAlive(pid);
+}
+
 export const feature: ServerFeature = {
   name: "desktop",
   routes: (services) => {
@@ -39,7 +44,8 @@ export const feature: ServerFeature = {
         version: services.build.version,
         port: Number(new URL(request.url).port || services.config.port),
         activity: services.activity.state(),
-        supervised: (services.env[supervisedVariable] ?? "") !== "",
+        supervised: supervisorAlive(services),
+        pid: process.pid,
         startedAt,
       })),
       exitRoute(services, "/api/desktop/quit", "quit"),

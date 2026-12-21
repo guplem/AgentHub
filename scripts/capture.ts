@@ -87,6 +87,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await screen.prepare?.(page);
     await page.screenshot({ path: join(out, shot.file), fullPage: screen.fullPage === true });
+    await screen.after?.(page);
     await page.close();
     console.log(join(values.out, shot.file));
   }

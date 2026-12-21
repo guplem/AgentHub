@@ -52,18 +52,36 @@ test("quit and restart answer first, then ask the process to end", async () => {
   expect(exits).toEqual(["quit", "restart"]);
 });
 
-test("another device can read the status, but never quit or restart Agent Hub", async () => {
+test("another device never quits or restarts Agent Hub", async () => {
   const undo = app.services.allowHost("hub.example.ts.net");
   try {
     const remote = { headers: { host: "hub.example.ts.net" } };
-    expect((await fetch(`${app.url}/api/desktop/status`, remote)).status).toBe(200);
+    // A device that is not paired gets 401 from the remote feature; a paired one gets 403 here.
     for (const action of ["quit", "restart"]) {
       const response = await fetch(`${app.url}/api/desktop/${action}`, { method: "POST", ...remote });
-      expect(response.status).toBe(403);
+      expect([401, 403]).toContain(response.status);
     }
     await Bun.sleep(150);
     expect(exits).toEqual([]);
   } finally {
     undo();
+  }
+});
+
+test("the server counts as supervised only while its supervisor lives", async () => {
+  const alive = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0", AGENTHUB_SUPERVISED: String(process.pid) },
+  });
+  const gone = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0", AGENTHUB_SUPERVISED: "999999999" },
+  });
+  try {
+    const read = async (url: string): Promise<boolean> =>
+      DesktopStatus.parse(await (await fetch(`${url}/api/desktop/status`)).json()).supervised;
+    expect(await read(alive.url)).toBe(true);
+    expect(await read(gone.url)).toBe(false);
+  } finally {
+    await alive.stop();
+    await gone.stop();
   }
 });

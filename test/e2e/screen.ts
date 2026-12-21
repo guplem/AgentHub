@@ -8,6 +8,8 @@ export interface Screen {
   // Brings the page to the state to capture: waits for what the data shows, opens a dialog.
   // Runs after the page and its fonts load.
   readonly prepare?: (page: Page) => Promise<void>;
+  // Undoes what `prepare` left in the demo, so the next screens do not show it.
+  readonly after?: (page: Page) => Promise<void>;
   // Captures the whole page height instead of one screen.
   readonly fullPage?: boolean;
 }

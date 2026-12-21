@@ -4,6 +4,7 @@ import { isPortFree } from "../../platform/port.ts";
 import { readStartProblem } from "../../platform/start-problem.ts";
 import { systemLanguage, translate } from "../../platform/texts.ts";
 import { agenthubPaths } from "../../state/paths.ts";
+import { exitCodes } from "../../platform/exit-codes.ts";
 import type { Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
 import { messages } from "../messages/status.ts";
@@ -15,14 +16,14 @@ export const command: Command = {
     const say = (key: keyof (typeof messages)["en"], values?: Record<string, string | number>): string =>
       `${translate(messages, systemLanguage(context.env), key, values)}\n`;
     const config = readConfigOrSay(context);
-    if (config === null) return 2;
+    if (config === null) return exitCodes.badConfig;
     const paths = agenthubPaths(config.home);
     const status = await readLocalStatus(config.port);
     if (status !== null) {
       context.out(say("running", { url: localUrl(status.port), version: status.version }));
       const activity = { idle: "idle", working: "working", needs_you: "needsYou" } as const;
       context.out(say(activity[status.activity]));
-      return 0;
+      return exitCodes.clean;
     }
     // A lock whose holder no longer touches it is left from a crash, even when its pid lives on.
     if (
@@ -30,15 +31,15 @@ export const command: Command = {
       isLockFresh(paths.lockFile, Date.now())
     ) {
       context.out(say("starting"));
-      return 0;
+      return exitCodes.clean;
     }
     const problem = readStartProblem(paths.startProblemFile);
     // The person may have closed the other program since.
     if (problem?.kind === "port_taken" && !isPortFree(problem.port)) {
       context.out(say(config.portSource === "env" ? "portTakenEnv" : "portTaken", { port: problem.port }));
-      return 1;
+      return exitCodes.crash;
     }
     context.out(say("stopped"));
-    return 1;
+    return exitCodes.crash;
   },
 };

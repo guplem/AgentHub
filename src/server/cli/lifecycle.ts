@@ -1,0 +1,122 @@
+// Start, stop and restart a running Agent Hub from the command line. The commands `start`,
+// `stop`, `restart`, `open` and `port` share these steps.
+import { readConfig, type AppConfig } from "../config.ts";
+import { hasSystemdUnit, systemdUnitName } from "../platform/autostart.ts";
+import { startSupervisorInBackground } from "../platform/background.ts";
+import { isLockFresh, runningInstancePid } from "../platform/instance-lock.ts";
+import { readLocalStatus, requestLocal } from "../platform/local-server.ts";
+import { readStartProblem } from "../platform/start-problem.ts";
+import { isParked, sendSupervisorRequest } from "../platform/supervisor-request.ts";
+import { agenthubPaths, type AgentHubPaths } from "../state/paths.ts";
+import type { DesktopStatus } from "../../shared/desktop.ts";
+import type { CliContext } from "./command.ts";
+
+const pollMs = 250;
+// A first start on a slow computer, with an antivirus that checks the new program, takes a while.
+const startWaitMs = 90_000;
+// The supervisor's own stop of the server is bounded by 15 s, then a hard stop.
+const stopWaitMs = 45_000;
+// How long a launched supervisor may take to take its lock: an antivirus can scan a new program
+// for a long time at its first start.
+const launchGraceMs = 60_000;
+
+export type StartResult =
+  | { readonly kind: "running"; readonly status: DesktopStatus; readonly already: boolean }
+  | { readonly kind: "port_taken"; readonly port: number }
+  | { readonly kind: "failed" };
+
+function heldNow(lockFile: string, context: CliContext): boolean {
+  return runningInstancePid(lockFile, context.system) !== null && isLockFresh(lockFile, Date.now());
+}
+
+function supervisorRuns(paths: AgentHubPaths, context: CliContext): boolean {
+  return heldNow(paths.supervisorLockFile, context);
+}
+
+// Waits until the server answers on the port of the stored settings, a start problem appears, or
+// nothing is left that could start it.
+async function waitForStart(
+  context: CliContext,
+  since: number,
+  isNew: (status: DesktopStatus) => boolean,
+): Promise<StartResult> {
+  const deadline = Date.now() + startWaitMs;
+  while (Date.now() < deadline) {
+    // The port can change while the supervisor waits, so read it again each time.
+    const config = readConfig(context.env);
+    const paths = agenthubPaths(config.home);
+    const status = await readLocalStatus(config.port, 1_000);
+    if (status !== null && isNew(status)) return { kind: "running", status, already: false };
+    const problem = readStartProblem(paths.startProblemFile);
+    if (problem !== null && Date.parse(problem.at) >= since)
+      return { kind: "port_taken", port: problem.port };
+    const gone = !supervisorRuns(paths, context) && !heldNow(paths.lockFile, context);
+    if (gone && Date.now() - since > launchGraceMs) return { kind: "failed" };
+    await context.system.sleep(pollMs);
+  }
+  return { kind: "failed" };
+}
+
+// With a systemd unit, systemd starts the supervisor, so that it keeps track of it.
+async function launchSupervisor(context: CliContext): Promise<boolean> {
+  const { system, env } = context;
+  if (system.platform === "linux" && hasSystemdUnit(system.userHome)) {
+    const command = ["systemctl", "--user", "start", systemdUnitName];
+    return (await system.spawn(command, { detached: false, env })) === 0;
+  }
+  return startSupervisorInBackground(system.self, system.platform, env, system.spawn);
+}
+
+// Starts Agent Hub in the background with no window. A supervisor that runs already, maybe
+// waiting after a taken port, gets a restart request instead: a second one would only stop.
+export async function startAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
+  const status = await readLocalStatus(config.port);
+  if (status !== null) return { kind: "running", status, already: true };
+  const paths = agenthubPaths(config.home);
+  const since = Date.now() - 1_000;
+  if (supervisorRuns(paths, context)) {
+    // A server that is still starting must not restart: only a parked supervisor gets a request.
+    if (isParked(paths.supervisorRequests)) await sendSupervisorRequest(paths.supervisorRequests, "restart");
+  } else if (!heldNow(paths.lockFile, context)) {
+    const launched = await launchSupervisor(context).catch(() => false);
+    if (!launched) return { kind: "failed" };
+  }
+  return waitForStart(context, since, () => true);
+}
+
+// Stops Agent Hub and its supervisor, also while the supervisor waits after a crash, and waits
+// until both are gone.
+export async function stopAgentHub(
+  context: CliContext,
+  config: AppConfig,
+): Promise<"stopped" | "not_running" | "failed"> {
+  const paths = agenthubPaths(config.home);
+  const answering = (await readLocalStatus(config.port)) !== null;
+  if (supervisorRuns(paths, context)) await sendSupervisorRequest(paths.supervisorRequests, "stop");
+  else if (!answering) return "not_running";
+  else if (!(await requestLocal(config.port, "quit"))) return "failed";
+  const deadline = Date.now() + stopWaitMs;
+  while (Date.now() < deadline) {
+    await context.system.sleep(pollMs);
+    const gone =
+      !supervisorRuns(paths, context) &&
+      !heldNow(paths.lockFile, context) &&
+      (await readLocalStatus(config.port, 1_000)) === null;
+    if (gone) return "stopped";
+  }
+  return "failed";
+}
+
+// Starts Agent Hub again: through its supervisor when it has one, else by a stop and a start.
+// `config` names the port that it runs on now; the new start reads the stored settings.
+export async function restartAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
+  const status = await readLocalStatus(config.port);
+  if (status === null) return startAgentHub(context, readConfig(context.env));
+  if (status.supervised) {
+    const since = Date.now() - 1_000;
+    if (!(await requestLocal(config.port, "restart"))) return { kind: "failed" };
+    return waitForStart(context, since, (fresh) => fresh.startedAt !== status.startedAt);
+  }
+  if ((await stopAgentHub(context, config)) === "failed") return { kind: "failed" };
+  return startAgentHub(context, readConfig(context.env));
+}
