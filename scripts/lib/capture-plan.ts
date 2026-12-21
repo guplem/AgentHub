@@ -1,0 +1,26 @@
+// The pictures `bun run capture` takes: each screen at phone and desktop width, light and dark.
+export const viewports = {
+  phone: { width: 390, height: 844 },
+  desktop: { width: 1280, height: 800 },
+} as const;
+export const schemes = ["light", "dark"] as const;
+export const locales = { en: "en-US", es: "es-ES", ca: "ca-ES" } as const;
+
+export type ViewportName = keyof typeof viewports;
+export type Scheme = (typeof schemes)[number];
+
+export interface Shot {
+  readonly screen: string;
+  readonly viewport: ViewportName;
+  readonly scheme: Scheme;
+  readonly file: string;
+}
+
+export function plan(screens: readonly string[], only: readonly string[]): Shot[] {
+  const chosen = only.length === 0 ? screens : screens.filter((screen) => only.includes(screen));
+  return chosen.flatMap((screen) =>
+    (Object.keys(viewports) as ViewportName[]).flatMap((viewport) =>
+      schemes.map((scheme) => ({ screen, viewport, scheme, file: `${screen}-${viewport}-${scheme}.png` })),
+    ),
+  );
+}
