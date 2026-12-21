@@ -112,6 +112,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The files of an agent: `GET /api/agents/:id/files?path=` and `GET /api/agents/:id/file?path=` (`&download=1`). Every path goes through `inside.ts`, which refuses anything that leaves the folder, also on Windows and through links. Build a file's address with `fileUrl` (`src/shared/agent-files.ts`).
 - The demo agents live in the temporary home, under `Computer/Documents/Agents`.
 
+## Chats
+
+- The `chats` feature (`src/server/features/chats/`) keeps one file per chat in `state/chats/<id>.json` and runs its turns. `src/shared/chats.ts` holds the schemas, `src/shared/chat-changes.ts` the changes: the server and the page both apply each `ChatChange` with `applyChange`, so they always show the same chat.
+- `manager.ts` holds the rules: one turn at a time per chat; a message that comes during a turn waits in `queue` and joins the next turn; a message id runs once; after a failure or an interrupted turn nothing starts by itself, and a retry takes the messages that wait. `turn.ts` runs one turn and its cards; `recorder.ts` turns engine events into blocks; `recover.ts` repairs a chat after a crash; `deps.ts` is what a test replaces.
+- A card (approval or questions) comes only from the port's `requestApproval` and `askQuestions`, never from the `approval_needed` event. The first answer counts, from any device; a card waits 24 hours at most.
+- A page reads `GET /api/chats/:id`, which gives the chat and its place in the event stream (`seq`), then applies the `chats.updated` events with a higher `seq`. `chats.listed` and `chats.removed` keep the list.
+- An engine that does not hold the conversation (the agent changed its AI, or the engine lost it) gets the earlier conversation as text (`prompt.ts`).
+- News (`news` ahead of `seen`) makes a chat unread. A page that shows the chat calls `POST /api/chats/:id/seen`; when no page does so within 4 seconds, a notification goes out.
+- Attached files go to `attachments/` in the agent's folder (`POST /api/agents/:id/attachments?name=`, the bytes as the body). The files that a turn made come from comparing the folder before and after it.
+- The chats of a removed agent stay on disk and come back when the same folder is added again.
+
 ## Folders
 
 - The page cannot open the computer's file dialog, so the `folders` feature browses folders on the server: `GET /api/folders?path=` (home when empty) and `POST /api/folders` to make one. Any feature that needs the person to pick a folder uses it. The demo starts it in `Computer` inside the temporary home.

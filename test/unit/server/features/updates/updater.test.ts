@@ -282,3 +282,88 @@ test("installs that keep failing keep the date of the first failure, though each
   await updater.updateNow();
   expect((await updater.status()).failingSince).toBe(first);
 });
+
+interface Made {
+  readonly updater: Updater;
+  readonly installs: () => number;
+  readonly restarts: () => number;
+  readonly setAuto: (value: boolean) => void;
+  readonly setIdle: (value: boolean) => void;
+}
+
+describe("after the review", () => {
+  const make = (overrides: Partial<ConstructorParameters<typeof Updater>[0]> = {}): Made => {
+    let installs = 0;
+    let auto = true;
+    let idle = false;
+    let restarts = 0;
+    const updater = new Updater({
+      current: "1.0.0",
+      unavailable: null,
+      channel: {
+        check: () => Promise.resolve({ version: "1.0.1", newer: true }),
+        install: () => {
+          installs += 1;
+          return Promise.resolve();
+        },
+      },
+      auto: () => Promise.resolve(auto),
+      isIdle: () => idle,
+      supervised: () => true,
+      restart: () => {
+        restarts += 1;
+      },
+      now: () => new Date("2026-12-21T10:00:00.000Z"),
+      log: () => undefined,
+      ...overrides,
+    });
+    return {
+      updater,
+      installs: () => installs,
+      restarts: () => restarts,
+      setAuto: (value) => {
+        auto = value;
+      },
+      setIdle: (value) => {
+        idle = value;
+      },
+    };
+  };
+
+  test("a waiting automatic update stops when the person turns updates off", async () => {
+    const fake = make();
+    await fake.updater.tick();
+    expect((await fake.updater.status()).phase).toBe("waiting");
+    fake.setAuto(false);
+    fake.setIdle(true);
+    await fake.updater.tick();
+    expect(fake.installs()).toBe(0);
+  });
+
+  test("an update the person asked for installs even with automatic updates off", async () => {
+    const fake = make();
+    fake.setAuto(false);
+    await fake.updater.updateNow();
+    fake.setIdle(true);
+    await fake.updater.tick();
+    expect(fake.installs()).toBe(1);
+  });
+
+  test("the restart is asked once, however many ticks come", async () => {
+    const fake = make();
+    fake.setIdle(true);
+    await fake.updater.updateNow();
+    await fake.updater.tick();
+    await fake.updater.tick();
+    expect(fake.restarts()).toBe(1);
+  });
+
+  test("after an install that needs a restart by hand, update now installs nothing again", async () => {
+    const fake = make({ supervised: () => false });
+    fake.setIdle(true);
+    await fake.updater.updateNow();
+    expect((await fake.updater.status()).phase).toBe("restart_needed");
+    await fake.updater.updateNow();
+    expect(fake.installs()).toBe(1);
+  });
+});

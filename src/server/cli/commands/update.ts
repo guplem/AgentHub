@@ -8,22 +8,55 @@ import type { CliContext, Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
 import { messages } from "../messages/update.ts";
 
+// A slow line and a 100 MB download.
+const followWaitMs = 15 * 60_000;
+
 type Text = keyof (typeof messages)["en"];
 
 function say(context: CliContext, key: Text, values?: Record<string, string | number>): string {
   return `${translate(messages, systemLanguage(context.env), key, values)}\n`;
 }
 
+// Asks for the update, then follows it until it waits, restarts or ends: a download takes minutes.
+async function followUpdate(context: CliContext, port: number): Promise<UpdatesStatus | null> {
+  const read = async (response: Response): Promise<UpdatesStatus | null> =>
+    response.ok ? (UpdatesStatus.safeParse(await response.json()).data ?? null) : null;
+  try {
+    let status = await read(await fetch(`${localUrl(port)}/api/updates/now`, { method: "POST" }));
+    const deadline = Date.now() + followWaitMs;
+    while (
+      status !== null &&
+      (status.phase === "checking" || status.phase === "installing") &&
+      Date.now() < deadline
+    ) {
+      await context.system.sleep(1_000);
+      status = await read(await fetch(`${localUrl(port)}/api/updates/status`));
+    }
+    return status;
+  } catch {
+    return null;
+  }
+}
+
 // A running Agent Hub updates itself, so the update waits for its agents.
 async function askRunning(context: CliContext, port: number): Promise<number> {
-  const response = await fetch(`${localUrl(port)}/api/updates/now`, { method: "POST" });
-  const status = UpdatesStatus.parse(await response.json());
+  const asked = Date.now();
+  const status = await followUpdate(context, port);
+  if (status === null) {
+    context.err(say(context, "failedLater"));
+    return exitCodes.crash;
+  }
   const version = status.latest ?? status.current;
   if (status.unavailable !== null) {
     context.err(say(context, status.unavailable === "development" ? "development" : "noKey"));
     return exitCodes.crash;
   }
-  if (status.failingSince !== null) {
+  if (
+    status.phase === "idle" &&
+    status.failingSince !== null &&
+    status.lastCheckAt !== null &&
+    Date.parse(status.lastCheckAt) >= asked - 1_000
+  ) {
     context.err(say(context, "failedLater"));
     return exitCodes.crash;
   }
