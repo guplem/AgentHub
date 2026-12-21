@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowDown,
   ArrowRight,
   ArrowUp,
   BookOpen,
@@ -37,6 +38,8 @@ import {
   Monitor,
   Moon,
   Palette,
+  Paperclip,
+  Pencil,
   Plus,
   Receipt,
   RefreshCw,
@@ -44,6 +47,7 @@ import {
   Share2,
   Smartphone,
   Sparkles,
+  Square,
   Sun,
   Trash,
   TriangleExclamationPoint,
@@ -57,6 +61,7 @@ import type { ReactNode } from "react";
 // The stroke icons of the app (Lucide, ISC licence). Add a name here to use a new icon; never use emoji.
 const icons = {
   activity: Activity,
+  "arrow-down": ArrowDown,
   "arrow-right": ArrowRight,
   "arrow-up": ArrowUp,
   book: BookOpen,
@@ -94,6 +99,8 @@ const icons = {
   moon: Moon,
   palette: Palette,
   panel: LayoutDashboard,
+  paperclip: Paperclip,
+  pencil: Pencil,
   plus: Plus,
   receipt: Receipt,
   refresh: RefreshCw,
@@ -102,6 +109,7 @@ const icons = {
   sheet: FileSpreadsheet,
   smartphone: Smartphone,
   sparkles: Sparkles,
+  stop: Square,
   sun: Sun,
   trash: Trash,
   warning: TriangleExclamationPoint,

@@ -1,13 +1,16 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const tile = (page: Page, name: string): Locator =>
-  page.getByRole("button", { name: new RegExp(`^${name}`) });
+  // An agent with news says "New messages" first.
+  page.getByRole("button", { name: new RegExp(`^(New messages )?${name}`) });
 const row = (page: Page, name: string): Locator => page.getByRole("link", { name: new RegExp(`^${name}`) });
 
 async function openAgent(page: Page, name: string): Promise<void> {
   await page.goto("/");
   await tile(page, name).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  // An agent opens on its chats.
+  await page.getByRole("tab", { name: "Files" }).click();
 }
 
 test("the grid shows the demo agents and the two new tiles, and a tile opens its agent", async ({ page }) => {
@@ -81,6 +84,9 @@ test("an agent can be created in three steps", async ({ page }) => {
   await expect(page.locator(".agents-create__path")).toHaveText(/E2E helper$/);
   await page.getByRole("button", { name: "Create the agent" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E helper" })).toBeVisible();
+  // A new chat opens, with a message that finishes the agent.
+  await expect(page.getByRole("textbox", { name: "Write to your agent" })).toHaveValue(/Test the app\./);
+  await page.getByRole("tab", { name: "Files" }).click();
   await expect(row(page, "About this agent")).toBeVisible();
   await page.getByRole("link", { name: "My agents" }).click();
   await expect(tile(page, "E2E helper")).toBeVisible();

@@ -1,0 +1,64 @@
+import { useMemo, type ReactNode } from "react";
+import type { Agent } from "../../../shared/agents.ts";
+import type { AgentBadge, AgentViewProps, WebFeature } from "../../app/feature.ts";
+import { translate, languages, type Language } from "../../app/i18n/define.ts";
+import { text } from "../../app/i18n/index.ts";
+import { ChatList, ChatSide } from "./ChatList.tsx";
+import "./styles/index.css";
+import { useChatList, useOutboxConnection } from "./data.ts";
+import { keepDraft, newChatDraft } from "./drafts.ts";
+import { messages } from "./messages.ts";
+import { chatPath, chatTabId, readChatRoute } from "./paths.ts";
+import { ChatRoom, NewRoom } from "./Room.tsx";
+import { badgesOf } from "./view.ts";
+
+// The chat tab. With no chat chosen, a wide screen offers a new one (the list is at the side), and a
+// phone shows the list.
+function ChatTab({ agent, layout, rest }: AgentViewProps): ReactNode {
+  const route = readChatRoute(rest);
+  if (route.kind === "chat") return <ChatRoom key={route.id} agent={agent} layout={layout} id={route.id} />;
+  if (route.kind === "new") return <NewRoom key="new" agent={agent} layout={layout} />;
+  return (
+    <>
+      <div className="chats-phone">
+        <ChatList agent={agent} />
+      </div>
+      <div className="chats-wide">
+        <NewRoom key="new" agent={agent} layout={layout} />
+      </div>
+    </>
+  );
+}
+
+const noBadges: Readonly<Record<string, AgentBadge>> = {};
+
+function useBadges(): Readonly<Record<string, AgentBadge>> {
+  useOutboxConnection();
+  const { chats } = useChatList();
+  return useMemo(() => (chats === undefined ? noBadges : badgesOf(chats)), [chats]);
+}
+
+// A new agent opens a new chat with a message that asks the agent to finish itself. The person may
+// change it before they send it.
+function afterCreate(agent: Agent, purpose: string): string {
+  const shown = document.documentElement.lang as Language;
+  const language = languages.includes(shown) ? shown : "en";
+  const wish = purpose.trim();
+  const lines = [
+    ...(wish === "" ? [] : [translate(messages, language, "finishAgentPurpose", { purpose: wish })]),
+    translate(messages, language, "finishAgent"),
+  ];
+  keepDraft(newChatDraft(agent.id), { text: lines.join("\n\n"), files: [] });
+  return chatPath(agent.id, "new");
+}
+
+// The chats of each agent: the first tab of the agent page, and the list at its side.
+export const feature: WebFeature = {
+  id: "chats",
+  agent: {
+    tabs: [{ id: chatTabId, label: text(messages, "tab"), icon: "message", order: 10, Panel: ChatTab }],
+    side: [{ id: "chats", order: 10, Panel: ChatSide }],
+    useBadges,
+    afterCreate,
+  },
+};

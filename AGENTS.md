@@ -120,6 +120,9 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - News (`news` ahead of `seen`) makes a chat unread. A page that shows the chat calls `POST /api/chats/:id/seen`; when no page does so within 4 seconds, a notification goes out.
 - Attached files go to `attachments/` in the agent's folder (`POST /api/agents/:id/attachments?name=`, the bytes as the body). The files that a turn made come from comparing the folder before and after it.
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
+- The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` the unsent text. To open a new chat with a prepared text, call `keepDraft(newChatDraft(agentId), draft)` and go to `chatPath(agentId, "new")`.
+- Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
+- In the demo, a message with "approval", "question", "tool", "login" or "fail" shows that state.
 
 ## Folders
 

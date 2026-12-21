@@ -1,6 +1,6 @@
 // The logic of the files tab, with no React: the kinds of things in an agent's folder, the icon and
 // label of each file, and the addresses of the tab.
-import type { FileEntry, FileType } from "../../../../shared/agent-files.ts";
+import { fileTypeOf, type FileEntry, type FileType } from "../../../../shared/agent-files.ts";
 import type { AgentLayout } from "../../../../shared/agents.ts";
 import type { IconName } from "../../../app/ui/index.ts";
 import { agentPath } from "../paths.ts";
@@ -123,6 +123,14 @@ export function filesRest(route: FilesRoute): string {
 export function filesPath(agent: { readonly id: string }, route: FilesRoute): string {
   return `${agentPath(agent.id, "files")}${filesRest(route)}`;
 }
+
+// The address that opens one file of an agent, for other features.
+export const filePath = (agent: { readonly id: string }, path: string): string =>
+  filesPath(agent, { kind: "file", path });
+
+// The icon of a file, by its name, for other features.
+export const fileIcon = (name: string): IconName =>
+  kindIcons[fileKind({ name, kind: "file", type: fileTypeOf(name) })];
 
 // The file that a relative link in a Markdown file points at, inside the agent's folder, or null.
 // "../memory/notes.md" from "exports/plan.md" gives "memory/notes.md". A link that climbs out gives null.

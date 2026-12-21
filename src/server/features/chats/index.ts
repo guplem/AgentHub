@@ -20,10 +20,12 @@ import { readEvent } from "../../../shared/events.ts";
 import { engineNames, type EnginePort } from "../../../shared/engine-port.ts";
 import { del, get, json, patch, post, respondToError, type Route } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
+import type { JsonStore } from "../../state/store.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { approvalGate, defaultEngine } from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
 import type { ChatLimits } from "./deps.ts";
+import { demoChats } from "./demo.ts";
 import { chatError } from "./errors.ts";
 import { saveAttachment } from "./files.ts";
 import { ChatManager } from "./manager.ts";
@@ -75,6 +77,9 @@ function environmentOf(services: Services): Record<string, string> {
   return result;
 }
 
+const fileOf = (services: Services, id: string): JsonStore<Chat | null> =>
+  services.store(`chats/${id}`, Chat.nullable(), () => null);
+
 function createChats(services: Services): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
@@ -88,7 +93,7 @@ function createChats(services: Services): ChatManager {
           .map((name) => name.slice(0, -".json".length))
           .filter((id) => ClientId.safeParse(id).success);
       },
-      open: (id) => services.store(`chats/${id}`, Chat.nullable(), () => null),
+      open: (id) => fileOf(services, id),
       remove: (id) => rm(services.paths.stateFile(`chats/${id}`), { force: true }),
     },
     agents: () => agents.list(),
@@ -136,6 +141,10 @@ function uploadRoute(services: Services): Route {
 
 export const feature: ServerFeature = {
   name: "chats",
+  demo: async (services) => {
+    for (const chat of demoChats(await agentsOf(services).list(), services.now()))
+      await fileOf(services, chat.id).write(chat);
+  },
   start: (services) => {
     const chats = createChats(services);
     const undo = services.bus.subscribe((envelope) => {
