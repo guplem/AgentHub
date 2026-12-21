@@ -1,3 +1,4 @@
 // The server feature registry: one line per feature folder, sorted by name.
 export { feature as agents } from "./agents/index.ts";
+export { feature as engines } from "./engines/index.ts";
 export { feature as system } from "./system/index.ts";
