@@ -55,6 +55,22 @@ const mark = (name: IconName): ReactNode => (
   </span>
 );
 
+export function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactNode {
+  const t = useT(restoreMessages);
+  return (
+    <EmptyState
+      icon="warning"
+      title={t("lookFailedTitle")}
+      text={t("loadFailed")}
+      actions={
+        <Button variant="primary" icon="refresh" onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      }
+    />
+  );
+}
+
 // Step 1: the places that Agent Hub knows, or any folder.
 export function WhereStep({
   view,
@@ -115,6 +131,7 @@ export function AgentStep({
   const t = useT(restoreMessages);
   const ago = useAgo();
   const [found, setFound] = useState<readonly FoundAgent[] | "failed" | null>(null);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let current = true;
     setFound(null);
@@ -129,7 +146,7 @@ export function AgentStep({
     return () => {
       current = false;
     };
-  }, [source]);
+  }, [source, version]);
   if (found === null)
     return (
       <p className="backups-looking" role="status">
@@ -139,13 +156,26 @@ export function AgentStep({
   if (found === "failed" || found.length === 0)
     return (
       <EmptyState
-        icon="folder"
-        title={t("noneTitle")}
+        icon={found === "failed" ? "warning" : "folder"}
+        title={found === "failed" ? t("lookFailedTitle") : t("noneTitle")}
         text={found === "failed" ? t("lookFailed") : t("noneText")}
         actions={
-          <Button variant="primary" onClick={onBack}>
-            {t("chooseOther")}
-          </Button>
+          <>
+            {found === "failed" && (
+              <Button
+                variant="primary"
+                icon="refresh"
+                onClick={() => {
+                  setVersion((count) => count + 1);
+                }}
+              >
+                {t("retry")}
+              </Button>
+            )}
+            <Button variant={found === "failed" ? "secondary" : "primary"} onClick={onBack}>
+              {t("chooseOther")}
+            </Button>
+          </>
         }
       />
     );
@@ -229,7 +259,18 @@ export function ToStep({
   const [chosen, setChosen] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [asking, setAsking] = useState<Agent | null>(null);
-  if (agents.data === undefined || defaults.data === undefined) return <Spinner />;
+  const [placing, setPlacing] = useState(false);
+  if (agents.data === undefined || defaults.data === undefined) {
+    if (agents.error === null && defaults.error === null) return <Spinner />;
+    return (
+      <LoadFailed
+        onRetry={() => {
+          agents.reload();
+          defaults.reload();
+        }}
+      />
+    );
+  }
   const parent = chosen ?? defaults.data.parent;
   const same = matchingAgent(
     agent,
@@ -252,26 +293,44 @@ export function ToStep({
         title={t("asNew")}
         note={t("asNewText", { parent })}
         onClick={() => {
-          onStart({ kind: "new", parent });
+          setPlacing(true);
         }}
       />
-      <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="folder"
-          onClick={() => {
-            setPicking(true);
-          }}
-        >
-          {t("changeParent")}
-        </Button>
-      </div>
       {error !== null && (
         <p className="backups-place__bad" role="alert">
           {error}
         </p>
       )}
+      <Dialog
+        open={placing && !picking}
+        title={t("parentTitle")}
+        onClose={() => {
+          setPlacing(false);
+        }}
+        actions={
+          <>
+            <Button
+              icon="folder"
+              onClick={() => {
+                setPicking(true);
+              }}
+            >
+              {t("changeParent")}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setPlacing(false);
+                onStart({ kind: "new", parent });
+              }}
+            >
+              {t("restore")}
+            </Button>
+          </>
+        }
+      >
+        <p className="backups-wrap">{t("asNewText", { parent })}</p>
+      </Dialog>
       <FolderPickerDialog
         open={picking}
         start={parent}

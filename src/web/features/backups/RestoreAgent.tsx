@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { restoreChanged, RestoreStatus, type RestoreBody } from "../../../shared/backups.ts";
 import { streamReset } from "../../../shared/events.ts";
 import { api } from "../../app/api.ts";
@@ -12,7 +12,7 @@ import { useAgo, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { dayText, goBack, noChoices, restoreBody, stepCount, stepOf } from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
-import { AgentStep, CopyStep, ToStep, WhereStep } from "./RestoreSteps.tsx";
+import { AgentStep, CopyStep, LoadFailed, ToStep, WhereStep } from "./RestoreSteps.tsx";
 import { errorKey } from "./words.ts";
 
 const stepTitles = { where: "stepWhere", agent: "stepAgent", copy: "stepCopy", to: "stepTo" } as const;
@@ -25,12 +25,15 @@ function Outcome({
   readonly status: RestoreStatus;
   readonly onAgain: (fresh: boolean) => void;
 }): ReactNode {
+  // A screen reader hears what happens, and not the count of each file.
   const t = useT(restoreMessages);
   const { name } = status;
   if (status.state === "running")
     return (
-      <div className="stack" role="status">
-        <h2 className="page__heading">{t("running", { name })}</h2>
+      <div className="stack">
+        <h2 className="page__heading" role="status">
+          {t("running", { name })}
+        </h2>
         <Progress
           label={t("running", { name })}
           {...(status.total === 0 ? {} : { value: status.done / status.total })}
@@ -39,6 +42,18 @@ function Outcome({
           <p className="page__note">{t("progress", { done: status.done, total: status.total })}</p>
         )}
         <p className="page__note">{t("runningText")}</p>
+        {status.canCancel && (
+          <div>
+            <Button
+              icon="stop"
+              onClick={() => {
+                onAgain(false);
+              }}
+            >
+              {t("stop")}
+            </Button>
+          </div>
+        )}
       </div>
     );
   const done = status.state === "done";
@@ -53,7 +68,7 @@ function Outcome({
             {done ? t("doneTitle", { name }) : t("failedTitle", { name })}
           </p>
           <p>{status.problem === null ? t("doneText") : t(`problem-${status.problem}`)}</p>
-          {!done && status.safetyCopy === null && <p className="page__note">{t("unchanged")}</p>}
+          {!done && <p className="page__note">{status.halfDone ? t("halfDone") : t("unchanged")}</p>}
         </div>
       </div>
       {status.safetyCopy !== null && (
@@ -100,15 +115,36 @@ export function RestoreAgent(): ReactNode {
   const ago = useAgo();
   const { view } = useBackups();
   const [status, setStatus] = useState<RestoreStatus | null>(null);
+  const [failed, setFailed] = useState(false);
+  // How many news came. An answer that is older than the last one says nothing new.
+  const news = useRef(0);
+  const steps = useRef<HTMLDivElement>(null);
   const [choices, setChoices] = useState(noChoices);
   const [error, setError] = useState<string | null>(null);
+  const { step, number } = stepOf(choices);
+  // The button that was pressed is gone in the next step, so the keyboard goes to the new question.
+  const shown = useRef(number);
+  useEffect(() => {
+    if (shown.current !== number) steps.current?.focus();
+    shown.current = number;
+  }, [number]);
   const load = (): void => {
-    api.get("/api/backups/restore", RestoreStatus).then(setStatus, () => {
-      setStatus((before) => before);
-    });
+    const before = news.current;
+    api.get("/api/backups/restore", RestoreStatus).then(
+      (value) => {
+        setFailed(false);
+        if (news.current === before) setStatus(value);
+      },
+      () => {
+        setFailed(true);
+      },
+    );
   };
   useEffect(load, []);
-  useEvent(restoreChanged, setStatus);
+  useEvent(restoreChanged, (value) => {
+    news.current += 1;
+    setStatus(value);
+  });
   useEventStream((envelope) => {
     if (envelope.type === streamReset.type) load();
   });
@@ -116,8 +152,10 @@ export function RestoreAgent(): ReactNode {
     const body = restoreBody(choices, to);
     if (body === null) return;
     setError(null);
+    const before = news.current;
     try {
-      setStatus(await api.post("/api/backups/restore", body, RestoreStatus));
+      const value = await api.post("/api/backups/restore", body, RestoreStatus);
+      if (news.current === before) setStatus(value);
     } catch (failure) {
       setError(tBackups(errorKey(failure)));
     }
@@ -126,21 +164,20 @@ export function RestoreAgent(): ReactNode {
     if (fresh) setChoices(noChoices);
     api.delete("/api/backups/restore", RestoreStatus).then(setStatus, load);
   };
-  if (status === null) return <Spinner />;
+  if (status === null) return failed ? <LoadFailed onRetry={load} /> : <Spinner />;
   if (status.state !== "idle")
     return (
       <Card>
         <Outcome status={status} onAgain={again} />
       </Card>
     );
-  const { step, number } = stepOf(choices);
   const { source, agent, day } = choices;
   const words = { today: t("today"), yesterday: t("yesterday") };
   const copiedAt = agent?.copiedAt ?? null;
   const newest = copiedAt === null ? "" : ago(copiedAt);
   const when = typeof day === "string" ? dayText(day, new Date(), language, words) : newest;
   return (
-    <div className="stack">
+    <div className="stack" ref={steps} tabIndex={-1} role="group" aria-label={t(stepTitles[step])}>
       <Steps current={number} total={stepCount} title={t(stepTitles[step])} />
       {step === "where" && (
         <WhereStep

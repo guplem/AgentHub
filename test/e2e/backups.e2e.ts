@@ -53,6 +53,7 @@ test("the person restores an agent from an earlier day as a new one", async ({ p
   await page.getByRole("button", { name: "Home recipes" }).click();
   await page.getByRole("button", { name: /yesterday/i }).click();
   await page.getByRole("button", { name: "As a new agent" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restore" }).click();
   await expect(page.getByText("Home recipes is back")).toBeVisible();
   const open = page.getByRole("link", { name: "Open Home recipes" });
   const id = (await open.getAttribute("href"))?.split("/").at(-1) ?? "";

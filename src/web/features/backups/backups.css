@@ -175,3 +175,7 @@
   flex-wrap: wrap;
   gap: var(--space-3);
 }
+
+.backups-wrap {
+  overflow-wrap: anywhere;
+}
