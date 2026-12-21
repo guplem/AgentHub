@@ -126,3 +126,19 @@ describe("safety", () => {
     expect(safeExternal("notes/a.md")).toBe(false);
   });
 });
+
+describe("speed", () => {
+  test.each([
+    ["*a ", "stars"],
+    ["[a ", "brackets"],
+    ["_a ", "underscores"],
+    ["~~a ", "tildes"],
+    ["`a ", "backticks"],
+    ["[a](b ", "targets"],
+  ])("a 100 KB paragraph of %j parses in under 300 ms (%s)", (unit) => {
+    const text = unit.repeat(Math.ceil(100_000 / unit.length));
+    const start = performance.now();
+    parseInline(text);
+    expect(performance.now() - start).toBeLessThan(300);
+  });
+});

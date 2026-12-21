@@ -8,12 +8,14 @@ import {
   type MdItem,
   type MdList,
 } from "../markdown.ts";
+import { Link } from "../router.tsx";
 import { cx } from "./cx.ts";
 import { messages } from "./messages.ts";
 
 export interface MarkdownProps {
   readonly text: string;
-  // Turns a path of the agent's folder into a link. Gives null when the path is not allowed.
+  // Turns a path of the agent's folder into a link. Gives null when the path is not allowed. A link
+  // that is not external opens inside the app, without loading the page again.
   readonly resolveLink?: (href: string) => { href: string; external: boolean } | null;
   // Turns an image path of the agent's folder into an address the page may load. Gives null when it is not allowed.
   readonly resolveImage?: (src: string) => string | null;
@@ -82,9 +84,9 @@ function Inline({ nodes, hooks }: { readonly nodes: readonly MdInline[]; readonl
             {inner}
           </a>
         ) : (
-          <a key={i} href={target.href}>
+          <Link key={i} to={target.href}>
             {inner}
-          </a>
+          </Link>
         );
       }
     }
