@@ -104,8 +104,9 @@ export const LoginStep = z.discriminatedUnion("step", [
     url: WebAddress.nullable(),
     problem: SetupProblem.optional(),
   }),
-  // The program works; nothing to do but wait.
-  z.object({ step: z.literal("waiting") }),
+  // The program works; nothing to do but wait. `where: "this-computer"`: the person finishes the
+  // login in a browser that the program opened on the computer that runs Agent Hub.
+  z.object({ step: z.literal("waiting"), where: z.enum(["any-device", "this-computer"]).optional() }),
   z.object({ step: z.literal("done") }),
   z.object({ step: z.literal("failed"), problem: SetupProblem, detail: z.string() }),
 ]);

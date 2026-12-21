@@ -30,7 +30,7 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
     };
   }, [reload, running]);
   if (status === undefined) return null;
-  const act = (request: Promise<unknown>): void => {
+  const act = (request: Promise<unknown>, failed: "saveFailed" | "updateFailed" = "saveFailed"): void => {
     setBusy(true);
     request.then(
       () => {
@@ -39,7 +39,7 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
       },
       () => {
         setBusy(false);
-        toast.show("error", t("saveFailed"));
+        toast.show("error", t(failed));
       },
     );
   };
@@ -76,7 +76,7 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
           variant="secondary"
           disabled={busy || running}
           onClick={() => {
-            act(api.post("/api/updates/now", {}, UpdatesStatus));
+            act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
           }}
         >
           {t("updateNow")}

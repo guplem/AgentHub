@@ -8,7 +8,8 @@ import { releasePublicKey } from "./release-key.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-export const latestReleaseUrl = "https://github.com/guplem/AgentHub/releases/latest/download";
+const releasesUrl = "https://github.com/guplem/AgentHub/releases";
+export const latestReleaseUrl = `${releasesUrl}/latest/download`;
 
 // A slow line, a 100 MB file.
 const downloadTimeoutMs = 10 * 60_000;
@@ -23,8 +24,9 @@ export class UpdateError extends Error {
 }
 
 export interface ReleaseSource {
-  // The bytes of one file of the latest release.
-  readonly fetch: (name: string) => Promise<Uint8Array>;
+  // The bytes of one file of the latest release, or of the release `version` when it is given: a
+  // download that waited for the agents must come from the release that was checked.
+  readonly fetch: (name: string, version?: string) => Promise<Uint8Array>;
   // The key that must have signed SHA256SUMS, or null when Agent Hub has none yet.
   readonly publicKey: string | null;
 }
@@ -50,10 +52,11 @@ export function releaseSource(env: Env): ReleaseSource {
   }
   return {
     publicKey: releasePublicKey,
-    fetch: async (name) => {
+    fetch: async (name, version) => {
+      const base = version === undefined ? latestReleaseUrl : `${releasesUrl}/download/v${version}`;
       let response: Response;
       try {
-        response = await fetch(`${latestReleaseUrl}/${name}`, {
+        response = await fetch(`${base}/${name}`, {
           signal: AbortSignal.timeout(downloadTimeoutMs),
         });
       } catch {

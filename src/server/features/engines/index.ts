@@ -10,7 +10,10 @@ import {
 import { del, get, HttpError, post, put } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
+import { createApprovalGate, Remembered, type ApprovalGate } from "./approvals.ts";
 import { createSetupService, type SetupService } from "./setup.ts";
+
+export type { ApprovalGate } from "./approvals.ts";
 
 // The engines: their setup (detect, install, login, validate) and the default engine.
 
@@ -51,15 +54,40 @@ function nameOf(raw: string): EngineName {
   return parsed.data;
 }
 
+// One gate per running app. The chat code answers an engine's `requestApproval` with it.
+const gates = new WeakMap<Services, ApprovalGate>();
+
+export function approvalGate(services: Services): ApprovalGate {
+  let gate = gates.get(services);
+  if (gate === undefined) {
+    gate = createApprovalGate(services.store("engines.permissions", Remembered, () => ({})));
+    gates.set(services, gate);
+  }
+  return gate;
+}
+
 const settingsOf = (services: Services): JsonStore<Settings> =>
   services.store<Settings>("engines", Settings, () => ({ default: null }));
+
+// The engine for an agent with no choice of its own. Null until the person picks one.
+export async function defaultEngine(services: Services): Promise<EngineName | null> {
+  return (await settingsOf(services).read()).default;
+}
 
 export const feature: ServerFeature = {
   name: "engines",
   routes: (services) => {
     const setup = setupOf(services);
     const settings = settingsOf(services);
+    const gate = approvalGate(services);
     return [
+      // The kinds of action that an agent does without asking, after "Do not ask again".
+      get("/api/engines/permissions/:agentId", async ({ params }) => ({
+        kinds: await gate.remembered(params.agentId),
+      })),
+      del("/api/engines/permissions/:agentId", async ({ params }) => {
+        await gate.forget(params.agentId);
+      }),
       get("/api/engines", async (): Promise<EngineList> => {
         const [engines, current] = await Promise.all([setup.list(), settings.read()]);
         return { engines, default: current.default };

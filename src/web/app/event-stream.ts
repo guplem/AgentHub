@@ -18,6 +18,11 @@ export interface StreamPlace {
 export interface EventStream {
   subscribe(listener: (envelope: EventEnvelope) => void): () => void;
   onConnection(listener: (connected: boolean) => void): () => void;
+  // Tries at once instead of at the next timer, such as when a phone wakes or goes online.
+  reconnectNow(): void;
+  // Drops the socket and opens a new one, even if it looks open: after a long sleep a socket can
+  // stay open with no one at the other end. The new one catches up from the last event.
+  restart(): void;
   close(): void;
 }
 
@@ -78,6 +83,19 @@ export function createEventStream(place: StreamPlace): EventStream {
     onConnection(listener) {
       connectionListeners.add(listener);
       return () => connectionListeners.delete(listener);
+    },
+    reconnectNow() {
+      if (closed || socket !== null) return;
+      place.clearTimer(timer);
+      connect();
+    },
+    restart() {
+      if (closed) return;
+      const old = socket;
+      socket = null;
+      old?.close();
+      place.clearTimer(timer);
+      connect();
     },
     close() {
       closed = true;
