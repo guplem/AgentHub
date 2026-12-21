@@ -1,7 +1,10 @@
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { AgentColor } from "../../../shared/agent-colors.ts";
 import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+
+const tabId = (tabs: string, item: string): string => `${tabs}-tab-${item}`;
+const panelId = (tabs: string, item: string): string => `${tabs}-panel-${item}`;
 
 export interface TabItem {
   readonly id: string;
@@ -10,6 +13,8 @@ export interface TabItem {
 }
 
 export interface TabsProps {
+  // Names the tabs and their panels; give the same id to `TabPanel`.
+  readonly id: string;
   readonly items: readonly TabItem[];
   readonly value: string;
   readonly onChange: (id: string) => void;
@@ -19,9 +24,8 @@ export interface TabsProps {
   readonly className?: string;
 }
 
-export function Tabs({ items, value, onChange, agentColor, label, className }: TabsProps): ReactNode {
+export function Tabs({ id, items, value, onChange, agentColor, label, className }: TabsProps): ReactNode {
   const list = useRef<HTMLDivElement>(null);
-  const base = useId();
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
@@ -65,7 +69,8 @@ export function Tabs({ items, value, onChange, agentColor, label, className }: T
             key={item.id}
             type="button"
             role="tab"
-            id={`${base}-${item.id}`}
+            id={tabId(id, item.id)}
+            aria-controls={panelId(id, item.id)}
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
             className={cx("ui-tabs__tab", selected && "ui-tabs__tab--active")}
@@ -78,6 +83,23 @@ export function Tabs({ items, value, onChange, agentColor, label, className }: T
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export interface TabPanelProps {
+  // The id of the Tabs this panel belongs to, and the tab it shows.
+  readonly tabs: string;
+  readonly item: string;
+  readonly children?: ReactNode;
+  readonly className?: string;
+}
+
+// The content of the selected tab, named by its tab for screen readers.
+export function TabPanel({ tabs, item, children, className }: TabPanelProps): ReactNode {
+  return (
+    <div role="tabpanel" id={panelId(tabs, item)} aria-labelledby={tabId(tabs, item)} className={className}>
+      {children}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   Progress,
   Spinner,
   Steps,
+  TabPanel,
   Tabs,
   ToastProvider,
   type TabItem,
@@ -50,8 +51,17 @@ function Page(): ReactNode {
           </div>
         </Section>
         <Section title={t("tabs")}>
-          <Tabs items={items} value={tab} onChange={setTab} label={t("tabs")} />
-          <Tabs items={items} value={colorTab} onChange={setColorTab} agentColor="orange" label={t("tabs")} />
+          <Tabs id="kit-tabs" items={items} value={tab} onChange={setTab} label={t("tabs")} />
+          <TabPanel tabs="kit-tabs" item={tab} />
+          <Tabs
+            id="kit-tabs-orange"
+            items={items}
+            value={colorTab}
+            onChange={setColorTab}
+            agentColor="orange"
+            label={t("tabs")}
+          />
+          <TabPanel tabs="kit-tabs-orange" item={colorTab} />
         </Section>
         <Fields />
         <Overlays />
