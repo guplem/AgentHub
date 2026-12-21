@@ -9,25 +9,25 @@ import type { AgentsState } from "./data.ts";
 import { activityText } from "./format.ts";
 import { messages } from "./messages.ts";
 import { agentPath } from "./paths.ts";
+import { tileStatus } from "./status.ts";
 
 function Tile({ entry }: { readonly entry: AgentEntry }): ReactNode {
   const t = useT(messages);
   const { language } = usePreferences();
   const { navigate } = useRouter();
   const badge = useAgentBadge(entry.agent.id);
-  const missing = entry.warnings.includes("missing-folder");
-  const status = missing
-    ? t("statusMissing")
-    : badge.unread > 0
-      ? t("statusUnread", { count: badge.unread })
-      : badge.working
-        ? t("statusWorking")
-        : badge.lastActivityAt !== null
-          ? activityText(badge.lastActivityAt, new Date(), language, {
-              today: t("today"),
-              yesterday: t("yesterday"),
-            })
-          : t("statusReady");
+  const shown = tileStatus(entry.warnings, badge);
+  const status =
+    shown.kind === "missing"
+      ? t("statusMissing")
+      : shown.kind === "unread"
+        ? t("statusUnread", { count: shown.count })
+        : shown.kind === "working"
+          ? t("statusWorking")
+          : shown.kind === "activity"
+            ? activityText(shown.at, new Date(), language, { today: t("today"), yesterday: t("yesterday") })
+            : t("statusReady");
+  const missing = shown.kind === "missing";
   return (
     <AgentTile
       name={entry.agent.name}

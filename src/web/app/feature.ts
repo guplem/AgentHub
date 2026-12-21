@@ -55,8 +55,20 @@ export interface AgentExtension {
 }
 
 // One web feature. List it in `src/web/features/index.ts`. A feature with `nav` gets a place in
-// the navigation, sorted by `order`; a feature without one is reached by its address only.
-export interface WebFeature {
+// the navigation, sorted by `order`; a feature without one is reached by its address only. A
+// feature that only adds to the agents screens (`agent`) needs no page of its own.
+export type WebFeature = PageFeature | AgentOnlyFeature;
+
+interface AgentOnlyFeature {
+  readonly id: string;
+  readonly path?: undefined;
+  readonly paths?: undefined;
+  readonly Page?: undefined;
+  readonly nav?: undefined;
+  readonly agent: AgentExtension;
+}
+
+interface PageFeature {
   readonly id: string;
   readonly path: string;
   // More addresses that the feature owns, such as "/agents" next to "/".
