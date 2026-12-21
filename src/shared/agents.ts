@@ -84,10 +84,16 @@ export type AgentDetail = z.infer<typeof AgentDetail>;
 
 export const AgentList = z.array(AgentEntry);
 
+// A name on one line, with single spaces, 1 to 80 characters.
+const AgentName = z
+  .string()
+  .transform((name) => name.replace(/\s+/g, " ").trim())
+  .pipe(z.string().min(1).max(80));
+
 export const AddAgentBody = z.object({
   folder: z.string().min(1),
   // The name to show. Defaults to the folder's name.
-  name: z.string().trim().min(1).max(80).optional(),
+  name: AgentName.optional(),
   color: AgentColor.optional(),
 });
 export type AddAgentBody = z.infer<typeof AddAgentBody>;
@@ -95,7 +101,7 @@ export type AddAgentBody = z.infer<typeof AddAgentBody>;
 export const agentLanguages = ["en", "es", "ca"] as const;
 
 export const CreateAgentBody = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: AgentName,
   // What the agent should help with, in the person's words.
   purpose: z.string().trim().max(2000),
   color: AgentColor,
@@ -108,7 +114,7 @@ export const CreateAgentBody = z.object({
 export type CreateAgentBody = z.infer<typeof CreateAgentBody>;
 
 export const UpdateAgentBody = z.object({
-  name: z.string().trim().min(1).max(80).optional(),
+  name: AgentName.optional(),
   color: AgentColor.optional(),
   icon: AgentIcon.optional(),
   engine: EngineName.nullable().optional(),
@@ -124,12 +130,13 @@ export const AgentDefaults = z.object({
 export type AgentDefaults = z.infer<typeof AgentDefaults>;
 
 // The reason in an error answer of the agents API. The page shows a text for each one.
+// "already-added": that folder is in the list. "name-taken": a new agent's folder name is in use.
 export const agentErrors = [
   "not-found",
   "folder-missing",
   "not-a-folder",
   "already-added",
-  "folder-not-empty",
+  "name-taken",
   "cannot-write",
 ] as const;
 export type AgentError = (typeof agentErrors)[number];

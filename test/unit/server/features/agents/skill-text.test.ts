@@ -73,6 +73,14 @@ describe("the skills block of AGENTS.md", () => {
     );
   });
 
+  test.each([
+    ["a start with no end", `# A\n<!-- agenthub:skills:start -->\n- old\n\n## Notes\nMine.\n`],
+    ["an end before the start", `# A\n<!-- agenthub:skills:end -->\nMine.\n<!-- agenthub:skills:start -->\n`],
+    ["two blocks", `${skillsBlock([])}\nMine.\n${skillsBlock([])}\n`],
+  ])("leaves a file with %s as it is", (_case, text) => {
+    expect(withSkillsBlock(text, [skill("a")])).toBe(text);
+  });
+
   test("keeps Windows line ends", () => {
     const text = `# A\r\n\r\n${skillsBlock([]).replaceAll("\n", "\r\n")}\r\nend\r\n`;
     const next = withSkillsBlock(text, [skill("a")]);
