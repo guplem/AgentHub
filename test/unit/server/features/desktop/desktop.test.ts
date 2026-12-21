@@ -67,3 +67,21 @@ test("another device never quits or restarts Agent Hub", async () => {
     undo();
   }
 });
+
+test("the server counts as supervised only while its supervisor lives", async () => {
+  const alive = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0", AGENTHUB_SUPERVISED: String(process.pid) },
+  });
+  const gone = await startApp({
+    env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0", AGENTHUB_SUPERVISED: "999999999" },
+  });
+  try {
+    const read = async (url: string): Promise<boolean> =>
+      DesktopStatus.parse(await (await fetch(`${url}/api/desktop/status`)).json()).supervised;
+    expect(await read(alive.url)).toBe(true);
+    expect(await read(gone.url)).toBe(false);
+  } finally {
+    await alive.stop();
+    await gone.stop();
+  }
+});

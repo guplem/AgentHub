@@ -11,6 +11,12 @@ export interface AgentHubPaths {
   readonly portFile: string;
   // Why the last start failed, such as a taken port.
   readonly startProblemFile: string;
+  // The output of the server and the supervisor, which have no window.
+  readonly logFile: string;
+  // Held by the one supervisor of this home.
+  readonly supervisorLockFile: string;
+  // The stop and restart requests for the supervisor (`platform/supervisor-request.ts`).
+  readonly supervisorRequests: string;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -43,5 +49,8 @@ export function agenthubPaths(home: string): AgentHubPaths {
     lockFile: join(state, "instance.lock"),
     portFile: join(state, "port.json"),
     startProblemFile: join(state, "start-problem.json"),
+    logFile: join(home, "logs", "agenthub.log"),
+    supervisorLockFile: join(state, "supervisor.lock"),
+    supervisorRequests: join(state, "supervisor"),
   };
 }
