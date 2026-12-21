@@ -14,6 +14,8 @@ import { seedDemoAgents } from "./demo.ts";
 import { fileResponse, listFiles } from "./files.ts";
 import { createAgentRegistry, type AgentRegistry } from "./registry.ts";
 
+export { folderNameFor } from "./create.ts";
+export { insidePath } from "./inside.ts";
 export { samePath, type AgentRegistry } from "./registry.ts";
 
 const registries = new WeakMap<Services, AgentRegistry>();
