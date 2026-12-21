@@ -32,9 +32,31 @@ const kinds: Readonly<Record<string, ActionKind>> = {
   fetch: "network",
 };
 
+// Antigravity's own tools whose titles say only an internal name, such as "Run run_workflow".
+function ownTool(name: string, input: RpcRecord): ToolAction | null {
+  const line = (words: string, detail: unknown): string =>
+    textOf(detail) === "" ? words : `${words}: ${short(textOf(detail))}`;
+  switch (name) {
+    case "run_workflow":
+      return { inside: false, kind: "run-command", summary: line("Run a script", input["Description"]) };
+    case "invoke_subagent":
+      return { inside: false, kind: "other", summary: line("Start a helper", input["Role"]) };
+    case "define_subagent":
+      return { inside: false, kind: "other", summary: line("Prepare a helper", input["Description"]) };
+    case "manage_subagents":
+      return { inside: false, kind: "other", summary: "Look after its helpers" };
+    case "manage_task":
+      return { inside: false, kind: "other", summary: "Look after a command that still runs" };
+    default:
+      return null;
+  }
+}
+
 export function describeCall(call: RpcRecord, view: FolderView): ToolAction {
   const name = textOf(call["name"]);
   const input = recordOf(call["rawInput"]);
+  const own = ownTool(name, input);
+  if (own !== null) return own;
   const title = short(textOf(call["title"])) || short(name) || "Do something";
   const web = /url|web|browser/.test(name);
   const kind = web ? "network" : (kinds[textOf(call["kind"])] ?? "other");
@@ -209,8 +231,10 @@ export function formContent(
     const own = answer.other?.trim() ?? "";
     if (own !== "") {
       const other = `${name}_other`;
-      content[Object.hasOwn(properties, other) ? other : name] = own;
-      return;
+      const apart = Object.hasOwn(properties, other);
+      content[apart ? other : name] = own;
+      // With several answers allowed, the person's own words come beside the picked options.
+      if (!apart || !question.multiSelect || answer.selected.length === 0) return;
     }
     const picked = answer.selected.flatMap((one) => values[one] ?? []);
     if (question.multiSelect) content[name] = picked;

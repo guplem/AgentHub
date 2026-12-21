@@ -34,6 +34,8 @@ export interface AcpClient {
   newSession(cwd: string): Promise<string>;
   // Goes on with a session, without sending its earlier messages again.
   resumeSession(sessionId: string, cwd: string): Promise<void>;
+  // Picks how the agent asks for permission, such as "default".
+  setMode(sessionId: string, modeId: string): Promise<void>;
   // Asks for the saved sessions: a quick way to learn whether the login works.
   listSessions(): Promise<void>;
   prompt(sessionId: string, text: string): Promise<AcpTurnEnd>;
@@ -102,6 +104,9 @@ export async function connectAcp(
       textOf((await peer.request("session/new", { cwd, mcpServers: [] }, answerTimeoutMs))["sessionId"]),
     resumeSession: async (sessionId, cwd) => {
       await peer.request("session/resume", { sessionId, cwd, mcpServers: [] }, answerTimeoutMs);
+    },
+    setMode: async (sessionId, modeId) => {
+      await peer.request("session/set_mode", { sessionId, modeId }, answerTimeoutMs);
     },
     listSessions: async () => {
       await peer.request("session/list", {}, answerTimeoutMs);

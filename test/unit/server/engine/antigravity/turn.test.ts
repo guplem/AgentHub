@@ -82,6 +82,23 @@ test("full trust starts the program with no permission questions", async () => {
   expect(await argsOf(true)).toBe('{"args":["acp","--dangerously-skip-permissions"]}');
 });
 
+test("a script asks in plain words, and a no with no answer says why the turn ended", async () => {
+  const events = await run(engine(), request("workflow", { requestApproval: () => Promise.resolve("deny") }));
+  expect(events.find((event) => event.kind === "approval_needed")).toMatchObject({
+    actionKind: "run-command",
+    summary: "Run a script: Count the marks",
+  });
+  expect(events.slice(-2).map((event) => event.kind)).toEqual(["notice", "turn_finished"]);
+  const allowed = await run(engine(), request("workflow"));
+  expect(allowed.some((event) => event.kind === "notice")).toBe(false);
+});
+
+test("a turn starts in the mode that asks, whatever the person's settings say", async () => {
+  const log = join(newFolder(), "log");
+  await run(engine(), request("Hi", { environment: { FAKE_AGY_LOG: log } }));
+  expect(readFileSync(log, "utf8")).toContain('"modeId":"default"');
+});
+
 test("the answers to questions go back in the form's own values", async () => {
   const answered = async (answers: { selected: number[]; other?: string }[]): Promise<string> =>
     lastText(await run(engine(), request("question", { askQuestions: () => Promise.resolve(answers) })));
@@ -90,6 +107,9 @@ test("the answers to questions go back in the form's own values", async () => {
   );
   expect(await answered([{ selected: [], other: "Five" }, { selected: [] }])).toBe(
     '{"action":"accept","content":{"q1_other":"Five","q2":[]}}',
+  );
+  expect(await answered([{ selected: [0] }, { selected: [0, 1], other: "Mine" }])).toBe(
+    '{"action":"accept","content":{"q1":"1","q2_other":"Mine","q2":["1","2"]}}',
   );
   const events = await run(engine(), request("question"));
   expect(events.find((event) => event.kind === "approval_needed")).toMatchObject({

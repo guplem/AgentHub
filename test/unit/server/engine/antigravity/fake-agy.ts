@@ -131,6 +131,11 @@ async function turn(prompt: string): Promise<Json> {
     case "web":
       text(await tool({ name: "read_url", kind: "fetch", title: "Page", rawInput: { Url: rest } }));
       return done();
+    case "workflow": {
+      const rawInput = { Description: "Count the marks", Script: "..." };
+      await tool({ name: "run_workflow", kind: "other", title: "Run run_workflow", rawInput });
+      return done();
+    }
     case "tool":
       text(await tool({ name: "calendar", kind: "other", title: "Add an event", rawInput: {} }));
       return done();

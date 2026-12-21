@@ -44,6 +44,8 @@ async function work(
   const view: FolderView = { folder: request.agentFolder, platform: options.platform };
   const mapper = createMapper(view);
   let session = "";
+  // The person said no, and the agent has written nothing since.
+  const no = { silent: false };
   try {
     const client = await openAntigravity(
       {
@@ -55,11 +57,16 @@ async function work(
       {
         update: (sessionId, update) => {
           if (sessionId !== session) return;
-          for (const event of mapper.map(update)) turn.emit(event);
+          for (const event of mapper.map(update)) {
+            if (event.kind === "text_delta") no.silent = false;
+            turn.emit(event);
+          }
         },
-        permission: (call) => {
+        permission: async (call) => {
           const action = describeCall(call, view);
-          return action.inside ? Promise.resolve(true) : turn.approve(textOf(call["name"]) || "tool", action);
+          const ok = action.inside || (await turn.approve(textOf(call["name"]) || "tool", action));
+          no.silent = !ok;
+          return ok;
         },
         form: async (form) => {
           const schema = recordOf(form["requestedSchema"]);
@@ -88,7 +95,16 @@ async function work(
       session = request.history.engineSessionId;
     } else session = await client.newSession(request.agentFolder);
     turn.emit({ kind: "session_started", engineSessionId: session });
-    finish(turn, session, await client.prompt(session, request.prompt), mapper);
+    // The person's own setting can be a mode that decides by itself about actions outside the folder.
+    if (!request.fullTrust) await client.setMode(session, "default");
+    const end = await client.prompt(session, request.prompt);
+    // Antigravity ends the turn after a no, with no word: say why.
+    if (no.silent && end.stopReason === "end_turn")
+      turn.emit({
+        kind: "notice",
+        text: "Antigravity stopped because you did not allow that action. Tell it how to go on.",
+      });
+    finish(turn, session, end, mapper);
   } catch (error) {
     if (error instanceof RpcError && error.code === authenticationRequired) {
       turn.fail(loginFailed, { loginExpired: true });
