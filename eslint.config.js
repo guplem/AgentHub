@@ -43,10 +43,11 @@ export default tseslint.config(
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
+      "@typescript-eslint/require-await": "off",
       "no-restricted-syntax": [
         "error",
         {
-          selector: "MemberExpression[property.name='only']",
+          selector: "MemberExpression[property.name='only'][object.name=/^(test|describe|it)$/]",
           message: "Remove `.only`: it skips every other test.",
         },
       ],
