@@ -32,13 +32,15 @@ export async function writeFileAtomic(file: string, content: string | Uint8Array
 
 export type TolerantJson = { ok: true; value: unknown } | { ok: false; reason: "missing" | "invalid" };
 
-// A missing or broken file is a result, never an exception.
+// A missing or broken file is a result. Any other read error, such as a file that Windows holds
+// for a moment, throws: a caller must never mistake it for a missing file and write over the data.
 export async function readJsonTolerant(file: string): Promise<TolerantJson> {
   let text: string;
   try {
     text = await readFile(file, "utf8");
-  } catch {
-    return { ok: false, reason: "missing" };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { ok: false, reason: "missing" };
+    throw error;
   }
   try {
     return { ok: true, value: JSON.parse(text) as unknown };

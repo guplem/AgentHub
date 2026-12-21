@@ -18,7 +18,11 @@ export function jsonStore<T>(file: string, schema: z.ZodType<T>, initial: () => 
     if (!found.ok && found.reason === "missing") return initial();
     const parsed = found.ok ? schema.safeParse(found.value) : null;
     if (parsed?.success === true) return parsed.data;
-    await rename(file, `${file}.corrupt-${new Date().toISOString().replaceAll(":", "-")}`);
+    const aside = `${file}.corrupt-${new Date().toISOString().replaceAll(":", "-")}-${crypto.randomUUID().slice(0, 8)}`;
+    await rename(file, aside).catch((error: unknown) => {
+      // Another read set it aside first.
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    });
     return initial();
   };
 

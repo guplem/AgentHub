@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
@@ -65,4 +65,21 @@ test("a write that breaks the schema is refused", async () => {
     (error: unknown) => error,
   );
   expect(failure).toBeInstanceOf(Error);
+});
+
+test("a file that cannot be read is an error, never an empty store", async () => {
+  const file = join(dir, "folder.json");
+  await mkdir(file);
+  const store = jsonStore(file, Counter, () => ({ count: 0 }));
+  const failure = await store.read().then(
+    () => null,
+    (error: unknown) => error,
+  );
+  expect(failure).toBeInstanceOf(Error);
+});
+
+test("two reads of a broken file both start again", async () => {
+  await writeFile(join(dir, "c.json"), "not json");
+  const store = jsonStore(join(dir, "c.json"), Counter, () => ({ count: 0 }));
+  expect(await Promise.all([store.read(), store.read()])).toEqual([{ count: 0 }, { count: 0 }]);
 });
