@@ -5,6 +5,7 @@ import { usePreferences, type LanguageChoice } from "../../app/preferences.tsx";
 import type { ThemeChoice } from "../../app/theme.ts";
 import { Link } from "../../app/router.tsx";
 import { Card, Choice, Icon } from "../../app/ui/index.ts";
+import { ComputerSettings } from "../desktop/index.tsx";
 import { DevicesList } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
 
@@ -58,6 +59,7 @@ function SettingsPage(): ReactNode {
           <DevicesList />
         </div>
       </Card>
+      <ComputerSettings />
     </section>
   );
 }
