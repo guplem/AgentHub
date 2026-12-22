@@ -53,8 +53,8 @@
    ring of a field with the focus. */
 .ui-dialog__body {
   min-height: 0;
-  margin: 0 -6px;
-  padding: 0 6px;
+  margin: -6px;
+  padding: 6px;
   overflow-y: auto;
   color: var(--muted);
   font-size: var(--text-base);

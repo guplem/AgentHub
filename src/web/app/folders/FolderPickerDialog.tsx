@@ -27,10 +27,15 @@ export function FolderPickerDialog({
   // The folder the picker has reported. Null until it shows one, and again at each opening,
   // so a folder from an earlier opening can never be chosen.
   const [current, setCurrent] = useState<string | null>(null);
+  // A name that is not a folder yet: choosing now would take the folder around it.
+  const [naming, setNaming] = useState(false);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setCurrent(null);
+    if (open) {
+      setCurrent(null);
+      setNaming(false);
+    }
   }
   return (
     <Dialog
@@ -45,7 +50,7 @@ export function FolderPickerDialog({
           <Button
             variant="primary"
             icon="check"
-            disabled={current === null}
+            disabled={current === null || naming}
             onClick={() => {
               if (current !== null) onPick(current);
             }}
@@ -55,7 +60,7 @@ export function FolderPickerDialog({
         </>
       }
     >
-      {open && <FolderPicker existing={existing} value={start} onChange={setCurrent} />}
+      {open && <FolderPicker existing={existing} value={start} onChange={setCurrent} onNaming={setNaming} />}
     </Dialog>
   );
 }

@@ -274,6 +274,9 @@ test("the folder picker can make a new folder", async ({ page }) => {
   await page.getByRole("button", { name: "Change", exact: true }).click();
   await page.getByRole("button", { name: "New folder" }).click();
   await page.getByLabel("Name of the new folder").fill("E2E made");
+  // Choosing now would take the folder around it, and drop the name.
+  await expect(page.getByRole("button", { name: "Choose this folder" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Create", exact: true })).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Current folder" })).toContainText("E2E made");
 });

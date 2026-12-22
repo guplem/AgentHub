@@ -97,7 +97,7 @@ a {
 }
 
 /* The main action of a page stays in sight, above the tab bar of a phone. */
-.page .page__actions {
+:is(.page, .setup) .page__actions {
   position: sticky;
   bottom: var(--toasts-bottom, 0px);
   z-index: 1;
@@ -106,8 +106,13 @@ a {
   background: var(--bg);
 }
 
+/* The setup has no tab bar. */
+.setup .page__actions {
+  bottom: 0;
+}
+
 /* What scrolls under the bar fades, so it does not look cut. */
-.page .page__actions::before {
+:is(.page, .setup) .page__actions::before {
   content: "";
   position: absolute;
   right: 0;
