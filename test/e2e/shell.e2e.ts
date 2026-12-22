@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("the home page shows my agents and says it reaches the computer", async ({ page }) => {
+test("the home page shows my agents, and does not say that this computer is connected", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^(New messages )?Class helper/ })).toBeVisible();
-  await expect(page.getByRole("status").getByText("Connected to your computer")).toBeVisible();
+  await expect(page.locator('.shell__connection[data-connected="true"]')).toBeAttached();
+  await expect(page.getByText("Connected to your computer")).toHaveCount(0);
 });
 
 test("the menu leads to the settings, and an unknown address says so", async ({ page }) => {

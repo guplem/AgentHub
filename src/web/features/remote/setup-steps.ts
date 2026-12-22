@@ -24,8 +24,3 @@ export function stepNumber(step: RemoteStep): number {
 export function shouldPoll(step: RemoteStep | undefined, hidden: boolean): boolean {
   return step !== undefined && step !== "ready" && step !== "failed" && !hidden;
 }
-
-// The page runs on this computer, not on a phone through Tailscale.
-export function isLocalPage(hostname: string): boolean {
-  return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
-}

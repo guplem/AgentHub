@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import logo from "../assets/icons/favicon.svg";
+import { connectionWords, isLocalPage } from "./connection.ts";
 import { useConnected } from "./events.tsx";
 import type { WebFeature } from "./feature.ts";
 import { useT, useText } from "./i18n/index.ts";
@@ -76,11 +77,19 @@ function Connection(): ReactNode {
       clearTimeout(timer);
     };
   }, [connected]);
-  const label = connected ? t("connected") : reached || waited ? t("reconnecting") : t("connecting");
+  const words = connectionWords({
+    local: isLocalPage(location.hostname),
+    connected,
+    tried: reached || waited,
+  });
   return (
     <p className="shell__connection" data-connected={connected} role="status">
-      <span className="shell__connection-dot" aria-hidden="true" />
-      {label}
+      {words !== null && (
+        <>
+          <span className="shell__connection-dot" aria-hidden="true" />
+          {t(words)}
+        </>
+      )}
     </p>
   );
 }
@@ -103,12 +112,13 @@ function Unreachable(): ReactNode {
     };
   }, [connected]);
   if (connected || !long) return null;
+  const here = isLocalPage(location.hostname);
   return (
     <div className="shell__unreachable" role="status">
       <Icon name="wifi-off" />
       <div>
-        <p className="shell__unreachable-title">{t("unreachableTitle")}</p>
-        <p>{t("unreachableText")}</p>
+        <p className="shell__unreachable-title">{t(here ? "unreachableHereTitle" : "unreachableTitle")}</p>
+        <p>{t(here ? "unreachableHereText" : "unreachableText")}</p>
       </div>
     </div>
   );

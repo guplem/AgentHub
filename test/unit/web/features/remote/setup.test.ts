@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { qrCodeShape } from "../../../../../src/web/features/remote/qr.ts";
-import { isLocalPage, shouldPoll, stepNumber } from "../../../../../src/web/features/remote/setup-steps.ts";
+import { shouldPoll, stepNumber } from "../../../../../src/web/features/remote/setup-steps.ts";
 
 test("each state of the computer is one numbered step, and the phone is the last", () => {
   expect(
@@ -14,12 +14,6 @@ test("the page asks again on its own only while a step waits and the page is see
   expect(shouldPoll("failed", false)).toBe(false);
   expect(shouldPoll("ready", false)).toBe(false);
   expect(shouldPoll(undefined, false)).toBe(false);
-});
-
-test("a page is local only on a loopback name", () => {
-  expect(isLocalPage("localhost")).toBe(true);
-  expect(isLocalPage("127.0.0.1")).toBe(true);
-  expect(isLocalPage("home-pc.tail1234.ts.net")).toBe(false);
 });
 
 test("the QR code is a square with a quiet border", () => {
