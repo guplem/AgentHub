@@ -24,6 +24,10 @@ jobs:
       matrix:
         os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
+    # With pipefail: a download that fails must not look like a release with no Mac files.
+    defaults:
+      run:
+        shell: bash
     timeout-minutes: 15
     env:
       AGENTHUB_LANG: en
@@ -32,7 +36,8 @@ jobs:
       - name: Look for the Mac files of the release
         id: files
         run: |
-          curl -fsSL "$LATEST/SHA256SUMS" | tee sums
+          curl -fsSL "$LATEST/SHA256SUMS" -o sums
+          cat sums
           if grep -q agenthub-macos- sums; then echo "there=true" >> "$GITHUB_OUTPUT"
           else echo "::warning title=No Mac files::The latest release has no files for a Mac."; fi
       - name: Install it with the line of the website

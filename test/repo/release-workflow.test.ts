@@ -31,14 +31,31 @@ const job = (name: string): string =>
   new RegExp(`^ {2}${name}:\\n(?:(?: {4}.*| *)\\n)*`, "m").exec(workflow)?.[0] ?? "";
 
 test("a Mac never stops a release, and Windows and Linux always do", () => {
-  for (const name of ["build-macos", "try-macos-arm64"])
-    expect(job(name)).toContain("    continue-on-error: true\n");
+  const macs = job("build-macos");
+  expect(macs).toContain("    continue-on-error: true\n");
+  // A job that runs out of time counts as cancelled, and a step as failed: each long step has its own time.
+  expect(macs.match(/^ {8}timeout-minutes: \d+$/gm)?.length).toBeGreaterThanOrEqual(2);
   expect(job("build")).not.toContain("continue-on-error");
   const publish = job("publish");
-  expect(publish).toContain("needs: [version, build, build-macos, try-macos-arm64]");
+  expect(publish).toContain("needs: [version, build, build-macos]");
   // Without this, a Mac job that failed or never ran would skip the publish job.
   expect(publish).toContain("!cancelled() && needs.build.result == 'success'");
-  expect(publish).toContain("needs.try-macos-arm64.outputs.broken != 'true'");
+  // Apple chip runners are often not free, and no release waits for one.
+  expect(workflow).not.toContain("macos-latest");
+});
+
+test("only Mac files that arrived whole go out, and no file of an older draft", () => {
+  const publish = job("publish");
+  expect(publish).toContain("path: macos\n");
+  expect(publish).toContain("if: steps.macs.outcome == 'success'");
+  expect(publish).toContain("gh release delete");
+  expect(publish).not.toContain("--clobber");
+});
+
+test("the check of a published release fails when it cannot read the release", () => {
+  const installed = readFileSync(join(root, ".github/workflows/installed.yml"), "utf8");
+  expect(installed).toContain("shell: bash");
+  expect(installed).not.toMatch(/curl[^\n]*\| tee/);
 });
 
 test("the release runs only after the checks passed on a push to main", () => {
