@@ -1,6 +1,6 @@
 # Instalar Agent Hub
 
-Agent Hub te permite gestionar tus propios agentes de IA y hablar con ellos desde cualquier dispositivo. Esta guía lo instala en Windows. Al final hay una parte corta para Linux.
+Agent Hub te permite gestionar tus propios agentes de IA y hablar con ellos desde cualquier dispositivo. Esta guía lo instala en Windows. Si tienes un Mac, ve a [Mac, en pruebas](#mac-en-pruebas). Al final hay una parte corta para Linux.
 
 Necesitas:
 
@@ -104,6 +104,123 @@ Abre PowerShell como en el paso 1 y pega esta línea:
 
 ```
 irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
+```
+
+Hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.
+
+1. «¿Quitar Agent Hub de este ordenador? (s/n)» Sí quita el programa.
+2. «¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)» Con sí se borran. Con no se conservan, y una instalación futura los encontrará.
+
+Tus carpetas de agentes siempre se quedan donde están.
+
+## Mac, en pruebas
+
+Las pruebas automáticas han usado Agent Hub en Macs de verdad, pero todavía no lo ha probado ninguna persona. Puede que algo falle. Si pasa, avísanos en los [issues](https://github.com/guplem/AgentHub/issues).
+
+Necesitas:
+
+- Un Mac con macOS 13 o más nuevo, con chip de Apple o de Intel. Para ver cuál tienes, abre el menú Apple, arriba a la izquierda, y elige «Acerca de este Mac».
+- Conexión a internet.
+- Unos 5 minutos.
+- No hace falta la contraseña de administrador.
+
+### 1. Abre Terminal
+
+Terminal es una ventana donde pegas una línea. Todos los Mac la tienen. Pulsa Comando y la barra espaciadora. Se abre un buscador. Escribe `Terminal` y pulsa Intro. Comando es la tecla con el signo ⌘, junto a la barra espaciadora.
+
+![El buscador de un Mac con Terminal escrito](pictures/spotlight.svg)
+
+### 2. Pega la línea en tu Mac
+
+Copia esta línea. Selecciona la línea de abajo y pulsa Comando y C.
+
+```
+curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.sh | sh
+```
+
+Haz clic dentro de la ventana de Terminal. Pulsa Comando y V. La línea aparece. Pulsa Intro. La ventana puede ser blanca o negra.
+
+![Terminal con la línea de instalación pegada](pictures/terminal-paste.svg)
+
+Un Mac reciente puede decir «Acción de pegar bloqueada por la presencia de posible software malicioso». Puede decirlo de cualquier línea que copies de una página web, por si te la ha mandado un desconocido. Comprueba que has copiado la línea de arriba, con `github.com/guplem/AgentHub` dentro. Si te fías de ella, pulsa «Pegar de todos modos».
+
+### 3. Qué verás en tu Mac
+
+Terminal primero descarga Agent Hub. Tarda uno o dos minutos y solo tienes que esperar, sin cerrar la ventana:
+
+![Terminal con la descarga en marcha](pictures/terminal-working.svg)
+
+Después se ve así:
+
+![Terminal cuando Agent Hub está listo](pictures/terminal-done.svg)
+
+La ventana muestra estas líneas en el idioma de tu Mac.
+
+Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar Terminal. Otro día, pulsa Comando y la barra espaciadora, escribe `Agent Hub` y pulsa Intro. También está en la carpeta Aplicaciones que hay dentro de tu carpeta de inicio.
+
+![El navegador con Agent Hub](pictures/browser.svg)
+
+### Qué puede preguntar tu Mac
+
+- Tu Mac puede avisar de que ha añadido `agenthub` en segundo plano. Es Agent Hub. Déjalo activado, para que arranque al iniciar sesión.
+- Tu Mac puede preguntar si `agenthub` puede abrir una carpeta, como Documentos. Pulsa Permitir: ahí viven tus agentes.
+- ¿Has dicho que no? Abre Ajustes del Sistema, luego Privacidad y seguridad, y luego Archivos y carpetas. Busca `agenthub` y activa la carpeta.
+
+### Si algo falla en tu Mac
+
+La instalación se para con palabras tranquilas y dice qué hacer. Tus agentes y tus chats se quedan siempre como estaban.
+
+| Mensaje | Qué hacer |
+| --- | --- |
+| Una línea que empieza por `curl:`, y nada de Agent Hub | Tu Mac no ha podido traer la instalación. Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| No se ha podido descargar. Puede que internet falle, o que algo lo bloquee. | Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| La descarga se ha cortado antes de terminar. | Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| El archivo no ha llegado bien. Se ha descartado y no se ha instalado nada. | Copia otra vez la línea de la página web, pégala aquí y pulsa Intro. |
+| No queda espacio en el disco de este ordenador. | Vacía la papelera o borra algo grande. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Agent Hub está abierto, y antes hay que cerrarlo. | Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Agent Hub está instalado, pero otro programa usa su dirección. | Cierra ese programa, o escribe esto aquí: ~/.local/bin/agenthub port next |
+| Ha pasado algo inesperado. | Copia otra vez la línea de la página web, pégala aquí y pulsa Intro. |
+| Agent Hub necesita macOS 13 o más nuevo, y este Mac tiene uno anterior. | Actualiza macOS, si tu Mac te lo ofrece: Ajustes del Sistema, General, Actualización de software. Si no, este Mac no puede usar Agent Hub. |
+
+Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «Si pides ayuda», a alguien que sepa de ordenadores.
+
+Si Agent Hub no se abre:
+
+1. Pulsa Comando y la barra espaciadora, escribe `Agent Hub` y pulsa Intro. Si algo falla, te dice qué pasa y te da el botón para arreglarlo.
+2. O haz clic en su icono de la barra de menús y elige «Abrir Agent Hub».
+3. O escribe `http://127.0.0.1:7460` en el navegador. El número puede ser otro si un programa usa el 7460. Para ver el correcto, ejecuta `~/.local/bin/agenthub status` en Terminal.
+
+### El icono de la barra de menús
+
+Agent Hub sigue funcionando en segundo plano. Su icono está en la barra de menús, arriba a la derecha de la pantalla. Haz clic en él para abrir su menú.
+
+![El icono de la barra de menús, sus colores y su menú](pictures/menu-bar.svg)
+
+La primera línea del menú dice cómo está, por ejemplo «Agent Hub: Listo». Los colores dicen lo mismo:
+
+- Verde azulado: en marcha.
+- Verde azulado con un punto azul: un agente está trabajando.
+- Verde azulado con un punto naranja: un agente te necesita.
+- Con «!» en el globo: hay un problema. La primera línea del menú dice cuál.
+- Gris: arrancando o detenido.
+
+El menú:
+
+- **Abrir Agent Hub**: abre la página en el navegador.
+- **Usar otra dirección**: aparece cuando otro programa usa la dirección. Haz clic para elegir una libre.
+- **Reiniciar**: detiene Agent Hub y lo arranca otra vez.
+- **Cerrar Agent Hub**: detiene Agent Hub. Vuelve a arrancar cuando inicies sesión en tu Mac.
+
+Un portátil se duerme cuando cierras la tapa, y entonces tus agentes esperan. Para usarlos desde el móvil, deja la tapa abierta.
+
+### Desinstalarlo de tu Mac
+
+Abre Terminal como en el paso 1 y pega esta línea:
+
+```
+curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/uninstall.sh | sh
 ```
 
 Hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.

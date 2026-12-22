@@ -56,6 +56,39 @@ test("the pictures of the guide show the words of the script", () => {
   }
 });
 
+// The words of install.sh for a Mac come in another change. Until then, these two tests wait.
+const shell = scripts["install.sh"]!;
+const waitsForMac = !("oldMac" in shell.en);
+
+test.skipIf(waitsForMac)("the pictures of a Mac show the words of the script", () => {
+  const whole = Object.values(shell.en).map((text) => text.replaceAll("\n", " "));
+  for (const name of ["terminal-working", "terminal-done"]) {
+    const svg = readFileSync(join(root, "docs/install/pictures", `${name}.svg`), "utf8");
+    const own = [...svg.matchAll(/<text[^>]*>([^<]*)</g)]
+      .map(([, text]) => text!)
+      .filter((text) => !/^(Terminal|Agent Hub|http:.*|\d+%|\d+ of \d+ MB)$/.test(text));
+    expect(own.length).toBeGreaterThan(3);
+    // The Terminal cuts a long line at a space.
+    for (const text of own) expect(whole.filter((each) => each.includes(text))).not.toEqual([]);
+  }
+});
+
+test.skipIf(waitsForMac)("the guide names each problem of a Mac, in the words of the script", () => {
+  for (const language of languages) {
+    const guide = readFileSync(join(root, "docs/install", `${language}.md`), "utf8");
+    const mac = guide.slice(guide.indexOf("\n## Mac"), guide.indexOf("\n## Linux"));
+    const texts = shell[language];
+    // A Mac always has the tools of the install, and has its own words for a full disk.
+    for (const key of Object.keys(texts).filter((name) => name.endsWith("Do") && name !== "noToolDo")) {
+      const problem = key.slice(0, -2);
+      const next = problem === "diskFull" ? "diskFullMac" : key;
+      expect(mac).toContain(`| ${texts[problem]!} | ${texts[next]!} |`);
+    }
+    expect(mac).toContain(`| ${texts["oldMac"]!} |`);
+    expect(mac).not.toContain("Ctrl");
+  }
+});
+
 test("the website shows the lines of the script in each language", () => {
   for (const language of languages) {
     const script = scripts["install.ps1"]![language];
