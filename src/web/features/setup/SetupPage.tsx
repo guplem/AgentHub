@@ -28,7 +28,7 @@ const panels: Readonly<Record<SetupPart, ComponentType<PartProps>>> = {
 // The help pages of each part, at the foot of the page.
 const help: Readonly<Record<SetupPart, readonly HelpTopic[]>> = {
   ai: ["ai", "privacy"],
-  backups: ["backups"],
+  backups: ["backups", "privacy"],
   agent: ["agent"],
   phone: ["phone"],
   computer: [],

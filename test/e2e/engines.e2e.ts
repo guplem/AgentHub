@@ -31,7 +31,7 @@ test("a wrong code says what to do, and the right one logs in", async ({ page })
   await pickEngine(page, "claude-code");
   await page.getByRole("button", { name: "Sign in" }).click();
   // The subscription comes first, then the Console.
-  await expect(page.locator(".engine-option").first()).toContainText("I pay for Claude: Pro or Max");
+  await expect(page.locator(".engine-option").first()).toContainText("I already pay for Claude: Pro or Max");
   await page.locator(".engine-option").first().click();
   // The field for the code comes once it has a use.
   await expect(page.getByRole("link", { name: "Open the sign-in page" })).toBeVisible();

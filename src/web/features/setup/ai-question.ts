@@ -34,3 +34,8 @@ export function aiQuestion(
     more: usable.filter((info) => expert.includes(info.name)),
   };
 }
+
+// Antigravity stands for "None yet" only while it is not on the computer.
+export function isInstalled(list: readonly EngineInfo[], name: EngineName): boolean {
+  return list.some((info) => info.name === name && info.status.installed);
+}

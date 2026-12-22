@@ -108,13 +108,13 @@ export function CreateAgent({
   const heading = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
 
-  // A new step replaces the fields, so the focus moves to its heading instead of getting lost.
+  // A new step replaces the fields, so the focus moves to its field, or to its heading when it has none.
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false;
       return;
     }
-    heading.current?.focus();
+    if (step === "ideas" || step === "place") heading.current?.focus();
   }, [step]);
 
   useEffect(() => {

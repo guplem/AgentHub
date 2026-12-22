@@ -11,12 +11,14 @@ export function safeStep(now: {
   readonly seen: boolean;
   // GitHub can still be added.
   readonly github: boolean;
+  // A sign-in to GitHub runs, also from a place that asks for it.
+  readonly joining: boolean;
   // There is a backup place.
   readonly picked: boolean;
   readonly broken: boolean;
 }): SafeStep {
   if (now.asking) return "place";
-  if (now.seen && now.github) return "github";
+  if (now.joining || (now.seen && now.github)) return "github";
   if (!now.picked) return "home";
   return now.broken ? "problem" : "news";
 }

@@ -1,14 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../../app/i18n/index.ts";
 import { Spinner } from "../../app/ui/index.ts";
-import {
-  BackupsPlaces,
-  BackupsState,
-  hasPicked,
-  SafePlace,
-  useBackups,
-  useGitHubSetup,
-} from "../backups/index.tsx";
+import { BackupsPlaces, hasPicked, SafePlace, useBackups, useGitHubSetup } from "../backups/index.tsx";
 import { messages } from "./messages.ts";
 import { Ask, GoOn, LoadFailed, NotNow, Quiet, type PartProps } from "./parts.tsx";
 import { safeStep } from "./safe-step.ts";
@@ -28,7 +21,19 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
   const end = (): void => {
     settle(picked || chosen ? "done" : "skipped");
   };
-  const github = useGitHubSetup(view, <NotNow onPress={end} />);
+  const askFolder = (): void => {
+    setSeen(false);
+    setAsking(true);
+  };
+  const { screen: github, joining } = useGitHubSetup(
+    view,
+    <>
+      <NotNow onPress={end} />
+      <Quiet back onPress={askFolder}>
+        {t("back")}
+      </Quiet>
+    </>,
+  );
   useEffect(() => {
     if (view !== undefined) setAsking((before) => before ?? !hasPicked(view));
   }, [view]);
@@ -38,6 +43,7 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
     asking,
     seen,
     github: github !== null,
+    joining,
     picked,
     broken: view.state === "problem",
   });
@@ -80,19 +86,12 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
   return (
     <Ask good={step === "news"} title={t(titles[step])}>
       {step === "news" && <p>{t("safeNewsText")}</p>}
-      {step === "home" && <BackupsState view={view} />}
+      {step === "home" && <p>{t("safeHomeText")}</p>}
       {/* A backup that does not work shows its place, which says what to do. */}
       {step === "problem" && <BackupsPlaces />}
       <div className="setup-actions">
         <GoOn onPress={goOn} />
-        <Quiet
-          onPress={() => {
-            setSeen(false);
-            setAsking(true);
-          }}
-        >
-          {t(picked ? "safeMore" : "safeFirst")}
-        </Quiet>
+        <Quiet onPress={askFolder}>{t(picked ? "safeMore" : "safeFirst")}</Quiet>
       </div>
     </Ask>
   );

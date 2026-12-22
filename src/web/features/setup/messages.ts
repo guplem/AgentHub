@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The first-run setup. The examples that play are in `scene-messages.ts`.
 export const messages = defineMessages({
   en: {
+    safeHomeText: "If the disk with their folder breaks, you lose them.",
     welcomeTitle: "Let's create your first helper",
     welcomeText: "{count} short steps. We guide you in each one.",
     welcomeStart: "Start",
@@ -41,7 +42,7 @@ export const messages = defineMessages({
     aiKnown: "Which AI do you use already?",
     aiText: "It will be the brain of your agents. You can change it later.",
     aiNone: "None yet",
-    aiNoneText: "Start free with Antigravity and a Google account.",
+    aiNoneText: "Start free with your Google account, in Antigravity. It has a weekly limit.",
     aiMore: "More options",
     agentHave: "I already have an agent",
     agentAdd: "Add a folder I already have",
@@ -57,7 +58,7 @@ export const messages = defineMessages({
     agentGotText: "At the end, you open your first chat with it.",
     phoneTitle: "Do you want to use it from your phone?",
     phoneText:
-      "Ask your agents from anywhere, while this computer does the work. Have your phone at hand: it takes about ten minutes.",
+      "Ask your agents from anywhere. You need one more free app, Tailscale, here and on the phone. It takes about ten minutes.",
     phoneStart: "Set up my phone",
     phoneThere: "It opens on my phone",
     phoneAwayTitle: "You are already on another device",
@@ -84,6 +85,7 @@ export const messages = defineMessages({
     cardTitle: "Setup",
   },
   es: {
+    safeHomeText: "Si se estropea el disco donde está su carpeta, los pierdes.",
     welcomeTitle: "Vamos a crear tu primer ayudante",
     welcomeText: "{count} pasos cortos. Te guiamos en cada uno.",
     welcomeStart: "Empezar",
@@ -122,7 +124,7 @@ export const messages = defineMessages({
     aiKnown: "¿Qué IA usas ya?",
     aiText: "Será el cerebro de tus agentes. Puedes cambiarla después.",
     aiNone: "Todavía ninguna",
-    aiNoneText: "Empieza gratis con Antigravity y una cuenta de Google.",
+    aiNoneText: "Empieza gratis con tu cuenta de Google, en Antigravity. Tiene un límite semanal.",
     aiMore: "Más opciones",
     agentHave: "Ya tengo un agente",
     agentAdd: "Añadir una carpeta que ya tengo",
@@ -138,9 +140,9 @@ export const messages = defineMessages({
     agentGotText: "Al final abrirás tu primer chat con él.",
     phoneTitle: "¿Quieres usarlo desde el móvil?",
     phoneText:
-      "Habla con tus agentes estés donde estés, mientras este ordenador hace el trabajo. Ten el móvil a mano: son unos diez minutos.",
+      "Habla con tus agentes estés donde estés. Necesitas otra app gratuita, Tailscale, aquí y en el móvil. Son unos diez minutos.",
     phoneStart: "Preparar mi móvil",
-    phoneThere: "Ya lo veo en mi móvil",
+    phoneThere: "Ya se abre en mi móvil",
     phoneAwayTitle: "Ya estás en otro dispositivo",
     phoneAwayText: "Ya puedes usar Agent Hub lejos del ordenador. Aquí no hay que hacer nada más.",
     safeNews: "Tus agentes ya tienen un lugar seguro",
@@ -165,6 +167,7 @@ export const messages = defineMessages({
     cardTitle: "Preparación",
   },
   ca: {
+    safeHomeText: "Si s'espatlla el disc on hi ha la seva carpeta, els perds.",
     welcomeTitle: "Creem el teu primer ajudant",
     welcomeText: "{count} passos curts. Et guiem en cadascun.",
     welcomeStart: "Comença",
@@ -200,10 +203,10 @@ export const messages = defineMessages({
     aiOther: "Tria una altra IA",
     aiWhich: "Quina IA vols fer servir?",
     aiAny: "Quina IA vols fer servir?",
-    aiKnown: "Quina IA fas servir ja?",
+    aiKnown: "Quina IA fas servir ara?",
     aiText: "Serà el cervell dels teus agents. La pots canviar després.",
     aiNone: "Encara cap",
-    aiNoneText: "Comença gratis amb Antigravity i un compte de Google.",
+    aiNoneText: "Comença gratis amb el teu compte de Google, a Antigravity. Té un límit setmanal.",
     aiMore: "Més opcions",
     agentHave: "Ja tinc un agent",
     agentAdd: "Afegeix una carpeta que ja tinc",
@@ -219,7 +222,7 @@ export const messages = defineMessages({
     agentGotText: "Al final obriràs el teu primer xat amb ell.",
     phoneTitle: "El vols fer servir des del mòbil?",
     phoneText:
-      "Parla amb els teus agents siguis on siguis, mentre aquest ordinador fa la feina. Tingues el mòbil a mà: són uns deu minuts.",
+      "Parla amb els teus agents siguis on siguis. Necessites una altra app gratuïta, Tailscale, aquí i al mòbil. Són uns deu minuts.",
     phoneStart: "Prepara el meu mòbil",
     phoneThere: "Ja s'obre al mòbil",
     phoneAwayTitle: "Ja ets en un altre dispositiu",

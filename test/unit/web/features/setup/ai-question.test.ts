@@ -2,7 +2,11 @@ import { expect, test } from "bun:test";
 import type { EngineName } from "../../../../../src/shared/engine-port.ts";
 import type { EngineInfo } from "../../../../../src/shared/engine-setup.ts";
 import { isReady } from "../../../../../src/web/features/engines/health.ts";
-import { aiQuestion, type AiQuestion } from "../../../../../src/web/features/setup/ai-question.ts";
+import {
+  aiQuestion,
+  isInstalled,
+  type AiQuestion,
+} from "../../../../../src/web/features/setup/ai-question.ts";
 
 const engine = (name: EngineName, now: "ready" | "installed" | "missing"): EngineInfo => ({
   name,
@@ -50,4 +54,9 @@ test("a person who wants another one sees them all, also the ones that are ready
 test("an AI that this computer cannot use is no choice", () => {
   const list = computer([]).map((info) => (info.name === "codex" ? { ...info, available: false } : info));
   expect(names(aiQuestion(list, isReady, false))).toEqual([["claude-code", "antigravity"], ["pi"]]);
+});
+
+test("Antigravity keeps its own name once it is on the computer", () => {
+  expect(isInstalled(computer([]), "antigravity")).toBe(false);
+  expect(isInstalled([engine("antigravity", "installed")], "antigravity")).toBe(true);
 });

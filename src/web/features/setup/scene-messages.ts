@@ -39,7 +39,7 @@ export const sceneMessages = defineMessages({
     classSheet: "La antigua Roma",
     classRow1: "¿Quién fundó Roma?",
     classRow2: "¿Para qué servía el foro?",
-    classRow3: "Dibuja una calzada.",
+    classRow3: "Dibuja una calzada romana.",
     classLabel:
       "Un ejemplo: una persona que enseña pide un ejercicio sobre Roma y el agente le da la ficha terminada.",
     recipesName: "Recetas de casa",
@@ -62,12 +62,12 @@ export const sceneMessages = defineMessages({
   ca: {
     meanwhile: "Mentrestant, mira què farà per tu:",
     className: "Ajudant de classe",
-    classAsk: "Prepara un exercici sobre Roma per demà",
+    classAsk: "Prepara un exercici sobre Roma per a demà",
     classAnswer: "Fet! A punt per imprimir.",
     classSheet: "L'antiga Roma",
     classRow1: "Qui va fundar Roma?",
     classRow2: "Per a què servia el fòrum?",
-    classRow3: "Dibuixa una calçada.",
+    classRow3: "Dibuixa una calçada romana.",
     classLabel:
       "Un exemple: una persona que ensenya demana un exercici sobre Roma i l'agent li dona la fitxa acabada.",
     recipesName: "Receptes de casa",

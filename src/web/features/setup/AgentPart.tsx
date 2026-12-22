@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { SetupAgent } from "../../../shared/setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Card, Disclosure, Icon, Spinner, StepTitle, type IconName } from "../../app/ui/index.ts";
@@ -18,6 +18,11 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
   const t = useT(messages);
   const { agents, error, reload } = useAgents();
   const [way, setWay] = useState<SetupAgent["how"] | null>(null);
+  // Once the choices show, an agent that arrives from another device does not close them.
+  const none = agents?.length === 0;
+  useEffect(() => {
+    if (none) setWay((before) => before ?? "created");
+  }, [none]);
   if (agents === undefined) return error === null ? <Spinner /> : <LoadFailed onRetry={reload} />;
   const got = (how: SetupAgent["how"], id: string, purpose = ""): void => {
     act({ do: "agent", agent: { id, how, purpose } });

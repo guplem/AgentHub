@@ -10,7 +10,7 @@ import {
   isReady,
   useEngines,
 } from "../engines/index.tsx";
-import { aiQuestion } from "./ai-question.ts";
+import { aiQuestion, isInstalled } from "./ai-question.ts";
 import { messages } from "./messages.ts";
 import { Ask, GoOn, LoadFailed, Quiet, type PartProps } from "./parts.tsx";
 
@@ -40,6 +40,8 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
         other={{
           label: t("aiOther"),
           onPress: () => {
+            // Else the only AI that is ready would come right back.
+            setOther(true);
             pick(null);
           },
         }}
@@ -79,7 +81,7 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
         engines={question.first}
         defaultEngine={defaultEngine}
         states="news"
-        {...(question.ask === "known"
+        {...(question.ask === "known" && !isInstalled(list, "antigravity")
           ? { names: { antigravity: { name: t("aiNone"), text: t("aiNoneText") } } }
           : {})}
         onPick={pick}

@@ -5,7 +5,7 @@ export const messages = defineMessages({
     failingByHand:
       "The update has not worked since {when}. Check the internet connection and press Update now.",
     autostart: "Start with the computer",
-    autostartText: "Agent Hub opens by itself, with no window.",
+    autostartText: "Agent Hub starts by itself, with no window.",
     keepAwakeStopped:
       "Agent Hub cannot keep this computer awake any more. Turn off sleep in the computer's own settings. Then turn off the switch above.",
     back: "Settings",
@@ -17,7 +17,7 @@ export const messages = defineMessages({
     title: "This computer",
     keepAwake: "Keep this computer awake",
     keepAwakeText:
-      "It does not go to sleep, so your agents answer you on your phone. The screen can still turn off.",
+      "The computer does not go to sleep by itself, so your agents answer you on your phone. The screen can still turn off.",
     keepAwakeMissing:
       "Agent Hub cannot keep this computer awake. Turn off sleep in the computer's own settings.",
     onlyHere: "You can change this on the computer where Agent Hub runs.",
@@ -47,7 +47,7 @@ export const messages = defineMessages({
     failingByHand:
       "La actualización no funciona desde el día {when}. Comprueba la conexión a internet y pulsa Actualizar ahora.",
     autostart: "Arrancar con el ordenador",
-    autostartText: "Agent Hub se abre por sí solo, sin ninguna ventana.",
+    autostartText: "Agent Hub arranca solo, sin abrir ninguna ventana.",
     keepAwakeStopped:
       "Agent Hub ya no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador. Después desactiva el interruptor de arriba.",
     back: "Ajustes",
@@ -59,7 +59,7 @@ export const messages = defineMessages({
     title: "Este ordenador",
     keepAwake: "Mantener este ordenador despierto",
     keepAwakeText:
-      "No entra en reposo, y así tus agentes te responden en el móvil. La pantalla sí puede apagarse.",
+      "El ordenador no entra en reposo solo, y así tus agentes te responden en el móvil. La pantalla sí puede apagarse.",
     keepAwakeMissing:
       "Agent Hub no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador.",
     onlyHere: "Puedes cambiarlo en el ordenador donde funciona Agent Hub.",
@@ -90,7 +90,7 @@ export const messages = defineMessages({
     failingByHand:
       "L'actualització no funciona des del dia {when}. Comprova la connexió a internet i prem Actualitza ara.",
     autostart: "Engega Agent Hub amb l'ordinador",
-    autostartText: "Agent Hub s'obre tot sol, sense cap finestra.",
+    autostartText: "Agent Hub s'engega sol, sense obrir cap finestra.",
     keepAwakeStopped:
       "Agent Hub ja no pot evitar que aquest ordinador s'adormi. Desactiva la suspensió a la configuració de l'ordinador. Després desactiva l'interruptor de dalt.",
     back: "Configuració",
@@ -102,7 +102,7 @@ export const messages = defineMessages({
     title: "Aquest ordinador",
     keepAwake: "Mantén aquest ordinador despert",
     keepAwakeText:
-      "No entra en repòs, i així els teus agents et responen al mòbil. La pantalla sí que es pot apagar.",
+      "L'ordinador no entra en repòs tot sol, i així els teus agents et responen al mòbil. La pantalla sí que es pot apagar.",
     keepAwakeMissing:
       "Agent Hub no pot evitar que aquest ordinador s'adormi. Desactiva la suspensió a la configuració de l'ordinador.",
     onlyHere: "Ho pots canviar a l'ordinador on funciona Agent Hub.",

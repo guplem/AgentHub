@@ -41,7 +41,7 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await pickEngine(page, "claude-code");
   await press(page, "Install");
   await press(page, "Sign in");
-  await page.getByRole("button", { name: "I pay for Claude: Pro or Max" }).click();
+  await page.getByRole("button", { name: "I already pay for Claude: Pro or Max" }).click();
   await press(page, "I have the code");
   await page.getByLabel("Code from the sign-in page").fill("abc123");
   await press(page, "Send");
@@ -55,12 +55,12 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await press(page, "Keep new agents here");
   await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
   await press(page, "Continue");
-  await title(page, "Do you want one more copy, on GitHub?");
+  await title(page, "Do you want a copy on GitHub?");
   await press(page, "Not now");
 
   await expect(page.getByRole("heading", { name: /^You already have \d+ agents here/ })).toBeVisible();
   await press(page, "Add one more");
-  await title(page, "What should it help you with?");
+  await title(page, "What should your agent help you with?");
   await page.getByRole("button", { name: "Knot bracelets" }).click();
   await page.getByLabel("Name").fill("Setup bracelets");
   await press(page, "Next");
@@ -234,7 +234,56 @@ test("the keyboard goes to the title of each new step, and to a field that waits
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("button", { name: "Invoices" }).press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(page.getByLabel("Name")).toBeFocused();
+});
+
+test("an AI that does not answer leaves the way to another one", async ({ page }) => {
+  await setEngine(page, "claude-code", ready);
+  await page.route("**/validate", (route) =>
+    route.fulfill({ json: { ok: false, problem: "usage-limit", detail: "" } }),
+  );
+  await page.goto("/setup");
+  await press(page, "Use Claude");
+  await title(page, "Claude does not answer yet");
+  await press(page, "Choose another AI");
+  await title(page, "Which AI do you want to use?");
+  await expect(page.locator(".engine-card:visible")).toHaveCount(3);
+});
+
+test("a check that ends after the person left does not choose that AI", async ({ page }) => {
+  await setEngine(page, "claude-code", ready);
+  let end = (): void => undefined;
+  const waits = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  await page.route("**/validate", async (route) => {
+    await waits;
+    await route.fulfill({ json: { ok: true } });
+  });
+  let chosen = 0;
+  await page.route("**/api/engines/default", (route) => {
+    chosen += 1;
+    return route.continue();
+  });
+  await page.goto("/setup");
+  await press(page, "Use Claude");
+  await title(page, "Checking that Claude answers");
+  await press(page, "Choose another AI");
+  await title(page, "Which AI do you want to use?");
+  const answered = page.waitForResponse("**/validate");
+  end();
+  await answered;
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  expect(chosen).toBe(0);
+});
+
+test("the way back from GitHub leads to the folder", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await press(page, "Not now");
+  await title(page, "Do you want a copy on GitHub?");
+  await press(page, "Back");
+  await title(page, "Where should your agents live?");
 });
 
 test("a place that is there leads with the way on, and more places wait behind a button", async ({
@@ -272,7 +321,7 @@ test("a person who leaves the folder for later still gets the offer of GitHub", 
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
   await page.goto("/setup");
   await press(page, "Not now");
-  await title(page, "Do you want one more copy, on GitHub?");
+  await title(page, "Do you want a copy on GitHub?");
   await press(page, "Not now");
   await expect(page.getByRole("button", { name: /Backups: For later/ })).toBeVisible();
 });
