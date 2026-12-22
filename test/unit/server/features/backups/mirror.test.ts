@@ -379,3 +379,13 @@ test("a disk with coarse times does not copy everything again", () => {
   expect(sameFile(file, { ...file, size: 6 })).toBe(false);
   expect(sameFile(file, undefined)).toBe(false);
 });
+
+test("an old file that another program holds is told, and the next pass removes it", async () => {
+  await put(source, { "a.md": "a", "b.md": "b" });
+  await run();
+  await rm(join(source, "b.md"));
+  expect(await run({ remove: () => failWith("EBUSY") })).toMatchObject({ removed: 0, held: 1, skipped: [] });
+  expect(await readdir(target)).toEqual(["a.md", "b.md"]);
+  expect(await run()).toMatchObject({ removed: 1, held: 0 });
+  expect(await readdir(target)).toEqual(["a.md"]);
+});

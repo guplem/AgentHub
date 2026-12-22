@@ -18,11 +18,15 @@ export interface MirrorOptions {
   readonly all?: boolean;
   // Copies one file. A test makes it fail.
   readonly copy?: (from: string, to: string) => Promise<void>;
+  // Removes one file that is gone from the source. A test makes it fail.
+  readonly remove?: (path: string) => Promise<void>;
 }
 
 export interface MirrorResult {
   readonly copied: number;
   readonly removed: number;
+  // Files that should go, but that another program held. They need one more pass.
+  readonly held: number;
   readonly skipped: readonly SkippedFile[];
 }
 
@@ -185,7 +189,8 @@ async function removeLeftovers(
   want: Scan,
   have: Scan,
   uncopied: readonly string[],
-): Promise<number> {
+  remove: (path: string) => Promise<void> = removeAny,
+): Promise<{ readonly removed: number; readonly held: number }> {
   const wantedNames = new Map<string, string>();
   for (const path of [...want.files.keys(), ...want.folders]) wantedNames.set(folded(path), path);
   const unreadHolds = (path: string): boolean =>
@@ -193,6 +198,7 @@ async function removeLeftovers(
   // A file with no copy yet may be a renamed one: its old name holds the only copy until then.
   const skippedSizes = new Set(uncopied.map((path) => want.files.get(path)?.size));
   let removed = 0;
+  let held = 0;
   // Gives an entry its new capitals. True when the entry is a wanted one, so it stays.
   const renamed = async (path: string): Promise<boolean> => {
     const wanted = wantedNames.get(folded(path));
@@ -210,11 +216,11 @@ async function removeLeftovers(
     // The list may be older than the disk, or have holes. Look once more before removing a copy.
     if (!(await isGoneFrom(source, want, path))) continue;
     try {
-      await removeAny(fullPath(target, path));
+      await remove(fullPath(target, path));
       removed += 1;
     } catch {
-      // Another program holds it. The next copy removes it.
-      continue;
+      // Another program holds it, such as an antivirus. The caller comes back for it.
+      held += 1;
     }
   }
   // A folder that still holds something stays.
@@ -222,7 +228,7 @@ async function removeLeftovers(
     if (wantedNames.has(folded(path))) continue;
     await rmdir(fullPath(target, path)).catch(() => undefined);
   }
-  return removed;
+  return { removed, held };
 }
 
 async function scanTarget(target: string): Promise<Scan> {
@@ -274,7 +280,7 @@ export async function mirror(
         // The copies of files that the person removed may take the room that the new ones need.
         room.freed = true;
         const left = [...changed.slice(done).map(([other]) => other), ...skipped.map((file) => file.path)];
-        removed += await removeLeftovers(source, target, want, have, left);
+        removed += (await removeLeftovers(source, target, want, have, left, options.remove)).removed;
         if (removed === 0) throw error;
         return one();
       });
@@ -286,14 +292,15 @@ export async function mirror(
       done += 1;
       options.onProgress?.(done, changed.length);
     }
-    removed += await removeLeftovers(
+    const last = await removeLeftovers(
       source,
       target,
       want,
       room.freed ? await scanTarget(target) : have,
       skipped.map((file) => file.path),
+      options.remove,
     );
-    return { copied, removed, skipped };
+    return { copied, removed: removed + last.removed, held: last.held, skipped };
   } catch (error) {
     if (error instanceof Stopped || error instanceof AgentFailure) throw error;
     throw await placeFailure(error, target);
