@@ -109,7 +109,14 @@ try {
     } catch (error) {
       throw new Error(`The screen "${screen.name}" did not open in "${values.lang}".`, { cause: error });
     }
-    await page.screenshot({ path: join(out, shot.file), fullPage: screen.fullPage === true });
+    const shoot = (): Promise<unknown> =>
+      page.screenshot({ path: join(out, shot.file), fullPage: screen.fullPage === true });
+    // On a busy machine Chromium itself sometimes cannot take one picture. Any other error counts.
+    await shoot().catch(async (error: unknown) => {
+      if (!String(error).includes("Unable to capture screenshot")) throw error;
+      await Bun.sleep(1_000);
+      await shoot();
+    });
     await screen.after?.(page);
     await page.close();
     console.log(join(values.out, shot.file));
