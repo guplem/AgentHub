@@ -71,19 +71,14 @@ function Connect(): ReactNode {
       {!local && <p className="page__note">{t("notOpening")}</p>}
       <DeviceListRow />
       {local ? (
-        <>
-          <Card>
-            <Disclosure label={t("addIcon")}>
-              <InstallHelp />
-            </Disclosure>
-          </Card>
-          <Card>
-            <div className="stack">
-              <h2 className="page__heading">{t("localTitle")}</h2>
-              <SmallAddress address={status.localAddress} />
-            </div>
-          </Card>
-        </>
+        <Card>
+          <Disclosure label={t("addIcon")}>
+            <InstallHelp />
+          </Disclosure>
+          <Disclosure label={t("localTitle")}>
+            <SmallAddress address={status.localAddress} />
+          </Disclosure>
+        </Card>
       ) : (
         <OnThePhone />
       )}
