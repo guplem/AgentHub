@@ -78,9 +78,14 @@ export function UpdatesSettings({
           }}
         />
       )}
-      {line === "failing" && problems && (
+      {/* With automatic updates off, no other part of a page tells the failure. */}
+      {line === "failing" && (problems || !status.auto) && (
         <div className="stack" role="alert">
-          <p>{t("failing", { when: formatDay(status.failingSince ?? "", language) })}</p>
+          <p>
+            {t(status.auto ? "failing" : "failingByHand", {
+              when: formatDay(status.failingSince ?? "", language),
+            })}
+          </p>
           <HelpLink topic="red" />
         </div>
       )}

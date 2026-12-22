@@ -7,7 +7,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Button, Icon, TextField, useToast } from "../../app/ui/index.ts";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
-import { stepWords } from "./steps.ts";
+import { askLine } from "./steps.ts";
 import type { Ask } from "./view.ts";
 
 type Key = keyof (typeof messages)["en"];
@@ -53,17 +53,13 @@ function Approval({
 }): ReactNode {
   const t = useT(messages);
   const title = useId();
-  // The title says the action in the person's language. The file or the command goes below.
-  const what = stepWords(ask.summary, agent.folder);
   return (
     <section className="chats-card" aria-labelledby={title}>
       <h3 id={title} className="chats-card__title">
         <Icon name="help" />
         <span>{t(askTitles[ask.actionKind], { name: agent.name })}</span>
       </h3>
-      <p className="chats-card__what">
-        {what.key !== null && what.detail === "" ? t(what.key) : what.detail}
-      </p>
+      <p className="chats-card__what">{askLine(ask.summary, agent.folder, t)}</p>
       <div className="chats-card__actions">
         <Button
           variant="primary"
@@ -255,7 +251,7 @@ export function AskCard({
   const good = ask.outcome === "allowed" || ask.outcome === "answered";
   const lines =
     ask.t === "approval"
-      ? [{ about: ask.summary, words: key === null ? "" : t(key) }]
+      ? [{ about: askLine(ask.summary, agent.folder, t), words: key === null ? "" : t(key) }]
       : ask.questions.map((question, index) => ({
           about: question.question,
           words: key === null ? answerWords(question, ask.answers?.[index]) : t(key),

@@ -122,7 +122,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
             <p>{t("signInText")}</p>
             {(status.problem !== null || status.hint !== null) && (
               <div className="stack" role="alert">
-                <p>{t("signInFailed")}</p>
+                <p>{t(status.hint === "operator" ? "operatorWhy" : "signInFailed")}</p>
                 <Problem status={status} />
               </div>
             )}

@@ -47,7 +47,7 @@ export const connectMessages = defineMessages({
       "Tailscale did not let Agent Hub finish. Close Tailscale, open it again, and press Try again.",
     failedDetail: "What Tailscale said (in English)",
     operatorText:
-      "Open the app called Terminal. Paste this line, press Enter, and type the password of the computer. Then come back here and press Try again.",
+      "Open the app called Terminal. Paste this line, press Enter, and type the password of the computer. Then come back to this page and try again.",
     retry: "Try again",
     phoneTitle: "Now on your phone",
     phoneInstall: "Install the Tailscale app from the App Store or Google Play, and open it.",
@@ -104,7 +104,7 @@ export const connectMessages = defineMessages({
       "Tailscale no ha dejado terminar a Agent Hub. Cierra Tailscale, vuelve a abrirlo y pulsa Volver a intentar.",
     failedDetail: "Lo que ha dicho Tailscale (en inglés)",
     operatorText:
-      "Abre la aplicación Terminal. Pega esta línea, pulsa Intro y escribe la contraseña del ordenador. Después vuelve aquí y pulsa Volver a intentar.",
+      "Abre la aplicación Terminal. Pega esta línea, pulsa Intro y escribe la contraseña del ordenador. Después vuelve a esta página e inténtalo otra vez.",
     retry: "Volver a intentar",
     phoneTitle: "Ahora en tu móvil",
     phoneInstall: "Instala la app de Tailscale desde App Store o Google Play y ábrela.",
@@ -160,7 +160,7 @@ export const connectMessages = defineMessages({
       "Tailscale no ha deixat acabar Agent Hub. Tanca Tailscale, torna'l a obrir i prem Torna-ho a provar.",
     failedDetail: "El que ha dit Tailscale (en anglès)",
     operatorText:
-      "Obre l'aplicació Terminal. Enganxa aquesta línia, prem Retorn i escriu la contrasenya de l'ordinador. Després torna aquí i prem Torna-ho a provar.",
+      "Obre l'aplicació Terminal. Enganxa aquesta línia, prem Retorn i escriu la contrasenya de l'ordinador. Després torna a aquesta pàgina i prova-ho un altre cop.",
     retry: "Torna-ho a provar",
     phoneTitle: "Ara al teu mòbil",
     phoneInstall: "Instal·la l'app de Tailscale des de l'App Store o Google Play i obre-la.",
