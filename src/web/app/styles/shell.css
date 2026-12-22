@@ -107,6 +107,21 @@
   text-align: center;
 }
 
+.shell__nav-alert {
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--danger-ink);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
 .shell__nav-item[aria-current="page"] {
   color: var(--accent);
   font-weight: 800;
@@ -165,27 +180,6 @@
 
   .shell__nav-item:hover {
     background: var(--surface-sunken);
-  }
-
-  .shell__nav-icon {
-    position: relative;
-    display: inline-flex;
-  }
-
-  .shell__nav-count {
-    position: absolute;
-    top: -6px;
-    left: 14px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: var(--radius-pill);
-    background: var(--accent);
-    color: var(--accent-ink);
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 18px;
-    text-align: center;
   }
 
   .shell__nav-item[aria-current="page"] {

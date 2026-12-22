@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AgentExtensionsProvider } from "./agents-context.tsx";
 import { EventStreamProvider } from "./events.tsx";
 import type { WebFeature } from "./feature.ts";
+import { HealthProvider } from "./health.tsx";
 import { PreferencesProvider } from "./preferences.tsx";
 import { RouterProvider } from "./router.tsx";
 import { Shell } from "./Shell.tsx";
@@ -27,7 +28,9 @@ export function App({ features }: { readonly features: readonly WebFeature[] }):
           <RouterProvider>
             <ToastProvider>
               <AgentExtensionsProvider features={features}>
-                <Shell features={features} />
+                <HealthProvider features={features}>
+                  <Shell features={features} />
+                </HealthProvider>
               </AgentExtensionsProvider>
             </ToastProvider>
           </RouterProvider>
