@@ -137,10 +137,12 @@ function createChats(services: Services, copies: CopyFiles): ChatManager {
           .filter((id) => ClientId.safeParse(id).success);
       },
       open: (id) => fileOf(services, id),
-      remove: (id) => rm(services.paths.stateFile(`chats/${id}`), { force: true }),
+      remove: async (id) => {
+        await copies.remove(id);
+        await rm(services.paths.stateFile(`chats/${id}`), { force: true });
+      },
     },
     deleted: async (id) => {
-      await copies.remove(id);
       await deletedOf(services).update(({ ids }) => ({ ids: [...ids, id].slice(-mostDeleted) }));
     },
     agents: () => agents.list(),

@@ -117,13 +117,14 @@ export class ChatManager {
     live.removed = true;
     if (live.saveTimer !== null) clearTimeout(live.saveTimer);
     live.turn?.stop("person");
+    // First, so a backup never sees a chat that is missing and not deleted.
+    await this.deps.deleted(id).catch(() => undefined);
     this.live.delete(id);
     this.summaries.delete(id);
     this.deps.publish.removed(id);
     // The read waits for the writes that are on their way, so none brings the file back.
     await live.file.read();
     await this.deps.files.remove(id);
-    await this.deps.deleted(id);
   }
 
   // The list of agents changed. The chats of a removed agent stop and leave the list; they come
