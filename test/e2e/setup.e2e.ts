@@ -77,7 +77,7 @@ test("what is left for later shows on the map, and another visit goes on at the 
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
-  await press(page, "I will do this later");
+  await press(page, "Skip this part for now");
   await title(page, "Keep your agents safe");
   const map = page.getByRole("navigation", { name: "Parts of the setup" });
   await expect(map.getByRole("button", { name: /On your phone For later/ })).toBeVisible();
@@ -85,7 +85,7 @@ test("what is left for later shows on the map, and another visit goes on at the 
   const other = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await other.goto(new URL("/", page.url()).toString());
   await title(other, "Keep your agents safe");
-  await press(other, "Leave the setup");
+  await press(other, "Leave (what you did is saved)");
   await title(other, "My agents");
   await other.close();
 
@@ -112,4 +112,42 @@ test("settings run the setup again", async ({ page }) => {
   await page.goto("/settings");
   await press(page, "Run the setup again");
   await title(page, "Choose your AI");
+});
+
+test("a person changes the AI although one is ready", async ({ page }) => {
+  await page.request.post("/api/engines/codex/fake-reset", { data: { installed: true, loggedIn: true } });
+  await page.request.put("/api/engines/default", { data: { engine: "codex" } });
+  await page.goto("/setup");
+  await expect(page.getByText("ChatGPT is ready")).toBeVisible();
+  await press(page, "Choose another AI");
+  await pickEngine(page, "antigravity");
+  await expect(page.getByRole("heading", { name: "Install Antigravity" })).toBeVisible();
+  await press(page, "Choose another AI");
+  await expect(page.locator(".engine-card")).toHaveCount(4);
+});
+
+test("a step on the phone does not close what the person fills in on the computer", async ({ page }) => {
+  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await page.goto("/setup");
+  await press(page, "Add one more");
+  await page.getByRole("button", { name: "Create a new one" }).click();
+  await page.getByLabel("Name").fill("Half written");
+  await changeSetup(page, { do: "settle", part: "phone", as: "skipped" });
+  await expect(page.getByRole("button", { name: /On your phone For later/ })).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveValue("Half written");
+});
+
+test("the setup opens although the first question to the computer failed", async ({ page }) => {
+  let failed = 0;
+  await page.route(
+    "**/api/setup",
+    (route) => {
+      failed += 1;
+      return route.abort();
+    },
+    { times: 1 },
+  );
+  await page.goto("/");
+  await title(page, "Choose your AI");
+  expect(failed).toBe(1);
 });

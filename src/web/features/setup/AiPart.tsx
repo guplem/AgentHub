@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
@@ -11,6 +11,8 @@ import { Good, type PartProps } from "./parts.tsx";
 export function AiPart({ state, act, settle }: PartProps): ReactNode {
   const t = useT(messages);
   const engines = useEngines();
+  // The person wants another AI than the one that is ready.
+  const [choosing, setChoosing] = useState(false);
   if (engines.list === null)
     return engines.failed ? (
       <div className="stack" role="alert">
@@ -35,7 +37,6 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
           engine={picked}
           defaultEngine={defaultEngine}
           onReady={() => {
-            pick(null);
             settle("done");
           }}
         />
@@ -44,6 +45,7 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
           icon="chevron-left"
           className="setup-start"
           onClick={() => {
+            setChoosing(true);
             pick(null);
           }}
         >
@@ -51,7 +53,7 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
         </Button>
       </div>
     );
-  if (inUse !== undefined && isReady(inUse))
+  if (!choosing && inUse !== undefined && isReady(inUse))
     return (
       <Good title={t("aiReadyTitle", { name: engineProducts[inUse.name] })} text={t("aiReadyText")}>
         <Button
@@ -65,7 +67,7 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
         <Button
           variant="ghost"
           onClick={() => {
-            pick(inUse.name);
+            setChoosing(true);
           }}
         >
           {t("aiOther")}

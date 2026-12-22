@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useConnected } from "../../app/events.tsx";
 import type { WebFeature } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
@@ -14,15 +15,20 @@ const path = "/setup";
 // who leaves it stays out for the rest of the visit.
 function SetupStarter(): ReactNode {
   const { navigate } = useRouter();
+  // An app that opens before the computer answers asks again once it is reached.
+  const connected = useConnected();
+  const waiting = useRef(location.pathname === "/");
   useEffect(() => {
-    if (location.pathname !== "/") return;
+    if (!waiting.current) return;
     readSetup().then(
       (state) => {
+        if (!waiting.current) return;
+        waiting.current = false;
         if (!state.finished && location.pathname === "/") navigate(path, { replace: true });
       },
       () => undefined,
     );
-  }, [navigate]);
+  }, [navigate, connected]);
   return null;
 }
 
@@ -35,7 +41,7 @@ export function SetupCard(): ReactNode {
   if (state === undefined) return null;
   const again = state.finished;
   const open = async (): Promise<void> => {
-    if (again && !(await act({ do: "again" }))) {
+    if (again && (await act({ do: "again" })) === null) {
       toast.show("error", t("saveFailed"));
       return;
     }

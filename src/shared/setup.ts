@@ -22,6 +22,8 @@ export type SetupAgent = z.infer<typeof SetupAgent>;
 export const SetupState = z.object({
   // Until then, the first page opens the setup by itself.
   finished: z.boolean(),
+  // Grows with each saved change, so a page can tell an old answer from a new one.
+  revision: z.number().int().nonnegative(),
   // What the person sees now. "ready" is the last screen.
   part: z.enum([...setupParts, "ready"]),
   parts: z.object({
@@ -39,6 +41,7 @@ export type SetupState = z.infer<typeof SetupState>;
 
 export const freshSetup: SetupState = {
   finished: false,
+  revision: 0,
   part: "ai",
   parts: { ai: "todo", agent: "todo", phone: "todo", backups: "todo", computer: "todo" },
   engine: null,
@@ -73,7 +76,13 @@ export function changeSetup(state: SetupState, change: SetupChange): SetupState 
       // The AI is the one part that cannot be left out.
       if (change.part === "ai" && change.as === "skipped") return state;
       const parts = { ...state.parts, [change.part]: change.as };
-      return { ...state, parts, part: nextPart(parts, change.part) };
+      return {
+        ...state,
+        parts,
+        part: nextPart(parts, change.part),
+        // The steps of the AI are over.
+        engine: change.part === "ai" ? null : state.engine,
+      };
     }
     case "engine":
       return { ...state, engine: change.engine };

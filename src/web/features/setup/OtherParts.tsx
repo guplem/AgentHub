@@ -87,7 +87,10 @@ export function PhonePart({ settle }: PartProps): ReactNode {
           </Button>
         </div>
       ) : (
-        <RemoteSetup remote={remote} />
+        <>
+          <p>{t("phoneIntro")}</p>
+          <RemoteSetup remote={remote} />
+        </>
       )}
       <div className="setup-actions">
         {ready !== null && <GoOn settle={settle} label={t("phoneThere")} />}

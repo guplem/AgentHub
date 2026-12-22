@@ -2,9 +2,10 @@ import { useState, type ReactNode } from "react";
 import type { SetupAgent } from "../../../shared/setup.ts";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, Icon, Spinner, type IconName } from "../../app/ui/index.ts";
+import { Button, Card, Icon, type IconName } from "../../app/ui/index.ts";
 import { AddFolder, CreateAgent, useAgents } from "../agents/index.tsx";
 import { RestoreAgent } from "../backups/index.tsx";
+import { AgentsLoading } from "./AgentsLoading.tsx";
 import { messages } from "./messages.ts";
 import { Good, type PartProps } from "./parts.tsx";
 
@@ -17,9 +18,9 @@ const ways = [
 // Part 2: a new agent, a folder that is there already, or one from a backup.
 export function AgentPart({ state, act, settle }: PartProps): ReactNode {
   const t = useT(messages);
-  const { agents } = useAgents();
+  const { agents, error, reload } = useAgents();
   const [way, setWay] = useState<SetupAgent["how"] | "choose" | null>(null);
-  if (agents === undefined) return <Spinner />;
+  if (agents === undefined) return <AgentsLoading error={error} reload={reload} />;
   const got = (how: SetupAgent["how"], id: string, purpose = ""): void => {
     act({ do: "agent", agent: { id, how, purpose } });
     setWay(null);

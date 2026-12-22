@@ -25,7 +25,11 @@ export const feature: ServerFeature = {
     const read = async (): Promise<SetupState> => (await store.read()) ?? (await start(services));
     const save = async (change: (state: SetupState) => SetupState): Promise<SetupState> => {
       const first = await start(services);
-      const state = (await store.update((current) => change(current ?? first))) ?? first;
+      const state =
+        (await store.update((current) => {
+          const before = current ?? first;
+          return { ...change(before), revision: before.revision + 1 };
+        })) ?? first;
       services.bus.publish(setupChanged, state);
       return state;
     };

@@ -3,7 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The first-run setup. The example agents are in `ideas-messages.ts`.
 export const messages = defineMessages({
   en: {
-    leave: "Leave the setup",
+    leave: "Leave (what you did is saved)",
     map: "Parts of the setup",
     count: "Part {number} of {total}",
     numbered: "{number}. {name}",
@@ -14,14 +14,14 @@ export const messages = defineMessages({
     retry: "Try again",
     saveFailed: "That was not saved. Check the connection and try again.",
     goOn: "Continue",
-    later: "I will do this later",
+    later: "Skip this part for now",
     back: "Back",
 
     ai: "Your AI",
     aiTitle: "Choose your AI",
     aiText:
       "The AI is the brain of your agents. Pick the one that you have, or the one that you want to try.",
-    aiHint: "Not sure? Antigravity is free to start, with a Google account.",
+    aiHint: "Not sure? Take Antigravity: it is free to start, with a Google account (Gmail).",
     aiOther: "Choose another AI",
     aiReadyTitle: "{name} is ready",
     aiReadyText: "Your agents will think with it. You can change it later in Settings.",
@@ -47,6 +47,8 @@ export const messages = defineMessages({
     phoneText:
       "Talk to your agents from anywhere, while the computer at home does the work. You need about ten minutes and your phone.",
     phoneStart: "Set up my phone",
+    phoneIntro:
+      "Agent Hub uses Tailscale, a free app that links your phone and this computer privately. Only your own devices can get in.",
     phoneThere: "It opens on my phone",
     phoneAwayTitle: "You are already on another device",
     phoneAwayText: "Agent Hub works away from the computer. There is nothing more to do here.",
@@ -58,7 +60,7 @@ export const messages = defineMessages({
     computer: "This computer",
     computerTitle: "This computer",
     computerText:
-      "Your agents work only while the computer is on. If you use them from your phone, keep it awake.",
+      "Your agents work only while the computer is on. If you use them from your phone, turn on “Keep this computer awake”.",
 
     readyTitle: "You are ready",
     readyText: "Say hello to {name}. Write to it as you would write to a person.",
@@ -66,7 +68,7 @@ export const messages = defineMessages({
     readyChat: "Start my first chat",
     readyCreate: "Create my first agent",
     readyAgents: "See my agents",
-    readyLater: "What you left for later is in Settings: {parts}.",
+    readyLater: "You left this for later: {parts}. You find it in Settings.",
 
     cardAgain: "Run the setup again",
     cardAgainText: "Go through the five parts once more. Nothing is lost.",
@@ -75,7 +77,7 @@ export const messages = defineMessages({
     cardTitle: "Setup",
   },
   es: {
-    leave: "Salir de la preparación",
+    leave: "Salir (lo hecho se guarda)",
     map: "Partes de la preparación",
     count: "Parte {number} de {total}",
     numbered: "{number}. {name}",
@@ -87,13 +89,13 @@ export const messages = defineMessages({
     retry: "Volver a probar",
     saveFailed: "No se ha guardado. Comprueba la conexión y vuelve a probar.",
     goOn: "Continuar",
-    later: "Lo haré más tarde",
+    later: "Saltar esta parte por ahora",
     back: "Atrás",
 
     ai: "Tu IA",
     aiTitle: "Elige tu IA",
     aiText: "La IA es el cerebro de tus agentes. Elige la que ya tienes o la que quieras probar.",
-    aiHint: "¿No lo tienes claro? Antigravity es gratis para empezar, con una cuenta de Google.",
+    aiHint: "¿No sabes cuál? Toca Antigravity: es gratis para empezar, con una cuenta de Google (Gmail).",
     aiOther: "Elegir otra IA",
     aiReadyTitle: "{name} está listo",
     aiReadyText: "Tus agentes pensarán con él. Puedes cambiarlo después en Ajustes.",
@@ -119,9 +121,11 @@ export const messages = defineMessages({
     phoneText:
       "Habla con tus agentes desde cualquier sitio mientras el ordenador de casa hace el trabajo. Necesitas unos diez minutos y tu móvil.",
     phoneStart: "Preparar mi móvil",
-    phoneThere: "Ya se abre en mi móvil",
+    phoneIntro:
+      "Agent Hub usa Tailscale, una app gratuita que une tu móvil con este ordenador de forma privada. Solo entran tus dispositivos.",
+    phoneThere: "Ya lo veo en mi móvil",
     phoneAwayTitle: "Ya estás en otro dispositivo",
-    phoneAwayText: "Agent Hub funciona lejos del ordenador. Aquí no hay nada más que hacer.",
+    phoneAwayText: "Ya puedes usar Agent Hub lejos del ordenador. Aquí no hay que hacer nada más.",
 
     backups: "Copias de seguridad",
     backupsTitle: "Pon tus agentes a salvo",
@@ -130,7 +134,7 @@ export const messages = defineMessages({
     computer: "Este ordenador",
     computerTitle: "Este ordenador",
     computerText:
-      "Tus agentes solo trabajan mientras el ordenador está encendido. Si los usas desde el móvil, mantenlo despierto.",
+      "Tus agentes solo trabajan mientras el ordenador está encendido. Si los usas desde el móvil, activa «Mantener este ordenador despierto».",
 
     readyTitle: "Ya está todo listo",
     readyText: "Saluda a {name}. Escríbele como escribirías a una persona.",
@@ -138,7 +142,7 @@ export const messages = defineMessages({
     readyChat: "Empezar mi primer chat",
     readyCreate: "Crear mi primer agente",
     readyAgents: "Ver mis agentes",
-    readyLater: "Lo que has dejado para más tarde está en Ajustes: {parts}.",
+    readyLater: "Has dejado para más tarde: {parts}. Lo encontrarás en Ajustes.",
 
     cardAgain: "Repetir la preparación",
     cardAgainText: "Vuelve a pasar por las cinco partes. No se pierde nada.",
@@ -147,7 +151,7 @@ export const messages = defineMessages({
     cardTitle: "Preparación",
   },
   ca: {
-    leave: "Sortir de la preparació",
+    leave: "Sortir (el que has fet es desa)",
     map: "Parts de la preparació",
     count: "Part {number} de {total}",
     numbered: "{number}. {name}",
@@ -158,13 +162,13 @@ export const messages = defineMessages({
     retry: "Torna-ho a provar",
     saveFailed: "No s'ha desat. Comprova la connexió i torna-ho a provar.",
     goOn: "Continuar",
-    later: "Ho faré més tard",
+    later: "Saltar aquesta part per ara",
     back: "Enrere",
 
     ai: "La teva IA",
     aiTitle: "Tria la teva IA",
     aiText: "La IA és el cervell dels teus agents. Tria la que ja tens o la que vulguis provar.",
-    aiHint: "No ho tens clar? Antigravity és gratis per començar, amb un compte de Google.",
+    aiHint: "No saps quina? Toca Antigravity: és gratis per començar, amb un compte de Google (Gmail).",
     aiOther: "Triar una altra IA",
     aiReadyTitle: "{name} està a punt",
     aiReadyText: "Els teus agents pensaran amb ell. El pots canviar després a Configuració.",
@@ -183,16 +187,18 @@ export const messages = defineMessages({
     agentHereText: "Pots continuar o afegir-ne un altre.",
     agentMore: "Afegir-ne un altre",
     agentGotTitle: "{name} ja és aquí",
-    agentGotText: "Al final de la preparació hi obriràs el teu primer xat.",
+    agentGotText: "Al final de la preparació obriràs el teu primer xat amb ell.",
 
     phone: "Al mòbil",
     phoneTitle: "Fes-lo servir des del mòbil",
     phoneText:
       "Parla amb els teus agents des de qualsevol lloc mentre l'ordinador de casa fa la feina. Necessites uns deu minuts i el teu mòbil.",
     phoneStart: "Preparar el meu mòbil",
-    phoneThere: "Ja s'obre al meu mòbil",
+    phoneIntro:
+      "Agent Hub fa servir Tailscale, una app gratuïta que uneix el teu mòbil amb aquest ordinador de manera privada. Només hi entren els teus dispositius.",
+    phoneThere: "Ja el veig al mòbil",
     phoneAwayTitle: "Ja ets en un altre dispositiu",
-    phoneAwayText: "Agent Hub funciona lluny de l'ordinador. Aquí no cal fer res més.",
+    phoneAwayText: "Ja pots fer servir Agent Hub lluny de l'ordinador. Aquí no cal fer res més.",
 
     backups: "Còpies de seguretat",
     backupsTitle: "Posa els teus agents fora de perill",
@@ -201,7 +207,7 @@ export const messages = defineMessages({
     computer: "Aquest ordinador",
     computerTitle: "Aquest ordinador",
     computerText:
-      "Els teus agents només treballen mentre l'ordinador està engegat. Si els fas servir des del mòbil, mantén-lo despert.",
+      "Els teus agents només treballen mentre l'ordinador està engegat. Si els fas servir des del mòbil, activa «Mantenir aquest ordinador despert».",
 
     readyTitle: "Ja ho tens tot a punt",
     readyText: "Saluda {name}. Escriu-li com escriuries a una persona.",
@@ -209,7 +215,7 @@ export const messages = defineMessages({
     readyChat: "Començar el meu primer xat",
     readyCreate: "Crear el meu primer agent",
     readyAgents: "Veure els meus agents",
-    readyLater: "El que has deixat per a més tard és a Configuració: {parts}.",
+    readyLater: "Has deixat per a més tard: {parts}. Ho trobaràs a Configuració.",
 
     cardAgain: "Repetir la preparació",
     cardAgainText: "Torna a passar per les cinc parts. No es perd res.",

@@ -19,9 +19,11 @@ const icons: Readonly<Record<SetupPart, IconName>> = {
 // wide screen.
 export function SetupMap({
   state,
+  current,
   onOpen,
 }: {
   readonly state: SetupState;
+  readonly current: SetupPart;
   readonly onOpen: (part: SetupPart) => void;
 }): ReactNode {
   const t = useT(messages);
@@ -36,7 +38,7 @@ export function SetupMap({
                 type="button"
                 className="setup-map__part"
                 data-state={progress}
-                {...(state.part === part ? { "aria-current": "step" as const } : {})}
+                {...(current === part ? { "aria-current": "step" as const } : {})}
                 onClick={() => {
                   onOpen(part);
                 }}

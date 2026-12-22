@@ -3,8 +3,9 @@ import { setupParts, type SetupState } from "../../../shared/setup.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { AgentAvatar, Button, Icon, Spinner } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Icon } from "../../app/ui/index.ts";
 import { agentPath, useAgents } from "../agents/index.tsx";
+import { AgentsLoading } from "./AgentsLoading.tsx";
 import { messages } from "./messages.ts";
 import type { PartProps } from "./parts.tsx";
 
@@ -13,12 +14,12 @@ export function Ready({ state, act }: Pick<PartProps, "act"> & { readonly state:
   const t = useT(messages);
   const { navigate } = useRouter();
   const features = useFeatures();
-  const { agents } = useAgents();
+  const { agents, error, reload } = useAgents();
   const { finished } = state;
   useEffect(() => {
     if (!finished) act({ do: "finish" });
   }, [finished, act]);
-  if (agents === undefined) return <Spinner />;
+  if (agents === undefined) return <AgentsLoading error={error} reload={reload} />;
   const agent = (agents.find((entry) => entry.agent.id === state.agent?.id) ?? agents[0])?.agent;
   const later = setupParts.filter((part) => state.parts[part] === "skipped").map((part) => t(part));
   const openChat = (): void => {
