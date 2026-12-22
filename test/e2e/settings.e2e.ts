@@ -42,6 +42,7 @@ test("a login that ended shows a red mark, and one tap leads to that login", asy
 test("a login problem in a chat leads to the AI that ran it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /Class helper/ }).click();
+  await page.getByRole("tab", { name: "Chat" }).click();
   await page.getByRole("textbox").last().fill("login please");
   await page.getByRole("textbox").last().press("Enter");
   await page.getByRole("link", { name: "Log in again" }).click();

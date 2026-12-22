@@ -14,10 +14,13 @@ export type AccessCheck = (request: Request) => AccessDecision | Promise<AccessD
 export interface AccessChecks {
   readonly add: (check: AccessCheck) => () => void;
   readonly run: (request: Request) => Promise<AccessDecision>;
+  // The `revoked` of a request that passed.
+  readonly revokedOf: (request: Request) => () => boolean;
 }
 
 export function accessChecks(): AccessChecks {
   const checks = new Set<AccessCheck>();
+  const passed = new WeakMap<Request, () => boolean>();
   return {
     add: (check) => {
       // A wrapper, so that the same function added twice is two checks with two undos.
@@ -34,9 +37,11 @@ export function accessChecks(): AccessChecks {
         if (!decision.allowed) return decision;
         if (decision.revoked !== undefined) revokers.push(decision.revoked);
       }
-      return revokers.length === 0
-        ? { allowed: true }
-        : { allowed: true, revoked: () => revokers.some((revoked) => revoked()) };
+      if (revokers.length === 0) return { allowed: true };
+      const revoked = (): boolean => revokers.some((each) => each());
+      passed.set(request, revoked);
+      return { allowed: true, revoked };
     },
+    revokedOf: (request) => passed.get(request) ?? ((): boolean => false),
   };
 }

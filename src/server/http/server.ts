@@ -3,6 +3,7 @@ import { streamHello, streamReset } from "../../shared/events.ts";
 import type { AccessCheck } from "./access.ts";
 import type { EventBus, ReplayFrom } from "./bus.ts";
 import { guardRequest } from "./guard.ts";
+import { answerTokenPage, type TokenPages } from "./token-pages.ts";
 import { createRouter, json, type Route } from "./router.ts";
 
 export interface HttpServerOptions {
@@ -12,6 +13,7 @@ export interface HttpServerOptions {
   readonly allowedHosts: (port: number) => readonly string[];
   // Who may use the API, after the Host/Origin guard. None: everyone the guard lets in.
   readonly checkAccess?: AccessCheck;
+  readonly tokenPages?: readonly TokenPages[];
   readonly webPage?: HTMLBundle;
   // Fixed addresses served from files, such as the manifest icons.
   readonly webFiles?: Readonly<Record<string, string>>;
@@ -76,6 +78,13 @@ export function startHttpServer(options: HttpServerOptions): Server<SocketData> 
         Object.entries(options.webFiles ?? {}).map(([path, file]) => [
           path,
           () => new Response(Bun.file(file)),
+        ]),
+      ),
+      ...Object.fromEntries(
+        (options.tokenPages ?? []).map((pages) => [
+          `${pages.prefix}*`,
+          (request: Request, server: Server<SocketData>) =>
+            answerTokenPage(pages, request, options.allowedHosts(server.port ?? options.port)),
         ]),
       ),
       "/api/*": api,

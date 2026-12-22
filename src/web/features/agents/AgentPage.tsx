@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { AgentDetail } from "../../../shared/agents.ts";
+import type { AgentDetail, AgentLayout } from "../../../shared/agents.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
 import type { AgentTab } from "../../app/feature.ts";
 import { translate } from "../../app/i18n/define.ts";
@@ -17,11 +17,11 @@ import { AgentSettings } from "./Settings.tsx";
 const reservedTabs = new Set(["settings", filesTab.id]);
 
 // The tabs of every feature, with the files tab of this feature, in their order. A tab with a kept
-// id, or the same id as an earlier one, is left out.
-export function agentTabs(tabs: readonly AgentTab[]): AgentTab[] {
+// id, the same id as an earlier one, or nothing to show for this folder is left out.
+export function agentTabs(tabs: readonly AgentTab[], layout: AgentLayout): AgentTab[] {
   const seen = new Set<string>();
   const usable = tabs.filter((tab) => {
-    if (reservedTabs.has(tab.id) || seen.has(tab.id)) return false;
+    if (reservedTabs.has(tab.id) || seen.has(tab.id) || tab.shows?.(layout) === false) return false;
     seen.add(tab.id);
     return true;
   });
@@ -124,7 +124,10 @@ export function AgentPage({
     );
   }
   if (detail === undefined) return <Spinner />;
-  const tabs = agentTabs(features.flatMap((feature) => feature.agent?.tabs ?? []));
+  const tabs = agentTabs(
+    features.flatMap((feature) => feature.agent?.tabs ?? []),
+    detail.layout,
+  );
   const current = tabs.find((item) => item.id === tab) ?? tabs[0];
   return (
     <div
