@@ -23,6 +23,6 @@ export const messages = defineMessages({
     usage: "Escriu un número de 1024 a 65535, o: agenthub port next",
     taken: "Un altre programa fa servir el port {port}. Tria un altre número, o executa: agenthub port next",
     noneFree: "No hi ha cap port lliure després del {port}. Tanca alguns programes i torna-ho a provar.",
-    saved: "Port {port} desat. L'adreça d'Agent Hub és ara {url}",
+    saved: "Port {port} desat. Ara l'adreça d'Agent Hub és {url}",
   },
 });

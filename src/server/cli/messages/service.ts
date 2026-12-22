@@ -25,15 +25,15 @@ export const messages = defineMessages({
       "Agent Hub se detiene al cerrar la sesión de este ordenador. Pide a un administrador que lo mantenga.",
   },
   ca: {
-    usage: "Tria'n una: install, remove o status. Per exemple: agenthub service status",
+    usage: "Tria una opció: install, remove o status. Per exemple: agenthub service status",
     installed: "Agent Hub ara s'engega sol en iniciar sessió.",
     notSaved:
-      "No s'ha pogut fer que Agent Hub s'engegui en iniciar sessió.\nTorna-ho a provar: agenthub service install. Si torna a fallar, demana ajuda.",
-    removed: "Agent Hub ja no s'engega en iniciar sessió. Els teus agents i dades no s'esborren.",
+      "No s'ha pogut configurar Agent Hub perquè s'engegui en iniciar sessió.\nTorna-ho a provar: agenthub service install. Si torna a fallar, demana ajuda.",
+    removed: "Agent Hub ja no s'engega en iniciar sessió. Els teus agents i les teves dades no s'esborren.",
     notRemoved: "No s'ha pogut desactivar Agent Hub. Torna-ho a provar: agenthub service remove",
     statusOn: "Agent Hub s'engega sol en iniciar sessió.",
     statusOff: "Agent Hub no s'engega sol. Per activar-ho, executa: agenthub service install",
     noLinger:
-      "Agent Hub s'atura en tancar la sessió d'aquest ordinador. Demana a un administrador que el mantingui.",
+      "Agent Hub s'atura quan tanques la sessió en aquest ordinador. Demana a un administrador que el mantingui engegat.",
   },
 });

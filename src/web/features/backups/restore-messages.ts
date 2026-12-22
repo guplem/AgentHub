@@ -157,7 +157,7 @@ export const restoreMessages = defineMessages({
     asNewText: "Va a una carpeta nova dins de {parent}.",
     changeParent: "Tria una altra carpeta",
     parentTitle: "On viurà l'agent?",
-    over: "En lloc de {name}",
+    over: "Al lloc de {name}",
     overText: "El que {name} té ara es desa en una còpia al costat. Els teus xats amb ell es queden.",
     overTitle: "Vols substituir el que {name} té ara?",
     overAsk:
@@ -182,7 +182,7 @@ export const restoreMessages = defineMessages({
     "problem-source-gone": "No es troba la còpia de seguretat. Connecta el disc i torna-ho a provar.",
     "problem-damaged": "Aquesta còpia no es pot llegir. Tria un altre dia.",
     "problem-bad-parent": "Aquesta carpeta és dins d'una còpia de seguretat. Tria'n una altra per a l'agent.",
-    "problem-interrupted": "Agent Hub es va tancar a mitges, així que no es va acabar. Torna-ho a provar.",
+    "problem-interrupted": "Agent Hub es va tancar abans d'acabar la recuperació. Torna-ho a provar.",
     halfDone: "Ha quedat a mitges. Torna-ho a provar, o agafa els fitxers de la carpeta de sota.",
     stop: "Atura",
     lookFailedTitle: "No s'ha pogut obrir aquest lloc",
@@ -190,12 +190,13 @@ export const restoreMessages = defineMessages({
     "problem-no-internet":
       "No s'ha pogut arribar a GitHub. Comprova la connexió a internet i torna-ho a provar.",
     "problem-signed-out":
-      "GitHub et demana que tornis a iniciar la sessió. Fes-ho a Còpies de seguretat i torna-ho a provar.",
-    leftOut: "Els fitxers amb contrasenyes i els molt grans no han estat mai a GitHub, així que no són aquí.",
+      "GitHub et demana que tornis a iniciar sessió. Fes-ho a Còpies de seguretat i torna-ho a provar.",
+    leftOut:
+      "Els fitxers amb contrasenyes i els molt grans no s'han copiat mai a GitHub, així que no són aquí.",
     lookFailedOnline:
-      "Comprova la connexió a internet. Si funciona, torna a iniciar la sessió a GitHub a Còpies de seguretat.",
-    unchanged: "No ha canviat res.",
-    safetyThere: "El que tenia abans està fora de perill en aquesta carpeta:",
+      "Comprova la connexió a internet. Si funciona, torna a iniciar sessió a GitHub a Còpies de seguretat.",
+    unchanged: "No s'ha canviat res.",
+    safetyThere: "El que tenia abans es conserva en aquesta carpeta:",
     retry: "Torna-ho a provar",
     today: "avui",
     yesterday: "ahir",

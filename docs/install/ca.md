@@ -1,4 +1,4 @@
-# Instal·lar Agent Hub
+# Instal·lació d'Agent Hub
 
 Agent Hub et permet gestionar els teus propis agents d'IA i parlar-hi des de qualsevol dispositiu. Aquesta guia l'instal·la a Windows. Al final hi ha una part curta per a Linux.
 
@@ -35,7 +35,7 @@ PowerShell escriu unes quantes línies. Es veuen així:
 
 La finestra mostra aquestes línies en l'idioma de Windows.
 
-Quan llegeixis "Agent Hub està a punt", el navegador obre Agent Hub. La configuració continua allà, pas a pas. Pots tancar la finestra de PowerShell.
+Quan llegeixis "Agent Hub està a punt", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar la finestra de PowerShell.
 
 ![El navegador amb Agent Hub](pictures/browser.svg)
 
@@ -75,7 +75,7 @@ Els colors:
 
 - Verd blavós: en marxa. El text diu "Agent Hub: A punt. Fes clic per obrir".
 - Verd blavós amb un punt blau: un agent està treballant.
-- Verd blavós amb un punt taronja: un agent et necessita. El text diu "Agent Hub: Un agent necessita la teva atenció".
+- Verd blavós amb un punt taronja: un agent et necessita. El text diu "Agent Hub: Un agent et necessita. Fes clic per obrir".
 - Vermell amb "!" a la bafarada: hi ha un problema. Passa el ratolí per la icona per llegir-lo. Diu el pas següent, per exemple "Agent Hub: No respon. Clic dret, Reinicia".
 - Gris: engegant-se o aturat.
 
@@ -84,9 +84,9 @@ Fes clic esquerre a la icona per obrir Agent Hub. Fes clic dret per obrir el men
 - **Obre Agent Hub**: obre la pàgina al navegador.
 - **Fes servir una altra adreça**: apareix quan un altre programa fa servir l'adreça. Fes-hi clic per triar-ne una de lliure.
 - **Reinicia**: atura Agent Hub i el torna a engegar.
-- **Tanca Agent Hub**: atura Agent Hub. Torna a engegar-se quan iniciïs sessió a Windows.
+- **Tanca Agent Hub**: atura Agent Hub. Es torna a engegar quan iniciïs sessió a Windows.
 
-## Desinstal·lar
+## Desinstal·lació
 
 Obre PowerShell com al pas 1 i enganxa aquesta línia:
 
@@ -96,8 +96,8 @@ irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | 
 
 Fa dues preguntes. Escriu `s` i prem Retorn per dir que sí, o `n` per dir que no.
 
-1. "Vols treure Agent Hub d'aquest ordinador? (s/n)" Sí treu el programa.
-2. "Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" Sí els esborra. No els conserva, i una instal·lació futura els trobarà.
+1. "Vols treure Agent Hub d'aquest ordinador? (s/n)" Si respons que sí, es treu el programa.
+2. "Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" Si respons que sí, s'esborren. Si respons que no, es conserven, i una instal·lació futura els trobarà.
 
 Les teves carpetes d'agents sempre es queden on són.
 

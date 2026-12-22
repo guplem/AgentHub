@@ -205,10 +205,10 @@ export const messages = defineMessages({
     agent2:
       "Un agent se'n recorda. Viu en una carpeta del teu ordinador. Allà guarda qui és, el que sap de tu i el que ha fet per a tu.",
     agent3:
-      "El programa d'IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
+      "La IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
     agentPicture: "El cervell i la carpeta junts fan un agent",
     brain: "El cervell",
-    brainText: "el programa d'IA",
+    brainText: "la IA",
     home: "La carpeta",
     homeText: "casa seva i la seva memòria",
     result: "El teu agent",
@@ -225,10 +225,10 @@ export const messages = defineMessages({
     good1: "Dona-li una sola feina. «La classe 4B» funciona millor que «tot».",
     good2: "Digues-li qui ets i què vols, com ho faries amb un ajudant nou el primer dia.",
     good3: "Dona-li exemples de veritat: un examen que t'agradi o una factura antiga.",
-    good4: "Quan faci alguna cosa malament, digues-li com la vols i afegeix: «recorda això».",
+    good4: "Quan faci alguna cosa malament, digues-li com ho vols i afegeix: «recorda això».",
     good5:
       "Quan demanis el mateix sovint, digues-li: «converteix això en una habilitat». La pròxima vegada n'hi haurà prou amb un toc.",
-    goodLink: "Crear un agent",
+    goodLink: "Crea un agent",
 
     phone1:
       "El teu ordinador fa la feina i el mòbil és una finestra per veure-la. Per això l'ordinador ha d'estar engegat i connectat a internet.",
@@ -238,7 +238,7 @@ export const messages = defineMessages({
     phoneComputer: "El teu ordinador",
     phoneStep1: "A l'ordinador, obre «Altres dispositius» i segueix els passos.",
     phoneStep2:
-      "Al mòbil, instal·la l'app de Tailscale. Inicia la sessió amb el mateix compte que a l'ordinador.",
+      "Al mòbil, instal·la l'app de Tailscale. Inicia sessió amb el mateix compte que a l'ordinador.",
     phoneStep3: "Amb la càmera del mòbil, escaneja el codi quadrat que mostra l'ordinador.",
     phoneStep4:
       "El mòbil mostra quatre lletres. A l'ordinador, Agent Hub te les demana: escriu-les i prem «Permet».",
@@ -257,8 +257,8 @@ export const messages = defineMessages({
 
     red1: "No pateixis. Els teus agents i els seus fitxers continuen allà. El vermell vol dir que hi ha una cosa que necessita la teva atenció.",
     redStep1: "Obre Configuració. El problema surt a dalt de tot.",
-    redStep2: "Prem el seu botó. Et porta al lloc correcte.",
-    redStep3: "Segueix el pas que hi vegis.",
+    redStep2: "Prem el botó del problema. Et porta on cal.",
+    redStep3: "Fes el pas que hi veuràs.",
     redLink: "Obre Configuració",
     redPageTitle: "La pàgina no s'obre a l'ordinador",
     redPageText:
@@ -266,12 +266,12 @@ export const messages = defineMessages({
     redPhoneTitle: "El mòbil no es connecta",
     redPhoneText:
       "Comprova que l'ordinador està engegat i no està en repòs. Després, comprova que l'app de Tailscale diu Connected a tots dos.",
-    redUpdateTitle: "Agent Hub fa una setmana que no s'actualitza",
+    redUpdateTitle: "Fa una setmana que Agent Hub no s'actualitza",
     redUpdateText:
       "Torna'l a instal·lar, igual que la primera vegada. Els teus agents i la teva configuració es conserven.",
     installLink: "Com s'instal·la (s'obre en una altra pestanya)",
 
-    ai1: "El programa d'IA és el cervell dels teus agents. Agent Hub és gratuït. El programa d'IA és d'una altra empresa, amb el seu compte i el seu preu.",
+    ai1: "La IA és el cervell dels teus agents. Agent Hub és gratuït. La IA és d'una altra empresa, amb el seu compte i el seu preu.",
     ai2: "El pots canviar quan vulguis. Els teus agents continuen igual.",
     ai3: "Si et diu que has arribat al límit, espera una estona. Si en aquell compte pagues pel que fas servir, també hi pots afegir saldo.",
     aiLink: "Tria o canvia la IA",
@@ -279,9 +279,9 @@ export const messages = defineMessages({
     privacy1:
       "Els teus agents, els seus fitxers i els teus xats són al teu ordinador. Agent Hub no té cap lloc propi a internet i ningú d'Agent Hub els veu.",
     privacy2:
-      "Per respondre't, la IA ha de llegir. El que escrius i els fitxers que llegeix l'agent van a l'empresa del teu programa d'IA: Anthropic si fas servir Claude, OpenAI si fas servir ChatGPT i Google si fas servir Antigravity. Amb Pi, van al servei que hagis triat.",
+      "Per respondre't, la IA ha de llegir. El que escrius i els fitxers que llegeix l'agent van a l'empresa de la teva IA: Anthropic si fas servir Claude, OpenAI si fas servir ChatGPT i Google si fas servir Antigravity. Amb Pi, van al servei que hagis triat.",
     privacy3:
       "Per això, no donis a un agent res que no puguis compartir, com dades d'alumnes o pacients. Pregunta-ho abans a la feina. Posar inicials en lloc de noms ajuda una mica, però tot i així algú pot endevinar qui és.",
-    privacy4: "Les teves còpies només van als llocs que tu triïs.",
+    privacy4: "Les teves còpies només van als llocs que tries.",
   },
 });

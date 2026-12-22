@@ -32,18 +32,18 @@ export const messages = defineMessages({
     navAlert: "Algo necesita tu atención",
   },
   ca: {
-    unreachableTitle: "No es pot arribar al teu ordinador",
+    unreachableTitle: "No es pot connectar amb el teu ordinador",
     unreachableText:
-      "Comprova que està encès i connectat a internet. En un mòbil, comprova que l'app de Tailscale diu Connected. Aquesta pàgina es torna a connectar sola.",
+      "Comprova que està engegat i connectat a internet. En un mòbil, comprova que l'app de Tailscale diu Connected. Aquesta pàgina es torna a connectar sola.",
     appName: "Agent Hub",
     navigation: "Menú principal",
-    connecting: "Connectant amb el teu ordinador…",
+    connecting: "S'està connectant amb el teu ordinador…",
     connected: "Connectat al teu ordinador",
-    reconnecting: "Intentant connectar amb el teu ordinador…",
+    reconnecting: "S'està intentant connectar amb el teu ordinador…",
     notFoundTitle: "Aquesta pàgina no existeix",
     notFoundText: "Potser l'adreça és antiga. Torna als teus agents.",
     notFoundAction: "Ves als meus agents",
-    navCount: "{count} nous",
+    navCount: "Novetats: {count}",
     navAlert: "Hi ha una cosa que necessita la teva atenció",
   },
 });

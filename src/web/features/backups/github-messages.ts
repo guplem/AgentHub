@@ -105,7 +105,7 @@ export const githubMessages = defineMessages({
     codeAccess:
       "GitHub pregunta si Agent Hub pot entrar als teus llocs privats. Agent Hub només fa servir el que crea per a la teva còpia.",
     openGitHub: "Obre GitHub",
-    waiting: "Esperant que ho facis a GitHub",
+    waiting: "T'esperem a GitHub",
     starting: "S'està demanant el teu codi",
     finishing: "S'està creant el teu lloc privat",
     cancel: "Cancel·la",
@@ -119,7 +119,7 @@ export const githubMessages = defineMessages({
     name: "GitHub",
     openSettings: "Obre'n la configuració a GitHub",
     open: "Mostra-ho a GitHub",
-    signIn: "Torna a iniciar la sessió",
+    signIn: "Torna a iniciar sessió",
     ownCopy:
       "Els seus fitxers tenen la seva pròpia còpia a internet. Els teus xats amb ell només van a una carpeta de còpia",
     "place-offline":
@@ -127,13 +127,12 @@ export const githubMessages = defineMessages({
     "place-offline-never":
       "Ara no es pot arribar a GitHub. La còpia continuarà automàticament quan torni la connexió.",
     "place-slow": "GitHub demana esperar una mica. La còpia continuarà automàticament.",
-    "place-signed-out": "GitHub et demana que tornis a iniciar la sessió.",
+    "place-signed-out": "GitHub et demana que tornis a iniciar sessió.",
     "place-public":
       "Ara tothom pot veure aquest lloc a GitHub, així que ja no s'hi copia res. Obre'n la configuració, prem «Change visibility» i tria que sigui privat.",
-    "place-changed":
-      "El teu lloc privat ja no és a GitHub. Torna a iniciar la sessió per crear-ne un de nou.",
+    "place-changed": "El teu lloc privat ja no és a GitHub. Torna a iniciar sessió per crear-ne un de nou.",
     "place-cannot-write": "GitHub no ha acceptat la còpia. Agent Hub ho torna a provar aviat.",
-    removeText: "Les còpies que ja hi ha a GitHub s'hi queden. Agent Hub oblida la teva sessió.",
+    removeText: "Les còpies que ja hi ha a GitHub s'hi queden. Agent Hub oblidarà el teu inici de sessió.",
     restoreText: "El teu lloc privat a internet",
   },
 });
