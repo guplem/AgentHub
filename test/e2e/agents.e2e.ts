@@ -133,17 +133,29 @@ test("Back in the browser goes one step in Create an agent, and keeps the text",
   await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
 });
 
-test("a reload in Create an agent leaves no empty steps behind", async ({ page }) => {
+test("a reload and a help page keep the text of Create an agent, and its way back", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Create an agent" }).click();
   await page.getByRole("button", { name: "Something else" }).click();
+  await page.getByLabel("In your own words").fill("Water my plants.");
   await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Name").fill("Plants");
   await page.reload();
-  await expect(page.getByRole("button", { name: "Something else" })).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveValue("Plants");
+  await page.getByRole("link", { name: "How do I make a good agent?" }).click();
+  await expect(page).toHaveURL(/\/help/);
+  await page.goBack();
+  await expect(page.getByLabel("Name")).toHaveValue("Plants");
+  await page.goBack();
+  await expect(page.getByLabel("In your own words")).toHaveValue("Water my plants.");
   await page.goBack();
   await expect(page.getByRole("button", { name: "Something else" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
+  // A new visit starts empty.
+  await page.getByRole("button", { name: "Create an agent" }).click();
+  await page.getByRole("button", { name: "Something else" }).click();
+  await expect(page.getByLabel("In your own words")).toHaveValue("");
 });
 
 test("the settings change the name, the trust, and remove the agent", async ({ page }) => {

@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
-import type { AgentColor } from "../../../../shared/agent-colors.ts";
-import {
-  Agent,
-  AgentDefaults,
-  type AgentIcon,
-  type AgentTemplateView,
-  type CreateAgentBody,
-} from "../../../../shared/agents.ts";
+import { Agent, AgentDefaults, type CreateAgentBody } from "../../../../shared/agents.ts";
 import { useFeatures } from "../../../app/agents-context.tsx";
 import { api } from "../../../app/api.ts";
 import { FolderPickerDialog } from "../../../app/folders/FolderPickerDialog.tsx";
@@ -30,55 +23,12 @@ import { useStepHistory } from "../../../app/use-step-history.ts";
 import { agentPath } from "../paths.ts";
 import { ColorPicker, IconPicker } from "../pickers.tsx";
 import { FolderNotes } from "./FolderNotes.tsx";
-import {
-  createNumber,
-  createTotal,
-  errorKey,
-  ideas,
-  newFolderPreview,
-  type CreateStep,
-  type Idea,
-} from "./logic.ts";
+import { CreateForm, emptyForm } from "./form.ts";
+import { Ideas } from "./Ideas.tsx";
+import { createNumber, createTotal, errorKey, newFolderPreview, type CreateStep } from "./logic.ts";
 import "./create.css";
 import { messages } from "./messages.ts";
 import { SuggestedAgent } from "./Suggestion.tsx";
-
-// What an agent can be for, as choices to tap.
-function Ideas({
-  onPick,
-  onOwn,
-}: {
-  readonly onPick: (idea: Idea) => void;
-  readonly onOwn: () => void;
-}): ReactNode {
-  const t = useT(messages);
-  return (
-    <ul className="agents-create__idea-list" aria-label={t("ideas")}>
-      {ideas.map((idea) => (
-        <li key={idea.key}>
-          <button
-            type="button"
-            className="agents-create__idea"
-            onClick={() => {
-              onPick(idea);
-            }}
-          >
-            <AgentAvatar color={idea.color} icon={idea.icon} />
-            <span>{t(`idea${idea.key}Name`)}</span>
-          </button>
-        </li>
-      ))}
-      <li>
-        <button type="button" className="agents-create__idea agents-create__idea--own" onClick={onOwn}>
-          <span className="agents-create__pencil">
-            <Icon name="pencil" />
-          </span>
-          <span>{t("own")}</span>
-        </button>
-      </li>
-    </ul>
-  );
-}
 
 // "Create an agent" in three short steps: what it is for, its name, where it lives. A later
 // feature may then open a chat that finishes the agent (`agent.afterCreate`).
@@ -97,17 +47,20 @@ export function CreateAgent({
   const t = useT(messages);
   const toast = useToast();
   const { language } = usePreferences();
-  const { step: at, go, back, finish } = useStepHistory<CreateStep | "picking">("ideas");
+  const {
+    step: at,
+    form,
+    change,
+    go,
+    back,
+    finish,
+  } = useStepHistory<CreateStep | "picking", CreateForm>("ideas", CreateForm, emptyForm);
   // The folder picker is a place of its own, so the Back of a phone closes it and nothing else.
   const picking = at === "picking";
   const step = picking ? "place" : at;
-  const [wroteOwn, setWroteOwn] = useState(false);
-  const [template, setTemplate] = useState<AgentTemplateView | null>(null);
-  const [name, setName] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [color, setColor] = useState<AgentColor>("blue");
-  const [icon, setIcon] = useState<AgentIcon>("bot");
-  const [parent, setParent] = useState<string | null>(null);
+  const { wroteOwn, template, name, purpose, color, icon } = form;
+  const [usualPlace, setUsualPlace] = useState<string | null>(null);
+  const parent = form.parent ?? usualPlace;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -131,7 +84,7 @@ export function CreateAgent({
     let current = true;
     void api.get("/api/agents/defaults", AgentDefaults).then(
       (defaults) => {
-        if (current) setParent((before) => before ?? defaults.parent);
+        if (current) setUsualPlace(defaults.parent);
       },
       () => undefined,
     );
@@ -140,31 +93,13 @@ export function CreateAgent({
     };
   }, []);
 
-  const begin = (from: {
-    readonly name: string;
-    readonly purpose: string;
-    readonly color: AgentColor;
-    readonly icon: AgentIcon;
-    readonly template: AgentTemplateView | null;
-  }): void => {
-    setName(from.name);
-    setPurpose(from.purpose);
-    setColor(from.color);
-    setIcon(from.icon);
-    setTemplate(from.template);
-    setWroteOwn(false);
+  const begin = (from: Omit<CreateForm, "wroteOwn" | "parent">): void => {
+    change({ ...from, wroteOwn: false });
     go("name");
   };
   const writeOwn = (): void => {
     // What they wrote before stays. An idea that they left behind does not.
-    if (!wroteOwn) {
-      setName("");
-      setPurpose("");
-      setColor("blue");
-      setIcon("bot");
-      setTemplate(null);
-    }
-    setWroteOwn(true);
+    if (!wroteOwn) change({ ...emptyForm, parent: form.parent, wroteOwn: true });
     go("own");
   };
   const next = (event: SyntheticEvent): void => {
@@ -246,7 +181,7 @@ export function CreateAgent({
       maxLength={2000}
       autoFocus={step === "own"}
       onChange={(event) => {
-        setPurpose(event.target.value);
+        change({ purpose: event.target.value });
       }}
     />
   );
@@ -277,7 +212,7 @@ export function CreateAgent({
                   maxLength={80}
                   autoFocus
                   onChange={(event) => {
-                    setName(event.target.value);
+                    change({ name: event.target.value });
                     if (event.target.value.trim() !== "") setError(null);
                   }}
                   {...(error === null ? {} : { error })}
@@ -285,8 +220,21 @@ export function CreateAgent({
               </div>
               <div>
                 <Disclosure label={t("lookStep")}>
-                  <ColorPicker label={t("color")} value={color} onChange={setColor} />
-                  <IconPicker label={t("icon")} color={color} value={icon} onChange={setIcon} />
+                  <ColorPicker
+                    label={t("color")}
+                    value={color}
+                    onChange={(next) => {
+                      change({ color: next });
+                    }}
+                  />
+                  <IconPicker
+                    label={t("icon")}
+                    color={color}
+                    value={icon}
+                    onChange={(next) => {
+                      change({ icon: next });
+                    }}
+                  />
                 </Disclosure>
                 {template === null && !wroteOwn && (
                   <Disclosure label={t("purposeStep")}>{purposeField(t("purpose"))}</Disclosure>
@@ -354,7 +302,7 @@ export function CreateAgent({
         title={t("pickTitle")}
         onClose={back}
         onPick={(path) => {
-          setParent(path);
+          change({ parent: path });
           back();
         }}
       />

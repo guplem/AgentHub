@@ -308,7 +308,7 @@ Each change in the settings of an agent saves by itself, and `SaveNote` says so 
 
 ### A form in steps
 
-A form with several steps on one address uses `useStepHistory` (`src/web/app/use-step-history.ts`): the Back of the browser and of the phone then goes one step back and keeps the text. End it with `finish`, which takes its steps out of the history. Show one way back on a page: the page's own link at the first step, the form's button after it.
+A form with several steps on one address uses `useStepHistory` (`src/web/app/use-step-history.ts`): the Back of the browser and of the phone then goes one step back. The hook holds what the person wrote, so a reload or a visit to a help page keeps it. End it with `finish`, which takes its steps out of the history. Show one way back on a page: the page's own link at the first step, the form's button after it.
 
 ### Add a text
 
