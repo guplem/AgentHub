@@ -3,9 +3,12 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isJunkFile } from "../../../../../src/server/features/backups/junk.ts";
+import { hasLinkOut } from "../../../../../src/server/features/backups/links.ts";
 import { mirror, type MirrorResult } from "../../../../../src/server/features/backups/mirror.ts";
+import { ownFolder } from "../../../../../src/server/features/backups/place.ts";
+import { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
 import { roleOf, syncedRootOf } from "../../../../../src/server/features/backups/protection.ts";
-import { isGone, scanFolder } from "../../../../../src/server/features/backups/scan.ts";
+import { holdsNothing, isGone, scanFolder } from "../../../../../src/server/features/backups/scan.ts";
 import { put, read, tempFolder } from "./disk.ts";
 
 let root = "";
@@ -97,4 +100,28 @@ test.if(onMac)("a locked file is copied, and a later change of it too", async ()
   } finally {
     for (const path of [file, join(target, "locked.md")]) lock("nouchg", path);
   }
+});
+
+test("an agent that holds a .nosync folder is not whole in iCloud", async () => {
+  await put(root, { "Class/a.md": "x", "Class/videos.nosync/film.mov": "y", "Gym/a.md": "x" });
+  expect(await hasLinkOut(join(root, "Class"), root, "icloud")).toBe(true);
+  expect(await hasLinkOut(join(root, "Gym"), root, "icloud")).toBe(false);
+  // Dropbox sends such a folder like any other.
+  expect(await hasLinkOut(join(root, "Class"), root, "dropbox")).toBe(false);
+});
+
+test("a record that iCloud moved away never starts a second copy", async () => {
+  const at = join(root, "Agent Hub Backup", ".agent-hub");
+  await put(at, { ".Class.json.icloud": "" });
+  await mkdir(join(root, "Agent Hub Backup", "Class"), { recursive: true });
+  const failure: unknown = await ownFolder(root, "some-id").catch((error: unknown) => error);
+  expect(failure).toBeInstanceOf(PlaceFailure);
+  expect((failure as PlaceFailure).reason).toBe("offline");
+});
+
+test("a folder with files that cannot be read now is not an empty one", () => {
+  const none = { files: new Map(), folders: new Set<string>(), unread: [], away: [] };
+  expect(holdsNothing(none)).toBe(true);
+  expect(holdsNothing({ ...none, unread: ["memory/a.md"] })).toBe(false);
+  expect(holdsNothing({ ...none, away: ["disk"] })).toBe(false);
 });

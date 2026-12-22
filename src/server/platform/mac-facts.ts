@@ -55,8 +55,11 @@ async function diskInfo(run: RunCommand, device: string): Promise<ReturnType<typ
 export async function macDiskOf(path: string, run: RunCommand = runCommand): Promise<string | null> {
   const device = deviceOf((await answer(run, ["df", "-P", path])) ?? "");
   if (device === null) return null;
-  // A network folder: "//ana@nas/copies".
-  if (device.startsWith("//")) return `network:${device.replace(/^\/\/(?:[^/@]*@)?/, "").toLowerCase()}`;
+  // A network folder: "//ana@nas/copies". Two folders of one server can be on one disk.
+  if (device.startsWith("//")) {
+    const [server = ""] = device.replace(/^\/\/(?:[^/@]*@)?/, "").split("/");
+    return `network:${server.toLowerCase()}`;
+  }
   if (!device.startsWith("/dev/")) return null;
   const found = await diskInfo(run, device);
   if (found === null) return null;
@@ -69,7 +72,9 @@ export async function macDiskOf(path: string, run: RunCommand = runCommand): Pro
 const MobileMe = z.object({
   Accounts: z.array(
     z.object({
-      Services: z.array(z.object({ Name: z.string().optional(), Enabled: z.unknown() })).optional(),
+      Services: z
+        .array(z.object({ Name: z.string().optional(), Enabled: z.unknown().optional() }))
+        .optional(),
     }),
   ),
 });
@@ -114,8 +119,10 @@ export async function cloudStorage(home: string, start: string): Promise<string[
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw error;
   });
+  // After a new sign-in, a program can leave the old folder behind as "... (9-9-24 10:05)".
+  const isOld = /\(.*\)$/;
   return names
-    .filter((name) => name === start || name.startsWith(`${start}-`))
+    .filter((name) => (name === start || name.startsWith(`${start}-`)) && !isOld.test(name))
     .map((name) => join(root, name));
 }
 

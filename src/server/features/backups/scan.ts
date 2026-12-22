@@ -62,7 +62,7 @@ async function entryOf(path: string): Promise<string | null> {
 
 // Before macOS 14, iCloud puts ".name.icloud" in the place of a file that is only online now.
 const cloudOnly = /^\.(.+)\.icloud$/;
-const isInCloudOnly = (path: string): Promise<boolean> =>
+export const isInCloudOnly = (path: string): Promise<boolean> =>
   lstat(join(dirname(path), `.${basename(path)}.icloud`)).then(
     () => true,
     () => false,
@@ -142,6 +142,10 @@ export async function scanFolder(root: string, exclude: readonly string[] = []):
   if (before === null || (await entryOf(root)) !== before) throw new AgentFailure("missing");
   return { files, folders, unread, away };
 }
+
+// True for a folder with nothing in it. What cannot be read now still counts as something.
+export const holdsNothing = ({ files, unread, away }: Scan): boolean =>
+  files.size === 0 && unread.length === 0 && away.length === 0;
 
 // Changes when any file or folder of the scan changes.
 export function fingerprint(scan: Scan): string {

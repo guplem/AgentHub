@@ -238,12 +238,16 @@ export async function macClouds(home: string = homedir(), run?: RunCommand): Pro
 }
 
 // True for the top of a Google Drive under ~/Library/CloudStorage. It takes no files: its folders do.
-export const isDriveTop = (path: string): boolean => basename(path).startsWith("GoogleDrive-");
+export const isDriveTop = (path: string, platform: NodeJS.Platform = process.platform): boolean =>
+  platform === "darwin" && basename(path).startsWith("GoogleDrive-");
 
 // The folder of the person in such a top. macOS can ask the person before a program looks inside, so this
 // waits until the person chooses a place.
-export async function ownFolderOf(path: string): Promise<string> {
-  if (!isDriveTop(path)) return path;
+export async function ownFolderOf(
+  path: string,
+  platform: NodeJS.Platform = process.platform,
+): Promise<string> {
+  if (!isDriveTop(path, platform)) return path;
   const names = await readdir(path).catch((): string[] => []);
   const [own] = isDrive(names) ? driveFolders(names) : [];
   return own === undefined ? path : join(path, own);

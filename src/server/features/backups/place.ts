@@ -13,7 +13,7 @@ import { busyCodes, renameRetrying, writeFileAtomic } from "../../state/files.ts
 import { folderNameFor } from "../agents/index.ts";
 import { mirror, placeFailure, type MirrorOptions, type MirrorResult } from "./mirror.ts";
 import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
-import { fullPath, type Scan } from "./scan.ts";
+import { isInCloudOnly, fullPath, type Scan } from "./scan.ts";
 import { zipFolder } from "./zip.ts";
 
 export const recordsFolder = ".agent-hub";
@@ -68,7 +68,11 @@ async function readRecord(root: string, folder: string): Promise<CopyRecord | nu
       text = await readFile(fullPath(recordFile(root, folder)), "utf8");
       break;
     } catch (error) {
-      if (codeOf(error) === "ENOENT") return null;
+      if (codeOf(error) === "ENOENT") {
+        // iCloud moved the record out of the computer. Without it, a second copy would start.
+        if (await isInCloudOnly(recordFile(root, folder))) throw new PlaceFailure("offline");
+        return null;
+      }
       if (attempt >= 5 || !busyCodes.has(codeOf(error))) throw error;
       await Bun.sleep(attempt * 50);
     }

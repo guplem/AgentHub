@@ -79,13 +79,29 @@ test("a disk image, a silent Mac and a volume on two disks never count as anothe
 
 test("a network folder is another place, whoever opened it", async () => {
   const at = (device: string): Promise<string | null> => macDiskOf("/x", mac({ "df -P": df(device, "/x") }));
-  expect(await at("//ana@NAS/copies")).toBe("network:nas/copies");
-  expect(await at("//NAS/copies")).toBe("network:nas/copies");
+  expect(await at("//ana@NAS/copies")).toBe("network:nas");
+  // Two folders of one server can be on one disk.
+  expect(await at("//NAS/agents")).toBe("network:nas");
   expect(await at("map auto_home")).toBeNull();
 });
 
 const account = (enabled: unknown): string =>
   JSON.stringify({ Accounts: [{ Services: [{ Name: "MOBILE_DOCUMENTS", Enabled: enabled }] }] });
+
+test("an account whose other services say nothing about themselves still tells about iCloud Drive", () => {
+  const text = JSON.stringify({
+    Accounts: [{ Services: [{ Name: "FAMILY" }, { Name: "MOBILE_DOCUMENTS", Enabled: true }] }, {}],
+  });
+  expect(iCloudDriveIsOn(text)).toBe(true);
+});
+
+test("the folder that a cloud program left behind after a new sign-in is not online", async () => {
+  const storage = join(root, "Library", "CloudStorage");
+  for (const name of ["GoogleDrive-ana@example.com", "GoogleDrive-ana@example.com (9-9-24 10:05)"])
+    await mkdir(join(storage, name), { recursive: true });
+  const report = await macClouds(root, mac({ ps: "Google Drive\n", defaults: "{}" }));
+  expect(report["google-drive"]).toEqual([join(storage, "GoogleDrive-ana@example.com")]);
+});
 
 test("iCloud Drive counts only when it is on", async () => {
   expect(iCloudDriveIsOn(account(true))).toBe(true);
@@ -120,8 +136,10 @@ test("the person's own folder of Google Drive takes the agents, not the top of i
   await mkdir(join(top, "Mi unidad"), { recursive: true });
   await mkdir(join(top, "Unidades compartidas"));
   await writeFile(join(top, ".hidden"), "");
-  expect(await ownFolderOf(top)).toBe(join(top, "Mi unidad"));
-  expect(await ownFolderOf(join(root, "Dropbox"))).toBe(join(root, "Dropbox"));
+  expect(await ownFolderOf(top, "darwin")).toBe(join(top, "Mi unidad"));
+  // On Linux such a name is an ordinary folder of the person.
+  expect(await ownFolderOf(top, "linux")).toBe(top);
+  expect(await ownFolderOf(join(root, "Dropbox"), "darwin")).toBe(join(root, "Dropbox"));
 });
 
 // The real Mac: a disk image lives on the disk of the computer.

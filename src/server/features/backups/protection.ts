@@ -43,13 +43,11 @@ export function holds(folder: string, path: string, windows: boolean): boolean {
   return back === "" || (back !== ".." && !back.startsWith(`..${sep}`) && !isAbsolute(back));
 }
 
-// iCloud never sends a folder whose name ends in ".nosync".
+// iCloud never sends a file or a folder whose name ends in ".nosync".
+export const neverInICloud = (name: string): boolean => name.toLowerCase().endsWith(".nosync");
+
 const staysHere = (root: SyncedRoot, path: string): boolean =>
-  root.program === "icloud" &&
-  path
-    .slice(root.path.length)
-    .split("/")
-    .some((part) => part.toLowerCase().endsWith(".nosync"));
+  root.program === "icloud" && path.slice(root.path.length).split("/").some(neverInICloud);
 
 export function syncedRootOf(
   path: string,
