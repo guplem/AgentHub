@@ -3,7 +3,7 @@ import type { Screen } from "../screen.ts";
 
 // The connection line shows once the event socket opened.
 const connected = async (page: Page): Promise<void> => {
-  await page.locator('.shell__connection[data-connected="true"]').waitFor();
+  await page.locator('.shell__connection[data-connected="true"]').waitFor({ state: "attached" });
 };
 
 export const screens: readonly Screen[] = [

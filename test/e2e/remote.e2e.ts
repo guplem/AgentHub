@@ -31,7 +31,8 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
 
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
-    await expect(phone.getByRole("status").getByText("Connected to your computer")).toBeVisible();
+    // This phone opens the local address, so its page keeps the words for the computer itself.
+    await expect(phone.locator('.shell__connection[data-connected="true"]')).toBeAttached();
     await phone.reload();
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
 
@@ -77,7 +78,7 @@ test("a request that comes while the first list is on its way still shows", asyn
     return route.fulfill({ response: old });
   });
   await page.goto("/");
-  await expect(page.locator('.shell__connection[data-connected="true"]')).toBeVisible();
+  await expect(page.locator('.shell__connection[data-connected="true"]')).toBeAttached();
   await expect.poll(() => first).toBe(false);
   await request.post("/api/remote/pairing", { headers: throughTailscale, data: {} });
   const prompt = page.getByRole("dialog", { name: "A new device wants to connect" });

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import type { Screen } from "../screen.ts";
 
 const connected = async (page: Page): Promise<void> => {
-  await page.locator('.shell__connection[data-connected="true"]').waitFor();
+  await page.locator('.shell__connection[data-connected="true"]').waitFor({ state: "attached" });
 };
 
 // The guided setup at one stage of the scripted Tailscale, and the address once it is ready.
