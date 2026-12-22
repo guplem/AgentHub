@@ -36,21 +36,24 @@ function Header({
   readonly settings: boolean;
 }): ReactNode {
   const t = useT(messages);
+  const { from } = useRouter();
   const features = useFeatures();
   const sides = features.flatMap((feature) => feature.agent?.side ?? []).sort((a, b) => a.order - b.order);
   const { agent, layout } = detail;
   const folderName = agent.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? agent.folder;
   return (
     <aside className="agent-page__side">
-      {/* One way back: from the settings to the agent, and from the agent to the list. */}
-      <Link to={settings ? agentPath(agent.id) : "/"} className="agent-page__back">
+      {/* One way back: from the settings to the chat or the agent, and from the agent to the list. */}
+      <Link to={settings ? (from ?? agentPath(agent.id)) : "/"} className="agent-page__back">
         <Icon name="chevron-left" size={18} />
-        {settings ? t("backToAgent") : t("back")}
+        {settings ? t(from === null ? "backToAgent" : "backToChat") : t("back")}
       </Link>
       <div className="agent-page__who">
         <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
         <div className="agent-page__names">
-          <h1 className="agent-page__name">{agent.name}</h1>
+          <h1 className="agent-page__name" title={agent.name}>
+            {agent.name}
+          </h1>
           <p className="agent-page__folder">{t("folderLabel", { name: folderName })}</p>
         </div>
         {!settings && (
@@ -157,7 +160,8 @@ export function AgentPage({
                 color={detail.agent.color}
                 label={t("tabs")}
                 onChange={(next) => {
-                  navigate(agentPath(id, next));
+                  const resume = tabs.find((item) => item.id === next)?.resume?.(id) ?? "";
+                  navigate(agentPath(id, next) + resume);
                 }}
               />
               <TabPanel tabs="agent-tabs" item={current.id} className="agent-page__panel">

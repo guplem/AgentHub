@@ -5,8 +5,8 @@ import { useApi } from "../../../app/api.ts";
 import type { AgentViewProps } from "../../../app/feature.ts";
 import { HelpLink } from "../../../app/help.tsx";
 import { useT } from "../../../app/i18n/index.ts";
-import { Link } from "../../../app/router.tsx";
-import { Button, Spinner } from "../../../app/ui/index.ts";
+import { Link, useRouter } from "../../../app/router.tsx";
+import { Button, Icon, Spinner } from "../../../app/ui/index.ts";
 import { FileView } from "./FileView.tsx";
 import { areaIcons, areaOfFolder, areasOf, filesPath, readFilesRoute, shownInArea } from "./logic.ts";
 import "./files.css";
@@ -137,11 +137,19 @@ function Crumbs({
 
 // The files tab: the parts of the agent in plain words, then any folder or file inside.
 export function FilesTab({ agent, layout, rest }: AgentViewProps): ReactNode {
+  const t = useT(messages);
+  const { from } = useRouter();
   const route = readFilesRoute(rest);
   if (layout === null) return <Spinner />;
   if (route.kind === "overview") return <Overview agent={agent} layout={layout} />;
   return (
     <div className="agent-files">
+      {from !== null && (
+        <Link to={from} className="agent-page__back">
+          <Icon name="chevron-left" size={18} />
+          {t("backToChat")}
+        </Link>
+      )}
       <Crumbs agent={agent} layout={layout} path={route.path} />
       {route.kind === "folder" ? (
         <Listing key={route.path} agent={agent} path={route.path} />

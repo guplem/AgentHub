@@ -44,13 +44,15 @@ test("a feature that only adds a tab owns no address", () => {
 });
 
 test("the tile says what matters most: a lost folder, new things, work, the last activity", () => {
-  const badge = { unread: 0, working: false, lastActivityAt: null };
+  const badge = { unread: 0, needsYou: false, working: false, lastActivityAt: null };
   expect(tileStatus(["missing-folder"], { ...badge, unread: 3 })).toEqual({ kind: "missing" });
   expect(tileStatus([], { ...badge, unread: 2, working: true })).toEqual({ kind: "unread", count: 2 });
+  // A question waits for the person: that matters more than what is new.
+  expect(tileStatus([], { ...badge, unread: 2, needsYou: true })).toEqual({ kind: "needs-you" });
   expect(tileStatus([], { ...badge, working: true })).toEqual({ kind: "working" });
   expect(tileStatus(["no-instructions"], { ...badge, lastActivityAt: "2026-12-21T08:10:00Z" })).toEqual({
     kind: "activity",
     at: "2026-12-21T08:10:00Z",
   });
-  expect(tileStatus([], badge)).toEqual({ kind: "ready" });
+  expect(tileStatus([], badge)).toEqual({ kind: "new" });
 });

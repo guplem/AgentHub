@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
-import { Agent, type UpdateAgentBody } from "../../../shared/agents.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Agent } from "../../../shared/agents.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
 import { api } from "../../app/api.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { Button, Card, Dialog, TextField, Toggle, useToast } from "../../app/ui/index.ts";
+import { Button, Card, Dialog, Toggle, useToast } from "../../app/ui/index.ts";
 import { AgentEngine } from "../engines/index.tsx";
 import { removingAgents } from "./data.ts";
 import { messages } from "./messages.ts";
+import { NameField } from "./NameField.tsx";
+import { aiAnchor } from "./paths.ts";
 import { Permissions } from "./Permissions.tsx";
 import { ColorPicker, IconPicker } from "./pickers.tsx";
+import { SaveNote } from "./SaveNote.tsx";
+import { useSaving } from "./saving.ts";
 
 // The settings of one agent. Each change saves at once.
 export function AgentSettings({
@@ -24,38 +28,16 @@ export function AgentSettings({
   const toast = useToast();
   const { navigate } = useRouter();
   const features = useFeatures();
-  const [name, setName] = useState(agent.name);
+  const { states, save } = useSaving(agent.id, onSaved);
   const [asking, setAsking] = useState(false);
   const [askingTrust, setAskingTrust] = useState(false);
-  const sent = useRef(0);
-  const shown = useRef(0);
   const [removing, setRemoving] = useState(false);
+  // "Choose another AI" of a chat comes straight to the AI.
+  const ai = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    setName(agent.name);
-  }, [agent.name]);
+    if (location.hash === `#${aiAnchor}`) ai.current?.scrollIntoView({ block: "center" });
+  }, []);
 
-  const save = async (change: UpdateAgentBody): Promise<void> => {
-    // The server saves the changes in order, so the answer to the latest one holds them all. An
-    // older answer that arrives late must not undo a newer change on the screen.
-    sent.current += 1;
-    const mine = sent.current;
-    try {
-      const saved = await api.patch(`/api/agents/${encodeURIComponent(agent.id)}`, change, Agent);
-      if (mine > shown.current) {
-        shown.current = mine;
-        onSaved(saved);
-      }
-      toast.show("success", t("saved"));
-    } catch {
-      toast.show("error", t("saveError"));
-    }
-  };
-  const onName = (event: SyntheticEvent): void => {
-    event.preventDefault();
-    const clean = name.replace(/\s+/g, " ").trim();
-    if (clean === "" || clean === agent.name) return;
-    void save({ name: clean });
-  };
   const remove = async (): Promise<void> => {
     setRemoving(true);
     removingAgents.add(agent.id);
@@ -76,48 +58,58 @@ export function AgentSettings({
       <h2 className="page__title">{t("settingsTitle")}</h2>
       <Card>
         <div className="stack">
-          <h3 className="page__heading">{t("lookSection")}</h3>
-          <form className="agents-settings__name" onSubmit={onName}>
-            <TextField
-              label={t("name")}
-              value={name}
-              maxLength={80}
-              onChange={(event) => {
-                setName(event.target.value);
-              }}
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              disabled={name.trim() === "" || name.trim() === agent.name}
-            >
-              {t("save")}
-            </Button>
-          </form>
-          <ColorPicker label={t("color")} value={agent.color} onChange={(color) => void save({ color })} />
+          <div className="agents-settings__head">
+            <h3 className="page__heading">{t("lookSection")}</h3>
+            <SaveNote state={states.look} />
+          </div>
+          <NameField
+            saved={agent.name}
+            state={states.name}
+            onSave={(name) => {
+              save("name", { name });
+            }}
+          />
+          <ColorPicker
+            label={t("color")}
+            value={agent.color}
+            onChange={(color) => {
+              save("look", { color });
+            }}
+          />
           <IconPicker
             label={t("icon")}
             color={agent.color}
             value={agent.icon}
-            onChange={(icon) => void save({ icon })}
+            onChange={(icon) => {
+              save("look", { icon });
+            }}
           />
         </div>
       </Card>
       <Card>
-        <div className="stack">
-          <AgentEngine value={agent.engine} onChange={(engine) => void save({ engine })} />
+        <div ref={ai} className="stack">
+          <AgentEngine
+            value={agent.engine}
+            onChange={(engine) => {
+              save("ai", { engine });
+            }}
+          />
+          <SaveNote state={states.ai} />
         </div>
       </Card>
       <Card>
         <div className="stack">
-          <h3 className="page__heading">{t("trustSection")}</h3>
+          <div className="agents-settings__head">
+            <h3 className="page__heading">{t("trustSection")}</h3>
+            <SaveNote state={states.trust} />
+          </div>
           <Toggle
             label={t("trust")}
             description={t("trustText")}
             checked={agent.trust === "full"}
             onChange={(on) => {
               if (on) setAskingTrust(true);
-              else void save({ trust: "ask" });
+              else save("trust", { trust: "ask" });
             }}
           />
           {agent.trust !== "full" && <Permissions agent={agent} />}
@@ -125,12 +117,17 @@ export function AgentSettings({
       </Card>
       <Card>
         <div className="stack">
-          <h3 className="page__heading">{t("backupSection")}</h3>
+          <div className="agents-settings__head">
+            <h3 className="page__heading">{t("backupSection")}</h3>
+            <SaveNote state={states.backup} />
+          </div>
           <Toggle
             label={t("backup")}
             description={t("backupText")}
             checked={agent.backup}
-            onChange={(on) => void save({ backup: on })}
+            onChange={(on) => {
+              save("backup", { backup: on });
+            }}
           />
           {features.map(({ id, agent: add }) =>
             add?.BackupNote === undefined ? null : <add.BackupNote key={id} agent={agent} />,
@@ -176,7 +173,7 @@ export function AgentSettings({
               variant="primary"
               onClick={() => {
                 setAskingTrust(false);
-                void save({ trust: "full" });
+                save("trust", { trust: "full" });
               }}
             >
               {t("trustYes")}

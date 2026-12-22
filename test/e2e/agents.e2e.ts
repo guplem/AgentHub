@@ -95,9 +95,14 @@ test("an agent can be created in three steps", async ({ page }) => {
 test("the settings change the name, the trust, and remove the agent", async ({ page }) => {
   await openAgent(page, "E2E helper");
   await page.getByRole("link", { name: "Agent settings" }).click();
-  await page.getByLabel("Name").fill("E2E renamed");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByLabel("Name").fill("E2E half way");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // It also saves when the person leaves at once.
+  await page.getByLabel("Name").fill("E2E renamed");
+  await page.getByRole("link", { name: "Back to the agent" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E renamed" })).toBeVisible();
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("E2E renamed");
 
   const colour = page.getByRole("radio", { name: "Purple", exact: true });
   const picture = page.getByRole("radio", { name: "Sport", exact: true });

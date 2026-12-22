@@ -2,6 +2,7 @@ import { defineMessages } from "../../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    backToChat: "Back to the chat",
     tab: "Files",
     about: "About this agent",
     aboutText: "Who it is, its goal and how it behaves",
@@ -36,6 +37,7 @@ export const messages = defineMessages({
     pdfHint: "If nothing shows, open it in a new tab.",
   },
   es: {
+    backToChat: "Volver al chat",
     tab: "Archivos",
     about: "Sobre este agente",
     aboutText: "Quién es, su objetivo y cómo se comporta",
@@ -70,6 +72,7 @@ export const messages = defineMessages({
     pdfHint: "Si no se ve nada, ábrelo en otra pestaña.",
   },
   ca: {
+    backToChat: "Torna al xat",
     tab: "Fitxers",
     about: "Sobre aquest agent",
     aboutText: "Qui és, el seu objectiu i com es comporta",

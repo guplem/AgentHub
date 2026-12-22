@@ -54,7 +54,11 @@
 }
 
 .agent-page__name {
+  display: -webkit-box;
+  overflow: hidden;
   font-size: var(--text-xl);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
 
@@ -207,15 +211,52 @@
   gap: var(--space-4);
 }
 
-.agents-settings__name {
+.agents-settings__head {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
 }
 
-.agents-settings__name .ui-field {
-  flex: 1;
-  min-width: 0;
+/* "Saved" stands at the right of the label of the field, so it moves nothing. */
+.agents-settings__name {
+  position: relative;
+}
+
+.agents-settings__name .agents-saved {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.agents-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.agents-saved[data-state="saved"] {
+  animation: agents-saved 4s ease-in forwards;
+}
+
+.agents-saved[data-state="error"] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+@keyframes agents-saved {
+  0%,
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 .agents-settings__label {

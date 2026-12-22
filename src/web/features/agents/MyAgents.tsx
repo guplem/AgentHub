@@ -23,11 +23,13 @@ function Tile({ entry }: { readonly entry: AgentEntry }): ReactNode {
       ? t("statusMissing")
       : shown.kind === "unread"
         ? t("statusUnread", { count: shown.count })
-        : shown.kind === "working"
-          ? t("statusWorking")
-          : shown.kind === "activity"
-            ? activityText(shown.at, new Date(), language, { today: t("today"), yesterday: t("yesterday") })
-            : t("statusReady");
+        : shown.kind === "needs-you"
+          ? t("statusNeedsYou")
+          : shown.kind === "working"
+            ? t("statusWorking")
+            : shown.kind === "activity"
+              ? activityText(shown.at, new Date(), language, { today: t("today"), yesterday: t("yesterday") })
+              : t("statusNew");
   const missing = shown.kind === "missing";
   return (
     <AgentTile

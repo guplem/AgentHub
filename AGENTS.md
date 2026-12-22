@@ -151,7 +151,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - `agent-hub/theme.css` (`theme.ts`, `panel.css`) gives it the page's own tokens, `--agent-bg` and `--agent-ink`. A new agent's `AGENTS.md` names its classes (`texts.ts`): keep both in step.
 - The server looks each second at the files that an open panel read, and `panels.changed` makes the page load it again.
 - The token ends when the person removes the device that opened it: `services.revokedOf(request)` tells that for anything that outlives its request.
-- Agent Hub adds one script as the first code of the panel (`panel-script.ts`). It tells the height and a failure of the panel's code, and takes WebRTC and inner frames away, because no policy stops WebRTC in Chromium. A page that tries hard may still get around the script, so a panel is never a safe place for code from a stranger.
+- Agent Hub adds one script as the first code of the panel (`panel-script.ts`). It tells the height and a failure of the panel's code, and takes WebRTC and inner frames away, because no policy stops WebRTC in Chromium. The policy says nothing about WebRTC: a browser that does not know the rule writes an error at each load. A page that tries hard may still get around the script, so a panel is never a safe place for code from a stranger.
 - The page hears three messages (`PanelMessage`): `agenthub.height` and `agenthub.problem` from that script, and `agenthub.chat`, which opens a new chat with an unsent text, only after a tap in the panel. Within 5 seconds of a tap elsewhere in Agent Hub, the panel must also hold the focus.
 - A changed panel loads behind the one that shows, and takes its place once it is quiet (`use-settle.ts`), so the page does not jump. The waiting frame is transparent, not hidden: a browser does not draw a hidden frame.
 - To open a chat with a prepared text from another feature, call `prepareChat(agentId, text)` of the chats feature and go to the address that it gives.
@@ -159,17 +159,18 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## Chats
 
 - The `chats` feature (`src/server/features/chats/`) keeps one file per chat in `state/chats/<id>.json` and runs its turns. `src/shared/chats.ts` holds the schemas, `src/shared/chat-changes.ts` the changes: the server and the page both apply each `ChatChange` with `applyChange`, so they always show the same chat.
-- `manager.ts` holds the rules: one turn at a time per chat; a message that comes during a turn waits in `queue` and joins the next turn; a message id runs once; after a failure or an interrupted turn nothing starts by itself, and a retry takes the messages that wait. `turn.ts` runs one turn and its cards; `recorder.ts` turns engine events into blocks; `recover.ts` repairs a chat after a crash; `deps.ts` is what a test replaces.
+- `manager.ts` holds the rules: one turn at a time per chat; a message that comes during a turn waits in `queue` and joins the next turn; a message id runs once; after a failure, a stop or an interrupted turn nothing starts by itself. The messages that wait stay in sight: the next message or a retry takes them along, `POST /api/chats/:id/queue` sends them, and `DELETE /api/chats/:id/queue/:message` takes one back. `turn.ts` runs one turn and its cards; `recorder.ts` turns engine events into blocks; `recover.ts` repairs a chat after a crash; `deps.ts` is what a test replaces.
 - A card (approval or questions) comes only from the port's `requestApproval` and `askQuestions`, never from the `approval_needed` event. The first answer counts, from any device; a card waits 24 hours at most.
 - A page reads `GET /api/chats/:id`, which gives the chat and its place in the event stream (`seq`), then applies the `chats.updated` events with a higher `seq`. `chats.listed` and `chats.removed` keep the list.
 - An engine that does not hold the conversation (the agent changed its AI, or the engine lost it) gets the earlier conversation as text (`prompt.ts`).
 - The backups reach the chats only through `chatArchive(services)` (`archive.ts`). `copies` gives a file per chat in `state/chat-copies/`, without what belongs to this computer (`forBackup`), so reading a chat or a running turn makes no new copy. `hold` keeps the chats of a backup hidden, with a mark in their folder, until `show` or `drop`; after a power cut, the next start shows them when their agent is there, and else removes them. A chat from a backup starts a new conversation with the AI, with the earlier one as text.
 - A chat takes its name from its first message by simple rules (`title.ts`). Never ask an AI for it: that would use up the person's plan, or cost money.
-- An engine describes a step with an English line of a fixed form ("Read memory/class.md", "Run: ..."). `steps.ts` on the page turns it into plain words in the person's language, with the file or the command as small text. Keep a new engine to those forms.
+- `GET /api/agents/:id/chats/search?text=` finds the chats that hold every word (`search.ts`). The list offers it from nine chats on.
+- An engine describes a step with an English line of a fixed form ("Read memory/class.md", "Run: ..."). `steps.ts` on the page, with the texts in `steps-messages.ts`, turns it into plain words in the person's language, with the file or the command as small text. Keep a new engine to those forms.
 - News (`news` ahead of `seen`) makes a chat unread. A page that shows the chat, with a sign of the person in the last 3 minutes (`src/web/app/somebody-there.ts`), calls `POST /api/chats/:id/seen`; when no page does so within 4 seconds, a notification goes out.
 - Attached files go to `attachments/` in the agent's folder (`POST /api/agents/:id/attachments?name=`, the bytes as the body). The files that a turn made come from comparing the folder before and after it.
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
-- The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` the unsent text. To open a new chat with a prepared text, call `prepareChat(agentId, text)` and go to the address that it gives.
+- The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` what is not sent yet: the text, the files and the picked skill. Any part of the page may add to a draft with `drafts().add`, and nothing goes out before the person sends it. A text in the main box answers the question that waits, when there is only one (`answeredBy` in `view.ts`). `use-rest.ts` keeps the conversation at its end, or at the top of the card that waits. To open a new chat with a prepared text, call `prepareChat(agentId, text)` and go to the address that it gives.
 - Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
 - In the demo, a message with "approval", "question", "tool", "login", "limit", "credit" or "fail" shows that state.
 
@@ -254,7 +255,8 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 1. Create `src/web/features/<name>/index.tsx` that exports `feature: WebFeature` with `id: "<name>"`, a `path` and a `Page`. Add `nav` (label, icon, order) to show it in the menu.
 2. Add one line to `src/web/features/index.ts`, sorted by name.
-3. Call the server with `api` or `useApi` (`src/web/app/api.ts`), and listen to events with `useEvent` (`src/web/app/events.tsx`).
+3. To offer a way back to the page before, such as from a file to its chat, open the address with `from` (`<Link from>` or `navigate(to, { from })`) and read it with `useRouter().from`. It stays with the address across a reload.
+4. Call the server with `api` or `useApi` (`src/web/app/api.ts`), and listen to events with `useEvent` (`src/web/app/events.tsx`).
 
 ### Engine screens
 
@@ -287,9 +289,12 @@ The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Anot
 
 - `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). `shows(layout)` leaves the tab out for some agents. Its `Panel` gets the agent, the layout of its folder and the rest of the address.
 - `side`: a list at the side of the agent page, such as the chats.
-- `useBadges`: a hook that gives `{ unread, working, lastActivityAt }` by agent id. Return the same object while nothing changes. The tiles and the navigation show the sum of all features.
+- A tab with `resume` goes back to where the person was in it, such as the chat that was open.
+- `useBadges`: a hook that gives `{ unread, needsYou, working, lastActivityAt }` by agent id. Return the same object while nothing changes. The tiles and the navigation show the sum of all features.
 - `FolderNote` and `BackupNote`: what a feature says about a folder before an agent lives in it, and about the backup of one agent in its settings.
 - `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.
+
+Each change in the settings of an agent saves by itself, and `SaveNote` says so beside it: no button, and no message over the page.
 
 `useAgents`, `useAgentDetail` and `agentPath` come from the feature's `index.tsx`. The folder picker (`src/web/app/folders/`) is for any feature that asks the person for a folder. `Markdown` in the kit shows Markdown safely, with links and pictures of the agent's folder through `resolveLink` and `resolveImage`.
 

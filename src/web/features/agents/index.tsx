@@ -18,7 +18,7 @@ export { SuggestedAgent } from "./create/Suggestion.tsx";
 export { useAgentDetail, useAgents } from "./data.ts";
 export { activityText } from "./format.ts";
 export { fileIcon, filePath } from "./files/logic.ts";
-export { agentPath } from "./paths.ts";
+export { agentAiPath, agentPath } from "./paths.ts";
 
 function AgentsPage({ rest }: PageProps): ReactNode {
   const route = readAgentsRoute(rest);
