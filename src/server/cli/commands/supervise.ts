@@ -1,6 +1,5 @@
 import { statSync } from "node:fs";
 import { readConfig } from "../../config.ts";
-import { startSupervisorInBackground } from "../../platform/background.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
 import { acquireInstanceLock, InstanceLockedError } from "../../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../../platform/local-server.ts";
@@ -18,6 +17,7 @@ import { readStartProblem } from "../../platform/start-problem.ts";
 import type { TrayPhase } from "../../platform/tray/view.ts";
 import { agenthubHome, agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
+import { handOver } from "../hand-over.ts";
 import { orphanLook, stopOrphan } from "../orphan.ts";
 import { startSupervisorTray } from "../supervise-tray.ts";
 
@@ -208,16 +208,11 @@ async function supervise(context: CliContext): Promise<number> {
     const code = await superviseUntilDone(context, log);
     log.line(`The supervisor ends with code ${String(code)}.`);
     if (code !== exitCodes.restart) return code;
-    // An update replaced the program: a new supervisor runs it. systemd and launchd start one by
-    // themselves on this code; elsewhere this supervisor starts it, once its lock is free.
-    if (context.env["AGENTHUB_SYSTEMD"] === "1" || isLaunchd(context)) return code;
+    // An update replaced the program: a new supervisor runs it. systemd starts one by itself
+    // on this code; elsewhere this supervisor starts it, once its lock is free.
+    if (context.env["AGENTHUB_SYSTEMD"] === "1") return code;
     lock.release();
-    const started = await startSupervisorInBackground(
-      system.self,
-      system.platform,
-      context.env,
-      system.spawn,
-    ).catch(() => false);
+    const started = await handOver(system, context.env).catch(() => false);
     log.line(started ? "A new supervisor starts the updated program." : "The new supervisor did not start.");
     return started ? exitCodes.clean : exitCodes.crash;
   } finally {

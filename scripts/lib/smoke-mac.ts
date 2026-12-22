@@ -130,6 +130,10 @@ export async function macUpdate(
     await until("launchd runs a new supervisor after the update", () =>
       Promise.resolve(supervisorPid() > 0 && supervisorPid() !== before),
     );
+  } catch (error) {
+    // launchd says why it does not start a program.
+    console.log(run(["launchctl", "print", job]).out);
+    throw error;
   } finally {
     for (const name of Object.keys(release)) run(["launchctl", "unsetenv", name]);
   }
