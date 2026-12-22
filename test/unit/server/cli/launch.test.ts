@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { CliContext } from "../../../../src/server/cli/command.ts";
+import { runCli } from "../../../../src/server/cli/index.ts";
 import { claimLaunch, launch, type LaunchTimes } from "../../../../src/server/cli/launch.ts";
 import { readLocalStatus } from "../../../../src/server/platform/local-server.ts";
 import { readStoredPort, storePort } from "../../../../src/server/platform/port.ts";
@@ -252,6 +253,19 @@ test("wrong settings show that Agent Hub did not start", async () => {
   const launching = go(context({ extra: { AGENTHUB_PORT: "many" } }), { pageLifeMs: 300 });
   expect(await (await fetch(await openedTab())).text()).toContain("Agent Hub did not start");
   expect(await launching).toBe(0);
+});
+
+test("a data home that takes no file still shows that Agent Hub did not start", async () => {
+  // A file where the folders go, as a stand-in for a full disk.
+  const blocked = join(home, "blocked");
+  writeFileSync(blocked, "");
+  const given = context({ extra: { AGENTHUB_HOME: blocked, AGENTHUB_PORT: "many" } });
+  void runCli({ ...given, argv: ["launch"] });
+  const tab = await openedTab();
+  expect(await (await fetch(tab)).text()).toContain("Agent Hub did not start");
+  // The page has no claim that an uninstall could take away, so it stays.
+  await Bun.sleep(1_500);
+  expect((await fetch(tab)).status).toBe(200);
 });
 
 test("a claim blocks a second launch while the first works, and for a double click after it", () => {

@@ -129,10 +129,13 @@ async function atMost(work: Promise<unknown>, ms: number): Promise<void> {
 
 // Settles when an uninstall took the claim away (`agenthub service remove`): Windows removes no
 // program that runs, and a person can leave the page of a problem open.
-function untilRemoved(claim: string): { readonly gone: Promise<unknown>; readonly stop: () => void } {
+function untilRemoved(removed: () => boolean): {
+  readonly gone: Promise<unknown>;
+  readonly stop: () => void;
+} {
   const gone = Promise.withResolvers<null>();
   const timer = setInterval(() => {
-    if (!existsSync(claim)) gone.resolve(null);
+    if (removed()) gone.resolve(null);
   }, 1_000);
   return {
     gone: gone.promise,
@@ -150,10 +153,18 @@ export async function launch(
   times: LaunchTimes = {},
 ): Promise<number> {
   const claim = launchClaim(given.env);
-  if (!claimLaunch(claim, given.system)) {
-    log("Agent Hub is being opened already, so this launch ends.");
-    return exitCodes.clean;
+  let claimed = true;
+  try {
+    if (!claimLaunch(claim, given.system)) {
+      log("Agent Hub is being opened already, so this launch ends.");
+      return exitCodes.clean;
+    }
+  } catch (error) {
+    // Such as a full disk. The start says what is wrong; two tabs are better than none.
+    claimed = false;
+    log(`The launch could not write its claim: ${String(error)}`);
   }
+  const removed = (): boolean => claimed && !existsSync(claim);
   // An uninstall also ends a start that still waits, before it starts Agent Hub again.
   const context: CliContext = {
     ...given,
@@ -161,7 +172,7 @@ export async function launch(
       ...given.system,
       sleep: async (ms) => {
         await given.system.sleep(ms);
-        if (!existsSync(claim)) throw new Error("an uninstall ended this launch");
+        if (removed()) throw new Error("an uninstall ended this launch");
       },
     },
   };
@@ -190,7 +201,7 @@ export async function launch(
   };
 
   await atMost(work(start), times.slowMs ?? slowMs);
-  if (!existsSync(claim)) return exitCodes.clean;
+  if (removed()) return exitCodes.clean;
   if (now.state.kind === "ready") {
     const opened = await open(now.state.url);
     endClaim(claim);
@@ -205,9 +216,9 @@ export async function launch(
     const opened = await open(page.url);
     endClaim(claim);
     if (!opened) return exitCodes.crash;
-    const removed = untilRemoved(claim);
-    await atMost(Promise.race([page.finished, removed.gone]), times.pageLifeMs ?? pageLifeMs);
-    removed.stop();
+    const uninstall = untilRemoved(removed);
+    await atMost(Promise.race([page.finished, uninstall.gone]), times.pageLifeMs ?? pageLifeMs);
+    uninstall.stop();
     await Bun.sleep(lastAnswerMs);
     return exitCodes.clean;
   } finally {
