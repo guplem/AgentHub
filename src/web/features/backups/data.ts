@@ -4,7 +4,8 @@ import { streamReset } from "../../../shared/events.ts";
 import { api } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { usePreferences } from "../../app/preferences.tsx";
-import { useT } from "../../app/i18n/index.ts";
+import type { HealthProblem } from "../../app/feature.ts";
+import { text, useT } from "../../app/i18n/index.ts";
 import { messages } from "./messages.ts";
 import { agoText } from "./words.ts";
 
@@ -39,16 +40,22 @@ export function useBackups(): Backups {
   return { view, failed, reload, set: setView };
 }
 
-export interface BackupHealth {
-  // True when the person must do something: settings show a red mark.
-  readonly broken: boolean;
-  readonly lastCopyAt: string | null;
-}
+const healthy: readonly HealthProblem[] = [];
+const broken: readonly HealthProblem[] = [
+  {
+    id: "backups",
+    area: "backups",
+    title: text(messages, "state-problem"),
+    text: text(messages, "healthText"),
+    action: text(messages, "healthFix"),
+    to: "/settings/backups",
+  },
+];
 
-// The health of the backups at a glance. Undefined while it loads.
-export function useBackupHealth(): BackupHealth | undefined {
+// A place that is away for a few days is no problem: `view.state` decides.
+export function useBackupHealth(): readonly HealthProblem[] {
   const { view } = useBackups();
-  return view === undefined ? undefined : { broken: view.state === "problem", lastCopyAt: view.lastCopyAt };
+  return view?.state === "problem" ? broken : healthy;
 }
 
 // Words for how long ago something was. They stay true while the page is open.

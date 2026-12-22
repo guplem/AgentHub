@@ -2,6 +2,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    healthText: "The newest changes of your agents have no second copy.",
+    healthFix: "See what to do",
     title: "Backups",
     back: "Settings",
     explain:
@@ -89,6 +91,8 @@ export const messages = defineMessages({
     seeBackups: "See my backups",
   },
   es: {
+    healthText: "Los últimos cambios de tus agentes no tienen una segunda copia.",
+    healthFix: "Ver qué hacer",
     title: "Copias de seguridad",
     back: "Ajustes",
     explain:
@@ -176,6 +180,8 @@ export const messages = defineMessages({
     seeBackups: "Ver mis copias de seguridad",
   },
   ca: {
+    healthText: "Els últims canvis dels teus agents no tenen una segona còpia.",
+    healthFix: "Veure què cal fer",
     title: "Còpies de seguretat",
     back: "Configuració",
     explain:
