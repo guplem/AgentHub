@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
@@ -31,6 +31,11 @@ export function AgentEngine({
   const id = useId();
   // The other choices wait behind a button: most agents use the same AI as the rest.
   const [open, setOpen] = useState(false);
+  // The button goes away when it opens the list, so the focus goes to the AI in use.
+  const rowsRef = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (open) rowsRef.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+  }, [open]);
   const { list, defaultEngine, failed, reload } = useEngines();
   const shared = defaultEngine ?? list?.find(isReady)?.name ?? null;
   const sharedInfo = list?.find((item) => item.name === shared);
@@ -61,7 +66,7 @@ export function AgentEngine({
     }),
   ];
   return (
-    <fieldset className="engine-rows">
+    <fieldset ref={rowsRef} className="engine-rows">
       <legend className="engine-rows__legend">{t("agentAi")}</legend>
       {failed && list === null && (
         <div className="stack" role="alert">

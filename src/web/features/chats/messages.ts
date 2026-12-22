@@ -3,6 +3,9 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of the chats.
 export const messages = defineMessages({
   en: {
+    stepWatch: "Checks on a program that still runs",
+    stepHelpers: "Checks on its helpers",
+    stepHelper: "Starts a helper",
     stepOwn: "Organises its work",
     stepTool: "Uses a tool",
     stepPicture: "Makes a picture",
@@ -128,6 +131,9 @@ export const messages = defineMessages({
     finishAgentPurpose: "This is what I want you to help me with: {purpose}",
   },
   es: {
+    stepWatch: "Mira cómo va un programa que sigue en marcha",
+    stepHelpers: "Mira cómo van sus ayudantes",
+    stepHelper: "Pone en marcha un ayudante",
     stepOwn: "Organiza su trabajo",
     stepTool: "Usa una herramienta",
     stepPicture: "Hace una imagen",
@@ -255,6 +261,9 @@ export const messages = defineMessages({
     finishAgentPurpose: "Quiero que me ayudes con esto: {purpose}",
   },
   ca: {
+    stepWatch: "Mira com va un programa que encara està en marxa",
+    stepHelpers: "Mira com van els seus ajudants",
+    stepHelper: "Posa en marxa un ajudant",
     stepOwn: "Organitza la seva feina",
     stepTool: "Fa servir una eina",
     stepPicture: "Fa una imatge",
