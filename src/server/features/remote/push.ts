@@ -4,7 +4,7 @@
 // payload encryption, only the VAPID signature (RFC 8292). The key lives in the data home.
 import { createPrivateKey, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { z } from "zod";
-import { PushNotice, type PushMessage, type PushSubscriptionBody } from "../../../shared/remote.ts";
+import { inViewMs, PushNotice, type PushMessage, type PushSubscriptionBody } from "../../../shared/remote.ts";
 import { HttpError } from "../../http/router.ts";
 import type { JsonStore } from "../../state/store.ts";
 
@@ -70,11 +70,27 @@ export function isPushEndpoint(endpoint: string): boolean {
 const base64url = (data: Buffer | string): string => Buffer.from(data).toString("base64url");
 
 export class WebPush {
+  // The page on the screen of each device, by its subscription.
+  private readonly pages = new Map<string, { readonly page: string; readonly until: number }>();
+
   constructor(
     private readonly store: JsonStore<StoredPush>,
     private readonly now: () => Date,
     private readonly send: PushSender = fetchSender,
   ) {}
+
+  // A page that is on the screen of a device says which one it is, again and again (`InViewBody`). Null:
+  // it is gone from the screen.
+  inView(endpoint: string, page: string | null): void {
+    if (page === null) this.pages.delete(endpoint);
+    else if (this.pages.size < maxDevices || this.pages.has(endpoint))
+      this.pages.set(endpoint, { page, until: this.now().getTime() + inViewMs });
+  }
+
+  private shows(endpoint: string, page: string): boolean {
+    const shown = this.pages.get(endpoint);
+    return shown?.page === page && shown.until > this.now().getTime();
+  }
 
   // The public key that a browser needs to subscribe: the uncompressed point, base64url.
   async publicKey(): Promise<string> {
@@ -125,10 +141,12 @@ export class WebPush {
     return (await this.store.read()).subscriptions.find((each) => each.endpoint === endpoint)?.notice ?? null;
   }
 
-  // Shows a message on every subscribed device, each in its own language. Never throws: a notice
+  // Shows a message on every subscribed device, each in its own language, but on one that has the
+  // page of the message on its screen. Never throws: a notice
   // must not break the feature that sends it.
   async notify(message: PushMessage): Promise<void> {
     await this.deliver((target) => {
+      if (this.shows(target.endpoint, message.url)) return null;
       const text = message.texts[target.language];
       return { ...text, url: message.url, ...(message.tag === undefined ? {} : { tag: message.tag }) };
     });

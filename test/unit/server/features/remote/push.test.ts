@@ -147,3 +147,40 @@ test("a test goes only to the device that asked, and a failing sender breaks not
   await broken.notify(message);
   expect(await broken.isSubscribed(endpoint)).toBe(true);
 });
+
+test("a device that shows the page gets no notification about it, and the others do", async () => {
+  let now = new Date("2026-12-21T10:00:00Z");
+  const store = jsonStore(join(folder, "remote.push.json"), StoredPush, () => ({
+    privateKey: null,
+    subscriptions: [],
+  }));
+  const push = new WebPush(
+    store,
+    () => now,
+    (request) => {
+      sent.push(request);
+      return Promise.resolve(201);
+    },
+  );
+  const phone = "https://web.push.apple.com/phone";
+  for (const each of [endpoint, phone])
+    await push.subscribe({ endpoint: each, keys, language: "en" as const }, null);
+  const goesTo = async (): Promise<string[]> => {
+    sent.length = 0;
+    await push.notify(message);
+    return sent.map((request) => request.endpoint);
+  };
+  push.inView(endpoint, message.url);
+  expect(await goesTo()).toEqual([phone]);
+  expect(await push.latest(endpoint)).toBeNull();
+  // Another page of Agent Hub does not count, nor one that the screen no longer shows.
+  push.inView(endpoint, "/settings");
+  expect(await goesTo()).toEqual([endpoint, phone]);
+  push.inView(endpoint, message.url);
+  push.inView(endpoint, null);
+  expect(await goesTo()).toEqual([endpoint, phone]);
+  // A device that went away with no word.
+  push.inView(endpoint, message.url);
+  now = new Date("2026-12-21T10:01:01Z");
+  expect(await goesTo()).toEqual([endpoint, phone]);
+});
