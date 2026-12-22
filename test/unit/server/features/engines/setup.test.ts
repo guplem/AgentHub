@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { createEngineRegistry, type EngineRegistry } from "../../../../../src/server/engine/registry.ts";
 import { createSetupService, type SetupService } from "../../../../../src/server/features/engines/setup.ts";
 import { createEventBus } from "../../../../../src/server/http/bus.ts";
+import { engineChanged } from "../../../../../src/shared/engine-setup.ts";
+import { readEvent } from "../../../../../src/shared/events.ts";
 
 function service(options: { loginMs?: number } = {}): { engines: EngineRegistry; setup: SetupService } {
   const engines = createEngineRegistry({ AGENTHUB_ENGINE: "fake" }, []);
@@ -29,4 +31,18 @@ test("a status check that hangs keeps the last known status", async () => {
   expect((await setup.info("pi")).status.installed).toBe(true);
   Object.assign(pi.setup, { detect: () => new Promise(() => undefined) });
   expect((await setup.info("pi")).status.installed).toBe(true);
+});
+
+test("a recheck tells the pages about a login that ended", async () => {
+  const engines = createEngineRegistry({ AGENTHUB_ENGINE: "fake" }, []);
+  const bus = createEventBus();
+  const setup = createSetupService({ engines, bus });
+  const told: string[] = [];
+  bus.subscribe((envelope) => {
+    const info = readEvent(engineChanged, envelope);
+    if (info !== null && !info.status.loggedIn) told.push(info.name);
+  });
+  engines.resetFake("codex", { installed: true, loggedIn: false });
+  await setup.recheck();
+  expect(told).toEqual(["codex"]);
 });

@@ -75,6 +75,9 @@ export const RemoteStatus = z.object({
   hint: z.enum(["operator"]).nullable(),
   // Agent Hub asks Tailscale for a sign-in link now.
   busy: z.boolean(),
+  // Remote access worked before, and has been away for some minutes. A setup that was never finished
+  // is not broken.
+  broken: z.boolean(),
 });
 export type RemoteStatus = z.infer<typeof RemoteStatus>;
 

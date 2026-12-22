@@ -55,6 +55,8 @@ export interface SetupService {
   readonly cancelLogin: (name: EngineName) => void;
   readonly validate: (name: EngineName) => Promise<ValidateResult>;
   readonly logout: (name: EngineName) => Promise<EngineInfo>;
+  // Asks every program again and tells the pages, such as after a turn whose login was refused.
+  readonly recheck: () => Promise<void>;
   // Drops the install and login state of one engine, after the demo reset it.
   readonly forget: (name: EngineName) => Promise<EngineInfo>;
   readonly stop: () => void;
@@ -241,6 +243,10 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     cancelLogin,
     validate,
     logout,
+    recheck: async (): Promise<void> => {
+      for (const name of engineNames)
+        if (engines.get(name) !== null) bus.publish(engineChanged, await info(name));
+    },
     forget: async (name: EngineName): Promise<EngineInfo> => {
       installAborts.get(name)?.abort();
       installAborts.delete(name);
