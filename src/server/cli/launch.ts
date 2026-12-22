@@ -8,6 +8,7 @@ import { exitCodes } from "../platform/exit-codes.ts";
 import { localUrl } from "../platform/local-server.ts";
 import { isPortFree, nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
+import { busyCodes } from "../state/files.ts";
 import { agenthubHome, agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
 import { serveLaunchPage, type LaunchAction, type LaunchState } from "./launch-page.ts";
@@ -23,6 +24,8 @@ const lastAnswerMs = 1_000;
 const doubleClickMs = 1_500;
 // A claim older than this is left from a crash: nothing opened by then.
 const claimMs = 60_000;
+const guardAttempts = 20;
+const guardPauseMs = 25;
 
 export interface LaunchTimes {
   readonly slowMs?: number;
@@ -50,6 +53,9 @@ export function claimLaunch(
   file: string,
   system: Pick<CliContext["system"], "pid" | "isProcessAlive">,
   now: number = Date.now(),
+  makeGuard: (path: string) => void = (path) => {
+    writeFileSync(path, "", { flag: "wx" });
+  },
 ): boolean {
   mkdirSync(dirname(file), { recursive: true });
   // Two clicks can look at the claim at the same moment. Only the one that makes this file goes on.
@@ -59,11 +65,17 @@ export function claimLaunch(
   } catch {
     // No other launch looks at it.
   }
-  try {
-    writeFileSync(guard, "", { flag: "wx" });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
-    throw error;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      makeGuard(guard);
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (code === "EEXIST") return false;
+      // Windows refuses a file that the other launch deletes at this moment.
+      if (attempt >= guardAttempts || !busyCodes.has(code)) throw error;
+      Bun.sleepSync(guardPauseMs);
+    }
   }
   try {
     if (isClaimed(file, system, now)) return false;

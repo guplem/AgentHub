@@ -4,6 +4,7 @@
 // matters more than security here: these rules keep a person informed, they are not a sandbox.
 import { posix, win32 } from "node:path";
 import type { ActionKind } from "../../shared/engine-events.ts";
+import { nameKey } from "../platform/same-name.ts";
 
 export type Platform = NodeJS.Platform;
 
@@ -15,14 +16,13 @@ function pathsOf(platform: Platform): typeof posix {
 const homeStart = /^(?:~|\$\{?HOME\b|\$env:USERPROFILE|%USERPROFILE%|%HOMEPATH%)/i;
 
 // True when `target` is the folder or inside it. A relative target counts from the folder.
-// Windows compares without case and with either slash.
+// Windows and a Mac compare without case, and Windows takes either slash.
 export function isInside(folder: string, target: string, platform: Platform = process.platform): boolean {
   // A home path names the person's own folder, never the agent's.
   if (homeStart.test(target)) return false;
   const paths = pathsOf(platform);
-  const fold = (path: string): string => (platform === "win32" ? path.toLowerCase() : path);
-  const root = fold(paths.resolve(folder));
-  const full = fold(paths.resolve(folder, target));
+  const root = nameKey(paths.resolve(folder), platform);
+  const full = nameKey(paths.resolve(folder, target), platform);
   const between = paths.relative(root, full);
   const climbs = between === ".." || between.startsWith(`..${paths.sep}`);
   return between === "" || (!climbs && !paths.isAbsolute(between));

@@ -282,3 +282,23 @@ test("a claim blocks a second launch while the first works, and for a double cli
   utimesSync(file, before, before);
   expect(claimLaunch(file, alive)).toBe(true);
 });
+
+// Windows answers EPERM for a file that another program deletes at that moment.
+test("two clicks where Windows still deletes the guard of the other one open one tab", () => {
+  const file = join(home, "state", "launch.json");
+  const alive = { pid: 11, isProcessAlive: () => true };
+  const refused = (): never => {
+    throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+  };
+  let tries = 0;
+  const guard = (path: string): void => {
+    tries += 1;
+    if (tries < 3) refused();
+    writeFileSync(path, "", { flag: "wx" });
+  };
+  expect(claimLaunch(file, alive)).toBe(true);
+  expect(claimLaunch(file, alive, Date.now(), guard)).toBe(false);
+  expect(tries).toBe(3);
+  // A folder that takes no files is another problem, and the launch says so in its log.
+  expect(() => claimLaunch(file, alive, Date.now(), refused)).toThrow("EPERM");
+});

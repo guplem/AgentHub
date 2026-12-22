@@ -2,7 +2,7 @@
 // the release binaries. With no target it builds the one for this machine.
 import { mkdirSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { compileArgs, isTarget, targets, type Target } from "./lib/build-args.ts";
+import { compileArgs, hostTarget, isTarget, signArgs, targets, type Target } from "./lib/build-args.ts";
 
 const { values } = parseArgs({
   options: {
@@ -12,7 +12,7 @@ const { values } = parseArgs({
     outdir: { type: "string", default: "dist" },
   },
 });
-const here = `${process.platform === "win32" ? "windows" : process.platform}-${process.arch}`;
+const here = hostTarget(process.platform, process.arch);
 const wanted = values.target.length === 0 ? [here] : values.target;
 const chosen: Target[] = [];
 for (const target of wanted) {
@@ -39,4 +39,16 @@ for (const target of chosen) {
   });
   const build = Bun.spawn([process.execPath, ...args], { stdio: ["ignore", "inherit", "inherit"] });
   if ((await build.exited) !== 0) process.exit(1);
+  if (!target.startsWith("macos-")) continue;
+  if (process.platform !== "darwin") {
+    console.warn(
+      "Building a Mac binary off a Mac: it keeps the signature of Bun. The release signs it on a Mac.",
+    );
+    continue;
+  }
+  const file = `${values.outdir}/${targets[target]}`;
+  for (const command of [signArgs(file), ["codesign", "--verify", "--strict", file]]) {
+    const signing = Bun.spawn(command, { stdio: ["ignore", "inherit", "inherit"] });
+    if ((await signing.exited) !== 0) process.exit(1);
+  }
 }
