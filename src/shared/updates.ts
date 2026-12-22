@@ -9,6 +9,8 @@ export const UpdatesStatus = z.object({
   phase: z.enum(["idle", "checking", "installing", "waiting", "restarting", "restart_needed"]).catch("idle"),
   // The newest version found, or null before the first check.
   latest: z.string().nullable(),
+  // A newer version was found and is not installed, such as with automatic updates off.
+  available: z.boolean(),
   lastCheckAt: z.string().nullable(),
   // When the checks or installs started to fail, or null. A short network loss is normal, so the
   // page shows a problem only after a day.

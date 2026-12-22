@@ -2,8 +2,13 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    check: "Check for updates",
+    available: "Version {version} is ready to install.",
+    install: "Install it now",
+    checkNewest: "You have the newest version.",
+    checkFailed: "Agent Hub could not look for a new version. Check the internet connection and try again.",
     failingByHand:
-      "The update has not worked since {when}. Check the internet connection and press Update now.",
+      "The update has not worked since {when}. Check the internet connection and press Check for updates.",
     autostart: "Start with the computer",
     autostartText: "Agent Hub starts by itself when you turn on the computer, with no window.",
     keepAwakeStopped:
@@ -28,7 +33,6 @@ export const messages = defineMessages({
     version: "Version {version}",
     autoUpdate: "Update automatically",
     autoUpdateText: "Agent Hub installs each new version by itself, when no agent is busy, and starts again.",
-    updateNow: "Update now",
     lastCheck: "Last check: {when}",
     neverChecked: "Not checked yet.",
     checking: "Looking for a new version…",
@@ -44,8 +48,14 @@ export const messages = defineMessages({
     noKey: "Updates are not ready yet.",
   },
   es: {
+    check: "Buscar actualizaciones",
+    available: "La versión {version} está lista para instalar.",
+    install: "Instalarla ahora",
+    checkNewest: "Tienes la versión más nueva.",
+    checkFailed:
+      "Agent Hub no ha podido buscar una versión nueva. Comprueba la conexión a internet y vuelve a intentarlo.",
     failingByHand:
-      "La actualización no funciona desde el día {when}. Comprueba la conexión a internet y pulsa Actualizar ahora.",
+      "La actualización no funciona desde el día {when}. Comprueba la conexión a internet y pulsa Buscar actualizaciones.",
     autostart: "Arrancar con el ordenador",
     autostartText: "Agent Hub arranca solo cuando enciendes el ordenador, sin abrir ninguna ventana.",
     keepAwakeStopped:
@@ -71,7 +81,6 @@ export const messages = defineMessages({
     autoUpdate: "Actualizar automáticamente",
     autoUpdateText:
       "Agent Hub instala cada versión nueva solo, cuando ningún agente está trabajando, y vuelve a arrancar.",
-    updateNow: "Actualizar ahora",
     lastCheck: "Última comprobación: {when}",
     neverChecked: "Aún no se ha comprobado.",
     checking: "Buscando una versión nueva…",
@@ -87,8 +96,14 @@ export const messages = defineMessages({
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
+    check: "Cerca actualitzacions",
+    available: "La versió {version} està a punt per instal·lar.",
+    install: "Instal·la-la ara",
+    checkNewest: "Tens la versió més nova.",
+    checkFailed:
+      "Agent Hub no ha pogut cercar una versió nova. Comprova la connexió a internet i torna-ho a provar.",
     failingByHand:
-      "L'actualització no funciona des del dia {when}. Comprova la connexió a internet i prem Actualitza ara.",
+      "L'actualització no funciona des del dia {when}. Comprova la connexió a internet i prem Cerca actualitzacions.",
     autostart: "Engega Agent Hub amb l'ordinador",
     autostartText: "Agent Hub s'engega sol quan encens l'ordinador, sense obrir cap finestra.",
     keepAwakeStopped:
@@ -114,7 +129,6 @@ export const messages = defineMessages({
     autoUpdate: "Actualitza automàticament",
     autoUpdateText:
       "Agent Hub instal·la sol cada versió nova, quan cap agent no treballa, i es torna a engegar.",
-    updateNow: "Actualitza ara",
     lastCheck: "Última comprovació: {when}",
     neverChecked: "Encara no s'ha comprovat.",
     checking: "S'està buscant una versió nova…",

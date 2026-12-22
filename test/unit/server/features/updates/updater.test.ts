@@ -367,3 +367,31 @@ describe("after the review", () => {
     expect(fake.installs()).toBe(1);
   });
 });
+
+describe("Updater check by hand", () => {
+  test("with automatic updates off, it finds a new version and does not install it", async () => {
+    const run = harness();
+    run.state.auto = false;
+    await run.updater.checkNow();
+    expect(run.calls).toEqual(["check"]);
+    expect(await run.updater.status()).toMatchObject({ phase: "idle", latest: "2.0.0", available: true });
+    await run.updater.tick();
+    expect(run.calls).toEqual(["check"]);
+    await run.updater.updateNow();
+    expect(run.calls).toEqual(["check", "check", "install", "restart"]);
+    expect((await run.updater.status()).available).toBe(false);
+  });
+
+  test("with automatic updates on, a new version installs as always", async () => {
+    const run = harness();
+    await run.updater.checkNow();
+    expect(run.calls).toEqual(["check", "install", "restart"]);
+  });
+
+  test("with nothing new, no version is available", async () => {
+    const run = harness();
+    run.state.found = upToDate;
+    await run.updater.checkNow();
+    expect(await run.updater.status()).toMatchObject({ latest: "1.0.0", available: false });
+  });
+});

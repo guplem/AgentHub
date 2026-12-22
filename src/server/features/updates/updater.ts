@@ -54,6 +54,7 @@ export class Updater {
       auto: await this.options.auto(),
       phase: this.phase,
       latest: this.latest,
+      available: this.pending,
       lastCheckAt: this.lastCheckAt?.toISOString() ?? null,
       failingSince: this.failingSince?.toISOString() ?? null,
     };
@@ -90,9 +91,20 @@ export class Updater {
     return this.status();
   }
 
+  // "Check for updates": looks now. A new version installs by itself only when the person left
+  // automatic updates on; else the page offers it.
+  async checkNow(): Promise<UpdatesStatus> {
+    return this.updateNow(true, await this.options.auto());
+  }
+
+  async startCheckNow(): Promise<UpdatesStatus> {
+    void this.checkNow();
+    return this.status();
+  }
+
   // Checks now, and installs a newer version as soon as no agent is busy. `manual` is true when the
   // person asked. After an install that waits for a restart by hand, nothing more happens.
-  async updateNow(manual = true): Promise<UpdatesStatus> {
+  async updateNow(manual = true, install = true): Promise<UpdatesStatus> {
     // A click while an update waits for the agents makes it one the person asked for.
     if (manual && this.phase === "waiting") this.manual = true;
     if (this.options.unavailable !== null || this.phase !== "idle") return this.status();
@@ -110,7 +122,7 @@ export class Updater {
       this.lastCheckAt = this.options.now();
       this.phase = "idle";
     }
-    if (this.pending) {
+    if (this.pending && install) {
       if (this.options.isIdle()) await this.install();
       else this.phase = "waiting";
     }

@@ -1,0 +1,6 @@
+/* The buttons of the updates. */
+.desktop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

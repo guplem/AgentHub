@@ -5,11 +5,13 @@ import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
+import "./desktop.css";
 import { computerChanged } from "./health.ts";
 import { messages } from "./messages.ts";
-import { updateLine } from "./update-text.ts";
+import { checkOutcome, updateLine } from "./update-text.ts";
 
 // While an update runs, the page asks often; else now and then.
+const lookPollMs = 700;
 const busyPollMs = 3_000;
 const quietPollMs = 60_000;
 
@@ -34,15 +36,19 @@ export function UpdatesSettings({
   const toast = useToast();
   const loaded = useApi("/api/updates/status", UpdatesStatus);
   const [busy, setBusy] = useState(false);
+  // The last check when the person pressed the button. Null until then.
+  const [asked, setAsked] = useState<{ readonly before: string | null } | null>(null);
   const status = loaded.data;
   const running = status !== undefined && status.phase !== "idle" && status.phase !== "restart_needed";
   const reload = loaded.reload;
+  const outcome = status === undefined || asked === null ? null : checkOutcome(status, asked.before);
+  const looking = outcome === "looking";
   useEffect(() => {
-    const timer = setInterval(reload, running ? busyPollMs : quietPollMs);
+    const timer = setInterval(reload, looking ? lookPollMs : running ? busyPollMs : quietPollMs);
     return () => {
       clearInterval(timer);
     };
-  }, [reload, running]);
+  }, [reload, running, looking]);
   const failing = status?.failingSince ?? null;
   const auto = status?.auto;
   useEffect(computerChanged, [failing, auto]);
@@ -56,6 +62,7 @@ export function UpdatesSettings({
       },
       () => {
         setBusy(false);
+        setAsked(null);
         toast.show("error", t(failed));
       },
     );
@@ -89,7 +96,9 @@ export function UpdatesSettings({
           <HelpLink topic="red" />
         </div>
       )}
-      {line !== null && line !== "failing" && <p className="page__note">{t(line, { version })}</p>}
+      {line !== null && line !== "failing" && outcome !== "newest" && (
+        <p className="page__note">{t(line, { version })}</p>
+      )}
       {status.unavailable === null && (
         <p className="page__note">
           {status.lastCheckAt === null
@@ -98,15 +107,36 @@ export function UpdatesSettings({
         </p>
       )}
       {usable && (
-        <Button
-          variant="secondary"
-          disabled={busy || running}
-          onClick={() => {
-            act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
-          }}
-        >
-          {t("updateNow")}
-        </Button>
+        <>
+          {(outcome === "newest" || outcome === "failed") && (
+            <p role="status">{t(outcome === "newest" ? "checkNewest" : "checkFailed")}</p>
+          )}
+          <div className="desktop-actions">
+            {line === "available" && (
+              <Button
+                variant="primary"
+                disabled={busy || looking}
+                onClick={() => {
+                  setAsked(null);
+                  act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
+                }}
+              >
+                {t("install")}
+              </Button>
+            )}
+            <Button
+              icon="refresh"
+              busy={looking}
+              disabled={busy || running}
+              onClick={() => {
+                setAsked({ before: status.lastCheckAt });
+                act(api.post("/api/updates/check", {}, UpdatesStatus), "updateFailed");
+              }}
+            >
+              {t(looking ? "checking" : "check")}
+            </Button>
+          </div>
+        </>
       )}
     </div>
   );
