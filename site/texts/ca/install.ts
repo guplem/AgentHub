@@ -22,14 +22,14 @@ export const install = {
     "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra.",
   win4: "Continua al navegador",
   win4Text:
-    "Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
+    "Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent. Un altre dia, obre'l des del menú Inici.",
   linux1: "Obre un terminal",
   linux1Text: "És el programa per escriure-hi ordres. A la majoria de sistemes s'obre amb Ctrl, Alt i T.",
   linux2: "Enganxa aquesta línia",
   linux2Text: "Copia-la aquí, enganxa-la al terminal i prem Retorn.",
   linux3: "Espera un parell de minuts",
   linux3Text:
-    "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra. Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
+    "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra. Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent. Un altre dia, busca'l entre les teves aplicacions.",
   copy: "Copia",
   copyLine: "Copia la línia",
   copied: "Copiat",

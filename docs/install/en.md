@@ -39,7 +39,7 @@ Then it looks like this:
 
 The window shows these lines in the language of Windows.
 
-When you read "Agent Hub is ready!", your browser opens Agent Hub. The setup continues there, one step at a time. You can close the PowerShell window.
+When you read "Agent Hub is ready!", your browser opens Agent Hub. The setup continues there, one step at a time. You can close the PowerShell window. Another day, find "Agent Hub" in the Start menu.
 
 ![The browser showing Agent Hub](pictures/browser.svg)
 
@@ -73,8 +73,9 @@ If it stops again, come back to this guide. Send the grey line at the end, "If y
 
 ### Agent Hub does not open
 
-1. Look for the Agent Hub icon near the clock. See "The tray icon" below. Click it. Or right-click it, then click "Open Agent Hub".
-2. Or type `http://127.0.0.1:7460` in your browser. The number can differ if another program uses 7460. Hold the mouse over the icon to see the right one, or run `agenthub status` in PowerShell.
+1. Find "Agent Hub" in the Start menu and open it. If something fails, it says what happened and gives you the button that fixes it.
+2. Or look for the Agent Hub icon near the clock. See "The tray icon" below. Click it. Or right-click it, then click "Open Agent Hub".
+3. Or type `http://127.0.0.1:7460` in your browser. The number can differ if another program uses 7460. Hold the mouse over the icon to see the right one, or run `agenthub status` in PowerShell.
 
 ## The tray icon
 
