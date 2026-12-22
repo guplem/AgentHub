@@ -32,9 +32,18 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await computer.keyboard.press("ArrowLeft");
     await computer.keyboard.press("ArrowLeft");
     await expect(prompt.locator(".remote-code-field__box").nth(2)).toHaveAttribute("data-next", "true");
+    await computer.keyboard.type("q");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ZZQZ");
+    // A press on a box marks its letter, a key replaces it, and a delete leaves room for a new one.
+    const first = await prompt.locator(".remote-code-field__box").first().boundingBox();
+    if (first === null) throw new Error("The box is not there.");
+    await computer.mouse.click(first.x + 10, first.y + 10);
+    await computer.keyboard.type("ab");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ABQZ");
     await computer.keyboard.press("Backspace");
-    await computer.keyboard.type("Q");
-    await expect(prompt.getByLabel("Code")).toHaveValue("ZQZZ");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ABZ");
+    await computer.keyboard.type("c");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ABCZ");
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(prompt.getByText("This code does not match")).toBeVisible();
     await prompt.getByLabel("Code").fill(` ${code.toLowerCase()} `);

@@ -1,8 +1,17 @@
-import { useId, useState, type Ref, type ReactNode } from "react";
-import { cleanCode, codeLength } from "./code.ts";
+import {
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+  type ReactNode,
+} from "react";
+import { cleanCode, codeLength, markAfter, markAt, type Mark } from "./code.ts";
 
 // The code of a new device in four large boxes. It is one field, so typing, paste, a screen reader and
-// the delete key work as in any other; the boxes are only its picture.
+// the delete key work as in any other; the boxes are only its picture. The marked box is the letter that
+// the next key replaces, also after a press on it.
 export function CodeField({
   ref,
   label,
@@ -19,7 +28,19 @@ export function CodeField({
   const id = useId();
   const errorId = `${id}-error`;
   // Where the cursor or the selection of the field is. The boxes draw it.
-  const [[from, to], setPlace] = useState<readonly [number, number]>([0, 0]);
+  const [[from, to], setPlace] = useState<Mark>([0, 0]);
+  const own = useRef<HTMLInputElement>(null);
+  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => own.current);
+  const mark = (place: Mark): void => {
+    own.current?.setSelectionRange(...place);
+    setPlace(place);
+  };
+  // React writes the cleaned code into the field, which sends the cursor to its end. This puts it back.
+  const next = useRef<Mark | null>(null);
+  useLayoutEffect(() => {
+    if (next.current !== null) mark(next.current);
+    next.current = null;
+  });
   return (
     <div className="ui-field remote-code-field">
       <label htmlFor={id} className="ui-field__label">
@@ -27,7 +48,7 @@ export function CodeField({
       </label>
       <div className="remote-code-field__boxes" data-wrong={error !== undefined}>
         <input
-          ref={ref}
+          ref={own}
           id={id}
           type="text"
           inputMode="text"
@@ -39,7 +60,21 @@ export function CodeField({
           aria-invalid={error !== undefined || undefined}
           aria-describedby={error === undefined ? undefined : errorId}
           onChange={(event) => {
-            onChange(cleanCode(event.target.value));
+            const typed = event.target.value;
+            const code = cleanCode(typed);
+            next.current = markAfter(code, cleanCode(typed.slice(0, event.target.selectionEnd ?? 0)).length);
+            onChange(code);
+          }}
+          onKeyDown={(event) => {
+            const step = { ArrowLeft: from - 1, ArrowRight: from + 1, Home: 0, End: value.length }[event.key];
+            if (step === undefined || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey)
+              return;
+            event.preventDefault();
+            mark(markAt(value, step));
+          }}
+          onClick={({ clientX, currentTarget: field }) => {
+            const { left, width } = field.getBoundingClientRect();
+            mark(markAt(value, Math.floor(((clientX - left) / width) * codeLength)));
           }}
           onSelect={({ currentTarget: field }) => {
             setPlace([field.selectionStart ?? 0, field.selectionEnd ?? 0]);
