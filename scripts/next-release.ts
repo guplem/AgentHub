@@ -1,7 +1,9 @@
-// Prints the next version from the commit titles since the last `v*` tag, writes the release
+// Prints the next version from the commit titles since the last `v*` tag (never below the version of
+// `package.json`), writes the release
 // notes, and sets `version` in GITHUB_OUTPUT (empty when nothing releases).
 import { appendFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import packageFile from "../package.json" with { type: "json" };
 import { parseGitLog } from "./lib/conventional.ts";
 import { latestVersionTag, nextVersion, releaseNotes } from "./lib/release-version.ts";
 
@@ -20,7 +22,7 @@ const { values } = parseArgs({
 const last = latestVersionTag(git(["tag", "--list", "v*", "--merged", values.sha]).split(/\r?\n/));
 const range = last === null ? values.sha : `v${last}..${values.sha}`;
 const commits = parseGitLog(git(["log", "--no-merges", "--format=%h%x1f%B%x1e", range]));
-const version = nextVersion(last, commits);
+const version = nextVersion(last, commits, packageFile.version);
 const output = process.env["GITHUB_OUTPUT"];
 if (output !== undefined && output !== "") appendFileSync(output, `version=${version ?? ""}\n`);
 if (version === null) {

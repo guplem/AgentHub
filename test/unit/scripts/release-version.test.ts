@@ -33,6 +33,15 @@ test("the first release is 0.1.0 when anything releases", () => {
   expect(nextVersion(null, [commit("docs: a")])).toBeNull();
 });
 
+test("a version set by hand above the picked one wins, but never releases by itself", () => {
+  expect(nextVersion("0.8.0", [commit("build: a")], "1.0.0")).toBe("1.0.0");
+  expect(nextVersion("0.8.0", [commit("feat: a")], "1.0.0")).toBe("1.0.0");
+  expect(nextVersion("1.0.0", [commit("fix: a")], "1.0.0")).toBe("1.0.1");
+  expect(nextVersion("1.9.0", [commit("feat: a")], "1.0.0")).toBe("1.10.0");
+  expect(nextVersion("0.8.0", [commit("docs: a")], "1.0.0")).toBeNull();
+  expect(nextVersion(null, [commit("feat: a")], "1.0.0")).toBe("1.0.0");
+});
+
 test("the latest tag is the highest version tag", () => {
   expect(latestVersionTag(["v0.1.0", "v0.10.0", "v0.9.1", "nightly", "v1.0"])).toBe("0.10.0");
   expect(latestVersionTag([])).toBeNull();
