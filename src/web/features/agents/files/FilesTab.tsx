@@ -7,8 +7,19 @@ import { HelpLink } from "../../../app/help.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { Link, useRouter } from "../../../app/router.tsx";
 import { Button, Icon, Spinner } from "../../../app/ui/index.ts";
+import { skillLabel } from "../../../app/names.ts";
+import { agentPath } from "../paths.ts";
 import { FileView } from "./FileView.tsx";
-import { areaIcons, areaOfFolder, areasOf, filesPath, readFilesRoute, shownInArea } from "./logic.ts";
+import {
+  areaIcons,
+  areasOf,
+  crumbsOf,
+  filesPath,
+  folderName,
+  readFilesRoute,
+  shownInArea,
+  type Shown,
+} from "./logic.ts";
 import "./files.css";
 import { messages } from "./messages.ts";
 import { EntryRow, Row } from "./Rows.tsx";
@@ -19,10 +30,12 @@ const listingUrl = (agent: Agent, path: string): string =>
 function Listing({
   heading,
   agent,
+  layout,
   path,
   hide,
 }: {
   readonly agent: Agent;
+  readonly layout: AgentLayout;
   readonly path: string;
   readonly hide?: (name: string) => boolean;
   // A heading shown above the list, only when the list has something.
@@ -51,6 +64,7 @@ function Listing({
           <EntryRow
             key={entry.path}
             entry={entry}
+            layout={layout}
             to={filesPath(agent, { kind: entry.kind === "folder" ? "folder" : "file", path: entry.path })}
           />
         ))}
@@ -67,7 +81,12 @@ function Overview({ agent, layout }: { readonly agent: Agent; readonly layout: A
         {areasOf(layout).map((item) => (
           <Row
             key={item.area}
-            to={filesPath(agent, { kind: item.kind, path: item.path })}
+            // The panel opens as the panel, not as the code of its page.
+            to={
+              item.area === "panel"
+                ? agentPath(agent.id, "panel")
+                : filesPath(agent, { kind: item.kind, path: item.path })
+            }
             icon={areaIcons[item.area]}
             title={t(item.area)}
             line={t(`${item.area}Text`)}
@@ -85,52 +104,57 @@ function Overview({ agent, layout }: { readonly agent: Agent; readonly layout: A
                 key={skill.path}
                 to={filesPath(agent, { kind: "file", path: skill.path })}
                 icon={areaIcons.skills}
-                title={skill.name}
+                title={skillLabel(skill.name)}
                 line={skill.description}
               />
             ))}
           </ul>
         )}
       </section>
-      <Listing agent={agent} path="" heading={t("other")} hide={(name) => shownInArea(name, layout)} />
+      <Listing
+        agent={agent}
+        layout={layout}
+        path=""
+        heading={t("other")}
+        hide={(name) => shownInArea(name, layout)}
+      />
       <HelpLink topic="folder" />
     </div>
   );
 }
 
-// The way from the top of the files to the place shown: "Files / exports / 2026".
+// The way from the top of the files to the place shown: "Files / Made for you / 2026". A file has its
+// own title below, so only a folder names itself here.
 function Crumbs({
   agent,
   layout,
-  path,
+  route,
 }: {
   readonly agent: Agent;
   readonly layout: AgentLayout | null;
-  readonly path: string;
+  readonly route: { readonly kind: "folder" | "file"; readonly path: string };
 }): ReactNode {
   const t = useT(messages);
-  const parts = path.split("/");
-  // The first folder gets the name of its part, such as "Made for you" for exports.
-  const area = layout === null ? null : areaOfFolder(parts[0] ?? "", layout);
+  const say = (shown: Shown): string => ("t" in shown ? t(shown.t) : shown.name);
   return (
     <nav className="agent-files__crumbs" aria-label={t("path")}>
       <Link to={filesPath(agent, { kind: "overview" })}>{t("top")}</Link>
-      {parts.map((part, index) => {
-        const last = index === parts.length - 1;
-        const sub = parts.slice(0, index + 1).join("/");
-        return (
-          <span key={sub} className="agent-files__crumb">
-            <span aria-hidden="true">/</span>
-            {last ? (
-              <span aria-current="page">{index === 0 && area !== null ? t(area) : part}</span>
-            ) : (
-              <Link to={filesPath(agent, { kind: "folder", path: sub })}>
-                {index === 0 && area !== null ? t(area) : part}
-              </Link>
-            )}
-          </span>
-        );
-      })}
+      {crumbsOf(route.path, layout).map((crumb, index) => (
+        <span key={index} className="agent-files__crumb">
+          <span aria-hidden="true">/</span>
+          {crumb.path === null ? (
+            <span>{say(crumb.shown)}</span>
+          ) : (
+            <Link to={filesPath(agent, { kind: "folder", path: crumb.path })}>{say(crumb.shown)}</Link>
+          )}
+        </span>
+      ))}
+      {route.kind === "folder" && (
+        <span className="agent-files__crumb">
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{say(folderName(route.path, layout))}</span>
+        </span>
+      )}
     </nav>
   );
 }
@@ -150,11 +174,11 @@ export function FilesTab({ agent, layout, rest }: AgentViewProps): ReactNode {
           {t("backToChat")}
         </Link>
       )}
-      <Crumbs agent={agent} layout={layout} path={route.path} />
+      <Crumbs agent={agent} layout={layout} route={route} />
       {route.kind === "folder" ? (
-        <Listing key={route.path} agent={agent} path={route.path} />
+        <Listing key={route.path} agent={agent} layout={layout} path={route.path} />
       ) : (
-        <FileView key={route.path} agent={agent} path={route.path} />
+        <FileView key={route.path} agent={agent} layout={layout} path={route.path} />
       )}
     </div>
   );

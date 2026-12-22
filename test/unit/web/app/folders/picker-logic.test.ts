@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ApiRequestError } from "../../../../../src/web/app/api.ts";
 import {
   errorKey,
+  folderAbove,
   isFolderMissing,
   listingPath,
   selectedPlace,
@@ -48,4 +49,13 @@ describe("listingPath", () => {
     expect(listingPath(null)).toBe("/api/folders");
     expect(listingPath("/a b/ç")).toBe("/api/folders?path=%2Fa%20b%2F%C3%A7");
   });
+});
+
+test("only the start of the way offers the folder above it, when no place leads there", () => {
+  // The other disks of Linux are higher than the home folder.
+  expect(folderAbove({ parent: "/home", places }, 1)).toBe("/home");
+  // The home folder has its own button.
+  expect(folderAbove({ parent: "/home/ana", places }, 1)).toBeNull();
+  expect(folderAbove({ parent: "/home/ana/Documents", places }, 2)).toBeNull();
+  expect(folderAbove({ parent: null, places }, 1)).toBeNull();
 });

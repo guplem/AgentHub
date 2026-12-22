@@ -15,6 +15,16 @@ export function selectedPlace(places: readonly FolderPlace[], current: string): 
   return places.find((place) => same(place.path, current)) ?? null;
 }
 
+// The folder above the start of the way, when no button for a place leads there: such as "/media" of
+// Linux, which holds the other disks. Further down, the parts of the way lead up.
+export function folderAbove(
+  listing: { readonly parent: string | null; readonly places: readonly FolderPlace[] },
+  wayLength: number,
+): string | null {
+  if (wayLength > 1 || listing.parent === null) return null;
+  return selectedPlace(listing.places, listing.parent) === null ? listing.parent : null;
+}
+
 export type PickerErrorKey =
   | "error-folder-missing"
   | "error-cannot-read"

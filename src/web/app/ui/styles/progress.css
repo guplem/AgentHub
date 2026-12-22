@@ -33,46 +33,23 @@
 .ui-steps {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-
-.ui-steps__dots {
-  display: flex;
-  align-items: center;
   gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.ui-steps__dot {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--surface-sunken);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 700;
+/* One thin bar under the words. */
+.ui-steps__bar {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
 }
 
-.ui-steps__dot--done {
-  border: 2px solid var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
-}
-
-.ui-steps__dot--done svg {
-  stroke-width: 3.5;
-}
-
-.ui-steps__dot--current {
+.ui-steps__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: var(--focus-ring);
+  transition: width 0.2s;
 }
 
 .ui-steps__label {
@@ -112,6 +89,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ui-steps__bar > span,
   .ui-progress__bar {
     transition: none;
   }

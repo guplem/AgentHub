@@ -63,7 +63,7 @@ function useBadges(): Readonly<Record<string, AgentBadge>> | null {
 // Prepares a new chat of an agent with a text that the person has not sent, such as one that the
 // agent's panel offers. Gives the address to open. A text that the person left there stays.
 export function prepareChat(agentId: string, text: string): string {
-  drafts().add(newChatDraft(agentId), { ...emptyDraft, text });
+  drafts().add(newChatDraft(agentId), { ...emptyDraft, text, prepared: "ready" });
   return chatPath(agentId, "new");
 }
 
@@ -80,7 +80,7 @@ function afterCreate(agent: Agent, purpose: string): string {
   ];
   // A ready-made agent is complete, and brings its own first message.
   const text = agent.firstMessage ?? finish.join("\n\n");
-  drafts().keep(newChatDraft(agent.id), { ...emptyDraft, text });
+  drafts().keep(newChatDraft(agent.id), { ...emptyDraft, text, prepared: "first" });
   return chatPath(agent.id, "new");
 }
 

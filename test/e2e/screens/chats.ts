@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { messages as createMessages } from "../../../src/web/features/agents/create/messages.ts";
 import { messages } from "../../../src/web/features/chats/messages.ts";
 import type { Screen } from "../screen.ts";
 import { wordsOf, type Words } from "../words.ts";
@@ -36,6 +37,18 @@ const deleteChat = async (page: Page): Promise<void> => {
   await page.getByRole("dialog").waitFor({ state: "hidden" });
 };
 
+const firstNames = [
+  "My plants",
+  "My books",
+  "My bread",
+  "My songs",
+  "My garden",
+  "My photos",
+  "My trips",
+  "My films",
+];
+let shown = 0;
+
 export const screens: readonly Screen[] = [
   {
     name: "chat-list",
@@ -51,6 +64,37 @@ export const screens: readonly Screen[] = [
       const t = await openClassHelper(page);
       await page.getByRole("button", { name: t("newChat") }).click();
       await page.getByRole("heading", { name: t("helloTitle") }).waitFor();
+    },
+  },
+  {
+    // The chat of a new agent, with its first message ready. It makes an agent, and removes it after.
+    name: "chat-first",
+    path: "/agents/new",
+    prepare: async (page: Page): Promise<void> => {
+      const t = await wordsOf(page, messages);
+      const c = await wordsOf(page, createMessages);
+      await page.locator(".agents-create__idea").nth(3).click();
+      // The folder of the agent of the picture before stays, so each picture needs a new name.
+      await page.getByLabel(c("name")).fill(firstNames[shown % firstNames.length] ?? "");
+      shown += 1;
+      await page.getByRole("button", { name: c("next") }).click();
+      await page.getByRole("button", { name: c("createButton") }).click();
+      await page.getByText(t("firstText")).waitFor();
+    },
+    after: async (page: Page): Promise<void> => {
+      const { origin, pathname } = new URL(page.url());
+      await page.request.delete(`${origin}/api/agents/${pathname.split("/")[2] ?? ""}`);
+    },
+  },
+  {
+    // A skill in the box, before the person sends it.
+    name: "chat-skill",
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      const t = await openClassHelper(page);
+      await page.getByRole("button", { name: t("newChat") }).click();
+      await page.locator(".chats-skills__item").first().click();
+      await page.locator(".chats-composer__file").waitFor();
     },
   },
   {
@@ -106,7 +150,7 @@ export const screens: readonly Screen[] = [
     after: deleteChat,
   })),
   {
-    // A message that waits after a stop, with a skill ready in the box.
+    // A message that waits after a stop.
     name: "chat-stopped",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
@@ -117,7 +161,6 @@ export const screens: readonly Screen[] = [
       await page.getByText(t("queuedAsk")).waitFor();
       await page.getByRole("button", { name: t("stop") }).click();
       await page.getByRole("button", { name: t("sendNow") }).waitFor();
-      await page.locator(".chats-skills__item").first().click();
     },
     after: deleteChat,
   },

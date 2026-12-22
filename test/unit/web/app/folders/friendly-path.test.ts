@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { FolderPlace } from "../../../../../src/shared/folders.ts";
-import { friendlyPath } from "../../../../../src/web/app/folders/friendly-path.ts";
+import { friendlyPath, waySteps } from "../../../../../src/web/app/folders/friendly-path.ts";
 
 const names = { home: "Inicio", documents: "Documentos", desktop: "Escritorio", downloads: "Descargas" };
 const windows: readonly FolderPlace[] = [
@@ -33,4 +33,31 @@ test("a name that only starts the same is another folder", () => {
 test("a folder outside all of them shows each part", () => {
   expect(friendlyPath("/srv/shared/agents", linux, names)).toEqual(["srv", "shared", "agents"]);
   expect(friendlyPath("\\\\server\\school\\agents", windows, names)).toEqual(["server", "school", "agents"]);
+});
+
+test("each part of the way opens its folder", () => {
+  expect(waySteps("C:\\Users\\Ana\\OneDrive\\Documents\\Agents\\Class", windows, names)).toEqual([
+    { name: "Documentos", path: "C:\\Users\\Ana\\OneDrive\\Documents" },
+    { name: "Agents", path: "C:\\Users\\Ana\\OneDrive\\Documents\\Agents" },
+    { name: "Class", path: "C:\\Users\\Ana\\OneDrive\\Documents\\Agents\\Class" },
+  ]);
+  expect(waySteps("E:\\Copies", windows, names)).toEqual([
+    { name: "E:", path: "E:\\" },
+    { name: "Copies", path: "E:\\Copies" },
+  ]);
+  expect(waySteps("/srv/shared", linux, names)).toEqual([
+    { name: "srv", path: "/srv" },
+    { name: "shared", path: "/srv/shared" },
+  ]);
+  // A disk that was too slow to be among the places.
+  expect(waySteps("Z:\\Copies", windows, names)).toEqual([
+    { name: "Z:", path: "Z:\\" },
+    { name: "Copies", path: "Z:\\Copies" },
+  ]);
+  // The name of another computer is no folder that can be listed.
+  expect(waySteps("\\\\server\\school\\agents", windows, names)).toEqual([
+    { name: "server", path: null },
+    { name: "school", path: "\\\\server\\school" },
+    { name: "agents", path: "\\\\server\\school\\agents" },
+  ]);
 });

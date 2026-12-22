@@ -85,6 +85,16 @@ export const screens: readonly Screen[] = [
     },
   },
   {
+    name: "create-agent-place",
+    path: "/agents/new",
+    prepare: async (page: Page): Promise<void> => {
+      const t = await wordsOf(page, createMessages);
+      await page.locator(".agents-create__idea").first().click();
+      await page.getByRole("button", { name: t("next") }).click();
+      await page.locator(".agents-create__path .folder-way").waitFor();
+    },
+  },
+  {
     name: "add-folder",
     path: "/agents/add",
     prepare: async (page: Page): Promise<void> => {

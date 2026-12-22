@@ -23,9 +23,8 @@ test.describe("on a laptop", () => {
   test.use({ viewport: laptop });
 
   test("the logo and the menu stay in sight on a long page, one under the other", async ({ page }) => {
-    await page.goto("/settings");
-    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-    await expect(page.locator(".ui-card").nth(5)).toBeVisible();
+    await page.goto("/kit");
+    await expect(page.getByRole("main").getByRole("heading").nth(5)).toBeVisible();
     for (const end of [false, true]) {
       if (end)
         await page.evaluate(() => {
@@ -78,12 +77,14 @@ test.describe("on a laptop", () => {
   test("a button and a link that looks like one answer the mouse, also when they are chosen", async ({
     page,
   }) => {
-    await page.goto("/settings");
-    for (const item of [
-      page.getByRole("button", { name: "Check for updates" }),
-      page.getByRole("link", { name: "Connect another device" }),
-      page.locator(".ui-choice__item:has(:checked)").first(),
-    ]) {
+    const places: readonly (readonly [string, Locator])[] = [
+      ["/settings", page.locator('[data-area="backups"]')],
+      ["/settings/computer", page.getByRole("button", { name: "Check for updates" })],
+      ["/connect/devices", page.getByRole("link", { name: "Connect another device" })],
+      ["/settings/look", page.locator(".ui-choice__item:has(:checked)").first()],
+    ];
+    for (const [path, item] of places) {
+      await page.goto(path);
       await expect(item).toHaveCSS("background-image", "none");
       await item.hover();
       await expect(item).toHaveCSS("background-image", /gradient/);
