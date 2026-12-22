@@ -1,0 +1,51 @@
+name: Installed release
+
+# After each release, installs it on real Macs with the line that a person pastes, and removes it again. It
+# comes after the release, so it stops nothing: a red run says that the line does not work on a Mac.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: installed
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      AGENTHUB_LANG: en
+      LATEST: https://github.com/guplem/AgentHub/releases/latest/download
+    steps:
+      - name: Look for the Mac files of the release
+        id: files
+        run: |
+          curl -fsSL "$LATEST/SHA256SUMS" | tee sums
+          if grep -q agenthub-macos- sums; then echo "there=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning title=No Mac files::The latest release has no files for a Mac."; fi
+      - name: Install it with the line of the website
+        if: steps.files.outputs.there == 'true'
+        run: |
+          curl -fsSL "$LATEST/install.sh" | sh
+          version="$(sed -n 's/^# version //p' sums)"
+          "$HOME/.local/bin/agenthub" status | tee status
+          grep -q "running at .*version $version" status
+          open -Ra "Agent Hub"
+      - name: Remove it with the line of the website
+        if: steps.files.outputs.there == 'true'
+        run: |
+          curl -fsSL "$LATEST/uninstall.sh" | AGENTHUB_UNINSTALL_YES=1 sh
+          test ! -e "$HOME/.local/bin/agenthub"
+          test ! -e "$HOME/Applications/Agent Hub.app"
