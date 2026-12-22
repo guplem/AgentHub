@@ -187,7 +187,7 @@ export class Restorer {
     const agents = agentsOf(this.#services);
     const { stage, skipped } = await this.#fetch(job, parent);
     const folder = await freeFolder(parent, folderNameFor(copy.name));
-    const chats = await holdChats(chatArchive(this.#services), stage, null, skipped);
+    const chats = await holdChats(chatArchive(this.#services), stage, { agentId: null, folder }, skipped);
     this.#set({ ...this.status, canCancel: false });
     let known: boolean;
     let added: Agent;
@@ -220,11 +220,16 @@ export class Restorer {
     const parent = dirname(agent.folder);
     const { stage, skipped } = await this.#fetch(job, parent);
     let chats: HeldChats | null = null;
+    const lost: string[] = [];
     try {
       // A file that is missing from the copy would remove a good one.
       if (skipped.length > 0) throw new RestoreFailure("damaged");
-      const lost: string[] = [];
-      chats = await holdChats(chatArchive(this.#services), stage, agent.id, lost);
+      chats = await holdChats(
+        chatArchive(this.#services),
+        stage,
+        { agentId: agent.id, folder: agent.folder },
+        lost,
+      );
       const before = await scanFolder(agent.folder).catch(() => null);
       this.#set({ ...this.status, canCancel: false });
       if (before === null || before.files.size === 0) await this.#fill(stage, agent);
@@ -240,13 +245,13 @@ export class Restorer {
         await this.#replace(stage, agent, parent);
       }
       await chats?.show(agent);
-      this.#set({ ...this.status, state: "done", agentId: agent.id, skipped: lost });
     } catch (error) {
       await chats?.drop();
       throw error;
     } finally {
       await removeFolder(stage);
     }
+    this.#set({ ...this.status, state: "done", agentId: agent.id, skipped: lost });
   }
 
   // The agent's folder is gone, or holds nothing: the copy takes its place in one step.
