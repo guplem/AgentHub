@@ -102,7 +102,7 @@ export function plainName(name: string): string {
 }
 
 // A name to show: one of the texts of the tab, or the name of the thing itself.
-export type Shown = { readonly t: Exclude<FileArea, "panel"> | "skillSteps" } | { readonly name: string };
+export type Shown = { readonly t: Exclude<FileArea, "panel"> } | { readonly name: string };
 
 export interface Crumb {
   readonly shown: Shown;
@@ -116,8 +116,9 @@ export function shownName(path: string, layout: AgentLayout | null): Shown {
   if (path === "AGENTS.md" || path === "CLAUDE.md") return { t: "about" };
   const skill = layout?.skills.find((each) => each.path === path);
   if (skill !== undefined) return { name: skillLabel(skill.name) };
-  const name = path.split("/").at(-1) ?? path;
-  return name === "SKILL.md" ? { t: "skillSteps" } : { name: plainName(name) };
+  const [name = path, folder] = path.split("/").reverse();
+  // A skill that the agent has just made is not in the list yet: its folder has the name.
+  return { name: name === "SKILL.md" && folder !== undefined ? skillLabel(folder) : plainName(name) };
 }
 
 // The way from the top of the files to a place, without the place itself.

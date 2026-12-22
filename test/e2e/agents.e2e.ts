@@ -242,6 +242,8 @@ test("a folder that exists can be added, then removed", async ({ page }) => {
   // Each part of the way goes there.
   await way.getByRole("button", { name: "Documents" }).click();
   await expect(way).toHaveCount(0);
+  // The pressed part is gone, so the keyboard goes on from the place.
+  await expect(page.getByRole("button", { name: "Documents", exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Open School" }).click();
   // Nothing offers to make a folder where the person looks for one that is there.
   await expect(page.getByRole("button", { name: "New folder" })).toHaveCount(0);
@@ -253,6 +255,16 @@ test("a folder that exists can be added, then removed", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
   await expect(tile(page, "School")).toHaveCount(0);
+});
+
+test("a folder that is in the list already says so beside the button, in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/agents/add");
+  for (const name of ["Documents", "Agents", "Class helper 4B"])
+    await page.getByRole("button", { name: `Open ${name}`, exact: true }).click();
+  await page.getByRole("button", { name: "Add this folder" }).click();
+  await expect(page.getByText("This folder is already in your list.")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Open Class helper" })).toBeInViewport({ ratio: 1 });
 });
 
 test("the folder picker can make a new folder", async ({ page }) => {

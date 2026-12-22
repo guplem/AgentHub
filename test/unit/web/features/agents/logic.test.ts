@@ -179,8 +179,9 @@ test("a file has one plain name everywhere, and a skill has the name of its butt
   expect(shownName("AGENTS.md", at)).toEqual({ t: "about" });
   expect(shownName("skills/correct-exam/SKILL.md", at)).toEqual({ name: "Correct exam" });
   expect(shownName(".claude/commands/new-pattern.md", at)).toEqual({ name: "New pattern" });
-  // A skill that the agent has just made is not in the list yet.
-  expect(shownName("skills/new-one/SKILL.md", at)).toEqual({ t: "skillSteps" });
+  // A skill that the agent has just made is not in the list yet, and the chat has no list.
+  expect(shownName("skills/new-one/SKILL.md", at)).toEqual({ name: "New one" });
+  expect(shownName("CLAUDE.md", null)).toEqual({ t: "about" });
   expect(shownName("exports/rome-quiz.md", at)).toEqual({ name: "Rome quiz" });
   expect(folderName("exports", at)).toEqual({ t: "exports" });
   expect(folderName("skills/correct-exam", at)).toEqual({ name: "Correct exam" });

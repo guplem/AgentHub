@@ -95,6 +95,11 @@ test("a prepared text is ready to go only while it stands alone", () => {
   const ready = { ...emptyDraft, text: "Plan my week", prepared: "ready" as const };
   drafts.add("new-a", ready);
   expect(drafts.read("new-a").prepared).toBe("ready");
+  // The same text again changes nothing. Another one does.
+  drafts.add("new-a", ready);
+  expect(drafts.read("new-a").prepared).toBe("ready");
+  drafts.add("new-a", { ...ready, text: "And my month" });
+  expect(drafts.read("new-a").prepared).toBeNull();
   drafts.keep("new-b", { ...emptyDraft, text: "Half a thought" });
   drafts.add("new-b", ready);
   expect(drafts.read("new-b").prepared).toBeNull();

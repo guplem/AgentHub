@@ -263,14 +263,14 @@ export function CreateAgent({
                 </Button>
               </div>
               {parent !== null && <FolderNotes folder={newFolderPreview(parent, name)} />}
-              {error !== null && (
-                <p className="agents-create__error" role="alert">
-                  {error}
-                </p>
-              )}
             </>
           )}
           <div className="agents-create__actions page__actions">
+            {step === "place" && error !== null && (
+              <p className="agents-create__error" role="alert">
+                {error}
+              </p>
+            )}
             {step === "place" ? (
               <Button
                 key="create"

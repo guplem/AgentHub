@@ -4,7 +4,6 @@ export const messages = defineMessages({
   en: {
     today: "Today",
     yesterday: "Yesterday",
-    skillSteps: "How it does it",
     backToChat: "Back to the chat",
     tab: "Files",
     about: "About this agent",
@@ -42,7 +41,6 @@ export const messages = defineMessages({
   es: {
     today: "Hoy",
     yesterday: "Ayer",
-    skillSteps: "Cómo lo hace",
     backToChat: "Volver al chat",
     tab: "Archivos",
     about: "Sobre este agente",
@@ -80,7 +78,6 @@ export const messages = defineMessages({
   ca: {
     today: "Avui",
     yesterday: "Ahir",
-    skillSteps: "Com ho fa",
     backToChat: "Torna al xat",
     tab: "Fitxers",
     about: "Sobre aquest agent",

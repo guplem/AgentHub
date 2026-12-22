@@ -37,7 +37,7 @@ export function joinDrafts(before: Draft, added: Addition): Draft {
     files: [...new Set([...before.files, ...added.files])],
     skill: before.skill ?? added.skill,
     // Only a text that stands alone is ready to go out as it is.
-    prepared: isEmptyDraft(before) ? (added.prepared ?? null) : before.prepared,
+    prepared: isEmptyDraft(before) ? (added.prepared ?? null) : known ? before.prepared : null,
   };
 }
 

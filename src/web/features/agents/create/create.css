@@ -129,6 +129,11 @@
   }
 }
 
+.agents-create__actions > p,
+.agents-create__actions > a {
+  flex-basis: 100%;
+}
+
 .agents-create__error {
   color: var(--danger);
   font-weight: 700;

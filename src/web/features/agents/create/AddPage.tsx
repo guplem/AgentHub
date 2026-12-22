@@ -67,18 +67,19 @@ export function AddFolder({
         />
       </StepCard>
       {folder !== null && moved && error === null && <FolderNotes folder={folder} />}
-      {error !== null && (
-        <p className="agents-create__error" role="alert">
-          {error}
-        </p>
-      )}
-      {existing !== null && (
-        <Link to={agentPath(existing.id)} className="agent-page__back">
-          {t("openIt", { name: existing.name })}
-          <Icon name="chevron-right" size={18} />
-        </Link>
-      )}
       <div className="agents-create__actions page__actions">
+        {/* Beside the button that failed, so the bar never covers why. */}
+        {error !== null && (
+          <p className="agents-create__error" role="alert">
+            {error}
+          </p>
+        )}
+        {existing !== null && (
+          <Link to={agentPath(existing.id)} className="agent-page__back">
+            {t("openIt", { name: existing.name })}
+            <Icon name="chevron-right" size={18} />
+          </Link>
+        )}
         <Button
           variant="primary"
           icon="plus"
