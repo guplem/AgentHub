@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { join } from "node:path";
 import { exitCodes } from "../../../../src/server/platform/exit-codes.ts";
 import { launchAgent, launchAgentPath, launchdExitCode } from "../../../../src/server/platform/launchd.ts";
 
@@ -7,7 +8,9 @@ test("the entry runs the supervisor at sign-in and starts it again only after an
   expect(text).toContain("<string>/Users/ana/.local/bin/agenthub</string>\n    <string>supervise</string>");
   expect(text).toContain("<key>RunAtLoad</key>\n  <true/>");
   expect(text).toMatch(/<key>KeepAlive<\/key>\s*<dict>\s*<key>SuccessfulExit<\/key>\s*<false\/>/);
-  expect(launchAgentPath("/Users/ana")).toEndWith("Library/LaunchAgents/com.triunitystudios.agenthub.plist");
+  expect(launchAgentPath("/Users/ana")).toEndWith(
+    join("Library", "LaunchAgents", "com.triunitystudios.agenthub.plist"),
+  );
 });
 
 test("the short PATH of a sign-in gets the folders where programs are", () => {
