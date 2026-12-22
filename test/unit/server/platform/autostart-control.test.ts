@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { autostartControl, type Autostart } from "../../../../src/server/platform/autostart-control.ts";
 import { systemdUnitPath } from "../../../../src/server/platform/autostart.ts";
+import { launchAgentPath } from "../../../../src/server/platform/launchd.ts";
 import { realSystem } from "../../../../src/server/platform/system.ts";
 
 let home = "";
@@ -59,6 +60,22 @@ test("on Linux turning it off keeps the unit, so an update still starts again", 
   expect(await autostart.turnOff()).toBe(true);
   expect(await autostart.isOn()).toBe(false);
   expect(existsSync(systemdUnitPath(home))).toBe(true);
+});
+
+test("on a Mac the entry is a file of the person, and a person can block it in the settings of macOS", async () => {
+  let blocked = true;
+  const autostart = control("darwin", (command) => {
+    if (command.startsWith("launchctl enable gui/")) blocked = false;
+    if (command.includes("print-disabled")) return blocked ? 0 : 1;
+    return 0;
+  });
+  expect(await autostart.isOn()).toBe(false);
+  expect(await autostart.turnOn()).toEqual({ saved: true, lingers: true });
+  expect(await autostart.isOn()).toBe(true);
+  blocked = true;
+  expect(await autostart.isOn()).toBe(false);
+  expect(await autostart.turnOff()).toBe(true);
+  expect(existsSync(launchAgentPath(home))).toBe(false);
 });
 
 test("with no user systemd it says that it cannot, and writes nothing", async () => {

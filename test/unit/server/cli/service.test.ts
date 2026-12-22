@@ -38,6 +38,7 @@ function fakeSystem(
     const starts =
       command.join(" ").includes("Start-Process") ||
       command.join(" ") === "systemctl --user start agenthub.service" ||
+      (command[1] === "bootstrap" && answers(command) === 0) ||
       command.join(" ") === "/opt/agenthub/agenthub supervise";
     if (starts) servers.push(startCli(["run"], env()));
     return Promise.resolve(answers(command));
@@ -71,6 +72,29 @@ test("on Linux, install writes the unit, enables it, keeps the port, and starts 
   expect(commands).toContain("systemctl --user disable agenthub.service");
   expect(existsSync(unit)).toBe(false);
   expect((await cli(["service", "status"], env(), system)).out).toContain("does not start by itself");
+});
+
+test("on a Mac, install writes the LaunchAgent and launchd starts Agent Hub", async () => {
+  // Nothing is loaded yet, so the first start loads the file.
+  const { commands, system } = fakeSystem("darwin", (command) => (command[1] === "kickstart" ? 113 : 0));
+  const result = await cli(["service", "install"], env(), system);
+  const file = join(home, "Library", "LaunchAgents", "com.triunitystudios.agenthub.plist");
+  expect(readFileSync(file, "utf8")).toContain("<string>/opt/agenthub/agenthub</string>");
+  expect(commands.some((line) => /^launchctl bootstrap gui\/\d+ .*agenthub\.plist$/.test(line))).toBe(true);
+  expect(commands).not.toContain("/opt/agenthub/agenthub supervise");
+  expect(result.out).toContain("running at");
+  expect(result.code).toBe(0);
+
+  await cli(["service", "remove"], env(), system);
+  expect(existsSync(file)).toBe(false);
+  expect(commands.at(-1)).toMatch(/^launchctl bootout gui\/\d+\/com\.triunitystudios\.agenthub$/);
+});
+
+test("on a Mac where launchd does not answer, Agent Hub still starts", async () => {
+  const { commands, system } = fakeSystem("darwin", (command) => (command[0] === "launchctl" ? 1 : 0));
+  const result = await cli(["service", "install"], env(), system);
+  expect(commands).toContain("/opt/agenthub/agenthub supervise");
+  expect(result.out).toContain("running at");
 });
 
 test("on Linux, a refused linger says what an administrator can do, and the install goes on", async () => {

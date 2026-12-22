@@ -3,6 +3,7 @@
 import { readConfig, type AppConfig } from "../config.ts";
 import { hasSystemdUnit, systemdUnitName } from "../platform/autostart.ts";
 import { startSupervisorInBackground } from "../platform/background.ts";
+import { hasLaunchAgent, launchctlCommands } from "../platform/launchd.ts";
 import { isLockFresh, runningInstancePid } from "../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../platform/local-server.ts";
 import { readStartProblem } from "../platform/start-problem.ts";
@@ -76,9 +77,11 @@ async function waitForStart(
       await sendSupervisorRequest(paths.supervisorRequests, "restart");
     }
     const gone = !supervisorRuns(paths, context) && !heldNow(paths.lockFile, context);
-    // systemd counts a service that is still ending as started, and does nothing: it gets the start
-    // again. Elsewhere, a second launch would only make a second supervisor.
-    const again = launchedAt === null || (hasUnit(context) && Date.now() - launchedAt > unitRelaunchMs);
+    // systemd and launchd count a service that is still ending as started, and do nothing: they get the
+    // start again. Elsewhere, a second launch would only make a second supervisor.
+    const again =
+      launchedAt === null ||
+      ((hasUnit(context) || hasAgent(context)) && Date.now() - launchedAt > unitRelaunchMs);
     if (gone && again) {
       launchedAt = Date.now();
       await launchSupervisor(context).catch(() => false);
@@ -93,12 +96,22 @@ function hasUnit({ system }: CliContext): boolean {
   return system.platform === "linux" && hasSystemdUnit(system.userHome);
 }
 
-// With a systemd unit, systemd starts the supervisor, so that it keeps track of it.
+function hasAgent({ system }: CliContext): boolean {
+  return system.platform === "darwin" && hasLaunchAgent(system.userHome);
+}
+
+// With a systemd unit or a LaunchAgent, the system starts the supervisor, so that it keeps track of it.
 async function launchSupervisor(context: CliContext): Promise<boolean> {
   const { system, env } = context;
   if (hasUnit(context)) {
     const command = ["systemctl", "--user", "start", systemdUnitName];
     return (await system.spawn(command, { detached: false, env })) === 0;
+  }
+  if (hasAgent(context)) {
+    const { start, load } = launchctlCommands(system.userHome);
+    for (const command of [start, load])
+      if ((await system.spawn(command, { detached: false, env })) === 0) return true;
+    // Such as over SSH, with nobody signed in at the screen.
   }
   return startSupervisorInBackground(system.self, system.platform, env, system.spawn);
 }
