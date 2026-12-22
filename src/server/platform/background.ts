@@ -7,14 +7,15 @@ export function selfCommand(execPath: string, main: string): string[] {
   return main.endsWith(".ts") ? [execPath, main] : [execPath];
 }
 
-// The program and arguments that run the supervisor hidden on Windows. conhost.exe is a GUI
+// The program and arguments that run an `agenthub` command hidden on Windows. conhost.exe is a GUI
 // program, so Windows opens no window for it, and `--headless` gives Agent Hub a console that
 // nobody sees. Each part is quoted, so a path with spaces stays one argument.
 export function windowsHiddenStart(
   self: readonly string[],
   systemRoot: string,
+  name: "supervise" | "launch" = "supervise",
 ): { readonly program: string; readonly arguments: string } {
-  const command = [...self.map((part) => `"${part}"`), "supervise"];
+  const command = [...self.map((part) => `"${part}"`), name];
   return { program: `${systemRoot}\\System32\\conhost.exe`, arguments: ["--headless", ...command].join(" ") };
 }
 
