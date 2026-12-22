@@ -1,7 +1,7 @@
 // `bun run capture [--out folder] [--only name]... [--lang en|es|ca]
-// [--size phone|desktop] [--theme light|dark]`: starts the demo and writes
-// a picture of each named screen (test/e2e/screens/*.ts) at phone and desktop width, light and
-// dark. make-change step 9 uses it for the "Before and after" table.
+// [--size phone|laptop|desktop] [--theme light|dark]`: starts the demo and writes
+// a picture of each named screen (test/e2e/screens/*.ts) at phone, laptop and desktop width,
+// light and dark. make-change step 9 uses it for the "Before and after" table.
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -28,7 +28,7 @@ if (locale === undefined) {
 const scheme = schemes.find((each) => each === values.theme);
 const viewport = (Object.keys(viewports) as ViewportName[]).find((each) => each === values.size);
 if (values.theme !== scheme || values.size !== viewport) {
-  console.error("--size must be phone or desktop, and --theme light or dark.");
+  console.error("--size must be phone, laptop or desktop, and --theme light or dark.");
   process.exit(2);
 }
 
