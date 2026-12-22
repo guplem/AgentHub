@@ -81,17 +81,26 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
 
   // Asks the program, with a time limit: a program that hangs must not hang every screen.
   const detect = async (name: EngineName, engine: EnginePort): Promise<EngineStatus> => {
-    const known = statuses.get(name) ?? missing;
+    const before = statuses.get(name);
+    const known = before ?? missing;
+    let tooLate = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<EngineStatus>((resolve) => {
       timer = setTimeout(() => {
+        tooLate = true;
         resolve(known);
       }, detectMs);
     });
-    try {
-      const status = await Promise.race([engine.setup.detect(), late]);
+    // A slow computer may answer after the limit, such as right after it starts: the pages then
+    // hear the answer, instead of a wrong "not installed".
+    const asked = engine.setup.detect().then((status) => {
       statuses.set(name, status);
+      if (tooLate) void info(name, false).then((late) => bus.publish(engineChanged, late));
       return status;
+    });
+    asked.catch(() => undefined);
+    try {
+      return await Promise.race([asked, late]);
     } catch {
       return known;
     } finally {
@@ -217,8 +226,15 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     return logins.get(name) === run ? run.step : { step: "idle" };
   };
 
-  const validate = async (name: EngineName): Promise<ValidateResult> =>
-    validateEngine(port(name), options.validate);
+  // A check whose login the service refused shows the login again.
+  const validate = async (name: EngineName): Promise<ValidateResult> => {
+    const result = await validateEngine(port(name), options.validate);
+    if (!result.ok && result.problem === "login") {
+      cancelLogin(name);
+      bus.publish(engineChanged, await info(name));
+    }
+    return result;
+  };
 
   const logout = async (name: EngineName): Promise<EngineInfo> => {
     const engine = port(name);

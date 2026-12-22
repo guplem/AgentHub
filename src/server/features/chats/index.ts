@@ -84,6 +84,8 @@ function createChats(services: Services): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
   const gate = approvalGate(services);
+  // A login was refused, and no turn has worked since.
+  let refused = false;
   return new ChatManager({
     files: {
       ids: async () => {
@@ -107,7 +109,11 @@ function createChats(services: Services): ChatManager {
       seq: () => services.bus.seq(),
       change: (chatId, change) => {
         services.bus.publish(chatUpdated, { chatId, change });
-        if (change.t === "turn-ended" && change.failure?.kind === "login") void recheckEngines(services);
+        if (change.t !== "turn-ended") return;
+        const login = change.failure?.kind === "login";
+        // The pages hear of a login that ended, and of one that works again.
+        if (login || (refused && change.state === "done")) void recheckEngines(services);
+        if (login || change.state === "done") refused = login;
       },
       listed: (summary) => services.bus.publish(chatListed, summary),
       removed: (id) => services.bus.publish(chatRemoved, { id }),

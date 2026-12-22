@@ -46,3 +46,20 @@ test("a recheck tells the pages about a login that ended", async () => {
   await setup.recheck();
   expect(told).toEqual(["codex"]);
 });
+
+test("a program that answers after the limit corrects the pages", async () => {
+  const engines = createEngineRegistry({ AGENTHUB_ENGINE: "fake" }, []);
+  const bus = createEventBus();
+  const pi = engines.get("pi");
+  if (pi === null) throw new Error("no fake pi");
+  const slow = Promise.withResolvers<{ installed: boolean; loggedIn: boolean; version: null }>();
+  Object.assign(pi.setup, { detect: () => slow.promise });
+  const setup = createSetupService({ engines, bus, detectMs: 5 });
+  expect((await setup.info("pi")).status.installed).toBe(false);
+  const told = Promise.withResolvers<boolean>();
+  bus.subscribe((envelope) => {
+    told.resolve(readEvent(engineChanged, envelope)?.status.installed === true);
+  });
+  slow.resolve({ installed: true, loggedIn: true, version: null });
+  expect(await told.promise).toBe(true);
+});
