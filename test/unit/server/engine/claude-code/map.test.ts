@@ -99,3 +99,25 @@ test("only an API key or a cloud provider may run a turn", () => {
   );
   expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "none" })).not.toBeNull();
 });
+
+test("a limit tells the page what it is, and until when", async () => {
+  const resetsAt = Math.round(Date.now() / 1000) + 3600;
+  const info = { status: "rejected", resetsAt };
+  const waits = await map([
+    init,
+    { type: "rate_limit_event", session_id: "s1", rate_limit_info: info },
+    failed,
+  ]);
+  expect(waits.at(-1)).toMatchObject({
+    kind: "turn_failed",
+    limit: { kind: "wait", until: new Date(resetsAt * 1000).toISOString() },
+  });
+  // The words of the result can tell more than the code.
+  const words = { ...failed, result: "Your credit balance is too low to access the Anthropic API." };
+  const broke = await map([
+    init,
+    { type: "rate_limit_event", session_id: "s1", rate_limit_info: info },
+    words,
+  ]);
+  expect(broke.at(-1)).toMatchObject({ limit: { kind: "credit" } });
+});

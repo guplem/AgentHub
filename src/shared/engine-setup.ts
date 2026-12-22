@@ -23,6 +23,8 @@ export const setupProblems = [
   "login",
   // The account reached its usage limit.
   "usage-limit",
+  // An account that is paid by use has no money left.
+  "no-credit",
   // The program did not answer in time.
   "timeout",
   // Anything else: see `detail`.

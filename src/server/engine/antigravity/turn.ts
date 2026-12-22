@@ -7,7 +7,8 @@ import type { PipeProcessStarter } from "../../platform/pipe-process.ts";
 import { pushTurn, type PushTurn } from "../push-turn.ts";
 import { short, type FolderView } from "../words.ts";
 import { authenticationRequired, type AcpTurnEnd } from "./acp.ts";
-import { createMapper, describeCall, formContent, formFields, loginFailed } from "./map.ts";
+import { limitOf } from "../limits.ts";
+import { createMapper, describeCall, failureOf, formContent, formFields, loginFailed } from "./map.ts";
 import { openAntigravity } from "./program.ts";
 
 export interface AntigravityTurnOptions {
@@ -111,6 +112,11 @@ async function work(
       return;
     }
     const words = short(error instanceof Error ? error.message : String(error), 300);
+    if (error instanceof RpcError && limitOf(words) !== null) {
+      const { reason, ...hint } = failureOf(words);
+      turn.fail(reason, hint);
+      return;
+    }
     const line =
       error instanceof RpcClosedError
         ? "The Antigravity program stopped. Try again."
@@ -134,7 +140,8 @@ function finish(
   for (const event of mapper.flush()) turn.emit(event);
   const failure = mapper.failure();
   if (failure !== null) {
-    turn.fail(failure.reason, failure.loginExpired ? { loginExpired: true } : {});
+    const { reason, ...hint } = failure;
+    turn.fail(reason, hint);
     return;
   }
   if (end.stopReason !== "end_turn") {

@@ -27,6 +27,14 @@ export interface TurnUsage {
   readonly outputTokens: number;
 }
 
+// The AI service refuses more work for now. "wait": the plan's use is spent, and comes back by itself.
+// "credit": an account that is billed by use has no money left, so waiting does not help.
+export interface EngineLimit {
+  readonly kind: "wait" | "credit";
+  // When it works again, as an ISO time, only when the service said so.
+  readonly until?: string;
+}
+
 export type EngineEvent =
   // The engine's conversation is known. Send it as soon as possible, so a stopped or failed turn
   // can still name it and the chat goes on with it.
@@ -79,6 +87,7 @@ export type EngineEvent =
       readonly reason: string;
       // The engine's login no longer works, so the person must log in again.
       readonly loginExpired?: true;
+      readonly limit?: EngineLimit;
       // The person stopped the turn: no error to show.
       readonly stopped?: true;
       // The engine's conversation, when it began before the failure, so the chat can go on with it.

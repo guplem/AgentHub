@@ -1,7 +1,8 @@
 // Turns the Agent SDK's messages into engine events. Pure, so recorded streams can test it.
 // Adapted from Eva (guplem/eva, MIT).
 import type { AccountInfo, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
+import type { EngineEvent, EngineLimit, TurnUsage } from "../../../shared/engine-events.ts";
+import { limitOf, untilSeconds } from "../limits.ts";
 import { describeTool } from "./tools.ts";
 
 // The keys that a Console login or the person's own API key give. A Claude subscription has none.
@@ -18,7 +19,10 @@ export function accountRefusal(info: AccountInfo): string | null {
 export const subscriptionRefused =
   "Agent Hub can use Claude only with an Anthropic Console account, billed by use. Log in again with that account.";
 const loginFailed = "The Claude login no longer works. Log in again.";
-const usageLimit = "Claude reached its usage limit. Try again later, or check the account's credit.";
+const limitLines = {
+  wait: "Claude reached its usage limit. Try again later.",
+  credit: "The Anthropic account has no credit left.",
+} as const;
 
 // A failed end in plain words; the program's own words follow for help.
 function plainEnd(subtype: string, errors: readonly string[]): string {
@@ -60,7 +64,7 @@ export async function* mapSdkMessages(
 ): AsyncGenerator<EngineEvent> {
   let session: string | null = null;
   let authFailed = false;
-  let refused = false;
+  let limit: EngineLimit | null = null;
   for await (const message of messages) {
     if (session === null && "session_id" in message && typeof message.session_id === "string") {
       session = message.session_id;
@@ -70,7 +74,8 @@ export async function* mapSdkMessages(
       case "assistant": {
         if (message.parent_tool_use_id !== null) break;
         if (message.error === "authentication_failed") authFailed = true;
-        if (message.error === "rate_limit" || message.error === "billing_error") refused = true;
+        if (message.error === "billing_error") limit = { kind: "credit" };
+        if (message.error === "rate_limit") limit ??= { kind: "wait" };
         for (const block of message.message.content) {
           if (block.type === "text" && block.text !== "") {
             yield { kind: "text", text: block.text, messageId: message.uuid };
@@ -115,16 +120,29 @@ export async function* mapSdkMessages(
         break;
       }
       case "rate_limit_event": {
-        if (message.rate_limit_info.status === "rejected") refused = true;
+        const { status, resetsAt, errorCode } = message.rate_limit_info;
+        if (status !== "rejected") break;
+        limit =
+          errorCode === "credits_required"
+            ? { kind: "credit" }
+            : { kind: "wait", ...untilSeconds(resetsAt, new Date()) };
         break;
       }
       case "result": {
         const id = message.session_id;
         const failed = message.subtype !== "success" || message.is_error;
+        const words = (message.subtype === "success" ? message.result : message.errors.join("; ")).slice(
+          0,
+          300,
+        );
+        // The words can tell more, such as an account with no credit behind a refused request.
+        const read = failed ? limitOf(words) : null;
+        const found: EngineLimit | null = read?.kind === "credit" ? read : (limit ?? read);
         if (failed && authFailed) {
           yield { kind: "turn_failed", reason: loginFailed, loginExpired: true, engineSessionId: id };
-        } else if (failed && refused) {
-          yield { kind: "turn_failed", reason: usageLimit, engineSessionId: id };
+        } else if (failed && found !== null) {
+          const reason = words === "" ? limitLines[found.kind] : `${limitLines[found.kind]} (${words})`;
+          yield { kind: "turn_failed", reason, limit: found, engineSessionId: id };
         } else if (message.subtype !== "success") {
           yield {
             kind: "turn_failed",

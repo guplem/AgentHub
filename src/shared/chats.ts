@@ -68,9 +68,12 @@ export const ChatBlock = z.discriminatedUnion("t", [
 export type ChatBlock = z.infer<typeof ChatBlock>;
 
 // Why a turn failed, so the page can say what to do next. "engine": anything else that went wrong.
+// "limit": the plan of the AI is used up for now. "credit": an AI that is paid by use has no money left.
 export const FailureKind = z.enum([
   "engine",
   "login",
+  "limit",
+  "credit",
   "no-engine",
   "folder-missing",
   "interrupted",
@@ -78,7 +81,13 @@ export const FailureKind = z.enum([
 ]);
 export type FailureKind = z.infer<typeof FailureKind>;
 
-export const TurnFailure = z.object({ kind: FailureKind, detail: z.string() });
+export const TurnFailure = z.object({
+  kind: FailureKind,
+  // The AI program's own words, for help.
+  detail: z.string(),
+  // Only for "limit": when the AI works again, if it said so.
+  until: z.string().optional(),
+});
 export type TurnFailure = z.infer<typeof TurnFailure>;
 
 export const ChatTurn = z.object({
