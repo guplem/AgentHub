@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { DesktopSettingsView, type DesktopSettingsChange } from "../../../shared/desktop.ts";
 import { api, useApi } from "../../app/api.ts";
+import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Toggle, useToast } from "../../app/ui/index.ts";
 import { computerChanged } from "./health.ts";
-import { isThisComputer } from "./this-computer.ts";
 import { messages } from "./messages.ts";
 import { UpdatesSettings } from "./UpdatesSettings.tsx";
 
@@ -22,7 +22,7 @@ export function ComputerSettings({
   const toast = useToast();
   const loaded = useApi("/api/desktop/settings", DesktopSettingsView);
   const [saving, setSaving] = useState(false);
-  const here = isThisComputer(window.location.hostname);
+  const here = isLocalPage(window.location.hostname);
   const settings = loaded.data;
   const change = (wanted: DesktopSettingsChange): void => {
     setSaving(true);

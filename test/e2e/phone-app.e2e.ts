@@ -6,7 +6,7 @@ test.afterAll(async ({ request }) => {
 
 test("the page registers its service worker for the whole app", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("status").getByText("Connected to your computer")).toBeVisible();
+  await expect(page.locator('.shell__connection[data-connected="true"]')).toBeAttached();
   const script = await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;
     return { url: registration.active?.scriptURL ?? "", scope: registration.scope };
@@ -30,17 +30,16 @@ test("once ready, the screen helps to install the app and offers notifications",
   await expect(page.getByRole("switch", { name: "Notifications on this device" })).toBeVisible();
 });
 
-test("when the computer cannot be reached, the page says so calmly and recovers", async ({ page }) => {
+test("when Agent Hub does not answer on this computer, the page says so calmly and recovers", async ({
+  page,
+}) => {
   let refuse = true;
   await page.routeWebSocket("**/api/events", (socket) => {
     if (refuse) void socket.close();
     else socket.connectToServer();
   });
   await page.goto("/");
-  await expect(page.getByText("Your computer cannot be reached")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Agent Hub does not answer")).toBeVisible({ timeout: 15_000 });
   refuse = false;
-  await expect(page.getByRole("status").getByText("Connected to your computer")).toBeVisible({
-    timeout: 15_000,
-  });
-  await expect(page.getByText("Your computer cannot be reached")).toBeHidden();
+  await expect(page.getByText("Agent Hub does not answer")).toBeHidden({ timeout: 15_000 });
 });
