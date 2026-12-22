@@ -71,6 +71,16 @@ test("the panel shows what the memory holds, by date, as soon as it changes", as
   const row = page.locator("iframe").last().contentFrame().locator(".row");
   await expect(row.first()).toHaveText(/^Today\s*Dentist at 17:30$/);
   await expect(row).toHaveCount(3);
+
+  // With things to do and no main one, the page does not say that nothing is noted.
+  await fillPanel(page, { focus: "", upcoming: [] });
+  const shown = page.locator("iframe").last().contentFrame();
+  await expect(shown.locator("#focus")).toHaveText("");
+  await expect(shown.getByText("Fill in the school form")).toBeVisible();
+
+  // Data that is not right never looks like a person that the assistant does not know.
+  await fillPanel(page, {}, "{ met: true, }");
+  await expect(page.getByRole("button", { name: "Ask the agent to fix it" })).toBeVisible();
 });
 
 test("the setup suggests the assistant, and its last screen opens the first talk", async ({ page }) => {

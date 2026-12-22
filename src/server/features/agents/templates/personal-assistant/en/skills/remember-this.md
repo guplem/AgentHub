@@ -1,6 +1,6 @@
 ---
 name: remember-this
-description: Saves something that you want me to keep in mind, in the right place, and tells you where it is.
+description: Saves something that you want me to keep in mind, in the right place in my memory.
 ---
 
 # Remember this

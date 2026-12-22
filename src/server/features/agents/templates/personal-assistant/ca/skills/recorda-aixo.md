@@ -1,6 +1,6 @@
 ---
 name: recorda-aixo
-description: Guarda al seu lloc una cosa que vols que tingui present, i et diu on és.
+description: Guarda a la meva memòria, al seu lloc, una cosa que vols que tingui present.
 ---
 
 # Recorda això

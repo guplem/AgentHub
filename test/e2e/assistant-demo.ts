@@ -24,7 +24,7 @@ export async function makeAssistant(page: Page): Promise<string> {
 }
 
 // Fills its panel, as the agent does after a talk. The demo runs on this computer.
-export async function fillPanel(page: Page): Promise<void> {
+export async function fillPanel(page: Page, change: object = {}, broken?: string): Promise<void> {
   const { parent } = AgentDefaults.parse(
     await (await page.request.get(at(page, "/api/agents/defaults"))).json(),
   );
@@ -38,14 +38,16 @@ export async function fillPanel(page: Page): Promise<void> {
     met: true,
     focus: "Send the school form before Friday",
     upcoming: [
+      { date: inDays(-2), text: "This day has passed" },
       { date: inDays(3), text: "Ana's birthday: a present from the list" },
-      { date: inDays(0), text: "Dentist at 17:30" },
+      { date: `${inDays(0)} 17:30`, text: "Dentist at 17:30" },
       { date: inDays(20), text: "Car insurance ends" },
     ],
     tasks: ["Fill in the school form", "Book the train to Girona"],
     waiting: ["The plumber: a price for the bathroom, asked on Monday"],
+    ...change,
   };
-  await writeFile(join(parent, name, "memory", "panel.json"), JSON.stringify(data, null, 2));
+  await writeFile(join(parent, name, "memory", "panel.json"), broken ?? JSON.stringify(data, null, 2));
 }
 
 // Takes every assistant off the list, so the demo suggests one again.

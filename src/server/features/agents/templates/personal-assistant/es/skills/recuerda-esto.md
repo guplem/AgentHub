@@ -1,6 +1,6 @@
 ---
 name: recuerda-esto
-description: Guarda en su sitio algo que quieres que tenga presente, y te dice dónde está.
+description: Guarda en mi memoria, en su sitio, algo que quieres que tenga presente.
 ---
 
 # Recuerda esto

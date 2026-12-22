@@ -71,13 +71,19 @@
       const long = { weekday: "long", day: "numeric", month: "long" };
       byId("today").textContent = capital(now.toLocaleDateString(language, long));
 
-      // "Today", "Tomorrow", "Friday", or a date. A day that has passed shows its date.
+      // "Today", "Tomorrow", "Friday", or a date.
       const dayText = (date) => {
         const away = day(date) - day(now);
         if (away === 0 || away === 1)
           return capital(new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(away, "day"));
         if (away > 1 && away < 7) return capital(date.toLocaleDateString(language, { weekday: "long" }));
         return date.toLocaleDateString(language, { day: "numeric", month: "short" });
+      };
+
+      // The day of "2026-05-14", also when a time follows it.
+      const dateOf = (text) => {
+        const [, year, month, date] = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text) ?? [];
+        return new Date(year, month - 1, date);
       };
 
       const list = (id, items) => {
@@ -88,16 +94,13 @@
       };
 
       const load = async () => {
-        let data = null;
-        try {
-          data = await (await fetch("memory/panel.json")).json();
-        } catch {
-          // No data yet, or the agent is writing it now: the page shows its first state.
-        }
-        data = data ?? {};
+        const answer = await fetch("memory/panel.json");
+        // A file that is not right fails here. Agent Hub then says so, and offers to ask the agent.
+        const data = (answer.ok ? await answer.json() : null) ?? {};
         const upcoming = (Array.isArray(data.upcoming) ? data.upcoming : [])
-          .map((item) => ({ text: item?.text, date: new Date(`${item?.date}T00:00`) }))
-          .filter((item) => typeof item.text === "string" && !Number.isNaN(item.date.getTime()))
+          .map((item) => ({ text: item?.text, date: dateOf(item?.date) }))
+          // A day that has passed is not coming up. The agent speaks about it in the chat.
+          .filter((item) => typeof item.text === "string" && day(item.date) >= day(now))
           .sort((a, b) => a.date - b.date);
         for (const item of upcoming) {
           const row = add(byId("upcoming"), "div", "", "row");
@@ -111,13 +114,18 @@
         const empty = focus === undefined && document.querySelector("li, .row") === null;
         // `met` stays true after the first talk, so a quiet week does not say hello again.
         const first = empty && data.met !== true;
-        if (!first) byId("focus").textContent = focus ?? byId("focus").dataset.calm;
+        if (!first) byId("focus").textContent = focus ?? (empty ? byId("focus").dataset.calm : "");
         show(byId(first ? "hello" : "actions"));
       };
 
       for (const button of document.querySelectorAll("button"))
         button.onclick = () => parent.postMessage({ type: "agenthub.chat", text: button.dataset.ask }, "*");
-      load();
+      // A page that stayed open since yesterday starts again with the new day.
+      setInterval(() => {
+        if (day(new Date()) !== day(now)) location.reload();
+      }, 60_000);
+      // Agent Hub hears an error, but not a promise that fails.
+      load().catch(reportError);
     </script>
   </body>
 </html>

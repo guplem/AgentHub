@@ -8,7 +8,7 @@ description: Mira el que tens pendent i fa un pla senzill i realista per a la se
 1. Mira quin dia és avui. Llegeix `memory/pendents.md`, `memory/projectes.md`, `memory/preferencies.md` i `memory/sobre-mi.md`.
 2. Si és dijous o més tard, pregunta si el pla és per a la resta d'aquesta setmana o per a la següent.
 3. Pregunta què hi ha ja fixat aquells dies, com ara feina, cites i viatges. Pregunta-ho tot en una sola pregunta. La persona pot respondre com vulgui, o enviar una foto del seu calendari.
-4. Trieu plegats d'una a tres coses que siguin el més important de la setmana. Proposa-les tu, amb un motiu breu.
+4. Tria amb la persona les coses més importants de la setmana, d'una a tres. Proposa-les tu, amb un motiu breu.
 5. Fes el pla:
    - D'una a tres coses cada dia, no més. Deixa temps lliure.
    - El que té data límit va al principi.

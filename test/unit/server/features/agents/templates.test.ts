@@ -21,6 +21,7 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
+const assistant = templateOf("personal-assistant")!;
 const cases = templates.flatMap((template) => agentLanguages.map((language) => ({ template, language })));
 
 describe.each(cases)("the files of $template.id in $language", ({ template, language }) => {
@@ -41,6 +42,10 @@ describe.each(cases)("the files of $template.id in $language", ({ template, lang
       expect(skill.path).toBe(`skills/${skill.name}/SKILL.md`);
       expect(instructions).toContain(`\`${skill.path}\``);
     }
+  });
+
+  test("tell the agent which file its panel is", () => {
+    expect(text("AGENTS.md")).toContain("`index.html`");
   });
 
   test("leave no blank to fill", () => {
@@ -73,8 +78,7 @@ test("every language has the same number of files, and the same sections", () =>
 });
 
 test("a name cannot open a blank of the template", () => {
-  const [template] = templates;
-  const files = templateFiles(template!, { name: "{{panel}} $& <b>", language: "en" });
+  const files = templateFiles(assistant, { name: "{{panel}} $& <b>", language: "en" });
   expect(files["AGENTS.md"]).toStartWith("# {{panel}} $& <b>\n");
 });
 
@@ -107,7 +111,7 @@ describe("knows whether the person already has one", () => {
     "one made from the template counts under any name (%s)",
     async (language) => {
       const folder = join(root, "Nora");
-      await writeNewAgent(folder, templateFiles(templates[0]!, { name: "Nora", language }));
+      await writeNewAgent(folder, templateFiles(assistant, { name: "Nora", language }));
       expect(await have([{ name: "Nora", folder }])).toBe(true);
       // Also after the agent wrote its first section again.
       const text = await readFile(join(folder, "AGENTS.md"), "utf8");
@@ -130,7 +134,7 @@ describe("knows whether the person already has one", () => {
 
 test("a folder that holds something stays as it is", async () => {
   await writeFile(join(root, "mine.txt"), "keep");
-  const files = templateFiles(templates[0]!, { name: "x", language: "en" });
+  const files = templateFiles(assistant, { name: "x", language: "en" });
   expect(await writeNewAgent(root, files)).toEqual({ ok: false, reason: "folder-not-empty" });
   expect(await readdir(root)).toEqual(["mine.txt"]);
 });
