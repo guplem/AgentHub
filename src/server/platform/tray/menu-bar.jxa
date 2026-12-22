@@ -1,0 +1,168 @@
+// The Agent Hub icon in the menu bar of a Mac. src/server/platform/tray/tray.ts runs this script with
+// `osascript -l JavaScript`, which every Mac has, and owns every decision: the file in
+// AGENTHUB_LINE_FILE holds the newest JSON view, as for tray.ps1. Each menu choice writes one output
+// line: open, restart, port or quit. The first line names the language of the Mac. When the view file
+// goes away, or the supervisor ends, the icon goes away.
+ObjC.import('Cocoa');
+ObjC.bindFunction('getppid', ['int', []]);
+
+function run() {
+  const env = $.NSProcessInfo.processInfo.environment;
+  const variable = (name) => ObjC.unwrap(env.objectForKey(name));
+  const viewFile = $(variable('AGENTHUB_LINE_FILE'));
+  const parent = Number(variable('AGENTHUB_LINE_PARENT'));
+  const output = $.NSFileHandle.fileHandleWithStandardOutput;
+  const send = (line) => output.writeData($(line + '\n').dataUsingEncoding($.NSUTF8StringEncoding));
+  // AGENTHUB_TRAY_TRACE=1 writes each step to the error output, for a test that cannot see the screen.
+  const errors = $.NSFileHandle.fileHandleWithStandardError;
+  const trace = (text) => {
+    if (variable('AGENTHUB_TRAY_TRACE') === '1')
+      errors.writeData($('trace: ' + text + '\n').dataUsingEncoding($.NSUTF8StringEncoding));
+  };
+
+  const app = $.NSApplication.sharedApplication;
+  // No icon in the Dock and no menus of its own.
+  app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+  send('lang:' + String(ObjC.unwrap($.NSLocale.preferredLanguages.firstObject)).slice(0, 2));
+
+  const colour = (hex) => {
+    const part = (at) => parseInt(hex.slice(at, at + 2), 16) / 255;
+    return $.NSColor.colorWithSRGBRedGreenBlueAlpha(part(1), part(3), part(5), 1);
+  };
+  const box = (x, y, width, height, radius) =>
+    $.NSBezierPath.bezierPathWithRoundedRectXRadiusYRadius($.NSMakeRect(x, y, width, height), radius, radius);
+  const dot = (x, y, size) => $.NSBezierPath.bezierPathWithOvalInRect($.NSMakeRect(x, y, size, size));
+
+  // The app icon's shapes on 32 points, as in tray.ps1, with y from the bottom. Drawn at three times
+  // the size, so that a sharp screen shows it sharp.
+  const draw = (view) => {
+    const image = $.NSImage.alloc.initWithSize($.NSMakeSize(96, 96));
+    image.lockFocus;
+    const scale = $.NSAffineTransform.transform;
+    scale.scaleBy(3);
+    scale.concat;
+    const fill = colour(view.background);
+    const white = $.NSColor.whiteColor;
+    fill.setFill;
+    box(0, 0, 32, 32, 7).fill;
+    white.setFill;
+    box(5, 10, 22, 16, 5).fill;
+    const tail = $.NSBezierPath.bezierPath;
+    tail.moveToPoint($.NSMakePoint(15.6, 10.5));
+    tail.lineToPoint($.NSMakePoint(10.5, 5.8));
+    tail.lineToPoint($.NSMakePoint(10, 10.5));
+    tail.closePath;
+    tail.fill;
+    fill.setFill;
+    if (view.alert) {
+      $.NSBezierPath.bezierPathWithRect($.NSMakeRect(14.5, 16.5, 3, 7.5)).fill;
+      dot(14.5, 12.5, 3).fill;
+    } else for (const x of [11, 16, 21]) dot(x - 2, 16.25, 4).fill;
+    if (view.badge) {
+      white.setFill;
+      dot(17, 0, 15).fill;
+      colour(view.badge).setFill;
+      dot(19, 2, 11).fill;
+    }
+    image.unlockFocus;
+    image.setSize($.NSMakeSize(18, 18));
+    return image;
+  };
+
+  let bar = null;
+  let last = '';
+  let seen = false;
+  let missing = 0;
+  const images = {};
+  const items = {};
+
+  const stop = (reason) => {
+    trace(reason);
+    if (bar !== null) $.NSStatusBar.systemStatusBar.removeStatusItem(bar);
+    app.terminate(null);
+  };
+  const look = () => {
+    if ($.getppid() !== parent) return stop('parent ended');
+    const text = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(viewFile, $.NSUTF8StringEncoding, null));
+    if (text === undefined) {
+      missing += 1;
+      // Agent Hub removes the file to close the icon. Before the first view, there is no file yet.
+      return seen && missing >= 2 ? stop('view file removed') : undefined;
+    }
+    seen = true;
+    missing = 0;
+    if (text === last) return undefined;
+    last = text;
+    show(JSON.parse(text));
+    trace('view shown');
+    return undefined;
+  };
+
+  ObjC.registerSubclass({
+    name: 'AgentHubMenu',
+    methods: {
+      'pick:': {
+        types: ['void', ['id']],
+        implementation: (item) => send(ObjC.unwrap(item.representedObject)),
+      },
+      'look:': {
+        types: ['void', ['id']],
+        implementation: () => {
+          try {
+            look();
+          } catch (error) {
+            errors.writeData(
+              $('The menu bar icon could not show a view: ' + error + '\n').dataUsingEncoding($.NSUTF8StringEncoding),
+            );
+          }
+        },
+      },
+    },
+  });
+  const target = $.AgentHubMenu.alloc.init;
+  const menu = $.NSMenu.alloc.init;
+  menu.setAutoenablesItems(false);
+  const add = (name) => {
+    const item = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent($(''), name === 'state' ? null : 'pick:', $(''));
+    if (name !== 'state') item.setTarget(target);
+    item.setRepresentedObject($(name));
+    menu.addItem(item);
+    items[name] = item;
+  };
+  // The state in words comes first: a click opens this menu, and not Agent Hub.
+  add('state');
+  items.state.setEnabled(false);
+  menu.addItem($.NSMenuItem.separatorItem);
+  add('open');
+  add('port');
+  add('restart');
+  menu.addItem($.NSMenuItem.separatorItem);
+  add('quit');
+
+  const show = (view) => {
+    const key = [view.background, view.badge, view.alert].join('|');
+    if (images[key] === undefined) images[key] = draw(view);
+    if (bar === null) {
+      bar = $.NSStatusBar.systemStatusBar.statusItemWithLength(-2);
+      bar.setMenu(menu);
+    }
+    bar.button.setImage(images[key]);
+    bar.button.setToolTip($(view.tooltip));
+    // What a screen reader says.
+    bar.button.setAccessibilityLabel($(view.tooltip));
+    items.state.setTitle($(view.tooltip));
+    items.open.setTitle($(view.labels.open));
+    items.restart.setTitle($(view.labels.restart));
+    items.port.setTitle($(view.labels.usePort));
+    items.quit.setTitle($(view.labels.quit));
+    items.open.setEnabled(view.canOpen);
+    items.port.setHidden(!view.portAction);
+  };
+
+  $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.5, target, 'look:', null, true);
+  // A test cannot click: this picks each choice once, through the menu itself.
+  if (variable('AGENTHUB_TRAY_TRACE') === 'pick')
+    for (const name of ['open', 'port', 'restart', 'quit']) menu.performActionForItemAtIndex(menu.indexOfItem(items[name]));
+  trace('ready');
+  app.run;
+}
