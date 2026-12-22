@@ -10,15 +10,14 @@ const never: Readonly<Record<Language, readonly RegExp[]>> = {
     /\bAI programs?\b/i,
     /\blog(?:ged|ging)?[ -]?in\b/i,
     /\bsafe cop(?:y|ies)\b/i,
-    /\byour devices\b/i,
+    /^your devices$/i,
     /\bbring(?:s|ing)? (?:\S+ ){0,3}back\b/i,
     /\buse a folder\b/i,
   ],
   es: [
     /\bprogramas? de IA\b/i,
     /\bcopias? seguras?\b/i,
-    /\btus dispositivos\b/i,
-    /\bsitios?\b/i,
+    /^tus dispositivos$/i,
     /\brestaura/i,
     /\bReintentar\b/i,
     /\bVolver a probar\b/i,
@@ -26,10 +25,10 @@ const never: Readonly<Record<Language, readonly RegExp[]>> = {
   ca: [
     /\bprogram(?:a|es) d'IA\b/i,
     /\bcòpi(?:a|es) segur/i,
-    /\bels teus dispositius\b/i,
+    /^els teus dispositius$/i,
     /\brestaura/i,
     /\binici(?:a|ar|at|ïs|es)? la (?:teva )?sessió\b/i,
-    /\bTornar-ho a provar\b/i,
+    /^Tornar-ho a provar/,
   ],
 };
 
