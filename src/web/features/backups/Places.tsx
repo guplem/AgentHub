@@ -94,7 +94,6 @@ function PlaceRow({
           <div>
             <Button
               size="sm"
-              icon="refresh"
               busy={busy}
               onClick={() => {
                 send(startAgain ? `/api/backups/places/${place.id}/again` : "/api/backups/now");

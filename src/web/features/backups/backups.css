@@ -164,12 +164,6 @@
   gap: var(--space-3);
 }
 
-.backups-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
 /* The code to type on GitHub: large, so it reads well from another screen. */
 .backups-code {
   padding: var(--space-4);
@@ -219,4 +213,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* A narrow phone leaves little room beside the picture: the words of a button stay on one line. */
+.backups-place__text .ui-button--sm {
+  padding-inline: var(--space-3);
 }
