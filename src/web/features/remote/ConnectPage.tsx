@@ -66,7 +66,7 @@ function Connect(): ReactNode {
       {local && <PhoneSteps status={status} />}
       <OpenOnDevice address={status.address} />
       <p className="page__note">{t("notOpening")}</p>
-      <div className="remote-actions">
+      <div className="actions remote-actions">
         <Link to="/connect/devices" className="ui-button ui-button--ghost ui-button--md">
           <Icon name="smartphone" size={20} />
           <span className="ui-button__text">{t("devices")}</span>

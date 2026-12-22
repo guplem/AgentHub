@@ -313,7 +313,7 @@ export function CreateAgent({
               )}
             </>
           )}
-          <div className="agents-create__actions">
+          <div className="actions agents-create__actions">
             {step === "place" ? (
               <Button
                 key="create"

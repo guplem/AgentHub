@@ -107,7 +107,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "install" && (
           <>
             <p>{t("installText")}</p>
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               <LinkButton href={downloadPage}>{t("installOpen")}</LinkButton>
               <Button onClick={remote.check}>{t("installDone")}</Button>
             </div>
@@ -116,7 +116,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "start" && (
           <>
             <p>{t("startText")}</p>
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               <Button variant="primary" onClick={remote.check}>
                 {t("startDone")}
               </Button>
@@ -132,7 +132,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
                 <Problem status={status} />
               </div>
             )}
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               {status.link === null ? (
                 <Button variant="primary" busy={status.busy} onClick={remote.signIn}>
                   {t("signInGetLink")}
@@ -147,7 +147,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "https" && (
           <>
             <p>{t("httpsText")}</p>
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               {status.link !== null && <LinkButton href={status.link}>{t("httpsOpen")}</LinkButton>}
               <Button onClick={remote.check}>{t("httpsDone")}</Button>
             </div>
@@ -156,7 +156,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "failed" && (
           <div className="stack" role="alert">
             <p>{t(status.hint === "operator" ? "operatorWhy" : "failedText")}</p>
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               <Button variant="primary" onClick={remote.check}>
                 {t("retry")}
               </Button>

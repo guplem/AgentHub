@@ -113,7 +113,7 @@ function Outcome({
           </ul>
         </div>
       )}
-      <div className="backups-actions">
+      <div className="actions backups-actions">
         {status.agentId !== null && onRestored !== undefined && (
           <Button
             variant="primary"

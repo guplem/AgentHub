@@ -44,6 +44,21 @@
   transition: background-color 0.15s;
 }
 
+/* The veil of a press lies on the track, not on the whole place to press. */
+.ui-toggle .ui-toggle__switch:not(:disabled) {
+  background-image: none;
+}
+
+@media (hover: hover) {
+  .ui-toggle__switch:hover:not(:disabled)::before {
+    background-image: linear-gradient(var(--veil), var(--veil));
+  }
+}
+
+.ui-toggle__switch:active:not(:disabled)::before {
+  background-image: linear-gradient(var(--veil-press), var(--veil-press));
+}
+
 .ui-toggle__switch[aria-checked="true"]::before {
   background: var(--accent);
 }

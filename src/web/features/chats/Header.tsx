@@ -53,7 +53,7 @@ export function RoomHeader({
   };
   return (
     <header className="chats-header">
-      <Link to={chatPath(agentId)} className="chats-header__back" aria-label={t("back")}>
+      <Link to={chatPath(agentId)} className="chats-header__back press" aria-label={t("back")}>
         <Icon name="chevron-left" />
       </Link>
       <h2 className="chats-header__title">{chat === null ? t("newChat") : chat.title}</h2>

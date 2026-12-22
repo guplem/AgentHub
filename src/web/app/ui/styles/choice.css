@@ -35,10 +35,6 @@
   cursor: pointer;
 }
 
-.ui-choice__item:hover {
-  background: var(--surface-sunken);
-}
-
 .ui-choice__input {
   position: absolute;
   inset: 0;

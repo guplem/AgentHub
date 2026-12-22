@@ -66,6 +66,7 @@ export function Button(props: ButtonProps): ReactNode {
       disabled={disabled === true || busy}
       aria-busy={busy || undefined}
       aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
     >
       {busy ? (
         <Spinner size={18} decorative />

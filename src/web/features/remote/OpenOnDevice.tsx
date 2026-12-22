@@ -53,7 +53,7 @@ export function AddressBlock({
       <p className="remote-address" data-testid="address">
         {address}
       </p>
-      <div className="remote-actions">
+      <div className="actions remote-actions">
         <Button variant={quiet ? "secondary" : "primary"} icon="copy" onClick={copy}>
           {t("copy")}
         </Button>

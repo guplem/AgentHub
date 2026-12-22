@@ -205,7 +205,7 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
             }}
             {...(createError === null ? {} : { error: t(createError) })}
           />
-          <div className="folder-picker__form-actions">
+          <div className="actions">
             <Button
               variant="ghost"
               onClick={() => {

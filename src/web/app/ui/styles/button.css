@@ -24,10 +24,6 @@ a.ui-button {
   /* A label that is wider than the screen wraps; in a row, the buttons keep their width. */
   flex-shrink: 0;
   cursor: pointer;
-  transition:
-    background-color 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
 }
 
 .ui-button--sm {
@@ -49,10 +45,6 @@ a.ui-button {
   box-shadow: var(--focus-ring);
 }
 
-.ui-button:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
 .ui-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
@@ -69,10 +61,6 @@ a.ui-button {
   box-shadow: var(--shadow);
 }
 
-.ui-button--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
 .ui-button--agent.ui-button--primary {
   background: var(--ui-button-ink);
   color: var(--surface);
@@ -84,27 +72,18 @@ a.ui-button {
   color: var(--text);
 }
 
-.ui-button--secondary:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
-
 .ui-button--ghost {
   background: transparent;
   color: var(--muted);
 }
 
 .ui-button--ghost:hover:not(:disabled) {
-  background: var(--surface-sunken);
   color: var(--text);
 }
 
 .ui-button--danger {
   background: var(--danger);
   color: var(--danger-ink);
-}
-
-.ui-button--danger:hover:not(:disabled) {
-  filter: brightness(1.08);
 }
 
 .ui-button--icon-only {
@@ -123,14 +102,4 @@ a.ui-button {
 
 .ui-button__text {
   min-width: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-button {
-    transition: none;
-  }
-
-  .ui-button:active:not(:disabled) {
-    transform: none;
-  }
 }

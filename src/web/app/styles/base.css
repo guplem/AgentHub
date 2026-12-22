@@ -52,6 +52,26 @@ a {
   box-shadow: var(--focus-ring);
 }
 
+/* The mouse over something to press, and the press itself: a veil over whatever colour it has. Every
+   button gets it. Another thing to press, such as a row that is a link, has the class `press`. */
+button,
+.press {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A finger leaves no mouse behind, so only a mouse shows this one. */
+@media (hover: hover) {
+  button:hover:not(:disabled),
+  .press:hover:not(:disabled) {
+    background-image: linear-gradient(var(--veil), var(--veil));
+  }
+}
+
+button:active:not(:disabled),
+.press:active:not(:disabled) {
+  background-image: linear-gradient(var(--veil-press), var(--veil-press));
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -94,6 +114,26 @@ a {
 .page__note {
   color: var(--muted);
   font-size: var(--text-sm);
+}
+
+/* The buttons at the end of a step or a card, the main one first. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* A button is as wide as its words, at the left. On a phone the main one fills the width. */
+:is(.stack, .page, .ui-card, .folder-picker) > .ui-button {
+  align-self: flex-start;
+}
+
+@media (max-width: 599px) {
+  :is(.stack, .page, .ui-card, .folder-picker) > .ui-button--primary,
+  .actions > .ui-button--primary {
+    flex: 1 1 100%;
+    align-self: stretch;
+  }
 }
 
 .stack {
