@@ -240,7 +240,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - `bun run demo` starts the app with the fake engine, in a new temporary home (`test/e2e/serve-demo.ts`). It drops every inherited `AGENTHUB_*` variable but `AGENTHUB_DEMO_*`. `AGENTHUB_DEMO_HOME` must not exist yet, or be a folder the demo made. Port 7461, or `AGENTHUB_DEMO_PORT`.
 - A server feature writes its example data in its optional `demo(services)` hook, which runs only for the demo, before `start`.
 - `bun run e2e` runs the Playwright specs against the demo. Wait for what the page shows (`await expect(locator).toBeVisible()`), never for a time. In a cloud session Chromium is pre-installed: never run `playwright install`.
-- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--size phone|desktop`, `--theme light|dark`, `--out <folder>`. The `languages` job of CI takes every screen in Spanish and in Catalan, so a `prepare` never names a text of the app: it uses a class, or `wordsOf(page, messages)` (`test/e2e/words.ts`), which gives the texts in the language of the page. The example data of the demo stays in English. Add the screens of your area in its own file there; its `prepare` waits for what the data shows, and its `after` undoes what `prepare` left in the demo.
+- `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--size phone|desktop`, `--theme light|dark`, `--width <pixels>` for a wide window, `--out <folder>`. The `languages` job of CI takes every screen in Spanish and in Catalan, so a `prepare` never names a text of the app: it uses a class, or `wordsOf(page, messages)` (`test/e2e/words.ts`), which gives the texts in the language of the page. The example data of the demo stays in English. Add the screens of your area in its own file there; its `prepare` waits for what the data shows, and its `after` undoes what `prepare` left in the demo.
 - `bun run readme-image` makes the pictures of `README.md` in `docs/images/` from those captures (`scripts/lib/readme-pages.ts` picks the screens). Run it again when one of those screens changes.
 
 ## Web
@@ -258,15 +258,20 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 ### Engine screens
 
-`src/web/features/engines/index.tsx` exports the pieces to embed: `EnginePicker` (the cards), `EngineSetup` (install, log in and check one engine; `onReady` runs after the person picks it for their agents, and never for an engine that is already the default, so a wizard needs its own way on), its parts `InstallPart`, `LoginPart` and `CheckPart`, and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`.
+`src/web/features/engines/index.tsx` exports the pieces to embed: `EnginePicker` (one row per AI), `EngineLogo`, `EngineSetup` (install, log in and check one engine; with `onReady`, for a wizard, it checks by itself, makes it the default and shows the way on), its parts `InstallPart`, `LoginPart` and `CheckPart`, and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`; `installWaits` keeps an install at 50 percent.
+
+The logos are in `src/web/features/engines/logos/`, with their sources and rules in its `README.md`. Use `EngineLogo` wherever the app names an AI as a choice or a state. Never change a shape or a colour, and never use them on the website or in a way that suggests a link with the vendor.
 
 ### The first-run setup
 
 - `src/shared/setup.ts` holds the progress and `changeSetup`, the only place that says which part comes next. The safe place comes before the first agent, because it decides where new agents live. The server feature `setup` keeps it, so another device goes on with it (`GET` and `POST /api/setup`, `setup.changed`). An open page keeps its own place, so a step on another device never closes a form. Only the AI cannot be left for later. A copy that has an agent and a default AI counts as finished.
 - The web feature (`src/web/features/setup/`) shows it at `/setup`. Its overlay opens it on a visit that starts at `/`, until it is finished. A `WebFeature` with `focus: true` shows its page with no menu.
-- The page shows one progress: the map of the parts, and one line such as "Part 1 of 5 · Step 2 of 3". `Steps` of the kit tells its place to `StepsHost` there instead of drawing it, so a piece that you embed keeps its own `Steps`.
+- `welcomed` is false only at the start of a new setup, so the first words show once. Every change sets it.
+- **One screen, one question.** Each screen has one title, at most one short line, one main button, and quiet ways besides it. Help and the way out are at the foot of the page. Put nothing beside the step.
+- The page gives a `StepsHost` to the pieces inside it (`src/web/app/ui/Steps.tsx`). Under it, `Steps` tells its place ("Part 1 of 5 · Step 2 of 3") instead of drawing it, `StepTitle` is the large `h1` of the screen and takes the focus of a button that went away, `StepCard` has no card, and `Meanwhile` shows the examples after 3 seconds of a wait. In settings the same pieces are a card with a heading. So a piece needs one `StepTitle` in each of its states, and one `Meanwhile` as the last thing below a long progress.
+- `ai-question.ts` decides the first question, `safe-step.ts` the screens of the safe place, `scenes.ts` the examples that play (`LiveScene.tsx`, with fixed sizes, so nothing moves).
 - Each part embeds the pieces of another feature: `EnginePicker` and `EngineSetup`, `CreateAgent`, `AddFolder` and `RestoreAgent` (`onCreated`, `onAdded` and `onRestored` say what comes next), `RemoteSetup`, `SafePlace` and `ComputerSettings`. Change a step in its own feature, so settings and the setup stay the same.
-- The demo has been set up. A spec or a capture starts it again with `startSetup` and ends it with `endSetup` (`test/e2e/setup-demo.ts`).
+- The demo has been set up. A spec or a capture starts it again with `startSetup`, past the welcome screen unless you ask for it, and ends it with `endSetup` (`test/e2e/setup-demo.ts`).
 
 ### Help
 
