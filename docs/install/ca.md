@@ -39,7 +39,7 @@ Després es veu així:
 
 La finestra mostra aquestes línies en l'idioma de Windows.
 
-Quan llegeixis "Agent Hub ja està a punt!", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar la finestra de PowerShell.
+Quan llegeixis "Agent Hub ja està a punt!", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar la finestra de PowerShell. Un altre dia, busca "Agent Hub" al menú Inici.
 
 ![El navegador amb Agent Hub](pictures/browser.svg)
 
@@ -73,8 +73,9 @@ Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, 
 
 ### Agent Hub no s'obre
 
-1. Busca la icona d'Agent Hub al costat del rellotge. Mira "La icona de la safata" més avall. Fes-hi clic. O fes-hi clic dret i tria "Obre Agent Hub".
-2. O escriu `http://127.0.0.1:7460` al navegador. El número pot ser un altre si un programa fa servir el 7460. Passa el ratolí per la icona per veure el correcte, o executa `agenthub status` a PowerShell.
+1. Busca "Agent Hub" al menú Inici i obre'l. Si alguna cosa falla, et diu què passa i et dona el botó per arreglar-ho.
+2. O busca la icona d'Agent Hub al costat del rellotge. Mira "La icona de la safata" més avall. Fes-hi clic. O fes-hi clic dret i tria "Obre Agent Hub".
+3. O escriu `http://127.0.0.1:7460` al navegador. El número pot ser un altre si un programa fa servir el 7460. Passa el ratolí per la icona per veure el correcte, o executa `agenthub status` a PowerShell.
 
 ## La icona de la safata
 

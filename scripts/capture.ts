@@ -117,6 +117,8 @@ try {
     } catch (error) {
       throw new Error(`The screen "${screen.name}" did not open in "${values.lang}".`, { cause: error });
     }
+    // The last press left the mouse there, and a button under it looks darker.
+    await page.mouse.move(0, 0);
     const shoot = (): Promise<unknown> =>
       page.screenshot({ path: join(out, shot.file), fullPage: screen.fullPage === true });
     // On a busy machine Chromium itself sometimes cannot take one picture. Any other error counts.

@@ -21,14 +21,14 @@ export const install = {
     "The window greets you, and a bar shows how much is left. You only have to wait, with the window open.",
   win4: "Go on in your browser",
   win4Text:
-    "Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent.",
+    "Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent. Another day, open it from the Start menu.",
   linux1: "Open a terminal",
   linux1Text: "It is the program for typing commands. In most systems, Ctrl, Alt and T open it.",
   linux2: "Paste this line",
   linux2Text: "Copy it here, paste it in the terminal and press Enter.",
   linux3: "Wait a minute or two",
   linux3Text:
-    "The window greets you, and a bar shows how much is left. You only have to wait, with the window open. Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent.",
+    "The window greets you, and a bar shows how much is left. You only have to wait, with the window open. Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent. Another day, find it among your apps.",
   copy: "Copy",
   copyLine: "Copy the line",
   copied: "Copied",

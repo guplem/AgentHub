@@ -155,6 +155,7 @@ export function GitHubConnect({
           </Button>
           <Button
             variant="ghost"
+            icon="chevron-left"
             onClick={() => {
               setMaking(false);
             }}

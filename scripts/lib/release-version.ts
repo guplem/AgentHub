@@ -2,6 +2,7 @@
 // `feat` raises the minor, `!` or a `BREAKING CHANGE:` footer the major, `fix`, `perf`,
 // `refactor` and `build` the patch. A revert (`Revert "<title>"` or `revert: <title>`) raises the
 // patch when the title it reverts releases something. Any other type releases nothing.
+import { isNewerVersion } from "../../src/server/platform/version-order.ts";
 import { firstLine, parseTitle, type CommitText } from "./conventional.ts";
 
 export type Bump = "major" | "minor" | "patch";
@@ -49,7 +50,18 @@ export function latestVersionTag(tags: readonly string[]): string | null {
   return best === null ? null : best.join(".");
 }
 
-export function nextVersion(last: string | null, commits: readonly CommitText[]): string | null {
+// `floor` is the version of `package.json`: the owner raises it by hand to jump ahead, such as from
+// 0.8.0 to 1.0.0. It wins when it is above the version that the titles pick.
+export function nextVersion(
+  last: string | null,
+  commits: readonly CommitText[],
+  floor = firstVersion,
+): string | null {
+  const picked = pickedByTitles(last, commits);
+  return picked !== null && isNewerVersion(floor, picked) ? floor : picked;
+}
+
+function pickedByTitles(last: string | null, commits: readonly CommitText[]): string | null {
   const bumps = new Set(commits.map(bumpOf).filter((bump) => bump !== null));
   if (bumps.size === 0) return null;
   if (last === null) return firstVersion;

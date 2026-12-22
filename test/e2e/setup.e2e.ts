@@ -237,11 +237,26 @@ test("on a phone the parts are one thin line, and the main button needs no scrol
 test("the keyboard goes to the title of each new step, and to a field that waits", async ({ page }) => {
   await changeSetup(page, { do: "open", part: "agent" });
   await page.goto("/setup");
+  const before = page.getByRole("button", { name: /^Go back to/ });
+  await expect(before).toBeVisible();
   await page.getByRole("button", { name: "Add one more" }).press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await page.getByRole("button", { name: "Invoices" }).press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.getByLabel("Name")).toBeFocused();
+  // This step has a way back of its own, and one is enough.
+  await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+  await expect(before).toBeHidden();
+});
+
+test("the button of the phone step is in sight on a low laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await changeSetup(page, { do: "open", part: "phone" });
+  await page.goto("/setup");
+  await press(page, "Set up my phone");
+  await page.request.post("/api/remote/fake", { data: { stage: "ready" } });
+  await expect(page.locator(".remote-qr")).toBeVisible();
+  await expect(page.locator(".setup__step .ui-button--primary")).toBeInViewport({ ratio: 1 });
 });
 
 test("an AI that does not answer leaves the way to another one", async ({ page }) => {
@@ -334,8 +349,16 @@ test("the way back from GitHub leads to the folder", async ({ page }) => {
   await page.goto("/setup");
   await press(page, "Not now");
   await title(page, "Do you want a copy on GitHub?");
+  // One way back on the screen, also in the step that makes an account.
+  const before = page.getByRole("button", { name: /^Go back to/ });
+  await expect(before).toBeHidden();
+  await press(page, "I do not have one");
+  await title(page, "Make your account");
+  await expect(before).toBeHidden();
+  await press(page, "Go back");
   await press(page, "Back");
   await title(page, "Where should your agents live?");
+  await expect(before).toBeVisible();
 });
 
 test("a place that is there leads with the way on, and more places wait behind a button", async ({

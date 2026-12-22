@@ -38,6 +38,11 @@
   margin-left: -10px;
 }
 
+/* A step with a way back of its own needs no second one. */
+.setup__main:has(.setup__step .lucide-chevron-left) .setup__count .ui-button {
+  display: none;
+}
+
 /* The words of a step are larger than on a page: there are few of them. */
 .setup__step .stack > p:not([class]) {
   font-size: var(--text-lg);
@@ -283,12 +288,13 @@
     gap: var(--space-5);
   }
 
+  /* Air above the step in a tall window, and none in a low one, where the button needs the room. */
   .setup__main {
-    padding-top: clamp(0px, 7vh, 90px);
+    padding-top: clamp(0px, 25vh - 160px, 90px);
   }
 
   .setup-map {
-    padding-top: clamp(0px, 7vh, 90px);
+    padding-top: clamp(0px, 25vh - 160px, 90px);
   }
 
   .setup-map ol {

@@ -208,7 +208,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
       <div className="stack">
         <StepTitle>{t("looking")}</StepTitle>
         <Spinner />
-        <Button variant="ghost" onClick={start}>
+        <Button variant="ghost" icon="chevron-left" onClick={start}>
           {t("back")}
         </Button>
       </div>

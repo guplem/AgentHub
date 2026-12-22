@@ -39,7 +39,7 @@ Después se ve así:
 
 La ventana muestra estas líneas en el idioma de Windows.
 
-Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar la ventana de PowerShell.
+Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar la ventana de PowerShell. Otro día, busca «Agent Hub» en el menú Inicio.
 
 ![El navegador con Agent Hub](pictures/browser.svg)
 
@@ -73,8 +73,9 @@ Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «
 
 ### Agent Hub no se abre
 
-1. Busca el icono de Agent Hub junto al reloj. Mira «El icono de la bandeja» más abajo. Haz clic en él. O haz clic derecho y elige «Abrir Agent Hub».
-2. O escribe `http://127.0.0.1:7460` en el navegador. El número puede ser otro si un programa usa el 7460. Pasa el ratón por el icono para ver el correcto, o ejecuta `agenthub status` en PowerShell.
+1. Busca «Agent Hub» en el menú Inicio y ábrelo. Si algo falla, te dice qué pasa y te da el botón para arreglarlo.
+2. O busca el icono de Agent Hub junto al reloj. Mira «El icono de la bandeja» más abajo. Haz clic en él. O haz clic derecho y elige «Abrir Agent Hub».
+3. O escribe `http://127.0.0.1:7460` en el navegador. El número puede ser otro si un programa usa el 7460. Pasa el ratón por el icono para ver el correcto, o ejecuta `agenthub status` en PowerShell.
 
 ## El icono de la bandeja
 
