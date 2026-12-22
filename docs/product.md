@@ -58,7 +58,7 @@ Anthropic's terms, read on 2026-12-21, are not clear-cut here. The Claude Code p
 
 ## Screens
 
-- **Setup:** fully guided, in numbered parts with few steps each. One choice per step. Progress is visible. A long step shows that it is alive. An error says what happened and what to do. Examples of agents appear at the side to give ideas (a teacher's class helper, a gym routine tracker, recipes, knot-bracelet patterns, invoices, exam correction, appointment schedules). Avoid medical diagnosis as an example.
+- **Setup:** fully guided, in numbered parts with few steps each. The question about a safe place comes before the first agent, and new agents go there (decided on 2026-12-22). One choice per step. Progress is visible. A long step shows that it is alive. An error says what happened and what to do. Examples of agents appear at the side to give ideas (a teacher's class helper, a gym routine tracker, recipes, knot-bracelet patterns, invoices, exam correction, appointment schedules). Avoid medical diagnosis as an example.
 - **My agents:** a grid of agents, with unread marks and a "working" state. Create an agent, or add an existing folder.
 - **An agent:** the list of chats at the side. Tabs for the panel, the chat and the files. The files view marks each kind with its own icon: the agent's information, its memory, its skills, its exports. Skills can be started with one tap from the chat.
 - **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent. A ready-made agent (a template) can be suggested first, never forced, and not when the person already has one like it.
@@ -88,9 +88,10 @@ Languages: English, Spanish and Catalan, chosen from the device.
 
 - **Folders:** the person picks one or more folders: a second disk, a Google Drive, OneDrive or Dropbox folder, a network folder. Each gets a live copy of every agent, updated shortly after each change, replacing the earlier copy. A `history/` folder beside it gets one compressed copy per agent per day, for the last 14 days.
 - **A folder that a cloud program keeps online** (Google Drive, OneDrive, Dropbox) already protects the agents in it. The owner decided on 2026-12-22 that Agent Hub takes the place of an agent into account. Such an agent gets no second copy in the same cloud. It still gets a daily copy, because the program also copies a mistake. That copy stays on this computer. Its chats, which live outside its folder, go to the cloud place that the person picked.
+- **Where the agents live:** in a cloud folder the person can choose to keep the agents there. When Agent Hub cannot tell whether a program keeps a folder online, it asks. A folder that already holds agents, or a backup, offers to use or restore them: that is the way to a new computer. Agent Hub never moves an agent by itself.
 - **Honest words:** each agent says what protects it. A copy on the same disk is allowed, and Agent Hub says that it does not help when the disk breaks. An agent that lives directly on the backup disk is not protected. When the person adds a folder, Agent Hub says at once whether it has a backup.
 - Agents may live in a backup place, but never inside `Agent Hub Backup/`.
-- **GitHub:** a private repository, with a guided setup that starts from creating the account.
+- **GitHub:** a private repository, with a guided setup that starts from creating the account. It is optional, and the setup offers it after the folder.
 - Backups can be switched per agent, with one general switch.
 - **Restore:** a simple "Restore an agent from a backup" action, which also moves agents to a new computer.
 
