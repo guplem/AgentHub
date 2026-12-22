@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { exitCodes } from "../../../../src/server/platform/exit-codes.ts";
 import { readStoredPort } from "../../../../src/server/platform/port.ts";
 import type { System } from "../../../../src/server/platform/system.ts";
 import { cli, runningUrl, startCli, type CliRun } from "./harness.ts";
@@ -121,7 +122,7 @@ test("with no user systemd, install writes no unit, still starts Agent Hub, and 
   expect(commands).toContain("/opt/agenthub/agenthub supervise");
   expect(result.out).toContain("running at");
   expect(result.err).toContain("could not be set to start when you sign in");
-  expect(result.code).toBe(1);
+  expect(result.code).toBe(exitCodes.notSaved);
 });
 
 test("another program on 7460 makes the install store the next free port", async () => {
@@ -156,4 +157,31 @@ test("on Linux, a failed re-install keeps the unit that worked before", async ()
     { ...failing.system, self: ["/new/agenthub"] },
   );
   expect(readFileSync(unit, "utf8")).toBe(before);
+});
+
+test("an older Agent Hub that does not stop has its own exit code, so an install never calls it ready", async () => {
+  const old = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (request): Response =>
+      new URL(request.url).pathname.endsWith("/status")
+        ? Response.json({
+            app: "agenthub",
+            version: "0.0.0-old",
+            port: Number(new URL(request.url).port),
+            activity: "idle",
+            supervised: false,
+            pid: 1,
+            startedAt: "2026-01-01T00:00:00Z",
+          })
+        : new Response(null, { status: 500 }),
+  });
+  try {
+    const { system } = fakeSystem("linux");
+    const result = await cli(["service", "install"], { ...env(), AGENTHUB_PORT: String(old.port) }, system);
+    expect(result.err).toContain("did not stop");
+    expect(result.code).toBe(exitCodes.notStopped);
+  } finally {
+    await old.stop(true);
+  }
 });

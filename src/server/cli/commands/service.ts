@@ -45,7 +45,7 @@ async function install(context: CliContext, config: AppConfig): Promise<number> 
   if (running !== null && running.version !== context.build.version) {
     if ((await stopAgentHub(context, chosen)) === "failed") {
       context.err(sayLifecycle(context, "notStopped"));
-      return exitCodes.crash;
+      return exitCodes.notStopped;
     }
   }
   const code = reportStart(context, chosen, await startAgentHub(context, chosen), {
@@ -54,7 +54,7 @@ async function install(context: CliContext, config: AppConfig): Promise<number> 
   });
   if (saved) context.out(say(context, "installed"));
   else context.err(say(context, "notSaved"));
-  return saved ? code : exitCodes.crash;
+  return saved || code !== exitCodes.clean ? code : exitCodes.notSaved;
 }
 
 // The entry goes first: a stop of the supervisor must not cut this command off before it.
