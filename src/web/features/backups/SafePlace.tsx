@@ -1,3 +1,4 @@
+import { onMac } from "../../app/folders/friendly-path.ts";
 import { useRef, useState, type ReactNode } from "react";
 import { BackupsView } from "../../../shared/backups.ts";
 import { CloudChoices, FolderLook, UsedAgents } from "../../../shared/protection.ts";
@@ -262,7 +263,8 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
             back,
           ]}
         >
-          <p>{t("askText")}</p>
+          {/* On a Mac, Agent Hub sees by itself whether iCloud keeps a folder. */}
+          <p>{t(onMac(look.path) ? "askTextMac" : "askText")}</p>
         </Question>
       );
     const copiesHere = (label: string, primary = false): Choice => ({

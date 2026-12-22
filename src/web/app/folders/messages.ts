@@ -78,7 +78,7 @@ export const messages = defineMessages({
     tryAgain: "Torna-ho a provar",
     "error-folder-missing": "Aquesta carpeta ja no hi és. Ves a una altra carpeta.",
     "error-not-allowed":
-      "El teu Mac no deixa que Agent Hub obri aquesta carpeta. Obre Configuració del Sistema, Privadesa i seguretat, Fitxers i carpetes, i activa-la per a agenthub. Després torna-ho a provar.",
+      "El teu Mac no deixa que Agent Hub obri aquesta carpeta. Obre Configuració del Sistema, Privacitat i seguretat, Arxius i carpetes, i activa-la per a agenthub. Després torna-ho a provar.",
     "error-cannot-read": "No es pot obrir aquesta carpeta. Tria'n una altra.",
     "error-already-exists": "Ja hi ha una carpeta amb aquest nom. Tria un altre nom.",
     "error-bad-name": 'Fes servir només lletres i números, sense / \\ : * ? " < > |',

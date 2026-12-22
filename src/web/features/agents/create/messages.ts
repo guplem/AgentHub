@@ -160,7 +160,7 @@ export const messages = defineMessages({
     "error-too-broad":
       "Això és tota la teva carpeta personal o un disc sencer. Entra primer a la carpeta de l'agent.",
     "error-not-allowed":
-      "El teu Mac no deixa que Agent Hub obri aquesta carpeta. Obre Configuració del Sistema, Privadesa i seguretat, Fitxers i carpetes, i activa-la per a agenthub. Després torna-ho a provar.",
+      "El teu Mac no deixa que Agent Hub obri aquesta carpeta. Obre Configuració del Sistema, Privacitat i seguretat, Arxius i carpetes, i activa-la per a agenthub. Després torna-ho a provar.",
     "error-cannot-write": "No hem pogut escriure en aquest lloc. Tria'n un altre, com ara Documents.",
     "error-other": "Alguna cosa ha fallat. {check}",
     ideaClassName: "Ajudant de classe",
