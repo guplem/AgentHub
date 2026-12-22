@@ -77,7 +77,7 @@ export const connectMessages = defineMessages({
   es: {
     accountWhy:
       "Tailscale no deja que Agent Hub lo use. Suele pasar cuando otro usuario de este ordenador usa Tailscale.",
-    accountTitle: "Vuelve a entrar en Tailscale",
+    accountTitle: "Vuelve a iniciar sesión en Tailscale",
     permissionTitle: "Da permiso a Agent Hub",
     permissionWhy:
       "Tailscale está listo, pero aún no deja que Agent Hub lo use. Necesita tu permiso una sola vez.",
@@ -152,7 +152,7 @@ export const connectMessages = defineMessages({
   ca: {
     accountWhy:
       "Tailscale no deixa que Agent Hub el faci servir. Sol passar quan un altre usuari d'aquest ordinador fa servir Tailscale.",
-    accountTitle: "Torna a entrar a Tailscale",
+    accountTitle: "Torna a iniciar sessió a Tailscale",
     permissionTitle: "Dona permís a Agent Hub",
     permissionWhy:
       "Tailscale està a punt, però encara no deixa que Agent Hub el faci servir. Necessita el teu permís una sola vegada.",

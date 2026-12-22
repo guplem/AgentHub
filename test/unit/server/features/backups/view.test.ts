@@ -31,6 +31,7 @@ function place(
     problem,
     copying: null,
     waiting: false,
+    trying: false,
     copies: at === null ? {} : { "1": at.toISOString() },
     chats: {},
     results: new Map(),
@@ -153,15 +154,32 @@ test("a newer copy on the agent's own disk does not hide that the better one is 
 test("a place is complete only with a current copy of every agent on another disk", () => {
   const agents = [agent, { ...agent, id: "2" }, { ...agent, id: "3", backup: false }];
   const at = now.toISOString();
+  const good = { problem: null, skipped: [] };
+  const results: PlaceFacts["results"] = new Map([
+    ["1", good],
+    ["2", good],
+  ]);
   const complete = (
     more: Partial<PlaceFacts>,
     copies: Record<string, string> = { "1": at, "2": at },
-  ): boolean => view([place(null, 0, { copies, ...more })], copied, agents).places[0]!.complete;
+  ): boolean => view([place(null, 0, { copies, results, ...more })], copied, agents).places[0]!.complete;
   expect(complete({})).toBe(true);
   expect(complete({}, { "1": at })).toBe(false);
   expect(complete({ elsewhere: (id) => id === "1" })).toBe(false);
   expect(complete({ waiting: true })).toBe(false);
   expect(complete({ problem: "offline" })).toBe(false);
+  const result = (problem: "empty" | null, reason?: "secret" | "busy"): Partial<PlaceFacts> => ({
+    results: new Map([
+      ...results,
+      ["1", { problem, skipped: reason === undefined ? [] : [{ path: "a", reason }] }],
+    ]),
+  });
+  expect(complete(result(null))).toBe(true);
+  expect(complete(result("empty"))).toBe(false);
+  // Nobody looked yet, such as right after a start.
+  expect(complete({ results: new Map() })).toBe(false);
+  // The full disk may be the only place with that file.
+  expect(complete(result(null, "secret"))).toBe(false);
 });
 
 test("a place says itself whether it needs the person", () => {

@@ -38,7 +38,9 @@ test("a check that the person asked for always says what it found", () => {
   // A short failure is no problem of the page, but the person asked.
   const failing = { ...done, failingSince: "2026-12-21T10:00:00.000Z", available: true };
   expect(checkOutcome({ ...failing, failedAt: "check" }, before)).toBe("failed");
-  expect(checkOutcome({ ...failing, failedAt: "install" }, before)).toBe("installFailed");
+  expect(checkOutcome({ ...failing, failedAt: "install" }, before, true)).toBe("installFailed");
+  // This press installed nothing: the line of the updates offers the version.
+  expect(checkOutcome({ ...failing, failedAt: "install" }, before, false)).toBeNull();
   // It is installed, so Agent Hub looks no more.
   expect(checkOutcome({ ...base, lastCheckAt: before, phase: "restart_needed" }, before)).toBeNull();
   // The line of the updates tells the rest: a new version waits, or installs.

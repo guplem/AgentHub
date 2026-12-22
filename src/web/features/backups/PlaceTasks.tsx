@@ -86,7 +86,7 @@ export function PlaceFix({
         view = await api.get("/api/backups", BackupsView);
         now = view.places.find((each) => each.id === place.id);
         // An unmounted button has nobody to tell.
-      } while (here.current && now?.problem === place.problem && now.copying !== null);
+      } while (here.current && now?.problem === place.problem && now.trying);
       onChange(view);
       setStill(now?.problem === place.problem);
     } catch {

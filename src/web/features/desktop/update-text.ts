@@ -39,13 +39,16 @@ export function updateLine(status: UpdatesStatus, now: number): UpdateLine {
 }
 
 // The answer to "Check for updates". `before` is the last check when the person pressed it. Null when
-// the line of the updates tells it already, such as a version that installs now.
+// the line of the updates tells it already, such as a version that installs now, or one that is ready.
+// `installs`: the press installs a new version, so a failure to install is its answer.
 export function checkOutcome(
   status: UpdatesStatus,
   before: string | null,
+  installs = true,
 ): "looking" | "newest" | "failed" | "installFailed" | null {
   if (status.phase !== "idle" && status.phase !== "checking") return null;
   if (status.phase === "checking" || status.lastCheckAt === before) return "looking";
-  if (status.failedAt !== null) return status.failedAt === "check" ? "failed" : "installFailed";
+  if (status.failedAt === "check") return "failed";
+  if (status.failedAt === "install") return installs ? "installFailed" : null;
   return status.available ? null : "newest";
 }

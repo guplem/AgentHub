@@ -19,6 +19,7 @@ export interface PlaceFacts {
   readonly problem: PlaceProblem | null;
   readonly copying: CopyingNow | null;
   readonly waiting: boolean;
+  readonly trying: boolean;
   // When each agent last had a current copy here.
   readonly copies: Readonly<Record<string, string>>;
   // When each agent last had only its chats here.
@@ -101,6 +102,10 @@ function agentView(
   };
 }
 
+// Right after a start nobody looked yet, so the copy may lack something.
+const holdsAll = (result: AgentResult | undefined): boolean =>
+  result?.problem === null && result.skipped.length === 0;
+
 // True when a place needs the person. A disk that is away only does after some days.
 function needsPerson(place: Pick<BackupPlace, "problem" | "lastCopyAt" | "lastChatsAt">, now: Date): boolean {
   if (place.problem === null) return false;
@@ -155,6 +160,7 @@ export function backupsView(facts: BackupFacts): BackupsView {
       problem: place.problem,
       copying: place.copying,
       waiting: place.waiting,
+      trying: place.trying,
       lastCopyAt: newest(
         Object.entries(place.copies).map(([id, at]) =>
           (ids.has(id) && place.role(id) === "whole") || place.kind === "computer" ? at : undefined,
@@ -171,7 +177,9 @@ export function backupsView(facts: BackupFacts): BackupsView {
         place.problem === null &&
         !place.waiting &&
         wanted.every(
-          (id) => place.role(id) === "chats" || (place.copies[id] !== undefined && place.elsewhere(id)),
+          (id) =>
+            place.role(id) === "chats" ||
+            (place.copies[id] !== undefined && place.elsewhere(id) && holdsAll(place.results.get(id))),
         ),
     }))
     .map((place): BackupPlace => ({ ...place, needsPerson: needsPerson(place, facts.now) }));

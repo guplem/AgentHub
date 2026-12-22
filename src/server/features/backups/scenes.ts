@@ -30,6 +30,7 @@ export function demoView(scene: DemoScene, view: BackupsView, now: Date): Backup
       complete: false,
       copying: null,
       waiting: true,
+      trying: false,
       lastCopyAt: ago(minutes),
     }),
     agents: view.agents.map((agent) => (agent.backup ? { ...agent, lastCopyAt: ago(minutes) } : agent)),

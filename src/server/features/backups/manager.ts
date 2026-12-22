@@ -194,6 +194,7 @@ export class BackupManager {
         problem: place.worker.problem,
         copying: place.worker.copying,
         waiting: place.worker.waiting,
+        trying: place.worker.trying,
         copies: place.status.copies,
         chats: place.status.chats,
         online: this.guard.online(place.stored.id),

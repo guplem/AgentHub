@@ -123,6 +123,7 @@ export class RemoteWatcher {
     if (state.kind === "stopped") return this.set(at("start"));
     if (state.kind === "needs_login") {
       this.signInLink = state.loginUrl ?? this.signInLink;
+      if (state.loginUrl !== null && this.refusal?.hint === null) this.refusal = null;
       return this.set(at("sign_in", { link: this.signInLink, ...this.refusal }));
     }
     const facts = state.facts;

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Destination } from "../../../../../src/server/features/backups/destination.ts";
+import { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
 import { PlaceWorker } from "../../../../../src/server/features/backups/worker.ts";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 
@@ -29,4 +30,36 @@ test("a copy that left an old file comes back for it, and then rests", async () 
   await Bun.sleep(30);
   await worker.end();
   expect(copies).toBe(2);
+});
+
+test("a place with a problem is trying until its look ends, although nothing is copied yet", async () => {
+  const look = Promise.withResolvers<undefined>();
+  let looks = 0;
+  const worker = new PlaceWorker({
+    destination: {
+      id: "disk",
+      check: () => {
+        looks += 1;
+        return looks === 1 ? Promise.reject(new PlaceFailure("public")) : look.promise;
+      },
+      forget: () => undefined,
+      copy: () => Promise.resolve(),
+    },
+    find: (id) => Promise.resolve({ id, name: "Clase" } as Agent),
+    now: () => new Date(),
+    onChange: () => undefined,
+    onCopied: () => undefined,
+    awayRetryMs: 60_000,
+    retryMs: 60_000,
+  });
+  worker.mark(["clase"]);
+  while (worker.trying) await Bun.sleep(1);
+  expect(worker.problem).toBe("public");
+  worker.mark(["clase"], true);
+  await Bun.sleep(5);
+  expect([worker.trying, worker.copying, worker.problem]).toEqual([true, null, "public"]);
+  look.resolve(undefined);
+  while (worker.trying) await Bun.sleep(1);
+  expect(worker.problem).toBeNull();
+  await worker.end();
 });

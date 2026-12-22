@@ -51,6 +51,8 @@ export const BackupPlace = z.object({
   copying: z.object({ agent: z.string(), done: z.number().int(), total: z.number().int() }).nullable(),
   // True while some agent waits for its copy here.
   waiting: z.boolean(),
+  // It works now, or looks whether it can. An old problem stays until that ends.
+  trying: z.boolean(),
   // When this place last had a full and current copy of an agent.
   lastCopyAt: z.string().nullable(),
   // When this place last had the chats of an agent whose files are in the same cloud.

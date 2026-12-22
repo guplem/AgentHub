@@ -157,3 +157,25 @@ test("a refused sign-in keeps its help while the page asks again, until a new tr
   fake.set("no_https");
   expect(await watcher.refresh()).toMatchObject({ step: "https", hint: null });
 });
+
+test("a sign-in page that comes late takes the failure away, and a missing permission stays", async () => {
+  const { fake } = setup();
+  let hint: "operator" | null = null;
+  let link: string | null = null;
+  const watcher = new RemoteWatcher({
+    client: {
+      ...fake,
+      read: () => Promise.resolve({ kind: "needs_login", loginUrl: link }),
+      signIn: () => Promise.resolve({ link: null, problem: "timeout", hint }),
+    },
+    port: 7460,
+    allowHost: () => () => undefined,
+    onChange: () => undefined,
+  });
+  expect(await watcher.signIn()).toMatchObject({ problem: "timeout", link: null });
+  link = "https://login.tailscale.com/a/1";
+  expect(await watcher.refresh()).toMatchObject({ problem: null, link });
+  hint = "operator";
+  await watcher.signIn();
+  expect(await watcher.refresh()).toMatchObject({ hint: "operator" });
+});

@@ -37,11 +37,14 @@ export function UpdatesSettings({
   const loaded = useApi("/api/updates/status", UpdatesStatus);
   const [busy, setBusy] = useState(false);
   // The last check when the person pressed the button. Null until then.
-  const [asked, setAsked] = useState<{ readonly before: string | null } | null>(null);
+  const [asked, setAsked] = useState<{ readonly before: string | null; readonly installs: boolean } | null>(
+    null,
+  );
   const status = loaded.data;
   const running = status !== undefined && status.phase !== "idle" && status.phase !== "restart_needed";
   const reload = loaded.reload;
-  const outcome = status === undefined || asked === null ? null : checkOutcome(status, asked.before);
+  const outcome =
+    status === undefined || asked === null ? null : checkOutcome(status, asked.before, asked.installs);
   const looking = outcome === "looking";
   useEffect(() => {
     const timer = setInterval(reload, looking ? lookPollMs : running ? busyPollMs : quietPollMs);
@@ -123,7 +126,7 @@ export function UpdatesSettings({
                 variant="primary"
                 disabled={busy || looking}
                 onClick={() => {
-                  setAsked({ before: status.lastCheckAt });
+                  setAsked({ before: status.lastCheckAt, installs: true });
                   act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
                 }}
               >
@@ -135,7 +138,7 @@ export function UpdatesSettings({
               busy={looking}
               disabled={busy || running || status.phase === "restart_needed"}
               onClick={() => {
-                setAsked({ before: status.lastCheckAt });
+                setAsked({ before: status.lastCheckAt, installs: status.auto });
                 act(api.post("/api/updates/check", {}, UpdatesStatus), "updateFailed");
               }}
             >

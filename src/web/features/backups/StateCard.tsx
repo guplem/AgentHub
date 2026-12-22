@@ -185,7 +185,9 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
   return (
     <div className="stack">
       <div className="backups-actions">
-        {place !== null && <PlaceFix place={place} onChange={onChange} onSignIn={github.connect} />}
+        {place !== null && (
+          <PlaceFix key={place.id} place={place} onChange={onChange} onSignIn={github.connect} />
+        )}
         {folder && (
           <Button size="sm" icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
             {t("otherPlace")}

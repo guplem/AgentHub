@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RemoteStatus, remoteStatusChanged, type RemoteStep } from "../../../shared/remote.ts";
 import { api } from "../../app/api.ts";
 import { useEvent } from "../../app/events.tsx";
-import { lookAfter, shouldPoll, type Look } from "./setup-steps.ts";
+import { lookAfter, lookAfterSignIn, shouldPoll, type Look } from "./setup-steps.ts";
 
 // While the setup is not done, the page asks Tailscale this often, so a step that the person
 // finished shows at once.
@@ -50,14 +50,16 @@ export function useRemoteStatus(): RemoteStatusApi {
   const poll = useCallback(() => {
     run(api.post("/api/remote/status/check", {}, RemoteStatus));
   }, [run]);
+  const hint = useRef<RemoteStatus["hint"]>(null);
   const signIn = useCallback(() => {
+    const before = hint.current;
     const request = api.post("/api/remote/sign-in", {}, RemoteStatus);
     setLook("looking");
     run(request);
     request.then(
       // Still refused: the page shows the same steps, so it must say so.
-      ({ hint }) => {
-        setLook(hint === null ? "idle" : "same");
+      (answer) => {
+        setLook(lookAfterSignIn(before, answer.hint));
       },
       () => {
         setLook("failed");
@@ -72,6 +74,9 @@ export function useRemoteStatus(): RemoteStatusApi {
   }, [run]);
   useEvent(remoteStatusChanged, setStatus);
   const step = status?.step;
+  useEffect(() => {
+    hint.current = status?.hint ?? null;
+  }, [status?.hint]);
   // What a press found is about the step that it was on.
   useEffect(() => {
     shown.current = step;

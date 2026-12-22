@@ -59,6 +59,11 @@ export class PlaceWorker {
     return this.#waiting.size > 0 || this.copying !== null;
   }
 
+  // True from the first look at the place until the last copy ends.
+  get trying(): boolean {
+    return this.#running !== null;
+  }
+
   // Asks for a copy of these agents. A place with a problem is tried at once only with `now`.
   mark(ids: Iterable<string>, now = false): void {
     for (const id of ids) this.#waiting.add(id);
