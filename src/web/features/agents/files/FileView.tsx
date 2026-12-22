@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fileTypeOf, fileUrl } from "../../../../shared/agent-files.ts";
-import type { Agent } from "../../../../shared/agents.ts";
+import type { Agent, AgentLayout } from "../../../../shared/agents.ts";
 import { useT } from "../../../app/i18n/index.ts";
 import { Icon, Markdown, Spinner } from "../../../app/ui/index.ts";
-import { fileKind, filesPath, kindIcons, linkedPath } from "./logic.ts";
+import { fileKind, filesPath, kindIcons, linkedPath, shownName } from "./logic.ts";
 import { messages } from "./messages.ts";
 
 type Text = { state: "loading" } | { state: "missing" } | { state: "ready"; text: string };
@@ -32,9 +32,18 @@ function useFileText(url: string, wanted: boolean): Text {
 
 // One file of the agent: Markdown rendered, text as it is, pictures and PDF in the page, and a
 // download for the rest. Every file can be downloaded.
-export function FileView({ agent, path }: { readonly agent: Agent; readonly path: string }): ReactNode {
+export function FileView({
+  agent,
+  layout,
+  path,
+}: {
+  readonly agent: Agent;
+  readonly layout: AgentLayout;
+  readonly path: string;
+}): ReactNode {
   const t = useT(messages);
   const name = path.split("/").at(-1) ?? path;
+  const shown = shownName(path, layout);
   const type = fileTypeOf(name);
   const kind = fileKind({ name, kind: "file", type });
   const url = fileUrl(agent.id, path);
@@ -84,7 +93,7 @@ export function FileView({ agent, path }: { readonly agent: Agent; readonly path
   return (
     <article className="agent-files__view">
       <header className="agent-files__view-head">
-        <h3 className="agent-files__view-name">{name}</h3>
+        <h3 className="agent-files__view-name">{"t" in shown ? t(shown.t) : shown.name}</h3>
         <div className="agent-files__view-actions">
           {type === "pdf" && (
             <a

@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "My agents", the agent page and the agent settings.
 export const messages = defineMessages({
   en: {
+    removeNote: "The folder stays on your computer.",
     nameNeeded: "An agent needs a name.",
     backupSection: "Backups",
     trustSection: "What it may do",
@@ -61,6 +62,7 @@ export const messages = defineMessages({
     errGeneric: "Something went wrong. Try again.",
   },
   es: {
+    removeNote: "La carpeta se queda en tu ordenador.",
     nameNeeded: "Un agente necesita un nombre.",
     backupSection: "Copias de seguridad",
     trustSection: "Lo que puede hacer",
@@ -120,6 +122,7 @@ export const messages = defineMessages({
     errGeneric: "Algo ha fallado. Vuelve a intentarlo.",
   },
   ca: {
+    removeNote: "La carpeta es queda al teu ordinador.",
     nameNeeded: "Un agent necessita un nom.",
     backupSection: "Còpies de seguretat",
     trustSection: "El que pot fer",

@@ -122,20 +122,19 @@ export function AgentEngine({
                 <Icon name="chevron-right" size={18} />
               </Link>
             )}
+            {!open && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  setOpen(true);
+                }}
+              >
+                {t("other")}
+              </Button>
+            )}
           </div>
         );
       })}
-      {!open && (
-        <div>
-          <Button
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            {t("other")}
-          </Button>
-        </div>
-      )}
     </fieldset>
   );
 }

@@ -10,14 +10,17 @@ import {
 import {
   areaOfFolder,
   areasOf,
+  crumbsOf,
   fileKind,
   filesPath,
+  folderName,
   linkedPath,
   readFilesRoute,
   shownInArea,
+  shownName,
   plainName,
 } from "../../../../../src/web/features/agents/files/logic.ts";
-import { activityText, sizeText } from "../../../../../src/web/features/agents/format.ts";
+import { activityText } from "../../../../../src/web/features/agents/format.ts";
 import { agentPath, readAgentsRoute } from "../../../../../src/web/features/agents/paths.ts";
 
 const layout = (change: Partial<AgentLayout> = {}): AgentLayout => ({
@@ -142,12 +145,6 @@ describe("words for times and sizes", () => {
     expect(activityText(new Date(2025, 10, 3).toISOString(), now, "es", words)).toBe("3 nov 2025");
     expect(activityText("not a time", now, "en", words)).toBe("");
   });
-
-  test("says sizes in bytes, KB and MB", () => {
-    expect(sizeText(820, "en")).toBe("820 B");
-    expect(sizeText(3277, "en")).toBe("3.2 KB");
-    expect(sizeText(2.3 * 1024 * 1024, "es")).toBe("2,3 MB");
-  });
 });
 
 test("a note shows without its technical name, and other files keep theirs", () => {
@@ -171,4 +168,36 @@ test("suggests the first ready-made agent that the person does not have, and els
 
 test("the steps to create an agent: an idea goes straight to the name, own words come first", () => {
   expect([createNumber.ideas, createNumber.own, createNumber.name, createNumber.place]).toEqual([1, 1, 2, 3]);
+});
+
+test("a file has one plain name everywhere, and a skill has the name of its button", () => {
+  const skills = [
+    { name: "correct-exam", description: "", path: "skills/correct-exam/SKILL.md" },
+    { name: "new-pattern", description: "", path: ".claude/commands/new-pattern.md" },
+  ] as unknown as AgentLayout["skills"];
+  const at = layout({ skills });
+  expect(shownName("AGENTS.md", at)).toEqual({ t: "about" });
+  expect(shownName("skills/correct-exam/SKILL.md", at)).toEqual({ name: "Correct exam" });
+  expect(shownName(".claude/commands/new-pattern.md", at)).toEqual({ name: "New pattern" });
+  // A skill that the agent has just made is not in the list yet.
+  expect(shownName("skills/new-one/SKILL.md", at)).toEqual({ t: "skillSteps" });
+  expect(shownName("exports/rome-quiz.md", at)).toEqual({ name: "Rome quiz" });
+  expect(folderName("exports", at)).toEqual({ t: "exports" });
+  expect(folderName("skills/correct-exam", at)).toEqual({ name: "Correct exam" });
+  expect(folderName("exports/2026-plans", at)).toEqual({ name: "2026-plans" });
+});
+
+test("the way to a file names its folders, and never the folders of another app", () => {
+  const skills = [
+    { name: "a", description: "", path: "skills/a/SKILL.md" },
+    { name: "b", description: "", path: ".claude/commands/b.md" },
+  ] as unknown as AgentLayout["skills"];
+  const at = layout({ skills });
+  expect(crumbsOf("exports/2026/plan.md", at)).toEqual([
+    { shown: { t: "exports" }, path: "exports" },
+    { shown: { name: "2026" }, path: "exports/2026" },
+  ]);
+  expect(crumbsOf("skills/a/SKILL.md", at)).toEqual([{ shown: { t: "skills" }, path: "skills" }]);
+  expect(crumbsOf(".claude/commands/b.md", at)).toEqual([{ shown: { t: "skills" }, path: null }]);
+  expect(crumbsOf("notes.md", at)).toEqual([]);
 });

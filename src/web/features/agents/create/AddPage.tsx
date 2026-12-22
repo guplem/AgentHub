@@ -55,6 +55,7 @@ export function AddFolder({
       <p>{t("addText")}</p>
       <StepCard>
         <FolderPicker
+          existing
           value={folder}
           onChange={(path) => {
             setError(null);
@@ -77,7 +78,7 @@ export function AddFolder({
           <Icon name="chevron-right" size={18} />
         </Link>
       )}
-      <div className="agents-create__actions">
+      <div className="agents-create__actions page__actions">
         <Button
           variant="primary"
           icon="plus"
@@ -102,11 +103,12 @@ export function AddPage(): ReactNode {
   const { navigate } = useRouter();
   return (
     <section className="page">
-      <Link to="/" className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {t("backToAgents")}
-      </Link>
-      <h1 className="page__title">{t("addTitle")}</h1>
+      <div className="page__top">
+        <Link to="/" className="page__top-back" aria-label={t("backToAgents")} title={t("backToAgents")}>
+          <Icon name="chevron-left" />
+        </Link>
+        <h1 className="page__title">{t("addTitle")}</h1>
+      </div>
       <AddFolder
         onAdded={(agent) => {
           navigate(agentPath(agent.id));

@@ -2,6 +2,9 @@ import { defineMessages } from "../../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    today: "Today",
+    yesterday: "Yesterday",
+    skillSteps: "How it does it",
     backToChat: "Back to the chat",
     tab: "Files",
     about: "About this agent",
@@ -37,6 +40,9 @@ export const messages = defineMessages({
     pdfHint: "If nothing shows, open it in a new tab.",
   },
   es: {
+    today: "Hoy",
+    yesterday: "Ayer",
+    skillSteps: "Cómo lo hace",
     backToChat: "Volver al chat",
     tab: "Archivos",
     about: "Sobre este agente",
@@ -72,6 +78,9 @@ export const messages = defineMessages({
     pdfHint: "Si no se ve nada, ábrelo en otra pestaña.",
   },
   ca: {
+    today: "Avui",
+    yesterday: "Ahir",
+    skillSteps: "Com ho fa",
     backToChat: "Torna al xat",
     tab: "Fitxers",
     about: "Sobre aquest agent",

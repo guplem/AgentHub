@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import type { FileEntry } from "../../../../shared/agent-files.ts";
+import type { AgentLayout } from "../../../../shared/agents.ts";
 import { useT } from "../../../app/i18n/index.ts";
 import { usePreferences } from "../../../app/preferences.tsx";
 import { Link } from "../../../app/router.tsx";
 import { Icon, type IconName } from "../../../app/ui/index.ts";
-import { sizeText } from "../format.ts";
-import { fileKind, kindIcons, plainName, type FileKind } from "./logic.ts";
+import { activityText } from "../format.ts";
+import { fileKind, folderName, kindIcons, shownName, type FileKind } from "./logic.ts";
 import { messages } from "./messages.ts";
 
 const kindKeys = {
@@ -47,15 +48,24 @@ export function Row({
   );
 }
 
-// A file or folder of a listing, with the plain name of its kind and its size.
-export function EntryRow({ entry, to }: { readonly entry: FileEntry; readonly to: string }): ReactNode {
+// A file or folder of a listing, with its plain name, its kind and the day of its last change.
+export function EntryRow({
+  entry,
+  layout,
+  to,
+}: {
+  readonly entry: FileEntry;
+  readonly layout: AgentLayout;
+  readonly to: string;
+}): ReactNode {
   const t = useT(messages);
   const { language } = usePreferences();
   const kind = fileKind(entry);
-  const title = kind === "folder" ? entry.name : plainName(entry.name);
-  const details = kind === "folder" ? [] : [sizeText(entry.size, language)];
-  // The name of the file too, when more than its ending differs.
-  if (!entry.name.startsWith(title)) details.push(entry.name);
-  const line = [t(kindKeys[kind]), ...details].join(" · ");
-  return <Row to={to} icon={kindIcons[kind]} title={title} line={line} />;
+  const shown = kind === "folder" ? folderName(entry.path, layout) : shownName(entry.path, layout);
+  const day = activityText(entry.modifiedAt, new Date(), language, {
+    today: t("today"),
+    yesterday: t("yesterday"),
+  });
+  const line = kind === "folder" ? t("kindFolder") : [t(kindKeys[kind]), day].join(" · ");
+  return <Row to={to} icon={kindIcons[kind]} title={"t" in shown ? t(shown.t) : shown.name} line={line} />;
 }

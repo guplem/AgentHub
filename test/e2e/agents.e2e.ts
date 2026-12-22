@@ -30,8 +30,16 @@ test("the files of Class helper show its parts and skills, and open Markdown", a
   for (const name of ["About this agent", "Memory", "Made for you", "Panel"]) {
     await expect(row(page, name)).toBeVisible();
   }
-  await expect(row(page, "create-exercise")).toBeVisible();
-  await expect(row(page, "correct-exam")).toBeVisible();
+  await expect(row(page, "Create exercise")).toBeVisible();
+  // A skill has the same plain name in the list, in its page and in the chat.
+  await row(page, "Correct exam").click();
+  await expect(page.getByRole("heading", { level: 3, name: "Correct exam" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Where you are" })).toHaveText("Files/Skills");
+  await page.goBack();
+  // The panel opens as the panel, not as code.
+  await row(page, "Panel").click();
+  await expect(page.locator("iframe")).toBeVisible();
+  await page.getByRole("tab", { name: "Files" }).click();
   await row(page, "Memory").click();
   await row(page, "Class").click();
   await expect(page.getByRole("heading", { name: "Class 4B" })).toBeVisible();
@@ -67,8 +75,8 @@ test("an older layout still shows its exports, with an accent in the name", asyn
 
 test("an agent with only CLAUDE.md has no warning and lists its commands", async ({ page }) => {
   await openAgent(page, "Knot bracelets");
-  await expect(row(page, "new-pattern")).toBeVisible();
-  await expect(row(page, "price-list")).toBeVisible();
+  await expect(row(page, "New pattern")).toBeVisible();
+  await expect(row(page, "Price list")).toBeVisible();
   await expect(page.getByRole("note")).toHaveCount(0);
 });
 
@@ -86,7 +94,8 @@ test("an agent can be created in three steps", async ({ page }) => {
   await expect(page.locator(".agents-create__path")).toContainText("Documents › Agents › E2E helper");
   await page.getByRole("button", { name: "Create the agent" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E helper" })).toBeVisible();
-  // A new chat opens, with a message that finishes the agent.
+  // A new chat opens, with a message that finishes the agent, and says what to do with it.
+  await expect(page.getByText("Your first message is written. Press the arrow to send it.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Write to your agent" })).toHaveValue(/Test the app\./);
   // The form is done: Back does not open an empty one.
   await page.goBack();
@@ -228,7 +237,14 @@ test("a folder that exists can be added, then removed", async ({ page }) => {
   await page.goto("/agents/add");
   await page.getByRole("button", { name: "Open Documents" }).click();
   await page.getByRole("button", { name: "Open School" }).click();
-  await expect(page.getByRole("heading", { name: "School" })).toBeVisible();
+  const way = page.getByRole("navigation", { name: "Current folder" });
+  await expect(way).toHaveText("DocumentsSchool");
+  // Each part of the way goes there.
+  await way.getByRole("button", { name: "Documents" }).click();
+  await expect(way).toHaveCount(0);
+  await page.getByRole("button", { name: "Open School" }).click();
+  // Nothing offers to make a folder where the person looks for one that is there.
+  await expect(page.getByRole("button", { name: "New folder" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add this folder" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "School" })).toBeVisible();
   await expect(page.getByRole("note")).toContainText("no description yet");
@@ -240,11 +256,14 @@ test("a folder that exists can be added, then removed", async ({ page }) => {
 });
 
 test("the folder picker can make a new folder", async ({ page }) => {
-  await page.goto("/agents/add");
+  await page.goto("/agents/new");
+  await page.getByRole("button", { name: "Class helper" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
   await page.getByRole("button", { name: "New folder" }).click();
   await page.getByLabel("Name of the new folder").fill("E2E made");
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "E2E made" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Current folder" })).toContainText("E2E made");
 });
 
 test("an unknown agent address says so", async ({ page }) => {

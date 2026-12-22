@@ -142,14 +142,14 @@ export function AgentSettings({
           </div>
           <div>
             <Button
-              variant="danger"
-              icon="trash"
+              variant="secondary"
               onClick={() => {
                 setAsking(true);
               }}
             >
               {t("remove")}
             </Button>
+            <p className="page__note">{t("removeNote")}</p>
           </div>
         </div>
       </Card>

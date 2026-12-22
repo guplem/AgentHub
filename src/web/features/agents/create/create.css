@@ -118,6 +118,17 @@
   gap: var(--space-3);
 }
 
+/* Both buttons stay on one line, also on a small phone. */
+.agents-create__actions .ui-button--ghost {
+  padding: 0 var(--space-3);
+}
+
+@media (max-width: 599px) {
+  .agents-create__place > svg {
+    display: none;
+  }
+}
+
 .agents-create__error {
   color: var(--danger);
   font-weight: 700;
