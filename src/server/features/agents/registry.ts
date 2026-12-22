@@ -17,9 +17,10 @@ import {
 } from "../../../shared/agents.ts";
 import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
-import { writeNewAgent, folderNameFor } from "./create.ts";
+import { folderNameFor, newAgentFiles, writeNewAgent } from "./create.ts";
 import { exists, isFolder, readLayout, warningsOf } from "./folder.ts";
 import { syncAgentFolder } from "./sync.ts";
+import { templateFiles, templateOf } from "./templates/index.ts";
 
 const AgentsState = z.object({
   agents: z.array(Agent),
@@ -144,16 +145,29 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       );
     },
     create: async (body) => {
+      const template = body.template === undefined ? null : templateOf(body.template);
+      if (body.template !== undefined && template === null) throw new HttpError(400, "unknown-template");
       const parent = resolve(body.parent);
       const folder = join(parent, folderNameFor(body.name));
       if ((await store.read()).agents.some((agent) => samePath(agent.folder, folder))) {
         throw agentError("name-taken");
       }
-      const written = await writeNewAgent(folder, body);
+      const written = await writeNewAgent(
+        folder,
+        template === null ? newAgentFiles(body) : templateFiles(template, body),
+      );
       if (!written.ok)
         throw agentError(written.reason === "folder-not-empty" ? "name-taken" : written.reason);
       await store.update((state) => ({ ...state, parent }));
-      return insert(() => newAgent({ name: body.name, folder, color: body.color, icon: body.icon ?? "bot" }));
+      return insert(() => ({
+        ...newAgent({
+          name: body.name,
+          folder,
+          color: body.color,
+          icon: body.icon ?? template?.icon ?? "bot",
+        }),
+        ...(template === null ? {} : { firstMessage: template.firstMessage[body.language] }),
+      }));
     },
     update: async (id, body) => {
       const changed: { agent?: Agent } = {};
