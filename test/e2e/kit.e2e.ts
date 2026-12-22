@@ -49,7 +49,7 @@ test("on a phone, a message covers neither the tab bar nor the box to write", as
   await expect.poll(bottom).toBeLessThanOrEqual(tabs?.y ?? 0);
   // In a chat, the place of the messages is above the box to write.
   await page.goto("/");
-  await page.getByRole("button", { name: /^Knot bracelets/ }).click();
+  await page.getByRole("button", { name: /^(New messages )?Knot bracelets/ }).click();
   await page.getByRole("button", { name: "New chat" }).click();
   const box = await page.getByRole("textbox", { name: "Write to your agent" }).boundingBox();
   const room = await page
