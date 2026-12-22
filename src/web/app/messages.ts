@@ -9,7 +9,10 @@ export const messages = defineMessages({
     unreachableText:
       "Check that it is on and connected to the internet. On a phone, check that the Tailscale app says Connected. This page connects again by itself.",
     unreachableHereTitle: "Agent Hub does not answer",
-    unreachableHereText: "It usually comes back by itself in a moment. If it does not, restart the computer.",
+    openFromStartMenu:
+      "It usually comes back by itself in a moment. If it does not, open Agent Hub from the Windows Start menu. If that does not help, restart the computer.",
+    openFromApps:
+      "It usually comes back by itself in a moment. If it does not, open Agent Hub from the apps on this computer. If that does not help, restart the computer.",
     reconnectingHere: "Waiting for Agent Hub…",
     appName: "Agent Hub",
     navigation: "Main menu",
@@ -30,7 +33,10 @@ export const messages = defineMessages({
     unreachableText:
       "Comprueba que está encendido y conectado a internet. En un móvil, comprueba que la app de Tailscale indica «Connected». Esta página se vuelve a conectar sola.",
     unreachableHereTitle: "Agent Hub no responde",
-    unreachableHereText: "Normalmente vuelve solo en un momento. Si no vuelve, reinicia el ordenador.",
+    openFromStartMenu:
+      "Normalmente vuelve solo en un momento. Si no vuelve, abre Agent Hub desde el menú Inicio de Windows. Si eso no ayuda, reinicia el ordenador.",
+    openFromApps:
+      "Normalmente vuelve solo en un momento. Si no vuelve, abre Agent Hub desde las aplicaciones de este ordenador. Si eso no ayuda, reinicia el ordenador.",
     reconnectingHere: "Esperando a Agent Hub…",
     appName: "Agent Hub",
     navigation: "Menú principal",
@@ -51,7 +57,10 @@ export const messages = defineMessages({
     unreachableText:
       "Comprova que està engegat i connectat a internet. En un mòbil, comprova que l'app de Tailscale diu Connected. Aquesta pàgina es torna a connectar sola.",
     unreachableHereTitle: "Agent Hub no respon",
-    unreachableHereText: "Normalment torna sol en un moment. Si no torna, reinicia l'ordinador.",
+    openFromStartMenu:
+      "Normalment torna sol en un moment. Si no torna, obre Agent Hub des del menú Inici de Windows. Si això no ajuda, reinicia l'ordinador.",
+    openFromApps:
+      "Normalment torna sol en un moment. Si no torna, obre Agent Hub des de les aplicacions d'aquest ordinador. Si això no ajuda, reinicia l'ordinador.",
     reconnectingHere: "S'està esperant Agent Hub…",
     appName: "Agent Hub",
     navigation: "Menú principal",

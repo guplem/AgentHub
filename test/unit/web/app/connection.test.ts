@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { connectionWords, isLocalPage, noAnswerKey } from "../../../../src/web/app/connection.ts";
+import {
+  connectionWords,
+  isLocalPage,
+  noAnswerKey,
+  openAgainText,
+} from "../../../../src/web/app/connection.ts";
 import { languages, translate } from "../../../../src/web/app/i18n/define.ts";
 import { messages } from "../../../../src/web/app/messages.ts";
 
@@ -28,4 +33,9 @@ test("on the computer itself, no text tells the person to check that it is on", 
   for (const language of languages) {
     expect(translate(messages, language, "noAnswerHere")).toContain("Agent Hub");
   }
+});
+
+test("the way to open Agent Hub again is the Start menu on Windows, and the apps elsewhere", () => {
+  expect(openAgainText("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140")).toBe("openFromStartMenu");
+  expect(openAgainText("Mozilla/5.0 (X11; Linux x86_64) Firefox/140")).toBe("openFromApps");
 });
