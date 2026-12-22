@@ -1,6 +1,6 @@
 // Reads what a folder holds, for a copy: every file with its size and time, without the junk.
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep, toNamespacedPath } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep, toNamespacedPath } from "node:path";
 import { nameKey } from "../../platform/same-name.ts";
 import { isEnvironmentPart, isJunkFile, isJunkFolder } from "./junk.ts";
 import { AgentFailure, codeOf } from "./problems.ts";
@@ -60,6 +60,14 @@ async function entryOf(path: string): Promise<string | null> {
   return found === null ? null : `${String(found.dev)}:${String(found.ino)}`;
 }
 
+// Before macOS 14, iCloud puts ".name.icloud" in the place of a file that is only online now.
+const cloudOnly = /^\.(.+)\.icloud$/;
+const isInCloudOnly = (path: string): Promise<boolean> =>
+  lstat(join(dirname(path), `.${basename(path)}.icloud`)).then(
+    () => true,
+    () => false,
+  );
+
 // True only when `path` was removed from `root`. False when it is there, or when a disk that holds a
 // part of the way to it is away.
 export async function isGone(root: string, path: string): Promise<boolean> {
@@ -71,6 +79,7 @@ export async function isGone(root: string, path: string): Promise<boolean> {
       if ((await lstat(step)).isSymbolicLink()) await stat(step);
     } catch (error) {
       const link = await lstat(step).catch(() => null);
+      if (link === null && (await isInCloudOnly(step))) return false;
       return link === null && ["ENOENT", "ENOTDIR"].includes(codeOf(error)) && (await entryOf(root)) !== null;
     }
   }
@@ -94,6 +103,11 @@ export async function scanFolder(root: string, exclude: readonly string[] = []):
       names.map(async (name) => {
         if (isEnvironmentPart(name, names)) return;
         const path = folder === "" ? name : `${folder}/${name}`;
+        const online = process.platform === "darwin" ? cloudOnly.exec(name)?.[1] : undefined;
+        if (online !== undefined) {
+          unread.push(folder === "" ? online : `${folder}/${online}`);
+          return;
+        }
         try {
           const found = await stat(fullPath(root, path));
           if (found.isFile() && !isJunkFile(name)) {
@@ -138,4 +152,25 @@ export function fingerprint(scan: Scan): string {
   }
   for (const path of [...scan.unread, ...scan.away].sort()) hash.update(`?${path}\0`);
   return hash.digest("hex");
+}
+
+// A Mac disk of the older kind writes an accent as a letter with a mark, whatever the program gave. One
+// file then has two names: this gives the scan of `root` the names of `want`.
+export async function withNamesOf(want: Scan, found: Scan, root: string): Promise<Scan> {
+  const wanted = new Map<string, string>();
+  for (const path of [...want.files.keys(), ...want.folders])
+    if (!found.files.has(path) && !found.folders.has(path)) wanted.set(path.normalize("NFC"), path);
+  if (wanted.size === 0) return found;
+  const nameOf = async (path: string): Promise<string> => {
+    if (want.files.has(path) || want.folders.has(path)) return path;
+    const other = wanted.get(path.normalize("NFC"));
+    if (other === undefined) return path;
+    const [one, two] = await Promise.all([entryOf(join(root, path)), entryOf(join(root, other))]);
+    return one !== null && one === two ? other : path;
+  };
+  const files = new Map<string, ScannedFile>();
+  for (const [path, file] of found.files) files.set(await nameOf(path), file);
+  const folders = new Set<string>();
+  for (const path of found.folders) folders.add(await nameOf(path));
+  return { ...found, files, folders };
 }

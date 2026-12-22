@@ -11,9 +11,11 @@ export function isJunkFolder(name: string): boolean {
   return junkFolders.has(name.toLowerCase());
 }
 
-export function isJunkFile(name: string): boolean {
+export function isJunkFile(name: string, platform: NodeJS.Platform = process.platform): boolean {
   // Office keeps a `~$name` file next to a document while it is open.
-  return junkFiles.has(name.toLowerCase()) || name.startsWith("~$");
+  if (junkFiles.has(name.toLowerCase()) || name.startsWith("~$")) return true;
+  // What macOS adds beside a file on a disk that cannot hold its extra details.
+  return platform === "darwin" && name.startsWith("._");
 }
 
 // True for a part of a Python environment, in a folder that holds these names.
