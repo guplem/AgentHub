@@ -93,31 +93,23 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
             {said}
           </p>
         </div>
-        {usable && offered && (
+        {/* One button for both, so the focus stays when a check finds a version. */}
+        {usable && (
           <Button
             size="sm"
-            variant="primary"
-            disabled={busy || looking}
-            onClick={() => {
-              setAsked({ before: status.lastCheckAt, installs: true });
-              act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
-            }}
-          >
-            {t("install")}
-          </Button>
-        )}
-        {usable && !offered && (
-          <Button
-            size="sm"
-            icon="refresh"
+            variant={offered ? "primary" : "secondary"}
+            {...(offered ? {} : { icon: "refresh" })}
             busy={looking}
-            disabled={busy || running || status.phase === "restart_needed"}
+            disabled={busy || (!offered && (running || status.phase === "restart_needed"))}
             onClick={() => {
-              setAsked({ before: status.lastCheckAt, installs: status.auto });
-              act(api.post("/api/updates/check", {}, UpdatesStatus), "updateFailed");
+              setAsked({ before: status.lastCheckAt, installs: offered || status.auto });
+              act(
+                api.post(offered ? "/api/updates/now" : "/api/updates/check", {}, UpdatesStatus),
+                "updateFailed",
+              );
             }}
           >
-            {t(looking ? "checking" : "check")}
+            {t(offered ? "install" : "check")}
           </Button>
         )}
       </div>
