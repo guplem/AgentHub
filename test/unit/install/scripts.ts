@@ -1,0 +1,129 @@
+// What the tests of the install scripts share: their texts, a release on a local address, and a way
+// to run them as a person does.
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { once } from "node:events";
+import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checksumsText, sha256Hex } from "../../../src/server/platform/release-files.ts";
+
+export const languages = ["en", "es", "ca"] as const;
+export type Language = (typeof languages)[number];
+export type Texts = Readonly<Record<Language, Readonly<Record<string, string>>>>;
+
+const folder = join(import.meta.dir, "../../../install");
+export const scriptPath = (name: string): string => join(folder, name);
+const read = (name: string): string => readFileSync(scriptPath(name), "utf8");
+
+export function powershellTexts(name: string): Texts {
+  const part = (language: Language): Record<string, string> => {
+    const block =
+      new RegExp(`\\n    ${language} = @\\{\\n([\\s\\S]*?)\\n    \\}`).exec(read(name))?.[1] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/^\s+(\w+) = (['"])(.*)\2$/gm)].map(([, key, , text]) => [
+        key!,
+        text!
+          .replace(/\\u([0-9a-f]{4})/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
+          .replaceAll("\\n", "\n"),
+      ]),
+    );
+  };
+  return { en: part("en"), es: part("es"), ca: part("ca") };
+}
+
+export function shellTexts(name: string): Texts {
+  const texts: Record<Language, Record<string, string>> = { en: {}, es: {}, ca: {} };
+  for (const [, language, key, , text] of read(name).matchAll(
+    /^\s+(en|es|ca)\.(\w+)\) msg=(['"])(.*)\3 ;;$/gm,
+  ))
+    texts[language as Language][key!] = text!.replaceAll("\\n", "\n");
+  return texts;
+}
+
+export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow";
+
+const program = `#!/bin/sh
+if [ "$1" = "service" ]; then echo "Agent Hub is running at http://127.0.0.1:7461"; fi
+exit 0
+`;
+
+/** A release on a local address. The path picks how well it answers: `<address>/<mode>`. */
+export async function serveRelease(): Promise<{ readonly address: string; readonly stop: () => void }> {
+  const file = new Uint8Array(3_000_000);
+  file.set(new TextEncoder().encode(program));
+  const assets = ["agenthub-linux-x64", "agenthub-linux-arm64", "agenthub-windows-x64.exe"];
+  const sums = (hash: string): string =>
+    checksumsText(
+      "9.9.9",
+      assets.map((name) => ({ name, sha256: hash })),
+    );
+  // A plain socket, because a download that breaks off must still tell its whole length first.
+  const server = createServer((socket) => {
+    socket.on("error", () => undefined);
+    socket.once("data", (request) => {
+      const [, mode, name] = (/^GET (\S+)/.exec(request.toString())?.[1] ?? "").split("/");
+      const send = (status: string, body: Uint8Array, length = body.length): void => {
+        socket.write(`HTTP/1.1 ${status}\r\nContent-Length: ${length}\r\nConnection: close\r\n\r\n`);
+        // The slow one sends its part, and then stays silent.
+        if (mode === "slow" && length > body.length) socket.write(body);
+        else socket.end(body);
+      };
+      if (mode === "gone") send("404 Not Found", Buffer.from("Not found"));
+      else if (name === "SHA256SUMS")
+        send("200 OK", Buffer.from(sums(mode === "damaged" ? "0".repeat(64) : sha256Hex(file))));
+      else if (mode === "cut" || mode === "slow")
+        send("200 OK", file.subarray(0, file.length / 2), file.length);
+      else send("200 OK", file);
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return {
+    address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    stop: () => void server.close(),
+  };
+}
+
+export interface Run {
+  readonly code: number;
+  readonly out: string;
+  readonly home: string;
+}
+
+/** The environment of a person who has no Agent Hub yet, in a folder of its own. */
+export function personEnvironment(from: string, language: Language): Record<string, string> {
+  const home = mkdtempSync(join(tmpdir(), "agenthub-install-test-"));
+  const kept = Object.entries(process.env).filter(
+    ([name]) => !/proxy|^AGENTHUB_|^NO_COLOR$|^PSMODULEPATH$|^COLORTERM$/i.test(name),
+  );
+  return {
+    ...(Object.fromEntries(kept) as Record<string, string>),
+    HOME: home,
+    LOCALAPPDATA: home,
+    LANG: "C.UTF-8",
+    TERM: "xterm-256color",
+    AGENTHUB_LANG: language,
+    AGENTHUB_INSTALL_FROM: from,
+    AGENTHUB_INSTALL_NO_OPEN: "1",
+  };
+}
+
+/** Runs a command with its output in a pipe, as the CI does. */
+export async function runPlain(command: string[], env: Record<string, string>): Promise<Run> {
+  const child = Bun.spawn(command, { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+  const [out, errors, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  return { code, out: out + errors, home: env["HOME"]! };
+}
+
+/** Puts an older Agent Hub in the home of a person. */
+export function addOlderProgram(home: string): void {
+  const bin = join(home, ".local", "bin");
+  mkdirSync(bin, { recursive: true });
+  const target = join(bin, "agenthub");
+  void Bun.write(target, "old");
+  chmodSync(target, 0o755);
+}

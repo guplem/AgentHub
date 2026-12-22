@@ -281,7 +281,7 @@
   # Draws the running step: three dots that move and, when the end is known, a true bar.
   function Show-Step($done = 0, $total = 0) {
     $now = $screen.Clock.ElapsedMilliseconds
-    if (-not $screen.Live -or ($now - $screen.Last -lt 90 -and $done -lt $total)) { return }
+    if (-not $screen.Live -or -not $screen.Step -or ($now - $screen.Last -lt 90 -and $done -lt $total)) { return }
     $screen.Last = $now
     $dots = $signs.Dots[[Math]::Floor($now / 220) % 4]
     $label = "  $(Get-Text $screen.Step)"
@@ -425,6 +425,7 @@
       if ($total -gt 1e6) { Show-Step $total $total }
     } catch {
       $detail = $_.Exception.GetBaseException().Message
+      if ($file) { $done = $file.Position }
       $problem = Get-FileProblem $_.Exception
       $refused = $false
       for ($cause = $_.Exception; $cause; $cause = $cause.InnerException) {
