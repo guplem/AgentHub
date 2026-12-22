@@ -80,7 +80,7 @@ test.describe("on a laptop", () => {
   }) => {
     await page.goto("/settings");
     for (const item of [
-      page.getByRole("button", { name: "Update now" }),
+      page.getByRole("button", { name: "Check for updates" }),
       page.getByRole("link", { name: "Connect another device" }),
       page.locator(".ui-choice__item:has(:checked)").first(),
     ]) {
@@ -93,7 +93,7 @@ test.describe("on a laptop", () => {
 
   test("a button is as wide as its words", async ({ page }) => {
     await page.goto("/settings/computer");
-    expect((await boxOf(page.getByRole("button", { name: "Update now" }))).width).toBeLessThan(240);
+    expect((await boxOf(page.getByRole("button", { name: "Check for updates" }))).width).toBeLessThan(240);
   });
 });
 
