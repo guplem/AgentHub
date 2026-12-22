@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { createDesktopFeature } from "../../../../../src/server/features/desktop/index.ts";
+import type { Autostart } from "../../../../../src/server/platform/autostart-control.ts";
 import type { KeepAwakeStarter } from "../../../../../src/server/platform/keep-awake.ts";
 import { DesktopSettingsView } from "../../../../../src/shared/desktop.ts";
 
@@ -32,10 +33,29 @@ const fakeHelper: KeepAwakeStarter = {
   },
 };
 
+let startsAlone = true;
+let refuses = false;
+const autostart: Autostart = {
+  isOn: () => Promise.resolve(startsAlone),
+  turnOn: () => {
+    startsAlone = true;
+    return Promise.resolve({ saved: true, lingers: true });
+  },
+  turnOff: () => {
+    if (!refuses) startsAlone = false;
+    return Promise.resolve(!refuses);
+  },
+};
+
 async function start(helper: KeepAwakeStarter = fakeHelper, demo = false): Promise<RunningApp> {
   app = await startApp({
     env: { AGENTHUB_HOME: home, AGENTHUB_PORT: "0" },
-    features: [createDesktopFeature(() => helper)],
+    features: [
+      createDesktopFeature(
+        () => helper,
+        () => autostart,
+      ),
+    ],
     demo,
   });
   return app;
@@ -44,6 +64,8 @@ async function start(helper: KeepAwakeStarter = fakeHelper, demo = false): Promi
 beforeEach(async () => {
   home = await mkdtemp(join(tmpdir(), "agenthub-awake-"));
   running = 0;
+  startsAlone = true;
+  refuses = false;
   starts = 0;
 });
 afterEach(async () => {
@@ -66,7 +88,7 @@ async function change(url: string, keepAwake: boolean, host?: string): Promise<R
 
 test("keep awake is off by default, and starts and stops the helper when the person switches it", async () => {
   const { url } = await start();
-  expect(await read(url)).toEqual({ keepAwake: false, keepAwakeAvailable: true });
+  expect(await read(url)).toEqual({ keepAwake: false, keepAwakeAvailable: true, startsWithComputer: true });
   expect(running).toBe(0);
   expect((await change(url, true)).status).toBe(200);
   expect(running).toBe(1);
@@ -88,7 +110,7 @@ test("a stored choice keeps the computer awake from the start, and the stop ends
 
 test("a computer that cannot stay awake says so before the person tries", async () => {
   const { url } = await start({ available: false, start: () => null });
-  expect(await read(url)).toEqual({ keepAwake: false, keepAwakeAvailable: false });
+  expect(await read(url)).toEqual({ keepAwake: false, keepAwakeAvailable: false, startsWithComputer: true });
 });
 
 test("a helper that stops by itself shows as not working, and a new switch tries again", async () => {
@@ -96,7 +118,7 @@ test("a helper that stops by itself shows as not working, and a new switch tries
   await change(url, true);
   endHelper();
   await Bun.sleep(0);
-  expect(await read(url)).toEqual({ keepAwake: true, keepAwakeAvailable: false });
+  expect(await read(url)).toEqual({ keepAwake: true, keepAwakeAvailable: false, startsWithComputer: true });
   await change(url, false);
   await change(url, true);
   expect(starts).toBe(2);
@@ -125,4 +147,20 @@ test("the demo keeps nothing awake", async () => {
   const { url } = await start(fakeHelper, true);
   await change(url, true);
   expect(starts).toBe(0);
+});
+
+test("the person turns the start with the computer off, and a refusal says so", async () => {
+  const { url } = await start();
+  const send = (startsWithComputer: boolean): Promise<Response> =>
+    fetch(`${url}/api/desktop/settings`, {
+      method: "PATCH",
+      body: JSON.stringify({ startsWithComputer }),
+      headers: { "content-type": "application/json" },
+    });
+  expect((await send(false)).status).toBe(200);
+  expect((await read(url)).startsWithComputer).toBe(false);
+  await send(true);
+  refuses = true;
+  expect((await send(false)).status).toBe(500);
+  expect((await read(url)).startsWithComputer).toBe(true);
 });

@@ -3,9 +3,11 @@
 import { z } from "zod";
 import type { DesktopStatus } from "../../../shared/desktop.ts";
 import { get, HttpError, post } from "../../http/router.ts";
+import { autostartControl, type Autostart } from "../../platform/autostart-control.ts";
 import { isProcessAlive } from "../../platform/instance-lock.ts";
 import { supervisedVariable } from "../../platform/supervisor.ts";
 import { systemKeepAwake, type KeepAwakeStarter } from "../../platform/keep-awake.ts";
+import { realSystem } from "../../platform/system.ts";
 import type { ExitReason, ServerFeature, Services } from "../../services.ts";
 import { desktopSettings } from "./settings.ts";
 
@@ -42,19 +44,38 @@ const demoKeepAwake: KeepAwakeStarter = {
   start: () => ({ stop: () => undefined, ended: new Promise<void>(() => undefined) }),
 };
 
-// `startKeepAwake` is a seam for the tests: the real one starts a helper program.
+// The demo's start at sign-in, which changes nothing on the computer.
+function demoAutostart(): Autostart {
+  let on = true;
+  return {
+    isOn: () => Promise.resolve(on),
+    turnOn: () => {
+      on = true;
+      return Promise.resolve({ saved: true, lingers: true });
+    },
+    turnOff: () => {
+      on = false;
+      return Promise.resolve(true);
+    },
+  };
+}
+
+// The arguments are seams for the tests: the real ones start programs.
 export function createDesktopFeature(
   startKeepAwake: (services: Services) => KeepAwakeStarter = (services) => systemKeepAwake(services.env),
+  realAutostart: (services: Services) => Autostart = (services) =>
+    autostartControl(realSystem(), services.env),
 ): ServerFeature {
   // The demo keeps nothing awake: it is a test of the screens, not of the computer.
-  const demos = new WeakSet<Services>();
-  const settings = desktopSettings((services) =>
-    demos.has(services) ? demoKeepAwake : startKeepAwake(services),
+  const demos = new WeakMap<Services, Autostart>();
+  const settings = desktopSettings(
+    (services) => (demos.has(services) ? demoKeepAwake : startKeepAwake(services)),
+    (services) => demos.get(services) ?? realAutostart(services),
   );
   return {
     name: "desktop",
     demo: (services) => {
-      demos.add(services);
+      demos.set(services, demoAutostart());
     },
     start: settings.start,
     stop: settings.stop,
