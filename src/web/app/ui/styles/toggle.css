@@ -54,14 +54,23 @@
   left: 4px;
   width: 22px;
   height: 22px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   background: var(--surface);
+  color: var(--muted);
   box-shadow: var(--shadow);
   transition: transform 0.15s;
 }
 
 .ui-toggle__switch[aria-checked="true"] .ui-toggle__thumb {
   transform: translateX(24px);
+  color: var(--accent);
+}
+
+/* A thicker line than the other icons, so the mark reads at the size of the knob. */
+.ui-toggle__thumb svg {
+  stroke-width: 3.5;
 }
 
 .ui-toggle__switch:focus-visible {
@@ -70,8 +79,8 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Only the switch fades: the words stay easy to read. */
-.ui-toggle--disabled .ui-toggle__switch {
+/* Only the track fades: the words stay easy to read, and so does the mark in the knob. */
+.ui-toggle--disabled .ui-toggle__switch::before {
   opacity: 0.55;
 }
 
