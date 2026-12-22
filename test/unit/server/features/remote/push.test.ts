@@ -170,17 +170,22 @@ test("a device that shows the page gets no notification about it, and the others
     await push.notify(message);
     return sent.map((request) => request.endpoint);
   };
-  push.inView(endpoint, message.url);
+  push.inView({ endpoint: endpoint, tab: "app", page: message.url });
   expect(await goesTo()).toEqual([phone]);
   expect(await push.latest(endpoint)).toBeNull();
   // Another page of Agent Hub does not count, nor one that the screen no longer shows.
-  push.inView(endpoint, "/settings");
+  push.inView({ endpoint: endpoint, tab: "app", page: "/settings" });
   expect(await goesTo()).toEqual([endpoint, phone]);
-  push.inView(endpoint, message.url);
-  push.inView(endpoint, null);
+  push.inView({ endpoint: endpoint, tab: "app", page: message.url });
+  push.inView({ endpoint: endpoint, tab: "app", page: null });
   expect(await goesTo()).toEqual([endpoint, phone]);
+  // The same device shows the page in one tab, and another page in the other.
+  push.inView({ endpoint, tab: "app", page: message.url });
+  push.inView({ endpoint, tab: "browser", page: "/settings" });
+  push.inView({ endpoint, tab: "browser", page: null });
+  expect(await goesTo()).toEqual([phone]);
   // A device that went away with no word.
-  push.inView(endpoint, message.url);
+  push.inView({ endpoint: endpoint, tab: "app", page: message.url });
   now = new Date("2026-12-21T10:01:01Z");
   expect(await goesTo()).toEqual([endpoint, phone]);
 });

@@ -48,7 +48,7 @@ export function pushRoutes(pushOf: () => WebPush): Route[] {
       await pushOf().unsubscribe(body.endpoint);
     }),
     post("/api/remote/push/in-view", InViewBody, ({ body }) => {
-      pushOf().inView(body.endpoint, body.page);
+      pushOf().inView(body);
     }),
     // A test notice to the device that asks, with texts in its own language.
     post("/api/remote/push/test", TestBody, async ({ body }) => {

@@ -119,7 +119,13 @@ export const PushEndpointBody = z.object({ endpoint: z.string().max(2000) });
 export const PushInfo = z.object({ publicKey: z.string(), subscribed: z.boolean() });
 export type PushInfo = z.infer<typeof PushInfo>;
 
-// The page that a device with notifications has on its screen, or null when it has none. It counts for
-// `inViewMs`, and the device says it again before that.
-export const InViewBody = z.object({ endpoint: z.string().max(2000), page: AppPath.max(1000).nullable() });
+// The page that a device with notifications has on its screen, with the person there, or null when it
+// has none. It counts for `inViewMs`, and the device says it again before that. A tab and the installed
+// app of one device share the endpoint, so each has a `tab` of its own.
+export const InViewBody = z.object({
+  endpoint: z.string().max(2000),
+  tab: z.string().min(1).max(64),
+  page: AppPath.max(1000).nullable(),
+});
+export type InViewBody = z.infer<typeof InViewBody>;
 export const inViewMs = 60_000;

@@ -5,6 +5,7 @@ import type { Chat } from "../../../shared/chats.ts";
 import { useConnected } from "../../app/events.tsx";
 import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { useSomebodyThere } from "../../app/somebody-there.ts";
 import { useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, EmptyState, Icon, Spinner, useToast } from "../../app/ui/index.ts";
 import { Composer, type Outgoing } from "./Composer.tsx";
@@ -12,7 +13,6 @@ import { chatActions, dropMessages, retryMessage, sendMessage, useChat, useOutbo
 import { newChatDraft } from "./drafts.ts";
 import { RoomHeader } from "./Header.tsx";
 import { messages } from "./messages.ts";
-import { useSomebodyThere } from "./somebody-there.ts";
 import type { OutEntry } from "./outbox.ts";
 import { chatPath } from "./paths.ts";
 import { Bubble, Turn } from "./Turn.tsx";
