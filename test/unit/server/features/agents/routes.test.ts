@@ -4,7 +4,13 @@ import { homedir, tmpdir } from "node:os";
 import { join, parse } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { agentsOf } from "../../../../../src/server/features/agents/index.ts";
-import { AgentDetail, Agent, agentsChanged, type AgentEntry } from "../../../../../src/shared/agents.ts";
+import {
+  Agent,
+  AgentDetail,
+  AgentTemplateView,
+  agentsChanged,
+  type AgentEntry,
+} from "../../../../../src/shared/agents.ts";
 import { readEvent, type EventEnvelope } from "../../../../../src/shared/events.ts";
 import { makeJobSearchAgent } from "./fixture.ts";
 
@@ -84,6 +90,28 @@ test("creates an agent with the standard layout, and remembers the place", async
   expect(await (await call("GET", "/api/agents/defaults")).json()).toEqual({ parent: disk });
   expect(lastList()?.map((entry) => entry.agent.id)).toEqual([agent.id]);
   expect(await agentsOf(app.services).get(agent.id)).toEqual(agent);
+});
+
+test("creates an agent from a template, which then is no longer suggested", async () => {
+  const views = async (): Promise<AgentTemplateView[]> =>
+    AgentTemplateView.array().parse(await (await call("GET", "/api/agents/templates")).json());
+  expect((await views()).map(({ id, have }) => [id, have])).toEqual([["personal-assistant", false]]);
+  const body = { name: "Nora", purpose: "", color: "teal", parent: disk, language: "es" };
+  const unknown = await call("POST", "/api/agents/create", { ...body, template: "nothing" });
+  expect(unknown.status).toBe(400);
+  const agent = Agent.parse(
+    await (await call("POST", "/api/agents/create", { ...body, template: "personal-assistant" })).json(),
+  );
+  expect(agent.firstMessage).toContain("Vamos a conocernos");
+  expect(agent.icon).toBe("bot");
+  const detail = AgentDetail.parse(await (await call("GET", `/api/agents/${agent.id}`)).json());
+  expect(detail.layout).toMatchObject({ panel: true, memory: "memory" });
+  expect(detail.layout.skills.map(({ name }) => name)).toContain("conocerme");
+  expect((await views())[0]?.have).toBe(true);
+  // Another agent keeps no first message, and a removed one is suggested again.
+  expect((await agentsOf(app.services).list())[0]?.firstMessage).toBeUndefined();
+  await call("DELETE", `/api/agents/${agent.id}`);
+  expect((await views())[0]?.have).toBe(false);
 });
 
 test("refuses to create an agent in a folder that holds something", async () => {

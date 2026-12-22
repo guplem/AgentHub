@@ -46,6 +46,28 @@
   background: var(--surface-soft);
 }
 
+.agents-suggestion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.agents-suggestion__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.agents-suggestion__mark {
+  color: var(--accent-soft-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.agents-create__other {
+  align-self: flex-start;
+}
+
 .agents-create__place {
   display: flex;
   align-items: center;
