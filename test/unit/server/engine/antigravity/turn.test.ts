@@ -147,6 +147,7 @@ for (const [prompt, words, login] of failures) {
     if (last?.kind !== "turn_failed") throw new Error("the turn did not fail");
     expect(last.reason).toContain(words);
     expect(last.loginExpired === true).toBe(login);
+    expect(last.limit?.kind).toBe(words === "usage limit" ? "wait" : undefined);
     expect(events.some((event) => event.kind === "text")).toBe(false);
   });
 }

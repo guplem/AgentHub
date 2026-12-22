@@ -86,9 +86,10 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 - The port is Eva's shape (`src/shared/engine-port.ts`): `runTurn` streams `EngineEvent`s and ends with exactly one `turn_finished` or `turn_failed`; `requestApproval` and `askQuestions` wait for the person. Never handle a person's AI credentials: an adapter starts the vendor's program, which keeps its own login.
 - An adapter sends `session_started` as soon as it knows its conversation id. Run every turn through `runGuardedTurn` (`src/server/engine/turn.ts`). It numbers the events (`seq`), adds the single end event when an adapter forgets it or throws, and ends the turn as `stopped` when the request's signal aborts, even if the adapter ignores it.
+- A failed turn tells the page what to do through two codes: `loginExpired`, and `limit` (`EngineLimit`): "wait" for a plan that is used up, with `until` when the program says the time, and "credit" for an account with no money left. An adapter uses the program's own codes first, and `limitOf(words)` (`src/server/engine/limits.ts`) where the program only gives words. The vendor's words stay in `reason`, which the chat shows under "What happened".
 - An adapter maps each tool that acts outside the agent's folder to an `ActionKind` (`src/shared/engine-events.ts`) and calls `requestApproval`. The core answers that call by itself for full trust or a saved "Do not ask again" (per agent and kind); the adapter never stores those choices.
 - The permissions policy is shared by every engine (`src/server/engine/permissions.ts`, pure functions): `isInside(folder, path)` and `commandStaysInside(folder, command)` tell an adapter whether an action stays in the agent's folder (then it runs without asking); otherwise the adapter calls `requestApproval` with an `ActionKind`. The chat code answers that call with `approvalGate(services).answer(agent, request, ask)` from the `engines` feature: full trust or a remembered kind allows at once, else `ask` shows the question; an allowed answer with `remember` is kept per agent and kind in the `engines.permissions` store. `GET` and `DELETE /api/engines/permissions/:agentId` read and clear an agent's remembered kinds.
-- `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks the steps: "tool", "error", "notice", "approval", "question", "login", "fail", or a plain reply.
+- `services.engines.get(name)` gives an engine. With `AGENTHUB_ENGINE=fake`, every name gives `FakeEngine`, whose prompt picks the steps: "tool", "error", "notice", "approval", "question", "login", "limit", "credit", "fail", or a plain reply.
 - Every engine describes its own setup in `port.setup` (`EngineSetup`, `src/shared/engine-setup.ts`), in words that name no vendor:
   - `detect()`: installed, version, logged in. Quick, no turn.
   - `install(progress, signal)`: installs the program for this user, with no administrator rights. Report `downloading` (with a percent when known), `installing`, `checking`. Throw `SetupError(problem, detail)` on failure.
@@ -142,7 +143,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
 - The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` the unsent text. To open a new chat with a prepared text, call `prepareChat(agentId, text)` and go to the address that it gives.
 - Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
-- In the demo, a message with "approval", "question", "tool", "login" or "fail" shows that state.
+- In the demo, a message with "approval", "question", "tool", "login", "limit", "credit" or "fail" shows that state.
 
 ## Backups
 

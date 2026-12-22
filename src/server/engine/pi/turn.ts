@@ -2,6 +2,8 @@
 // extensions. Each tool call arrives as a `confirm` dialog; the shared policy answers it.
 // Adapted from Eva (guplem/eva, MIT).
 import { join } from "node:path";
+import { limitOf } from "../limits.ts";
+import type { FailureHint } from "../push-turn.ts";
 import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
 import type { TurnRequest } from "../../../shared/engine-port.ts";
 import { answersFor, questionsOf } from "../questions.ts";
@@ -251,14 +253,14 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
           kind: "turn_failed",
           reason: plainError(error),
           engineSessionId: session,
-          ...loginHint(error),
+          ...hintOf(error),
         };
       } else if (type === "response" && record["id"] === settleRequestId && pendingError !== null) {
         end = {
           kind: "turn_failed",
           reason: plainError(pendingError),
           engineSessionId: session,
-          ...loginHint(pendingError),
+          ...hintOf(pendingError),
         };
       } else if (type === "auto_retry_start") {
         pendingError = null;
@@ -334,12 +336,15 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
 const loginWords =
   /api key|unauthori[sz]ed|401|invalid.*key|authentication|not logged in|no credentials|no model|\/login/i;
 
-function loginHint(message: string | undefined): { loginExpired?: true } {
-  return loginWords.test(message ?? "") ? { loginExpired: true } : {};
+function hintOf(message: string): FailureHint {
+  const limit = limitOf(message);
+  if (limit !== null) return { limit };
+  return loginWords.test(message) ? { loginExpired: true } : {};
 }
 
-function plainError(message: string | undefined): string {
-  const words = (message ?? "").slice(0, 300);
+function plainError(message: string): string {
+  const words = message.slice(0, 300);
+  if (limitOf(message) !== null) return `The AI service reached its limit. (${words})`;
   if (loginWords.test(words)) return `The Pi login does not work. Log in again. (${words})`;
   return words === ""
     ? "Pi stopped with an error. Try again."

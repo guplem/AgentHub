@@ -1,6 +1,8 @@
 // Turns the messages of `codex app-server` into engine events. Pure, for tests.
 import type { EngineEvent, EngineQuestion, QuestionAnswer } from "../../../shared/engine-events.ts";
 import { listOf, recordOf, textOf, type RpcRecord } from "../../platform/json-rpc.ts";
+import { limitOf, untilSeconds, untilWords } from "../limits.ts";
+import type { FailureHint } from "../push-turn.ts";
 import { short, shownPath, type FolderView } from "../words.ts";
 
 // The command that the model wrote, without the shell that Codex wraps around it.
@@ -119,33 +121,53 @@ export function answerText(question: EngineQuestion | undefined, answer: Questio
   return (answer?.selected ?? []).map((picked) => question?.options[picked]?.label ?? "").join(", ");
 }
 
-const limits = new Set([
-  "usageLimitExceeded",
+const waits = new Set(["usageLimitExceeded", "rateLimitExceeded"]);
+const credits = new Set([
   "apiKeySpendLimitExceeded",
   "projectSpendLimitExceeded",
   "organizationSpendLimitExceeded",
   "gatewaySpendLimitExceeded",
-  "rateLimitExceeded",
 ]);
+
+// When a used-up window of the plan opens again, in seconds, from `account/rateLimits/updated`. With
+// several, the last one counts.
+export function resetOf(params: RpcRecord): number | null {
+  const limits = recordOf(params["rateLimits"]);
+  const times = [limits["primary"], limits["secondary"]].map(recordOf).flatMap((window) => {
+    const { usedPercent, resetsAt } = window;
+    return typeof usedPercent === "number" && usedPercent >= 100 && typeof resetsAt === "number"
+      ? [resetsAt]
+      : [];
+  });
+  return times.length === 0 ? null : Math.max(...times);
+}
 
 export const loginFailed = "The ChatGPT login does not work. Log in again.";
 
-export interface Failure {
+export interface Failure extends FailureHint {
   readonly reason: string;
-  readonly loginExpired?: true;
 }
 
 // Why the turn failed, in plain words. The program's own words follow, for help: for a usage limit
 // they say when it ends.
-export function failureOf(error: RpcRecord): Failure {
+export function failureOf(error: RpcRecord, resetsAt: number | null = null, now = new Date()): Failure {
   const info = error["codexErrorInfo"];
   const words = short(textOf(error["message"]), 300);
   const status = Object.values(recordOf(info)).map((detail) => recordOf(detail)["httpStatusCode"])[0];
   const withWords = (line: string): Failure => ({ reason: words === "" ? line : `${line} (${words})` });
   if (info === "unauthorized" || status === 401) return { reason: loginFailed, loginExpired: true };
-  if (typeof info === "string" && limits.has(info)) return withWords("ChatGPT reached its usage limit.");
+  if (typeof info === "string" && waits.has(info)) {
+    // The program's own number is better than its words.
+    const until = { ...untilWords(words, now), ...untilSeconds(resetsAt, now) };
+    return { ...withWords("ChatGPT reached its usage limit."), limit: { kind: "wait", ...until } };
+  }
+  if (typeof info === "string" && credits.has(info))
+    return { ...withWords("The ChatGPT account reached its spending limit."), limit: { kind: "credit" } };
   if (status === 403)
     return withWords("Your ChatGPT plan does not allow this. You may need a paid plan, such as Plus.");
+  const limit = limitOf(words, now);
+  if (status === 429 || limit !== null)
+    return { ...withWords("ChatGPT reached its usage limit."), limit: limit ?? { kind: "wait" } };
   if (info === "serverOverloaded") return withWords("ChatGPT is very busy now. Try again in some minutes.");
   if (info === "contextWindowExceeded") return withWords("This chat grew too long. Start a new chat.");
   if (typeof info === "object" && info !== null)
