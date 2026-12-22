@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
 import { Agent, type UpdateAgentBody } from "../../../shared/agents.ts";
 import { api } from "../../app/api.ts";
+import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Link, useRouter } from "../../app/router.tsx";
-import { Button, Card, Dialog, Icon, TextField, Toggle, useToast } from "../../app/ui/index.ts";
+import { useRouter } from "../../app/router.tsx";
+import { Button, Card, Dialog, TextField, Toggle, useToast } from "../../app/ui/index.ts";
 import { AgentEngine } from "../engines/index.tsx";
 import { removingAgents } from "./data.ts";
 import { messages } from "./messages.ts";
-import { agentPath } from "./paths.ts";
 import { Permissions } from "./Permissions.tsx";
 import { ColorPicker, IconPicker } from "./pickers.tsx";
 
@@ -71,13 +71,10 @@ export function AgentSettings({
   };
   return (
     <section className="agents-settings">
-      <Link to={agentPath(agent.id)} className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {t("backToAgent")}
-      </Link>
       <h2 className="page__title">{t("settingsTitle")}</h2>
       <Card>
         <div className="stack">
+          <h3 className="page__heading">{t("lookSection")}</h3>
           <form className="agents-settings__name" onSubmit={onName}>
             <TextField
               label={t("name")}
@@ -111,6 +108,7 @@ export function AgentSettings({
       </Card>
       <Card>
         <div className="stack">
+          <h3 className="page__heading">{t("trustSection")}</h3>
           <Toggle
             label={t("trust")}
             description={t("trustText")}
@@ -121,6 +119,11 @@ export function AgentSettings({
             }}
           />
           {agent.trust !== "full" && <Permissions agent={agent} />}
+        </div>
+      </Card>
+      <Card>
+        <div className="stack">
+          <h3 className="page__heading">{t("backupSection")}</h3>
           <Toggle
             label={t("backup")}
             description={t("backupText")}
@@ -132,8 +135,8 @@ export function AgentSettings({
       <Card>
         <div className="stack">
           <div>
-            <p className="agents-settings__label">{t("folder")}</p>
-            <p className="agents-settings__path">{agent.folder}</p>
+            <h3 className="page__heading">{t("folder")}</h3>
+            <FolderWay path={agent.folder} />
           </div>
           <div>
             <Button

@@ -3,6 +3,9 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "My agents", the agent page and the agent settings.
 export const messages = defineMessages({
   en: {
+    backupSection: "Backups",
+    trustSection: "What it may do",
+    lookSection: "Name and look",
     openElsewhere: "Open on another device",
     nav: "Agents",
     title: "My agents",
@@ -42,7 +45,7 @@ export const messages = defineMessages({
     color: "Colour",
     icon: "Picture",
     trust: "Full trust",
-    trustText: "It may act outside its folder without asking you first.",
+    trustText: "It never asks you, also when it changes something outside its folder.",
     backup: "Include in backups",
     backupText: "A copy of this agent is saved in your backup places.",
     folder: "Folder on your computer",
@@ -56,6 +59,9 @@ export const messages = defineMessages({
     errGeneric: "Something went wrong. Try again.",
   },
   es: {
+    backupSection: "Copias de seguridad",
+    trustSection: "Lo que puede hacer",
+    lookSection: "Nombre y aspecto",
     openElsewhere: "Abrir en otro dispositivo",
     nav: "Agentes",
     title: "Mis agentes",
@@ -95,7 +101,7 @@ export const messages = defineMessages({
     color: "Color",
     icon: "Dibujo",
     trust: "Confianza total",
-    trustText: "Puede actuar fuera de su carpeta sin preguntarte antes.",
+    trustText: "No te pregunta nunca, tampoco cuando cambia algo fuera de su carpeta.",
     backup: "Incluir en las copias de seguridad",
     backupText: "Se guarda una copia de este agente en tus lugares de copia.",
     folder: "Carpeta en tu ordenador",
@@ -110,6 +116,9 @@ export const messages = defineMessages({
     errGeneric: "Algo ha fallado. Vuelve a probar.",
   },
   ca: {
+    backupSection: "Còpies de seguretat",
+    trustSection: "El que pot fer",
+    lookSection: "Nom i aspecte",
     openElsewhere: "Obrir en un altre dispositiu",
     nav: "Agents",
     title: "Els meus agents",
@@ -150,7 +159,7 @@ export const messages = defineMessages({
     color: "Color",
     icon: "Dibuix",
     trust: "Confiança total",
-    trustText: "Pot actuar fora de la seva carpeta sense preguntar-te abans.",
+    trustText: "No et pregunta mai, tampoc quan canvia alguna cosa fora de la seva carpeta.",
     backup: "Incloure a les còpies de seguretat",
     backupText: "Es desa una còpia d'aquest agent als teus llocs de còpia.",
     folder: "Carpeta al teu ordinador",

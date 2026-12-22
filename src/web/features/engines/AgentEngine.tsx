@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
@@ -29,6 +29,8 @@ export function AgentEngine({
 }): ReactNode {
   const t = useT(messages);
   const id = useId();
+  // The other choices wait behind a button: most agents use the same AI as the rest.
+  const [open, setOpen] = useState(false);
   const { list, defaultEngine, failed, reload } = useEngines();
   const shared = defaultEngine ?? list?.find(isReady)?.name ?? null;
   const sharedInfo = list?.find((item) => item.name === shared);
@@ -70,21 +72,24 @@ export function AgentEngine({
         </div>
       )}
       {rows.map((row, index) => {
+        if (!open && row.engine !== value) return null;
         const key = `${id}-${String(index)}`;
         return (
           <div key={key} className="engine-row">
             <label className="engine-row__choice">
-              <input
-                type="radio"
-                name={id}
-                className="engine-row__input"
-                checked={row.engine === value}
-                aria-labelledby={`${key}-name`}
-                aria-describedby={`${key}-text`}
-                onChange={() => {
-                  onChange(row.engine);
-                }}
-              />
+              {open && (
+                <input
+                  type="radio"
+                  name={id}
+                  className="engine-row__input"
+                  checked={row.engine === value}
+                  aria-labelledby={`${key}-name`}
+                  aria-describedby={`${key}-text`}
+                  onChange={() => {
+                    onChange(row.engine);
+                  }}
+                />
+              )}
               <span className="engine-row__words">
                 <span id={`${key}-name`} className="engine-row__name">
                   {row.name}
@@ -113,6 +118,17 @@ export function AgentEngine({
           </div>
         );
       })}
+      {!open && (
+        <div>
+          <Button
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            {t("other")}
+          </Button>
+        </div>
+      )}
     </fieldset>
   );
 }

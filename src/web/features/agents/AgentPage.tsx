@@ -28,7 +28,13 @@ export function agentTabs(tabs: readonly AgentTab[], layout: AgentLayout): Agent
   return [...usable, filesTab].sort((a, b) => a.order - b.order);
 }
 
-function Header({ detail }: { readonly detail: AgentDetail }): ReactNode {
+function Header({
+  detail,
+  settings,
+}: {
+  readonly detail: AgentDetail;
+  readonly settings: boolean;
+}): ReactNode {
   const t = useT(messages);
   const features = useFeatures();
   const sides = features.flatMap((feature) => feature.agent?.side ?? []).sort((a, b) => a.order - b.order);
@@ -36,9 +42,10 @@ function Header({ detail }: { readonly detail: AgentDetail }): ReactNode {
   const folderName = agent.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? agent.folder;
   return (
     <aside className="agent-page__side">
-      <Link to="/" className="agent-page__back">
+      {/* One way back: from the settings to the agent, and from the agent to the list. */}
+      <Link to={settings ? agentPath(agent.id) : "/"} className="agent-page__back">
         <Icon name="chevron-left" size={18} />
-        {t("back")}
+        {settings ? t("backToAgent") : t("back")}
       </Link>
       <div className="agent-page__who">
         <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
@@ -46,14 +53,16 @@ function Header({ detail }: { readonly detail: AgentDetail }): ReactNode {
           <h1 className="agent-page__name">{agent.name}</h1>
           <p className="agent-page__folder">{t("folderLabel", { name: folderName })}</p>
         </div>
-        <Link
-          to={agentPath(agent.id, "settings")}
-          className="agent-page__settings"
-          aria-label={t("settingsLink")}
-        >
-          <Icon name="settings" />
-          <span className="agent-page__settings-text">{t("settingsLink")}</span>
-        </Link>
+        {!settings && (
+          <Link
+            to={agentPath(agent.id, "settings")}
+            className="agent-page__settings"
+            aria-label={t("settingsLink")}
+          >
+            <Icon name="settings" />
+            <span className="agent-page__settings-text">{t("settingsLink")}</span>
+          </Link>
+        )}
       </div>
       {sides.map((side) => (
         <side.Panel key={side.id} agent={agent} layout={layout} rest="/" />
@@ -134,7 +143,7 @@ export function AgentPage({
       className="agent-page"
       style={{ "--agent-ink": `var(--agent-${detail.agent.color}-ink)` } as CSSProperties}
     >
-      <Header detail={detail} />
+      <Header detail={detail} settings={settings} />
       <div className="agent-page__main">
         <Warnings detail={detail} />
         {settings ? (

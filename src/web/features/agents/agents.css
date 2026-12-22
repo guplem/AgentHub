@@ -222,12 +222,6 @@
   font-weight: 700;
 }
 
-.agents-settings__path {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
 /* What the agent may do without asking. */
 .agents-permissions {
   display: flex;

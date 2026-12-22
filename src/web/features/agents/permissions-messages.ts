@@ -3,9 +3,9 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // What an agent may do without asking, in the agent settings.
 export const permissionMessages = defineMessages({
   en: {
-    title: "What it may do without asking",
-    nothing: "It works alone in its own folder. Before it changes something outside it, it asks you.",
-    some: "You told it not to ask again for this:",
+    title: "What you allowed for good",
+    nothing: "Nothing yet: it asks you before each thing that it does outside its folder.",
+    some: "It does these things outside its folder without asking you:",
     "read-outside": "Read files outside its folder",
     "write-outside": "Change files outside its folder",
     "run-command": "Run programs on your computer",
@@ -18,9 +18,9 @@ export const permissionMessages = defineMessages({
     retry: "Try again",
   },
   es: {
-    title: "Lo que puede hacer sin preguntar",
-    nothing: "En su carpeta trabaja solo. Antes de cambiar algo de fuera, te pregunta.",
-    some: "Le dijiste que no volviera a preguntar para esto:",
+    title: "Lo que has permitido para siempre",
+    nothing: "Nada todavía: te pregunta antes de cada cosa que hace fuera de su carpeta.",
+    some: "Hace estas cosas fuera de su carpeta sin preguntarte:",
     "read-outside": "Leer archivos de fuera de su carpeta",
     "write-outside": "Cambiar archivos de fuera de su carpeta",
     "run-command": "Abrir programas en tu ordenador",
@@ -33,9 +33,9 @@ export const permissionMessages = defineMessages({
     retry: "Volver a probar",
   },
   ca: {
-    title: "El que pot fer sense preguntar",
-    nothing: "A la seva carpeta treballa sol. Abans de canviar res de fora, et pregunta.",
-    some: "Li vas dir que no tornés a preguntar per a això:",
+    title: "El que has permès per sempre",
+    nothing: "Res encara: et pregunta abans de cada cosa que fa fora de la seva carpeta.",
+    some: "Fa aquestes coses fora de la seva carpeta sense preguntar-te:",
     "read-outside": "Llegir fitxers de fora de la seva carpeta",
     "write-outside": "Canviar fitxers de fora de la seva carpeta",
     "run-command": "Obrir programes al teu ordinador",
