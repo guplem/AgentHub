@@ -115,6 +115,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The files of an agent: `GET /api/agents/:id/files?path=` and `GET /api/agents/:id/file?path=` (`&download=1`). Every path goes through `inside.ts`, which refuses anything that leaves the folder, also on Windows and through links. Build a file's address with `fileUrl` (`src/shared/agent-files.ts`).
 - The demo agents live in the temporary home, under `Computer/Documents/Agents`.
 
+## Panels
+
+- An agent's `index.html` is its panel: the first tab of the agent page, open by default. The `panels` feature (`src/server/features/panels/`, `src/web/features/panels/`, `src/shared/panels.ts`) shows it. An AI wrote it, so it is untrusted.
+- `POST /api/agents/:id/panel` gives an address, `/panels/<token>/`, for one agent. The token is random, lives 15 minutes, and the page renews it. A sandboxed page has the origin "null" and sends no cookie, so the token is its only key. A feature serves such addresses through `tokenPages` (`src/server/http/token-pages.ts`).
+- The panel runs in `<iframe sandbox="allow-scripts">`, and the same rule is in the policy of each answer (`policy.ts`), which lets it reach only its own token's address. The app's page has `frame-src 'self'` (`src/web/index.html`), so the panel cannot take its frame to another site. Never add `allow-same-origin` or an outside address: a panel can read the person's files.
+- It reads the files of its folder through `inside.ts`, but no hidden file or folder (`find.ts`). It writes nothing.
+- `agent-hub/theme.css` (`theme.ts`, `panel.css`) gives it the page's own tokens, `--agent-bg` and `--agent-ink`. A new agent's `AGENTS.md` names its classes (`texts.ts`): keep both in step.
+- The server looks each second at the files that an open panel read, and `panels.changed` makes the page load it again.
+- The page hears two messages (`PanelMessage`): `agenthub.height`, from the script that Agent Hub adds, and `agenthub.chat`, which opens a new chat with an unsent text, only after a tap in the panel.
+- To open a chat with a prepared text from another feature, call `prepareChat(agentId, text)` of the chats feature and go to the address that it gives.
+
 ## Chats
 
 - The `chats` feature (`src/server/features/chats/`) keeps one file per chat in `state/chats/<id>.json` and runs its turns. `src/shared/chats.ts` holds the schemas, `src/shared/chat-changes.ts` the changes: the server and the page both apply each `ChatChange` with `applyChange`, so they always show the same chat.
@@ -125,7 +136,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - News (`news` ahead of `seen`) makes a chat unread. A page that shows the chat calls `POST /api/chats/:id/seen`; when no page does so within 4 seconds, a notification goes out.
 - Attached files go to `attachments/` in the agent's folder (`POST /api/agents/:id/attachments?name=`, the bytes as the body). The files that a turn made come from comparing the folder before and after it.
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
-- The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` the unsent text. To open a new chat with a prepared text, call `keepDraft(newChatDraft(agentId), draft)` and go to `chatPath(agentId, "new")`.
+- The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` the unsent text. To open a new chat with a prepared text, call `prepareChat(agentId, text)` and go to the address that it gives.
 - Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
 - In the demo, a message with "approval", "question", "tool", "login" or "fail" shows that state.
 
@@ -209,7 +220,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Another feature adds to it through the `agent` field of its own `WebFeature` (`src/web/app/feature.ts`), so its usual line in `features/index.ts` is the only registry line:
 
-- `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). Its `Panel` gets the agent, the layout of its folder and the rest of the address.
+- `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). `shows(layout)` leaves the tab out for some agents. Its `Panel` gets the agent, the layout of its folder and the rest of the address.
 - `side`: a list at the side of the agent page, such as the chats.
 - `useBadges`: a hook that gives `{ unread, working, lastActivityAt }` by agent id. Return the same object while nothing changes. The tiles and the navigation show the sum of all features.
 - `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.
