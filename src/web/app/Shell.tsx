@@ -7,6 +7,7 @@ import { useT, useText } from "./i18n/index.ts";
 import { messages } from "./messages.ts";
 import { Link, useRouter } from "./router.tsx";
 import { matchRoute } from "./routes.ts";
+import { cx } from "./ui/cx.ts";
 import { Icon } from "./ui/Icon.tsx";
 
 type Nav = NonNullable<WebFeature["nav"]>;
@@ -22,7 +23,11 @@ function NavItem({
 }): ReactNode {
   const label = useText(nav.label);
   return (
-    <Link to={path} className="shell__nav-item" {...(active ? { "aria-current": "page" as const } : {})}>
+    <Link
+      to={path}
+      className="shell__nav-item press"
+      {...(active ? { "aria-current": "page" as const } : {})}
+    >
       <span className="shell__nav-icon">
         <Icon name={nav.icon} />
         {nav.useCount !== undefined && <NavCount useCount={nav.useCount} />}
@@ -144,27 +149,35 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
   const match = matchRoute(features, pathname);
   const navItems = features
     .flatMap((feature) =>
-      feature.nav === undefined ? [] : [{ id: feature.id, path: feature.path, nav: feature.nav }],
+      feature.nav === undefined
+        ? []
+        : [{ id: feature.id, path: feature.path, paths: feature.paths, nav: feature.nav }],
     )
     .sort((a, b) => a.nav.order - b.nav.order);
+  // Another feature may own a page below an entry, such as "/settings/backups": the entry stays marked.
+  const active = matchRoute(navItems, pathname)?.feature.id ?? match?.feature.id;
   const Page = match?.feature.Page;
   const focus = match?.feature.focus === true;
+  const ownHeader = match?.feature.ownHeader?.(match.rest) === true;
   return (
-    <div className={focus ? "shell shell--focus" : "shell"}>
-      <header className="shell__top">
-        <p className="shell__brand">
-          <img src={logo} alt="" width={32} height={32} />
-          {t("appName")}
-        </p>
-        <Connection />
-      </header>
-      {!focus && (
-        <nav className="shell__nav" aria-label={t("navigation")}>
-          {navItems.map((item) => (
-            <NavItem key={item.id} path={item.path} nav={item.nav} active={match?.feature.id === item.id} />
-          ))}
-        </nav>
-      )}
+    <div className={cx("shell", focus && "shell--focus", ownHeader && "shell--own-header")}>
+      {/* On a wide screen, one column that stays in sight. On a phone, two bars. */}
+      <div className="shell__side">
+        <header className="shell__top">
+          <p className="shell__brand">
+            <img src={logo} alt="" width={32} height={32} />
+            {t("appName")}
+          </p>
+          <Connection />
+        </header>
+        {!focus && (
+          <nav className="shell__nav" aria-label={t("navigation")}>
+            {navItems.map((item) => (
+              <NavItem key={item.id} path={item.path} nav={item.nav} active={active === item.id} />
+            ))}
+          </nav>
+        )}
+      </div>
       <main className="shell__main">
         <Unreachable />
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}

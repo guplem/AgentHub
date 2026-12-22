@@ -232,7 +232,10 @@ export function FolderPicker({ value, onChange, existing = false, onNaming }: Fo
             }}
             {...(createError === null ? {} : { error: t(createError) })}
           />
-          <div className="folder-picker__form-actions">
+          <div className="actions">
+            <Button type="submit" variant="primary" busy={saving} disabled={name.trim() === ""}>
+              {t("create")}
+            </Button>
             <Button
               variant="ghost"
               onClick={() => {
@@ -241,9 +244,6 @@ export function FolderPicker({ value, onChange, existing = false, onNaming }: Fo
               }}
             >
               {t("cancel")}
-            </Button>
-            <Button type="submit" variant="primary" busy={saving} disabled={name.trim() === ""}>
-              {t("create")}
             </Button>
           </div>
         </form>

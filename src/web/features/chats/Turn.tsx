@@ -29,7 +29,12 @@ export function FileChip({ agent, path }: { readonly agent: Agent; readonly path
   const file = fileName(path);
   const name = useShownName()(path);
   return (
-    <Link to={filePath(agent, path)} from={pathname} className="chats-file" aria-label={t("made", { name })}>
+    <Link
+      to={filePath(agent, path)}
+      from={pathname}
+      className="chats-file press"
+      aria-label={t("made", { name })}
+    >
       {fileTypeOf(file) === "image" ? (
         <img className="chats-file__picture" src={fileUrl(agent.id, path)} alt="" loading="lazy" />
       ) : (

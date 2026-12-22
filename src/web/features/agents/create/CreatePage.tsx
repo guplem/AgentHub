@@ -265,7 +265,7 @@ export function CreateAgent({
               {parent !== null && <FolderNotes folder={newFolderPreview(parent, name)} />}
             </>
           )}
-          <div className="agents-create__actions page__actions">
+          <div className="actions agents-create__actions page__actions">
             {step === "place" && error !== null && (
               <p className="agents-create__error" role="alert">
                 {error}

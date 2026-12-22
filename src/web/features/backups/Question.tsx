@@ -40,7 +40,7 @@ export function Question({
             {error}
           </p>
         )}
-        <div className="backups-actions">
+        <div className="actions backups-actions">
           {choices.map((choice, index) => (
             <Button
               key={choice.label}

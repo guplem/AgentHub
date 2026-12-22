@@ -121,7 +121,7 @@ export function HelpPage({ topic }: { readonly topic: HelpTopic }): ReactNode {
         </div>
       );
     return (
-      <div key={key} className="help-actions">
+      <div key={key} className="actions">
         {piece.links.map((link) => (
           <Link key={link.to} to={link.to} className="ui-button ui-button--secondary ui-button--md">
             <Icon name={link.icon} size={20} />

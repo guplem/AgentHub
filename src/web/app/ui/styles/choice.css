@@ -35,10 +35,6 @@
   cursor: pointer;
 }
 
-.ui-choice__item:hover {
-  background: var(--surface-sunken);
-}
-
 .ui-choice__input {
   position: absolute;
   inset: 0;
@@ -49,7 +45,7 @@
 
 .ui-choice__item:has(.ui-choice__input:checked) {
   border-color: transparent;
-  background: var(--accent-soft);
+  background-color: var(--accent-soft);
   color: var(--accent-soft-ink);
   font-weight: 800;
 }

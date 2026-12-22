@@ -122,7 +122,7 @@ export function NotificationsSwitch(): ReactNode {
       />
       {problem !== null && <p role="alert">{problem === "blocked" ? t("pushBlocked") : t("pushFailed")}</p>}
       {on && (
-        <div className="remote-actions">
+        <div className="actions remote-actions">
           <Button size="sm" icon="message" onClick={test}>
             {t("pushTest")}
           </Button>

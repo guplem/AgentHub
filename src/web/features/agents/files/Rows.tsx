@@ -34,7 +34,7 @@ export function Row({
 }): ReactNode {
   return (
     <li>
-      <Link to={to} className="agent-files__row">
+      <Link to={to} className="agent-files__row press">
         <span className="agent-files__icon">
           <Icon name={icon} />
         </span>

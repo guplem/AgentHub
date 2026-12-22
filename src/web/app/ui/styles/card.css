@@ -14,27 +14,9 @@
 .ui-card--interactive {
   width: 100%;
   cursor: pointer;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-
-.ui-card--interactive:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-raised);
 }
 
 .ui-card--interactive:focus-visible {
   outline: none;
   box-shadow: var(--shadow), var(--focus-ring);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ui-card--interactive {
-    transition: none;
-  }
-
-  .ui-card--interactive:hover {
-    transform: none;
-  }
 }

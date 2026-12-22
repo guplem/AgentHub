@@ -15,7 +15,7 @@ function Topics(): ReactNode {
     <ul className="help-list">
       {helpTopics.map((topic) => (
         <li key={topic}>
-          <Link to={helpPath(topic)} className="help-list__item">
+          <Link to={helpPath(topic)} className="help-list__item press">
             <span className="help-list__icon">
               <Icon name={helpIcons[topic]} />
             </span>

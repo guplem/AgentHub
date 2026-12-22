@@ -8,7 +8,6 @@ export const messages = defineMessages({
     backupSection: "Backups",
     trustSection: "What it may do",
     lookSection: "Name and look",
-    openElsewhere: "Use it on other devices",
     nav: "Agents",
     title: "My agents",
     emptyTitle: "You have no agents yet",
@@ -25,7 +24,6 @@ export const messages = defineMessages({
     today: "Today",
     yesterday: "Yesterday",
     back: "My agents",
-    folderLabel: "Folder: {name}",
     trustTitle: "Give it full trust?",
     trustAsk:
       "It will be able to change, move or delete files anywhere on your computer, and use the internet, without asking you first. Turn this on only if you trust what it does.",
@@ -67,7 +65,6 @@ export const messages = defineMessages({
     backupSection: "Copias de seguridad",
     trustSection: "Lo que puede hacer",
     lookSection: "Nombre y aspecto",
-    openElsewhere: "Usar en otros dispositivos",
     nav: "Agentes",
     title: "Mis agentes",
     emptyTitle: "Todavía no tienes agentes",
@@ -84,7 +81,6 @@ export const messages = defineMessages({
     today: "Hoy",
     yesterday: "Ayer",
     back: "Mis agentes",
-    folderLabel: "Carpeta: {name}",
     trustTitle: "¿Darle confianza total?",
     trustAsk:
       "Podrá cambiar, mover o borrar archivos de cualquier sitio de tu ordenador, y usar internet, sin preguntarte antes. Actívalo solo si confías en lo que hace.",
@@ -127,7 +123,6 @@ export const messages = defineMessages({
     backupSection: "Còpies de seguretat",
     trustSection: "El que pot fer",
     lookSection: "Nom i aspecte",
-    openElsewhere: "Fes-lo servir en altres dispositius",
     nav: "Agents",
     title: "Els meus agents",
     emptyTitle: "Encara no tens cap agent",
@@ -144,7 +139,6 @@ export const messages = defineMessages({
     today: "Avui",
     yesterday: "Ahir",
     back: "Els meus agents",
-    folderLabel: "Carpeta: {name}",
     trustTitle: "Li vols donar confiança total?",
     trustAsk:
       "Podrà canviar, moure o esborrar fitxers de qualsevol lloc del teu ordinador, i fer servir internet, sense preguntar-te abans. Activa-ho només si confies en el que fa.",

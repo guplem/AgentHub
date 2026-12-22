@@ -67,7 +67,7 @@ export function AddFolder({
         />
       </StepCard>
       {folder !== null && moved && error === null && <FolderNotes folder={folder} />}
-      <div className="agents-create__actions page__actions">
+      <div className="actions agents-create__actions page__actions">
         {/* Beside the button that failed, so the bar never covers why. */}
         {error !== null && (
           <p className="agents-create__error" role="alert">
