@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { connectionWords, isLocalPage, openAgainText } from "../../../../src/web/app/connection.ts";
+import {
+  connectionWords,
+  isLocalPage,
+  noAnswerKey,
+  openAgainText,
+} from "../../../../src/web/app/connection.ts";
+import { languages, translate } from "../../../../src/web/app/i18n/define.ts";
+import { messages } from "../../../../src/web/app/messages.ts";
 
 test("a page is local only on a loopback name", () => {
   expect(isLocalPage("localhost")).toBe(true);
@@ -18,6 +25,14 @@ test("the computer itself speaks only once Agent Hub does not answer", () => {
   expect(connectionWords({ local: true, connected: true, tried: true })).toBeNull();
   expect(connectionWords({ local: true, connected: false, tried: false })).toBeNull();
   expect(connectionWords({ local: true, connected: false, tried: true })).toBe("reconnectingHere");
+});
+
+test("on the computer itself, no text tells the person to check that it is on", () => {
+  expect(noAnswerKey("localhost")).toBe("noAnswerHere");
+  expect(noAnswerKey("home-pc.tail1234.ts.net")).toBe("noAnswerAway");
+  for (const language of languages) {
+    expect(translate(messages, language, "noAnswerHere")).toContain("Agent Hub");
+  }
 });
 
 test("the way to open Agent Hub again is the Start menu on Windows, and the apps elsewhere", () => {

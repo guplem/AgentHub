@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  min-height: 44px;
+  min-height: var(--target);
 }
 
 .ui-toggle__text {
@@ -27,8 +27,8 @@
 .ui-toggle__switch {
   position: relative;
   flex: none;
-  width: 56px;
-  height: 44px;
+  width: var(--switch-width);
+  height: var(--target);
   padding: 0;
   border: 0;
   background: transparent;
@@ -38,7 +38,7 @@
 .ui-toggle__switch::before {
   content: "";
   position: absolute;
-  inset: 8px 0;
+  inset: calc((var(--target) - var(--switch-height)) / 2) 0;
   border-radius: var(--radius-pill);
   background: var(--border-strong);
   transition: background-color 0.15s;
@@ -50,10 +50,11 @@
 
 .ui-toggle__thumb {
   position: absolute;
-  top: 11px;
+  /* 3 px of the track show around the knob, and 4 at its side. */
+  top: calc((var(--target) - var(--switch-height)) / 2 + 3px);
   left: 4px;
-  width: 22px;
-  height: 22px;
+  width: calc(var(--switch-height) - 6px);
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -64,12 +65,14 @@
 }
 
 .ui-toggle__switch[aria-checked="true"] .ui-toggle__thumb {
-  transform: translateX(24px);
+  transform: translateX(calc(var(--switch-width) - var(--switch-height) - 2px));
   color: var(--accent);
 }
 
 /* A thicker line than the other icons, so the mark reads at the size of the knob. */
 .ui-toggle__thumb svg {
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
   stroke-width: 3.5;
 }
 

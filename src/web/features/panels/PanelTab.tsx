@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { panelSandbox } from "../../../shared/panels.ts";
 import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { useRouter } from "../../app/router.tsx";
+import { useScale } from "../../app/scale.ts";
 import { Button, Card, EmptyState, Spinner } from "../../app/ui/index.ts";
 import { prepareChat } from "../chats/index.tsx";
 import { preparedText, readPanelMessage, tappedInPanel } from "./logic.ts";
@@ -35,9 +37,10 @@ function useOwnTap(): () => number {
 // only two messages from it, its height and a text for a chat.
 export function PanelTab({ agent }: AgentViewProps): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const { theme } = usePreferences();
   const { navigate } = useRouter();
-  const { frame, before, loaded, problem, reload } = usePanel(agent, theme);
+  const { frame, before, loaded, problem, reload } = usePanel(agent, theme, useScale());
   const shown = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   // The panel whose code failed, and what it said.
@@ -85,7 +88,7 @@ export function PanelTab({ agent }: AgentViewProps): ReactNode {
       <EmptyState
         icon={gone ? "panel" : "wifi-off"}
         title={t(gone ? "gone" : "failed")}
-        text={t(gone ? "goneText" : "failedText")}
+        text={gone ? t("goneText") : noAnswer}
         actions={
           <Button variant="secondary" icon="refresh" onClick={reload}>
             {t("tryAgain")}

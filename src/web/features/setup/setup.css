@@ -49,7 +49,7 @@
 .setup-ready .ui-button--primary {
   min-height: 60px;
   padding-inline: var(--space-8);
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 800;
 }
 
@@ -306,7 +306,7 @@
   .setup-map__part {
     gap: var(--space-3);
     padding-right: var(--space-3);
-    font-size: 15px;
+    font-size: 0.9375rem;
     text-align: left;
   }
 
@@ -363,13 +363,13 @@
 
   .setup-welcome {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-columns: minmax(0, 1fr) min(27.5rem, 46vw);
     align-items: center;
     gap: 72px;
   }
 
   .setup-welcome .ui-step-title {
-    font-size: 52px;
+    font-size: min(3.25rem, 6.4vw);
   }
 
   .setup-ready {

@@ -5,6 +5,7 @@ import { streamReset } from "../../../shared/events.ts";
 import { PanelAddress, panelsChanged } from "../../../shared/panels.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useConnected, useEvent, useEventStream } from "../../app/events.tsx";
+import type { Scale } from "../../app/scale.ts";
 import type { Theme } from "../../app/theme.ts";
 
 const nothing = z.undefined();
@@ -26,9 +27,9 @@ const close = (frame: PanelAddress | null): void => {
   if (frame !== null) api.post("/api/panels/close", { token: frame.token }, nothing).catch(() => undefined);
 };
 
-// The address of an agent's panel. It opens again when the panel's files, the theme or the colour
-// change, and when the address ended, such as after the phone slept.
-export function usePanel(agent: Agent, theme: Theme): PanelState {
+// The address of an agent's panel. It opens again when the panel's files, the theme, the sizes or
+// the colour change, and when the address ended, such as after the phone slept.
+export function usePanel(agent: Agent, theme: Theme, scale: Scale): PanelState {
   const [frame, setFrame] = useState<PanelFrame | null>(null);
   const [before, setBefore] = useState<PanelFrame | null>(null);
   const [problem, setProblem] = useState<PanelState["problem"]>(null);
@@ -41,7 +42,7 @@ export function usePanel(agent: Agent, theme: Theme): PanelState {
 
   useEffect(() => {
     let current = true;
-    api.post(`/api/agents/${encodeURIComponent(agent.id)}/panel`, { theme }, PanelAddress).then(
+    api.post(`/api/agents/${encodeURIComponent(agent.id)}/panel`, { theme, scale }, PanelAddress).then(
       (address) => {
         if (!current) {
           close(address);
@@ -66,7 +67,7 @@ export function usePanel(agent: Agent, theme: Theme): PanelState {
     return () => {
       current = false;
     };
-  }, [agent.id, agent.color, theme, version]);
+  }, [agent.id, agent.color, theme, scale, version]);
 
   useEffect(
     () => () => {

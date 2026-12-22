@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentType, type Rea
 import { setupParts, type SetupChange, type SetupPart, type SetupState } from "../../../shared/setup.ts";
 import { HelpLink, type HelpTopic } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { useRouter } from "../../app/router.tsx";
 import { Button, EmptyState, Spinner, StepsHost, useToast, type StepPlace } from "../../app/ui/index.ts";
 import { AgentPart } from "./AgentPart.tsx";
@@ -38,6 +39,7 @@ const help: Readonly<Record<SetupPart, readonly HelpTopic[]>> = {
 // parts, the help and the way out stay at the edges.
 export function SetupPage(): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const toast = useToast();
   const { navigate } = useRouter();
   const { state, failed, reload, act: save } = useSetup();
@@ -66,7 +68,8 @@ export function SetupPage(): ReactNode {
     return failed ? (
       <EmptyState
         icon="wifi-off"
-        title={t("loadFailed")}
+        title={t("loadFailedTitle")}
+        text={noAnswer}
         actions={
           <Button variant="primary" onClick={reload}>
             {t("retry")}

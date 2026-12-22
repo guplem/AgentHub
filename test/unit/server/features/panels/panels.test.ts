@@ -184,6 +184,22 @@ test("the theme follows the mode and the agent's colour", async () => {
   expect((await font.arrayBuffer()).byteLength).toBeGreaterThan(10_000);
 });
 
+test("the sizes follow the page around the panel, and are large when it does not tell", async () => {
+  const css = async (body: object): Promise<string> => {
+    const { path } = PanelAddress.parse(await (await post(`/api/agents/${agent.id}/panel`, body)).json());
+    return await (await fetch(`${app.url}${path}agent-hub/theme.css`)).text();
+  };
+  // The last value of the one block with the tokens wins.
+  const height = (text: string): string | undefined => {
+    const block = text.slice(text.indexOf(":root {") + 7, text.indexOf("}"));
+    expect(block).not.toContain("{");
+    return [...block.matchAll(/--control-height: (\w+)/g)].at(-1)?.[1];
+  };
+  expect(height(await css({ theme: "light", scale: "compact" }))).toBe("36px");
+  expect(height(await css({ theme: "light", scale: "large" }))).toBe("48px");
+  expect(height(await css({ theme: "light" }))).toBe("48px");
+});
+
 test("an address ends when it is closed, and when the agent leaves the list", async () => {
   const panel = await open();
   expect((await post("/api/panels/renew", { token: panel.token })).status).toBe(204);

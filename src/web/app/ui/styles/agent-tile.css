@@ -11,14 +11,20 @@
   color: var(--ui-agent-ink);
 }
 
+.ui-avatar svg {
+  width: 50%;
+  height: 50%;
+}
+
 .ui-agent-tile {
+  --ui-avatar-size: var(--tile-picture);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--tile-gap);
   box-sizing: border-box;
   width: 100%;
-  min-height: 136px;
-  padding: 14px;
+  min-height: var(--tile-height);
+  padding: var(--tile-pad);
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);

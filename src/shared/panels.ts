@@ -12,7 +12,12 @@ export const panelPrefix = "/panels/";
 export const PanelTheme = z.enum(["light", "dark"]);
 export type PanelTheme = z.infer<typeof PanelTheme>;
 
-export const OpenPanelBody = z.object({ theme: PanelTheme });
+// The sizes of the page around the panel (`src/web/app/scale.ts`). The frame cannot tell them, because
+// it is narrower than the window.
+export const PanelScale = z.enum(["large", "compact"]);
+export type PanelScale = z.infer<typeof PanelScale>;
+
+export const OpenPanelBody = z.object({ theme: PanelTheme, scale: PanelScale.default("large") });
 
 export const PanelAddress = z.object({
   token: z.string().min(1),

@@ -42,7 +42,7 @@ export const messages = defineMessages({
       "This folder is a backup copy. To use this agent, restore it in Settings, “Backups”.",
     "error-too-broad": "This is your whole home or a whole disk. Go into the folder of the agent first.",
     "error-cannot-write": "We could not write in this place. Pick another place, such as Documents.",
-    "error-other": "Something went wrong. Check that your computer is on, then try again.",
+    "error-other": "Something went wrong. {check}",
     ideaClassName: "Class helper",
     ideaClass: "Help me prepare lessons and exercises for my class, and keep track of what each pupil needs.",
     ideaGymName: "Gym routines",
@@ -99,7 +99,7 @@ export const messages = defineMessages({
     "error-too-broad":
       "Esta es tu carpeta personal entera o un disco entero. Entra primero en la carpeta del agente.",
     "error-cannot-write": "No hemos podido escribir en este sitio. Elige otro, como Documentos.",
-    "error-other": "Algo ha fallado. Comprueba que tu ordenador está encendido y vuelve a intentarlo.",
+    "error-other": "Algo ha fallado. {check}",
     ideaClassName: "Ayudante de clase",
     ideaClass:
       "Ayúdame a preparar clases y ejercicios para mi grupo, y a recordar lo que necesita cada alumno.",
@@ -159,7 +159,7 @@ export const messages = defineMessages({
     "error-too-broad":
       "Això és tota la teva carpeta personal o un disc sencer. Entra primer a la carpeta de l'agent.",
     "error-cannot-write": "No hem pogut escriure en aquest lloc. Tria'n un altre, com ara Documents.",
-    "error-other": "Alguna cosa ha fallat. Comprova que l'ordinador està engegat i torna-ho a provar.",
+    "error-other": "Alguna cosa ha fallat. {check}",
     ideaClassName: "Ajudant de classe",
     ideaClass:
       "Ajuda'm a preparar classes i exercicis per al meu grup, i a recordar el que necessita cada alumne.",

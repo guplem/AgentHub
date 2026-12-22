@@ -6,6 +6,7 @@ import { FolderPickerDialog } from "../../../app/folders/FolderPickerDialog.tsx"
 import { HelpLink } from "../../../app/help.tsx";
 import { FolderWay } from "../../../app/folders/FolderWay.tsx";
 import { useT } from "../../../app/i18n/index.ts";
+import { useNoAnswer } from "../../../app/no-answer.ts";
 import { usePreferences } from "../../../app/preferences.tsx";
 import { Link, useRouter } from "../../../app/router.tsx";
 import {
@@ -45,6 +46,7 @@ export function CreateAgent({
   readonly onCreated: (agent: Agent, purpose: string) => void;
 }): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const toast = useToast();
   const { language } = usePreferences();
   const {
@@ -134,7 +136,7 @@ export function CreateAgent({
       });
     } catch (failure) {
       setBusy(false);
-      setError(t(errorKey(failure)));
+      setError(t(errorKey(failure), { check: noAnswer }));
     }
   };
   const steps = <Steps current={createNumber[step]} total={createTotal} />;

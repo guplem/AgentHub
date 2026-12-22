@@ -4,6 +4,7 @@ import { useFeatures } from "../../app/agents-context.tsx";
 import type { AgentTab } from "../../app/feature.ts";
 import { translate } from "../../app/i18n/define.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link, useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, EmptyState, Icon, Spinner, TabPanel, Tabs } from "../../app/ui/index.ts";
@@ -49,7 +50,7 @@ function Header({
         {settings ? t(from === null ? "backToAgent" : "backToChat") : t("back")}
       </Link>
       <div className="agent-page__who">
-        <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
+        <AgentAvatar color={agent.color} icon={agent.icon} />
         <div className="agent-page__names">
           <h1 className="agent-page__name" title={agent.name}>
             {agent.name}
@@ -103,6 +104,7 @@ export function AgentPage({
   readonly settings: boolean;
 }): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const { navigate } = useRouter();
   const features = useFeatures();
   const { detail, error, reload, setAgent } = useAgentDetail(id);
@@ -127,6 +129,7 @@ export function AgentPage({
       <EmptyState
         icon="wifi-off"
         title={t("loadError")}
+        text={noAnswer}
         actions={
           <Button variant="secondary" icon="refresh" onClick={reload}>
             {t("tryAgain")}

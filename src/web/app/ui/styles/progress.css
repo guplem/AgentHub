@@ -95,7 +95,7 @@
 
 /* The title of a screen that shows one step at a time. */
 .ui-step-title {
-  font-size: clamp(30px, 5vw, 44px);
+  font-size: clamp(1.875rem, 5vw, 2.75rem);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -107,7 +107,7 @@
 
 /* The room for one example and its line, from the first moment. */
 .ui-meanwhile {
-  min-height: 480px;
+  min-height: 30rem;
   margin-top: var(--space-6);
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { SetupChange, SetupState } from "../../../shared/setup.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { Button, Icon, StepTitle } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 
@@ -89,10 +90,11 @@ export function NotNow({ onPress }: { readonly onPress: () => void }): ReactNode
 // What the part needs did not load.
 export function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   return (
     <div className="stack" role="alert">
       <StepTitle>{t("loadFailedTitle")}</StepTitle>
-      <p>{t("loadFailed")}</p>
+      <p>{noAnswer}</p>
       <GoOn onPress={onRetry} label={t("retry")} />
     </div>
   );

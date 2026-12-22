@@ -9,6 +9,7 @@ import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { AgentAvatar, Button, Card, EmptyState, Icon, Spinner, type IconName } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
@@ -51,11 +52,12 @@ export const mark = (name: IconName): ReactNode => (
 
 export function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactNode {
   const t = useT(restoreMessages);
+  const noAnswer = useNoAnswer();
   return (
     <EmptyState
       icon="warning"
       title={t("lookFailedTitle")}
-      text={t("loadFailed")}
+      text={noAnswer}
       actions={
         <Button variant="primary" icon="refresh" onClick={onRetry}>
           {t("retry")}

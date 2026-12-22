@@ -1,6 +1,8 @@
-// The pictures `bun run capture` takes: each screen at phone and desktop width, light and dark.
+// The pictures `bun run capture` takes: each screen at phone, laptop and desktop width, light and dark.
 export const viewports = {
   phone: { width: 390, height: 844 },
+  // The page of a small laptop (1366x768), without the frame of the browser.
+  laptop: { width: 1366, height: 640 },
   desktop: { width: 1280, height: 800 },
 } as const;
 export const schemes = ["light", "dark"] as const;
@@ -19,7 +21,7 @@ export interface Shot {
 export interface Choice {
   // With none, every screen.
   readonly only?: readonly string[];
-  // With none, both.
+  // With none, all.
   readonly viewport?: ViewportName;
   readonly scheme?: Scheme;
 }

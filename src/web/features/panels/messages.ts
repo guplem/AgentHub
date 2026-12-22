@@ -11,7 +11,6 @@ export const messages = defineMessages({
     fixText:
       "Something in your panel does not work. Please find the problem in index.html and fix it. The error is: {detail}",
     failed: "The panel did not load",
-    failedText: "Check that your computer is on, then try again.",
     tryAgain: "Try again",
   },
   es: {
@@ -24,7 +23,6 @@ export const messages = defineMessages({
     fixText:
       "Algo de tu panel no funciona. Busca el problema en index.html y arréglalo, por favor. El error es: {detail}",
     failed: "El panel no se ha cargado",
-    failedText: "Comprueba que tu ordenador está encendido y vuelve a intentarlo.",
     tryAgain: "Volver a intentar",
   },
   ca: {
@@ -37,7 +35,6 @@ export const messages = defineMessages({
     fixText:
       "Hi ha alguna cosa del teu panell que no funciona. Busca el problema a index.html i arregla'l, si us plau. L'error és: {detail}",
     failed: "El panell no s'ha carregat",
-    failedText: "Comprova que l'ordinador està engegat i torna-ho a provar.",
     tryAgain: "Torna-ho a provar",
   },
 });
