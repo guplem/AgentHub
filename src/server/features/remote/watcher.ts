@@ -8,7 +8,15 @@ export interface WatcherOptions {
   readonly port: number;
   readonly allowHost: (host: string) => () => void;
   readonly onChange: (status: RemoteStatus) => void;
+  // Whether remote access ever worked, kept across restarts.
+  readonly memory?: { readonly wasReady: boolean; readonly save: (wasReady: boolean) => void };
+  readonly now?: () => number;
+  // How long a working address must be away before it counts as broken. Default: 5 minutes, because
+  // Tailscale starts after Agent Hub at sign-in.
+  readonly awayMs?: number;
 }
+
+const defaultAwayMs = 5 * 60_000;
 
 // `tailscale serve reset` shows no change in `tailscale status`, so a ready address is published
 // again now and then.
@@ -22,8 +30,12 @@ export class RemoteWatcher {
   private signInLink: string | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
+  private wasReady: boolean;
+  // Since when an address that worked before is away.
+  private awaySince: number | null = null;
 
   constructor(private readonly options: WatcherOptions) {
+    this.wasReady = options.memory?.wasReady ?? false;
     this.current = {
       step: "start",
       address: null,
@@ -33,6 +45,7 @@ export class RemoteWatcher {
       problem: null,
       hint: null,
       busy: false,
+      broken: false,
     };
   }
 
@@ -63,6 +76,12 @@ export class RemoteWatcher {
       this.set({ ...this.current, busy: false });
     }
     return this.current;
+  }
+
+  // The person does not use other devices any more: a missing Tailscale is no problem then.
+  forget(): RemoteStatus {
+    this.remember(false);
+    return this.set(this.current);
   }
 
   watch(intervalMs: number): void {
@@ -139,8 +158,27 @@ export class RemoteWatcher {
     this.allowed = { host, undo: this.options.allowHost(host) };
   }
 
-  private set(next: RemoteStatus): RemoteStatus {
+  private remember(wasReady: boolean): void {
+    if (this.wasReady === wasReady) return;
+    this.wasReady = wasReady;
+    this.options.memory?.save(wasReady);
+  }
+
+  // True once an address that worked before has been away for a while.
+  private isBroken(step: RemoteStep): boolean {
+    if (step === "ready") this.remember(true);
+    if (step === "ready" || !this.wasReady) {
+      this.awaySince = null;
+      return false;
+    }
+    const now = (this.options.now ?? Date.now)();
+    this.awaySince ??= now;
+    return now - this.awaySince >= (this.options.awayMs ?? defaultAwayMs);
+  }
+
+  private set(changed: RemoteStatus): RemoteStatus {
     if (this.stopped) return this.current;
+    const next = { ...changed, broken: this.isBroken(changed.step) };
     const before = this.current;
     this.current = next;
     if (JSON.stringify(before) !== JSON.stringify(next)) this.options.onChange(next);

@@ -2,6 +2,11 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    healthTitle: "Your phone cannot connect to this computer",
+    healthText: "It worked before. One step is needed on the computer.",
+    healthFix: "Fix it",
+    brokenText: "This worked before and stopped. Follow the step below, and it works again.",
+    brokenForget: "I do not use other devices any more",
     checking: "Opening Agent Hub…",
     checkFailed: "Agent Hub cannot reach your computer.",
     checkRetry: "Try again",
@@ -47,6 +52,11 @@ export const messages = defineMessages({
     devicesLoadFailed: "The list of devices did not load.",
   },
   es: {
+    healthTitle: "Tu móvil no se puede conectar a este ordenador",
+    healthText: "Antes funcionaba. Falta un paso en el ordenador.",
+    healthFix: "Arreglarlo",
+    brokenText: "Esto funcionaba y ha dejado de funcionar. Sigue el paso de abajo y volverá a funcionar.",
+    brokenForget: "Ya no uso otros dispositivos",
     checking: "Abriendo Agent Hub…",
     checkFailed: "Agent Hub no puede conectar con tu ordenador.",
     checkRetry: "Reintentar",
@@ -94,6 +104,11 @@ export const messages = defineMessages({
     devicesLoadFailed: "No se ha podido cargar la lista de dispositivos.",
   },
   ca: {
+    healthTitle: "El teu mòbil no es pot connectar a aquest ordinador",
+    healthText: "Abans funcionava. Falta un pas a l'ordinador.",
+    healthFix: "Arreglar-ho",
+    brokenText: "Això funcionava i ha deixat de funcionar. Segueix el pas de sota i tornarà a funcionar.",
+    brokenForget: "Ja no faig servir altres dispositius",
     checking: "Obrint Agent Hub…",
     checkFailed: "Agent Hub no pot connectar amb el teu ordinador.",
     checkRetry: "Torna-ho a provar",

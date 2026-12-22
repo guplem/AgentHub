@@ -3,6 +3,7 @@ import { UpdatesStatus } from "../../../shared/updates.ts";
 import { api, useApi } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
+import { computerChanged } from "./health.ts";
 import { messages } from "./messages.ts";
 import { updateLine } from "./update-text.ts";
 
@@ -29,6 +30,9 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
       clearInterval(timer);
     };
   }, [reload, running]);
+  const failing = status?.failingSince ?? null;
+  const auto = status?.auto;
+  useEffect(computerChanged, [failing, auto]);
   if (status === undefined) return null;
   const act = (request: Promise<unknown>, failed: "saveFailed" | "updateFailed" = "saveFailed"): void => {
     setBusy(true);

@@ -22,7 +22,7 @@ import { del, get, json, patch, post, respondToError, type Route } from "../../h
 import type { ServerFeature, Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
-import { approvalGate, defaultEngine } from "../engines/index.ts";
+import { approvalGate, defaultEngine, recheckEngines } from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
 import type { ChatLimits } from "./deps.ts";
 import { demoChats } from "./demo.ts";
@@ -84,6 +84,8 @@ function createChats(services: Services): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
   const gate = approvalGate(services);
+  // A login was refused, and no turn has worked since.
+  let refused = false;
   return new ChatManager({
     files: {
       ids: async () => {
@@ -105,7 +107,14 @@ function createChats(services: Services): ChatManager {
     environment: environmentOf(services),
     publish: {
       seq: () => services.bus.seq(),
-      change: (chatId, change) => services.bus.publish(chatUpdated, { chatId, change }),
+      change: (chatId, change) => {
+        services.bus.publish(chatUpdated, { chatId, change });
+        if (change.t !== "turn-ended") return;
+        const login = change.failure?.kind === "login";
+        // The pages hear of a login that ended, and of one that works again.
+        if (login || (refused && change.state === "done")) void recheckEngines(services);
+        if (login || change.state === "done") refused = login;
+      },
       listed: (summary) => services.bus.publish(chatListed, summary),
       removed: (id) => services.bus.publish(chatRemoved, { id }),
     },

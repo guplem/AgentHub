@@ -13,6 +13,8 @@ export interface RemoteStatusApi {
   readonly failed: boolean;
   readonly check: () => void;
   readonly signIn: () => void;
+  // The person does not use other devices any more.
+  readonly forget: () => void;
 }
 
 export function useRemoteStatus(): RemoteStatusApi {
@@ -35,6 +37,9 @@ export function useRemoteStatus(): RemoteStatusApi {
   const signIn = useCallback(() => {
     run(api.post("/api/remote/sign-in", {}, RemoteStatus));
   }, [run]);
+  const forget = useCallback(() => {
+    run(api.post("/api/remote/forget", {}, RemoteStatus));
+  }, [run]);
   useEffect(() => {
     run(api.get("/api/remote/status", RemoteStatus));
   }, [run]);
@@ -48,5 +53,5 @@ export function useRemoteStatus(): RemoteStatusApi {
       clearInterval(timer);
     };
   }, [step, check]);
-  return { status, failed, check, signIn };
+  return { status, failed, check, signIn, forget };
 }

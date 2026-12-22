@@ -29,8 +29,9 @@ test("the guided setup moves on by itself and ends with the address and a QR cod
     await expect(page.getByRole("heading", { name: heading })).toBeVisible();
   }
   await expect(page.getByText("person@example.com")).toBeVisible();
-  await expect(page.getByTestId("address").first()).toHaveText("https://home-pc.tail1234.ts.net:7499");
-  await expect(page.getByTestId("address").last()).toHaveText("http://localhost:7499");
+  const { port } = new URL(page.url());
+  await expect(page.getByTestId("address").first()).toHaveText(`https://home-pc.tail1234.ts.net:${port}`);
+  await expect(page.getByTestId("address").last()).toHaveText(`http://localhost:${port}`);
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();

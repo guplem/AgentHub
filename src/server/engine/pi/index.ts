@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { readConfig, type Env } from "../../config.ts";
 import type { EnginePort } from "../../../shared/engine-port.ts";
 import { runCommand, type RunCommand } from "../../platform/command.ts";
+import { createLoginMemory } from "../login-memory.ts";
 import type { EngineAdapter } from "../registry.ts";
 import { approvalExtension, loginExtension, questionExtension } from "./extensions.ts";
 import { startPiLogin } from "./login.ts";
@@ -40,11 +41,12 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
   };
   const extensions = join(deps.workFolder, "extensions");
   const sessionsFolder = join(deps.workFolder, "sessions");
+  const memory = createLoginMemory();
   return {
     name: "pi",
     runTurn: (request) => {
       mkdirSync(sessionsFolder, { recursive: true });
-      return runPiTurn(request, {
+      const events = runPiTurn(request, {
         command: command(),
         start: deps.start,
         sessionsFolder,
@@ -55,6 +57,7 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
           question: written(extensions, "agenthub-questions.ts", questionExtension),
         }),
       });
+      return memory.turn(events);
     },
     setup: {
       detect: async () => {
@@ -64,11 +67,11 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
           .run([program, "--version"], { timeoutMs: 15_000, env: deps.environment })
           .catch(() => ({ exitCode: 1, stdout: "", stderr: "" }));
         if (result.exitCode !== 0) return { installed: false, loggedIn: false, version: null };
-        return {
+        return memory.status({
           installed: true,
           loggedIn: readPiLogin(deps.readLogin()),
           version: readVersion(result.stdout),
-        };
+        });
       },
       install: async (progress) => {
         progress({ phase: "downloading", percent: null });
@@ -84,7 +87,7 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
             cwd: deps.homeFolder,
             environment: deps.environment,
           },
-          show,
+          memory.login(show),
           signal,
         ),
     },

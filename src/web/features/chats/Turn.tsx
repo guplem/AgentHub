@@ -5,7 +5,9 @@ import type { ChatMessage, FailureKind } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { AgentAvatar, Button, Icon, Markdown, useToast } from "../../app/ui/index.ts";
-import { agentPath, fileIcon, filePath } from "../agents/index.tsx";
+import type { EngineName } from "../../../shared/engine-port.ts";
+import { fileIcon, filePath } from "../agents/index.tsx";
+import { enginePath } from "../engines/index.tsx";
 import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
@@ -87,13 +89,13 @@ function StepsLine({ steps }: { readonly steps: Extract<Part, { t: "steps" }>["s
   );
 }
 
-const failures: Readonly<Record<FailureKind, { title: Key; text: Key; settings: boolean }>> = {
-  engine: { title: "failEngine", text: "failEngineText", settings: false },
-  login: { title: "failLogin", text: "failLoginText", settings: false },
-  "no-engine": { title: "failNoEngine", text: "failNoEngineText", settings: true },
-  "folder-missing": { title: "failFolder", text: "failFolderText", settings: false },
-  interrupted: { title: "failInterrupted", text: "failInterruptedText", settings: false },
-  "no-answer": { title: "failNoAnswer", text: "failNoAnswerText", settings: false },
+const failures: Readonly<Record<FailureKind, { title: Key; text: Key; fix: "ai" | null }>> = {
+  engine: { title: "failEngine", text: "failEngineText", fix: null },
+  login: { title: "failLogin", text: "failLoginText", fix: "ai" },
+  "no-engine": { title: "failNoEngine", text: "failNoEngineText", fix: "ai" },
+  "folder-missing": { title: "failFolder", text: "failFolderText", fix: null },
+  interrupted: { title: "failInterrupted", text: "failInterruptedText", fix: null },
+  "no-answer": { title: "failNoAnswer", text: "failNoAnswerText", fix: null },
 };
 
 function RetryButton({ chatId, turnId }: { readonly chatId: string; readonly turnId: string }): ReactNode {
@@ -122,11 +124,11 @@ function RetryButton({ chatId, turnId }: { readonly chatId: string; readonly tur
 // How a turn ended, when it did not end well. Only the last turn offers a new try.
 function Ending({
   chatId,
-  agent,
+  engine,
   view,
 }: {
   readonly chatId: string;
-  readonly agent: Agent;
+  readonly engine: EngineName | null;
   readonly view: TurnView;
 }): ReactNode {
   const t = useT(messages);
@@ -149,12 +151,15 @@ function Ending({
       </h3>
       <p>{t(words.text)}</p>
       <div className="chats-card__actions">
-        <RetryButton chatId={chatId} turnId={turn.id} />
-        {words.settings && (
-          <Link to={agentPath(agent.id, "settings")} className="ui-button ui-button--ghost ui-button--sm">
-            {t("agentSettings")}
+        {words.fix !== null && (
+          <Link
+            to={turn.failure.kind === "login" ? enginePath(engine ?? undefined) : enginePath()}
+            className="ui-button ui-button--primary ui-button--sm"
+          >
+            {turn.failure.kind === "login" ? t("signInAgain") : t("chooseAi")}
           </Link>
         )}
+        <RetryButton chatId={chatId} turnId={turn.id} />
       </div>
       {turn.failure.detail !== "" && (
         <details className="chats-steps">
@@ -174,10 +179,13 @@ function Ending({
 export const Turn = memo(function Turn({
   chatId,
   agent,
+  engine,
   view,
 }: {
   readonly chatId: string;
   readonly agent: Agent;
+  // The AI that ran the chat last.
+  readonly engine: EngineName | null;
   readonly view: TurnView;
 }): ReactNode {
   const t = useT(messages);
@@ -226,7 +234,7 @@ export const Turn = memo(function Turn({
                 {currentStep(turn) ?? t("working")}
               </p>
             )}
-            <Ending chatId={chatId} agent={agent} view={view} />
+            <Ending chatId={chatId} engine={engine} view={view} />
           </div>
         </div>
       )}

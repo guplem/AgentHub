@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { z } from "zod";
 import {
   type PushMessage,
   devicesChanged,
@@ -29,6 +30,7 @@ interface Running {
 
 const running = new WeakMap<Services, Running>();
 const watchEveryMs = 30_000;
+const StoredAccess = z.object({ wasReady: z.boolean() });
 
 function runningOf(services: Services): Running {
   const found = running.get(services);
@@ -90,11 +92,16 @@ export const feature: ServerFeature = {
     });
     listDevices = () => new Set(pairing.list(null).map((device) => device.id));
     const tailscale = tailscaleFor(services);
+    const access = services.store("remote.access", StoredAccess, () => ({ wasReady: false }));
     const watcher = new RemoteWatcher({
       client: tailscale.client,
       port: services.config.port,
       allowHost: services.allowHost,
       onChange: (status) => services.bus.publish(remoteStatusChanged, status),
+      memory: {
+        wasReady: (await access.read()).wasReady,
+        save: (wasReady) => void access.write({ wasReady }).catch(() => undefined),
+      },
     });
     watcher.watch(watchEveryMs);
     running.set(services, {

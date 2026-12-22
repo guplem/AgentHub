@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
-import { engineNames, type EngineName } from "../../../shared/engine-port.ts";
 import { Agent, type UpdateAgentBody } from "../../../shared/agents.ts";
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
-import { Button, Card, Choice, Dialog, Icon, TextField, Toggle, useToast } from "../../app/ui/index.ts";
+import { Button, Card, Dialog, Icon, TextField, Toggle, useToast } from "../../app/ui/index.ts";
+import { AgentEngine } from "../engines/index.tsx";
 import { removingAgents } from "./data.ts";
 import { messages } from "./messages.ts";
 import { agentPath } from "./paths.ts";
+import { Permissions } from "./Permissions.tsx";
 import { ColorPicker, IconPicker } from "./pickers.tsx";
 
 // The settings of one agent. Each change saves at once.
@@ -68,11 +69,6 @@ export function AgentSettings({
     toast.show("success", t("removed", { name: agent.name }));
     navigate("/");
   };
-  const engines = [
-    { id: "none", label: t("engineNone") },
-    ...engineNames.map((engine) => ({ id: engine, label: t(`engine-${engine}`) })),
-  ];
-
   return (
     <section className="agents-settings">
       <Link to={agentPath(agent.id)} className="agent-page__back">
@@ -110,13 +106,11 @@ export function AgentSettings({
       </Card>
       <Card>
         <div className="stack">
-          <Choice
-            label={t("engine")}
-            items={engines}
-            value={agent.engine ?? "none"}
-            onChange={(id) => void save({ engine: id === "none" ? null : (id as EngineName) })}
-          />
-          <p className="page__note">{t("engineNote")}</p>
+          <AgentEngine value={agent.engine} onChange={(engine) => void save({ engine })} />
+        </div>
+      </Card>
+      <Card>
+        <div className="stack">
           <Toggle
             label={t("trust")}
             description={t("trustText")}
@@ -126,6 +120,7 @@ export function AgentSettings({
               else void save({ trust: "ask" });
             }}
           />
+          {agent.trust !== "full" && <Permissions agent={agent} />}
           <Toggle
             label={t("backup")}
             description={t("backupText")}

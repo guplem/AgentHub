@@ -2,6 +2,14 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    keepAwakeStopped:
+      "Agent Hub cannot keep this computer awake any more. Turn off sleep in the computer's own settings. Then turn off the switch above.",
+    back: "Settings",
+    healthAwake: "This computer may fall asleep",
+    healthAwakeText: "Then your agents do not answer on your phone.",
+    healthUpdates: "Agent Hub cannot update",
+    healthUpdatesText: "It still works, but it misses the newest fixes.",
+    healthFix: "See what to do",
     title: "This computer",
     keepAwake: "Keep this computer awake",
     keepAwakeText:
@@ -32,6 +40,14 @@ export const messages = defineMessages({
     noKey: "Updates are not ready yet.",
   },
   es: {
+    keepAwakeStopped:
+      "Agent Hub ya no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador. Después apaga el interruptor de arriba.",
+    back: "Ajustes",
+    healthAwake: "Este ordenador puede dormirse",
+    healthAwakeText: "Entonces tus agentes no responden en el móvil.",
+    healthUpdates: "Agent Hub no se puede actualizar",
+    healthUpdatesText: "Sigue funcionando, pero le faltan las últimas mejoras.",
+    healthFix: "Ver qué hacer",
     title: "Este ordenador",
     keepAwake: "Mantener este ordenador despierto",
     keepAwakeText:
@@ -63,6 +79,14 @@ export const messages = defineMessages({
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
+    keepAwakeStopped:
+      "Agent Hub ja no pot evitar que aquest ordinador s'adormi. Desactiva la suspensió als ajustos de l'ordinador. Després apaga l'interruptor de dalt.",
+    back: "Configuració",
+    healthAwake: "Aquest ordinador es pot adormir",
+    healthAwakeText: "Aleshores els teus agents no responen al mòbil.",
+    healthUpdates: "Agent Hub no es pot actualitzar",
+    healthUpdatesText: "Continua funcionant, però li falten les últimes millores.",
+    healthFix: "Veure què cal fer",
     title: "Aquest ordinador",
     keepAwake: "Mantenir aquest ordinador despert",
     keepAwakeText:

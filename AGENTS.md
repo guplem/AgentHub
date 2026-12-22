@@ -153,7 +153,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - `watch.ts` hears changes; every 10 minutes `manager.ts` compares every agent, for the changes that the system did not tell. Only the agent's folder is read when nothing changed.
 - `GET /api/backups` gives the `BackupsView`; `backups.changed` sends each new one. A place that is away is calm (`offline`) for a week, then a `problem`.
 - Restore (`restore.ts`): the copy arrives whole in a hidden folder beside its place, then becomes a new agent, or takes the place of what an agent holds after a safety copy (`<folder> (before <day>)`). All copies pause meanwhile, and the restore marks itself as working. It is all or nothing: a file that cannot be replaced brings the safety copy back, and `backups.replacing` remembers a restore that a power cut broke off (`recover`). An agent that stays half restored is left out of the copies, so its good copy stays. `sources.ts` is the port to read copies from. A restore of the live copy on a new computer goes on in the same copy. `GET`, `POST` and `DELETE /api/backups/restore`, and `backups.restore` for the progress.
-- The web feature (`src/web/features/backups/`) exports `BackupsSummary` (a card for settings), `BackupsSetup` (the places, for the setup wizard), `RestoreAgent` (the whole restore) and `useBackupHealth()`, whose `broken` is the red mark. Its page is `/settings/backups`, with `/settings/backups/restore`.
+- The web feature (`src/web/features/backups/`) exports `BackupsSummary` (a card for settings), `BackupsSetup` (the places, for the setup wizard) and `RestoreAgent` (the whole restore). Its page is `/settings/backups`, with `/settings/backups/restore`.
 - GitHub (`github/`): one private repository, `agent-hub-backup`, with the same layout as a backup folder. It uses GitHub's HTTP API and no git program (`api.ts`), and saves commits (`copy.ts`); the commits are the daily copies. The login is the device flow, from Eva (`login.ts`). `config.ts` holds the client id of Agent Hub's OAuth app: while it is the placeholder, the page says that GitHub is not ready, and `AGENTHUB_GITHUB_CLIENT_ID` replaces it. The token goes to the system's password store (`Bun.secrets`), or to a file in `state/` that only the user reads. Nothing goes up when the repository is public. Files that hold passwords (`isSecret`) and files over 50 MB stay out. A restore over an agent keeps those that it has (`staysHere`). GitHub takes about 80 saves a minute and 500 an hour: `copy.ts` saves in parts, whose commits end with `partMark`, and a restore never offers a part as a day.
 - An agent whose folder is a git repository with a remote keeps its own copy (`own-remote.ts`): GitHub skips it (`ownCopy`), and the backup folders still copy its files. Never write into its `.git`.
 - `AGENTHUB_GITHUB=fake` picks a GitHub in memory (`github/fake.ts`) for the tests and the demo. `POST /api/backups/github/fake` with `login` answers its sign-in.
@@ -218,6 +218,14 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ### Engine screens
 
 `src/web/features/engines/index.tsx` exports the pieces to embed: `EngineChooser` (the cards and the steps together), `EnginePicker` (the cards), `EngineSetup` (install, log in and check one engine; `onReady` runs after the person picks it for their agents, and never for an engine that is already the default, so a wizard needs its own way on), its parts `InstallPart`, `LoginPart` and `CheckPart`, and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`.
+
+### Report what is broken
+
+- A feature reports its problems with the optional `useHealth` hook of its `WebFeature`. It returns a list of `HealthProblem` (`src/web/app/feature.ts`): what happened, what to do, the label of one button and the page that guides the fix. Return the same list while nothing changes.
+- Report only what the person must fix. A part that they never set up, or a disk that is away for a day, is no problem.
+- `useProblems()` (`src/web/app/health.tsx`) gives every problem. The settings entry of the navigation shows a red mark (`nav.useAlert`), and `/settings` lists each problem and marks its area.
+- Remote access is `broken` (`RemoteStatus`) only when it worked before and has been away for 5 minutes. The `remote.access` store remembers that it worked; `POST /api/remote/forget` clears it.
+- `recheckEngines(services)` tells the pages about a login that ended. The chats call it after a turn whose login was refused. `/settings/engines/<name>` opens the steps of one AI (`enginePath`).
 
 ### Add to the agents screens
 

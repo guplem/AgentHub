@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Agent, AgentLayout } from "../../shared/agents.ts";
-import type { TextRef } from "./i18n/define.ts";
+import type { TextRef, Values } from "./i18n/define.ts";
 import type { IconName } from "./ui/Icon.tsx";
 
 export interface PageProps {
@@ -56,6 +56,21 @@ export interface AgentExtension {
   readonly afterCreate?: (agent: Agent, purpose: string) => string | null;
 }
 
+// Something that is broken and needs the person: what happened, what to do, and the page that
+// guides the fix. A part that the person never set up is not a problem.
+export interface HealthProblem {
+  readonly id: string;
+  // The area of the settings page that it belongs to.
+  readonly area: "ai" | "devices" | "backups" | "computer";
+  readonly title: TextRef;
+  readonly text: TextRef;
+  // The placeholders of the title and the text.
+  readonly values?: Values;
+  // The label of the button, and the page that it opens.
+  readonly action: TextRef;
+  readonly to: string;
+}
+
 // One web feature. List it in `src/web/features/index.ts`. A feature with `nav` gets a place in
 // the navigation, sorted by `order`; a feature without one is reached by its address only. A
 // feature that only adds to the agents screens (`agent`) needs no page of its own.
@@ -63,6 +78,7 @@ export type WebFeature = PageFeature | AgentOnlyFeature;
 
 interface AgentOnlyFeature {
   readonly id: string;
+  readonly useHealth?: undefined;
   readonly path?: undefined;
   readonly paths?: undefined;
   readonly Page?: undefined;
@@ -83,12 +99,16 @@ interface PageFeature {
   readonly Gate?: ComponentType<{ readonly children: ReactNode }>;
   // Always shown above the page, such as a prompt that any page may need.
   readonly Overlay?: ComponentType;
+  // A hook that gives what is broken in this feature. It runs once for the whole app.
+  readonly useHealth?: () => readonly HealthProblem[];
   readonly nav?: {
     readonly label: TextRef;
     readonly icon: IconName;
     readonly order: number;
     // A hook that gives a number to show on the navigation item, such as the unread chats. 0 hides it.
     readonly useCount?: () => number;
+    // A hook that says whether the item shows a red mark, because something needs attention.
+    readonly useAlert?: () => boolean;
   };
   readonly agent?: AgentExtension;
 }

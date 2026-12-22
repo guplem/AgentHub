@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { ready, setEngine } from "./engines-demo.ts";
 
 const tile = (page: Page, name: string): Locator =>
   // An agent with news says "New messages" first.
@@ -164,4 +165,31 @@ test("the folder picker can make a new folder", async ({ page }) => {
 test("an unknown agent address says so", async ({ page }) => {
   await page.goto("/agents/nobody");
   await expect(page.getByText("This agent is not in your list")).toBeVisible();
+});
+
+test("the settings show what the agent may do without asking, and it asks again after one tap", async ({
+  page,
+}) => {
+  await openAgent(page, "Class helper");
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await expect(page.getByText("Before it changes something outside it", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Back to the agent" }).click();
+  await page.getByRole("textbox").last().fill("approval please");
+  await page.getByRole("textbox").last().press("Enter");
+  await page.getByRole("button", { name: "Allow, and do not ask again" }).click();
+  await expect(page.getByText("Done. I made a short exercise", { exact: false }).last()).toBeVisible();
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await expect(page.getByText("Change files outside its folder")).toBeVisible();
+  await page.getByRole("button", { name: "Ask me again" }).click();
+  await expect(page.getByText("Change files outside its folder")).toHaveCount(0);
+});
+
+test("an AI that is not ready can be set up from the agent settings", async ({ page }) => {
+  await page.goto("/");
+  await setEngine(page, "pi", { installed: false, loggedIn: false });
+  await openAgent(page, "Class helper");
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await page.getByRole("link", { name: "Set up Pi" }).click();
+  await expect(page.getByRole("heading", { name: "Install Pi" })).toBeVisible();
+  await setEngine(page, "pi", ready);
 });

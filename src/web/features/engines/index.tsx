@@ -1,28 +1,34 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
-import type { WebFeature } from "../../app/feature.ts";
+import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Spinner } from "../../app/ui/index.ts";
+import { Link } from "../../app/router.tsx";
+import { Button, Icon, Spinner } from "../../app/ui/index.ts";
 import { useEngines } from "./data.ts";
 import { EnginePicker } from "./EnginePicker.tsx";
 import { EngineSetup } from "./EngineSetup.tsx";
+import { engineOfRoute } from "./health.ts";
 import { messages } from "./messages.ts";
+import { useEnginesHealth } from "./use-health.ts";
 import "./engines.css";
 
 // The engine screens. The setup wizard and the settings page embed these pieces: the cards to
 // choose an engine, and the numbered steps that install, log in and check one.
+export { AgentEngine } from "./AgentEngine.tsx";
 export { CheckPart } from "./CheckPart.tsx";
 export { useEngines, type Engines } from "./data.ts";
 export { EnginePicker, type EnginePickerProps } from "./EnginePicker.tsx";
 export { EngineSetup, type EngineSetupProps } from "./EngineSetup.tsx";
+export { EnginesSummary } from "./EnginesSummary.tsx";
+export { enginePath } from "./health.ts";
 export { InstallPart } from "./InstallPart.tsx";
 export { LoginPart } from "./LoginPart.tsx";
 
-// Choose an engine, then set it up. Used for the engine in Settings.
-export function EngineChooser(): ReactNode {
+// Choose an engine, then set it up. Used for the engine in Settings. `start` opens one engine's steps.
+export function EngineChooser({ start = null }: { readonly start?: EngineName | null }): ReactNode {
   const t = useT(messages);
   const engines = useEngines();
-  const [picked, setPicked] = useState<EngineName | null>(null);
+  const [picked, setPicked] = useState<EngineName | null>(start);
   const steps = useRef<HTMLDivElement>(null);
   // On a phone the steps sit below the cards: a pick brings them into view.
   useEffect(() => {
@@ -57,13 +63,17 @@ export function EngineChooser(): ReactNode {
   );
 }
 
-function EnginesPage(): ReactNode {
+function EnginesPage({ rest }: PageProps): ReactNode {
   const t = useT(messages);
   return (
     <section className="page">
+      <Link to="/settings" className="page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
       <h1 className="page__title">{t("title")}</h1>
       <p>{t("intro")}</p>
-      <EngineChooser />
+      <EngineChooser key={rest} start={engineOfRoute(rest)} />
     </section>
   );
 }
@@ -72,4 +82,5 @@ export const feature: WebFeature = {
   id: "engines",
   path: "/settings/engines",
   Page: EnginesPage,
+  useHealth: useEnginesHealth,
 };
