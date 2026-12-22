@@ -123,3 +123,8 @@ export async function macRunning(run: RunCommand = runCommand): Promise<string[]
   const text = await answer(run, ["ps", "-axco", "comm="]);
   return text === null ? [] : text.split("\n").map((name) => name.trim());
 }
+
+// macOS asks the person before a program opens Documents, Desktop, Downloads or another disk. After a no,
+// each try fails with this error, and only the person can change it.
+export const isRefusedByMac = (error: unknown, platform: NodeJS.Platform = process.platform): boolean =>
+  platform === "darwin" && (error as NodeJS.ErrnoException | null)?.code === "EPERM";

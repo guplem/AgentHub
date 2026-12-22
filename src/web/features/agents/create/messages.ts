@@ -40,6 +40,8 @@ export const messages = defineMessages({
     "error-inside-backup":
       "This folder is a backup copy. To use this agent, restore it in Settings, “Backups”.",
     "error-too-broad": "This is your whole home or a whole disk. Go into the folder of the agent first.",
+    "error-not-allowed":
+      "Your Mac does not let Agent Hub open this folder. Open System Settings, Privacy & Security, Files and Folders, and turn it on for agenthub. Then try again.",
     "error-cannot-write": "We could not write in this place. Pick another place, such as Documents.",
     "error-other": "Something went wrong. {check}",
     ideaClassName: "Class helper",
@@ -96,6 +98,8 @@ export const messages = defineMessages({
       "Esta carpeta es una copia de seguridad. Para usar este agente, recupéralo en Ajustes, «Copias de seguridad».",
     "error-too-broad":
       "Esta es tu carpeta personal entera o un disco entero. Entra primero en la carpeta del agente.",
+    "error-not-allowed":
+      "Tu Mac no deja que Agent Hub abra esta carpeta. Abre Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas, y actívala para agenthub. Luego vuelve a intentarlo.",
     "error-cannot-write": "No hemos podido escribir en este sitio. Elige otro, como Documentos.",
     "error-other": "Algo ha fallado. {check}",
     ideaClassName: "Ayudante de clase",
@@ -155,6 +159,8 @@ export const messages = defineMessages({
       "Aquesta carpeta és una còpia de seguretat. Per fer servir aquest agent, recupera'l a Configuració, «Còpies de seguretat».",
     "error-too-broad":
       "Això és tota la teva carpeta personal o un disc sencer. Entra primer a la carpeta de l'agent.",
+    "error-not-allowed":
+      "El teu Mac no deixa que Agent Hub obri aquesta carpeta. Obre Configuració del Sistema, Privadesa i seguretat, Fitxers i carpetes, i activa-la per a agenthub. Després torna-ho a provar.",
     "error-cannot-write": "No hem pogut escriure en aquest lloc. Tria'n un altre, com ara Documents.",
     "error-other": "Alguna cosa ha fallat. {check}",
     ideaClassName: "Ajudant de classe",

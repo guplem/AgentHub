@@ -1,6 +1,7 @@
 // Writes the standard layout of a new agent (`docs/product.md`, "An agent").
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { isRefusedByMac } from "../../platform/mac-facts.ts";
 import { panelRules, skillsList } from "./sections.ts";
 import { agentTexts, type AgentLanguage } from "./texts.ts";
 
@@ -73,7 +74,8 @@ export function newAgentFiles(text: NewAgentText): AgentFiles {
   return { "AGENTS.md": agentsFileText(text), "CLAUDE.md": "@AGENTS.md\n" };
 }
 
-export type CreateResult = { ok: true } | { ok: false; reason: "folder-not-empty" | "cannot-write" };
+export type CreateResult =
+  { ok: true } | { ok: false; reason: "folder-not-empty" | "cannot-write" | "not-allowed" };
 
 // "missing", "empty", or "full" when the folder holds anything.
 async function folderState(folder: string): Promise<"missing" | "empty" | "full"> {
@@ -88,6 +90,9 @@ async function folderState(folder: string): Promise<"missing" | "empty" | "full"
   }
 }
 
+const refusal = (error: unknown): "cannot-write" | "not-allowed" =>
+  isRefusedByMac(error) ? "not-allowed" : "cannot-write";
+
 const standardFolders = ["memory", "skills", "exports"];
 
 // Makes the folder of a new agent. Refuses a folder that holds anything, so nothing is overwritten.
@@ -96,8 +101,8 @@ export async function writeNewAgent(folder: string, files: AgentFiles): Promise<
   let state: "missing" | "empty" | "full";
   try {
     state = await folderState(folder);
-  } catch {
-    return { ok: false, reason: "cannot-write" };
+  } catch (error) {
+    return { ok: false, reason: refusal(error) };
   }
   if (state === "full") return { ok: false, reason: "folder-not-empty" };
   try {
@@ -120,6 +125,6 @@ export async function writeNewAgent(folder: string, files: AgentFiles): Promise<
         await rm(join(folder, name), { recursive: true, force: true }).catch(() => undefined);
       }
     }
-    return { ok: false, reason: "cannot-write" };
+    return { ok: false, reason: refusal(error) };
   }
 }

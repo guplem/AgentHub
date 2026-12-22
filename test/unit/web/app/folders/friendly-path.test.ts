@@ -61,3 +61,10 @@ test("each part of the way opens its folder", () => {
     { name: "agents", path: "\\\\server\\school\\agents" },
   ]);
 });
+
+test("a Mac sees no difference between capitals, and Linux does", () => {
+  const mac: readonly FolderPlace[] = [{ kind: "documents", path: "/Users/ana/Documents", name: "" }];
+  expect(friendlyPath("/users/ana/documents/Agents", mac, names)[0]).toBe("users");
+  expect(friendlyPath("/Users/ana/documents/Agents", mac, names)).toEqual(["Documentos", "Agents"]);
+  expect(friendlyPath("/home/ana/documents/Agents", linux, names)).toEqual(["Inicio", "documents", "Agents"]);
+});
