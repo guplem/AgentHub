@@ -4,12 +4,14 @@
 import { Database } from "bun:sqlite";
 import { access, copyFile, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { join, posix } from "node:path";
+import { basename, join, posix } from "node:path";
 import { z } from "zod";
+import { cloudStorage, iCloudFolders, macRunning } from "./mac-facts.ts";
 import { mountsOf, type Mount } from "./mounts.ts";
+import type { RunCommand } from "./command.ts";
 import type { WindowsFacts } from "./windows-facts.ts";
 
-export const cloudPrograms = ["google-drive", "onedrive", "dropbox"] as const;
+export const cloudPrograms = ["google-drive", "onedrive", "dropbox", "icloud"] as const;
 export type CloudProgram = (typeof cloudPrograms)[number];
 
 export interface CloudFolder {
@@ -18,7 +20,10 @@ export interface CloudFolder {
 }
 
 // The folders of each program. Null when nobody can tell now, such as before the program has started.
-export type CloudReport = Readonly<Record<CloudProgram, readonly string[] | null>>;
+// iCloud Drive is only on a Mac.
+export type CloudReport = Readonly<
+  Record<Exclude<CloudProgram, "icloud">, readonly string[] | null> & { icloud?: readonly string[] | null }
+>;
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -210,4 +215,36 @@ export async function linuxClouds(
       dropboxPaths((await text(join(home, ".dropbox", "info.json"))) ?? "{}"),
     ),
   };
+}
+
+// A Mac keeps the folders of these programs under ~/Library/CloudStorage. Google Drive can also keep the
+// whole "My Drive" as a folder of the person.
+export async function macClouds(home: string = homedir(), run?: RunCommand): Promise<CloudReport> {
+  const names = await macRunning(run);
+  const icloud = await iCloudFolders(home, run).catch(() => null);
+  const drives = join(home, "Library/Application Support/Google/DriveFS/root_preference_sqlite.db");
+  return {
+    icloud,
+    "google-drive": await ask(names.includes("Google Drive"), async () => [
+      ...(await cloudStorage(home, "GoogleDrive")),
+      ...(await mirroredDrives(drives)),
+    ]),
+    onedrive: await ask(names.includes("OneDrive"), () => cloudStorage(home, "OneDrive")),
+    dropbox: await ask(names.includes("Dropbox"), async () => [
+      ...dropboxPaths((await text(join(home, ".dropbox", "info.json"))) ?? "{}"),
+      ...(await cloudStorage(home, "Dropbox")),
+    ]),
+  };
+}
+
+// True for the top of a Google Drive under ~/Library/CloudStorage. It takes no files: its folders do.
+export const isDriveTop = (path: string): boolean => basename(path).startsWith("GoogleDrive-");
+
+// The folder of the person in such a top. macOS can ask the person before a program looks inside, so this
+// waits until the person chooses a place.
+export async function ownFolderOf(path: string): Promise<string> {
+  if (!isDriveTop(path)) return path;
+  const names = await readdir(path).catch((): string[] => []);
+  const [own] = isDrive(names) ? driveFolders(names) : [];
+  return own === undefined ? path : join(path, own);
 }

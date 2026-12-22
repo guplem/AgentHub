@@ -60,7 +60,9 @@ export function createGitHub(
   return new GitHubService({
     clientId: fake === null ? githubClientId(services.env) : "fake",
     fetch: (url, init) => (fake === null ? fetch(url, init) : fake.fetch(url, init)),
-    tokens: tokenStore(services.paths, fake === null ? Bun.secrets : null),
+    // The Keychain of a Mac can ask for a password after each update of a program with no Apple
+    // developer account, also when nobody is there. The file is only for this user too.
+    tokens: tokenStore(services.paths, fake === null && process.platform !== "darwin" ? Bun.secrets : null),
     // The fake answers at once, so its login does not wait long.
     sleep: (ms) => Bun.sleep(fake === null ? ms : Math.min(ms, 50)),
     now: services.now,

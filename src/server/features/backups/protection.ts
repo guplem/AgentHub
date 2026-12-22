@@ -43,6 +43,14 @@ export function holds(folder: string, path: string, windows: boolean): boolean {
   return back === "" || (back !== ".." && !back.startsWith(`..${sep}`) && !isAbsolute(back));
 }
 
+// iCloud never sends a folder whose name ends in ".nosync".
+const staysHere = (root: SyncedRoot, path: string): boolean =>
+  root.program === "icloud" &&
+  path
+    .slice(root.path.length)
+    .split("/")
+    .some((part) => part.toLowerCase().endsWith(".nosync"));
+
 export function syncedRootOf(
   path: string,
   roots: readonly SyncedRoot[],
@@ -50,7 +58,7 @@ export function syncedRootOf(
 ): SyncedRoot | null {
   return (
     roots
-      .filter((root) => holds(root.path, path, windows))
+      .filter((root) => holds(root.path, path, windows) && !staysHere(root, path))
       .sort((a, b) => b.path.length - a.path.length)[0] ?? null
   );
 }
@@ -70,7 +78,10 @@ export function roleOf(
     return syncedRootOf(agent.path, around.synced, around.windows) === null ? "none" : "whole";
   const root = cloudOf(agent, around);
   if (place.kind === "github" || root === null) return "whole";
-  return holds(root.path, place.path, around.windows) ? "chats" : "whole";
+  // Documents and iCloud Drive are two folders of one iCloud.
+  const other = syncedRootOf(place.path, around.synced, around.windows);
+  const oneCloud = root.program === "icloud" && other?.program === "icloud";
+  return oneCloud || holds(root.path, place.path, around.windows) ? "chats" : "whole";
 }
 
 // True when a broken disk of the agent does not take the copy with it.
