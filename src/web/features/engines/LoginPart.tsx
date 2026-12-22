@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { EngineInfo, LoginInput, LoginOption, LoginStep } from "../../../shared/engine-setup.ts";
+import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
 import {
   Button,
@@ -11,7 +12,6 @@ import {
   StepTitle,
   TextField,
 } from "../../app/ui/index.ts";
-import { isLocalPage } from "../remote/index.tsx";
 import { engineActions } from "./data.ts";
 import { engineKeys, loginChoices, optionKeys, optionNote } from "./flow.ts";
 import { messages } from "./messages.ts";

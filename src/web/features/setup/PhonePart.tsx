@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { AddressBlock, isLocalPage, PhoneSteps, RemoteSetup, useRemoteStatus } from "../remote/index.tsx";
+import { AddressBlock, PhoneSteps, RemoteSetup, useRemoteStatus } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
 import { Ask, GoOn, LoadFailed, NotNow, type PartProps } from "./parts.tsx";
 

@@ -10,7 +10,7 @@ import { NotificationsSwitch } from "./NotificationsSwitch.tsx";
 import { AddressBlock, OpenOnDevice } from "./OpenOnDevice.tsx";
 import { phoneMessages } from "./phone-messages.ts";
 import { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
-import { isLocalPage } from "./setup-steps.ts";
+import { isLocalPage } from "../../app/connection.ts";
 import { useRemoteStatus } from "./use-remote-status.ts";
 
 // "Other devices": the guided setup until remote access works, then the address with

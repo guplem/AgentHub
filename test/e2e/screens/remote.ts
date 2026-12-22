@@ -4,7 +4,7 @@ import type { Screen } from "../screen.ts";
 const throughTailscale = { "x-forwarded-for": "100.64.0.2" };
 
 const connected = async (page: Page): Promise<void> => {
-  await page.locator('.shell__connection[data-connected="true"]').waitFor();
+  await page.locator('.shell__connection[data-connected="true"]').waitFor({ state: "attached" });
 };
 
 // Denies the pairing requests that a screen started, or every later screen would show the prompt.
