@@ -114,6 +114,12 @@ test("Back in the browser goes one step in Create an agent, and keeps the text",
   await expect(page.getByText("Write a name first.")).toHaveCount(0);
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.locator(".agents-create__path")).toContainText("Plants");
+  // Back closes the folder picker, and nothing else.
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator(".agents-create__path")).toContainText("Plants");
   await page.goBack();
   await expect(page.getByLabel("Name")).toHaveValue("Plants");
   await page.goBack();

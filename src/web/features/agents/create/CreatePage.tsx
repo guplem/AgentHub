@@ -97,7 +97,10 @@ export function CreateAgent({
   const t = useT(messages);
   const toast = useToast();
   const { language } = usePreferences();
-  const { step, go, back, finish } = useStepHistory<CreateStep>("ideas");
+  const { step: at, go, back, finish } = useStepHistory<CreateStep | "picking">("ideas");
+  // The folder picker is a place of its own, so the Back of a phone closes it and nothing else.
+  const picking = at === "picking";
+  const step = picking ? "place" : at;
   const [wroteOwn, setWroteOwn] = useState(false);
   const [template, setTemplate] = useState<AgentTemplateView | null>(null);
   const [name, setName] = useState("");
@@ -105,7 +108,6 @@ export function CreateAgent({
   const [color, setColor] = useState<AgentColor>("blue");
   const [icon, setIcon] = useState<AgentIcon>("bot");
   const [parent, setParent] = useState<string | null>(null);
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -307,7 +309,7 @@ export function CreateAgent({
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setPicking(true);
+                    go("picking");
                   }}
                 >
                   {t("change")}
@@ -350,12 +352,10 @@ export function CreateAgent({
         open={picking}
         start={parent}
         title={t("pickTitle")}
-        onClose={() => {
-          setPicking(false);
-        }}
+        onClose={back}
         onPick={(path) => {
           setParent(path);
-          setPicking(false);
+          back();
         }}
       />
     </div>
