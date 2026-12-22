@@ -1,12 +1,16 @@
 import { expect, test } from "bun:test";
-import type { BackupPlace, BackupsView } from "../../../../../src/shared/backups.ts";
+import type { BackupAgent, BackupPlace, BackupsView } from "../../../../../src/shared/backups.ts";
+import type { FolderAbout, Protection } from "../../../../../src/shared/protection.ts";
 import {
+  agentKey,
   agoText,
   copyingNow,
   errorKey,
+  folderKey,
   folderName,
   githubKey,
   placeKey,
+  programName,
 } from "../../../../../src/web/features/backups/words.ts";
 
 const now = Date.parse("2026-12-21T12:00:00.000Z");
@@ -40,6 +44,8 @@ function place(change: Partial<BackupPlace> = {}): BackupPlace {
     copying: null,
     waiting: false,
     lastCopyAt: "2026-12-21T11:00:00.000Z",
+    online: null,
+    home: false,
     ...change,
   };
 }
@@ -86,4 +92,57 @@ test("GitHub has its own words for its problems", () => {
     "place-offline-never",
   );
   expect(githubKey(place({ kind: "github", problem: "full" }))).toBe("place-cannot-write");
+});
+
+const by = (kind: Protection["by"]): Protection => ({
+  by: kind,
+  program: kind === "online" ? "onedrive" : null,
+  chatsHere: false,
+});
+
+test("each agent says what protects it", () => {
+  const agent = (kind: Protection["by"], change: Partial<BackupAgent> = {}): BackupAgent => ({
+    id: "1",
+    name: "Clase",
+    color: "blue",
+    icon: "bot",
+    backup: true,
+    lastCopyAt: "2026-12-21T11:00:00.000Z",
+    problem: null,
+    ownCopy: kind === "own-copy",
+    protection: by(kind),
+    skipped: [],
+    ...change,
+  });
+  expect(agentKey(agent("online"))).toBe("agentOnlineCopied");
+  expect(agentKey(agent("online", { lastCopyAt: null }))).toBe("agentOnline");
+  expect(agentKey(agent("copied"))).toBe("agentCopied");
+  expect(agentKey(agent("copied", { lastCopyAt: null }))).toBe("agentNever");
+  expect(agentKey(agent("same-disk"))).toBe("agentSameDisk");
+  // An old copy in a place that is gone from the list protects nothing.
+  expect(agentKey(agent("none"))).toBe("agentNone");
+  expect(agentKey(agent("own-copy", { lastCopyAt: null }))).toBeNull();
+  expect(agentKey(agent("online", { problem: "missing" }))).toBe("agent-missing");
+});
+
+test("a place for agents of the same cloud, and the one on this computer, have their own words", () => {
+  expect(placeKey(place({ home: true, online: "dropbox" }))).toBe("place-home");
+  expect(placeKey(place({ home: true, online: "dropbox", problem: "full" }))).toBe("place-full");
+  expect(placeKey(place({ kind: "computer" }))).toBe("computer-ok");
+  expect(placeKey(place({ kind: "computer", problem: "full" }))).toBe("computer-full");
+  expect(placeKey(place({ kind: "computer", lastCopyAt: null }))).toBe("place-waiting");
+  expect(programName("google-drive", "Otro programa")).toBe("Google Drive");
+  expect(programName("other", "Otro programa")).toBe("Otro programa");
+});
+
+test("a folder without a backup says whether the backups are off", () => {
+  const about = (kind: Protection["by"], enabled = true): FolderAbout => ({
+    protection: by(kind),
+    copies: [],
+    enabled,
+  });
+  expect(folderKey(about("online"))).toBe("folder-online");
+  expect(folderKey(about("own-copy", false))).toBe("folder-own");
+  expect(folderKey(about("none"))).toBe("folder-none");
+  expect(folderKey(about("none", false))).toBe("folder-off");
 });

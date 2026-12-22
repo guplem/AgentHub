@@ -1,11 +1,13 @@
 // Turns the state of the backups into the words and marks that the page shows.
 import {
   chatsFolder,
+  type BackupAgent,
   type BackupError,
   type BackupPlace,
   type BackupState,
   type BackupsView,
 } from "../../../shared/backups.ts";
+import type { FolderAbout, SyncProgram } from "../../../shared/protection.ts";
 import type { IconName } from "../../app/ui/index.ts";
 
 // "2 minutes ago", "yesterday", in the person's language.
@@ -30,6 +32,15 @@ export function folderName(path: string): string {
   );
 }
 
+const programs: Readonly<Record<Exclude<SyncProgram, "other">, string>> = {
+  "google-drive": "Google Drive",
+  onedrive: "OneDrive",
+  dropbox: "Dropbox",
+};
+
+export const programName = (program: SyncProgram | null, other: string): string =>
+  program === null || program === "other" ? other : programs[program];
+
 // The name of a file for the person. A chat has only a technical one.
 export const fileLabel = (path: string, chat: string): string =>
   path.startsWith(`${chatsFolder}/`) ? chat : path;
@@ -44,6 +55,8 @@ export const tones: Readonly<Record<BackupState, { readonly tone: Tone; readonly
   "no-place": { tone: "calm", icon: "info" },
   nothing: { tone: "calm", icon: "info" },
   off: { tone: "calm", icon: "info" },
+  part: { tone: "calm", icon: "info" },
+  "same-disk": { tone: "calm", icon: "info" },
 };
 
 // The keys of the texts of a folder. GitHub has its own words for its problems (`githubKey`).
@@ -55,14 +68,70 @@ export type PlaceKey =
   | "place-offline-never"
   | "place-full"
   | "place-cannot-write"
-  | "place-changed";
+  | "place-changed"
+  | "place-home"
+  | "computer-ok"
+  | "computer-full"
+  | "computer-cannot-write"
+  | "computer-changed";
 
 export function placeKey(place: BackupPlace): PlaceKey {
+  if (place.kind === "computer" && place.copying === null) {
+    if (place.problem === "full" || place.problem === "changed") return `computer-${place.problem}`;
+    if (place.problem !== null) return "computer-cannot-write";
+    if (place.lastCopyAt !== null) return "computer-ok";
+  }
   if (place.problem === "offline") return place.lastCopyAt === null ? "place-offline-never" : "place-offline";
   if (place.problem === "full" || place.problem === "changed") return `place-${place.problem}`;
   if (place.problem !== null) return "place-cannot-write";
   if (place.copying !== null && place.copying.total > 0) return "place-copying";
+  if (place.home) return "place-home";
   return place.lastCopyAt === null ? "place-waiting" : "place-ok";
+}
+
+// The keys of the texts for one agent whose copies are on.
+export type AgentKey =
+  | `agent-${NonNullable<BackupAgent["problem"]>}`
+  | "agentOnline"
+  | "agentOnlineCopied"
+  | "agentSameDisk"
+  | "agentNone"
+  | "agentNever"
+  | "agentCopied";
+
+// Null for an agent with its own copy, which has the words of GitHub.
+export function agentKey(agent: BackupAgent): AgentKey | null {
+  if (agent.problem !== null) return `agent-${agent.problem}`;
+  const copied = agent.lastCopyAt !== null;
+  switch (agent.protection.by) {
+    case "online":
+      return copied ? "agentOnlineCopied" : "agentOnline";
+    case "same-disk":
+      return copied ? "agentSameDisk" : "agentNever";
+    case "none":
+      return "agentNone";
+    case "own-copy":
+      return copied ? "agentCopied" : null;
+    case "copied":
+      return copied ? "agentCopied" : agent.ownCopy ? null : "agentNever";
+  }
+}
+
+// The words of a folder that the person looks at, before an agent lives in it.
+export type FolderKey =
+  "folder-online" | "folder-copied" | "folder-own" | "folder-same-disk" | "folder-none" | "folder-off";
+
+export function folderKey({ protection, enabled }: FolderAbout): FolderKey {
+  switch (protection.by) {
+    case "online":
+    case "copied":
+    case "same-disk":
+      return `folder-${protection.by}`;
+    case "own-copy":
+      return "folder-own";
+    case "none":
+      return enabled ? "folder-none" : "folder-off";
+  }
 }
 
 type GitHubProblem = Exclude<NonNullable<BackupPlace["problem"]>, "full">;

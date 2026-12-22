@@ -18,6 +18,7 @@ import { Link, useRouter } from "../../../app/router.tsx";
 import { Button, Card, Icon, Steps, TextField, useToast } from "../../../app/ui/index.ts";
 import { agentPath } from "../paths.ts";
 import { ColorPicker, IconPicker } from "../pickers.tsx";
+import { FolderNotes } from "./FolderNotes.tsx";
 import { errorKey, ideas, newFolderPreview, type Idea } from "./logic.ts";
 import "./create.css";
 import { messages } from "./messages.ts";
@@ -225,6 +226,7 @@ export function CreateAgent({
                     {parent === null ? "…" : <FolderWay path={newFolderPreview(parent, name)} />}
                   </div>
                 </div>
+                {parent !== null && <FolderNotes folder={newFolderPreview(parent, name)} />}
                 <Button
                   variant="secondary"
                   icon="folder-open"

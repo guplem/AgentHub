@@ -25,18 +25,10 @@ test("the person switches one agent on and off", async ({ page }) => {
   await expect(invoices).toHaveAttribute("aria-checked", "false");
 });
 
-test("the person adds a second place and takes it away, and a folder with an agent is refused", async ({
-  page,
-}) => {
+test("the person adds a second place on the same disk, and takes it away", async ({ page }) => {
   await page.goto(path);
   await page.getByRole("button", { name: "Add a place" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Documents", exact: true }).click();
-  await expect(dialog.getByRole("heading", { name: "Documents" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Choose this folder" }).click();
-  await expect(page.getByRole("alert")).toContainText("One of your agents lives inside that folder");
-
-  await page.getByRole("button", { name: "Add a place" }).click();
   await dialog.getByRole("button", { name: "Open Pictures" }).click();
   await expect(dialog.getByRole("heading", { name: "Pictures" })).toBeVisible();
   await dialog.getByRole("button", { name: "Choose this folder" }).click();
@@ -45,6 +37,32 @@ test("the person adds a second place and takes it away, and a folder with an age
   await place.getByRole("button", { name: "Remove Pictures" }).click();
   await dialog.getByRole("button", { name: "Stop copying" }).click();
   await expect(place).toHaveCount(0);
+});
+
+test("a folder says what protects it before it becomes an agent, and the agent says it after", async ({
+  page,
+}) => {
+  await page.goto("/agents/add");
+  await page.getByRole("button", { name: "Open Documents" }).click();
+  await page.getByRole("button", { name: "Open School" }).click();
+  await expect(page.getByText("Agent Hub will copy this agent to Backup disk.")).toBeVisible();
+  await page.getByRole("button", { name: "Go up" }).click();
+  await page.getByRole("button", { name: "Go up" }).click();
+  for (const name of ["Google Drive", "Agents", "Trip planner"])
+    await page.getByRole("button", { name: `Open ${name}`, exact: true }).click();
+  await expect(page.getByText("Google Drive already keeps this folder online.")).toBeVisible();
+  await page.getByRole("button", { name: "Add this folder" }).click();
+  await expect(page).toHaveURL(/\/agents\/[0-9a-f-]{36}/);
+  const id = /\/agents\/([^/]+)/.exec(page.url())?.[1] ?? "";
+
+  await page.goto(path);
+  const row = page.getByRole("listitem").filter({ hasText: "Trip planner" });
+  await expect(row).toContainText("Google Drive keeps it online. Last copy on this computer: just now");
+  await expect(page.locator(".backups-place", { hasText: "This computer" })).toContainText(
+    "Daily copies of the agents that are online",
+  );
+  // Leaves the demo as it was.
+  expect((await page.request.delete(`/api/agents/${id}`)).ok()).toBe(true);
 });
 
 test("the person restores an agent from an earlier day as a new one", async ({ page }) => {

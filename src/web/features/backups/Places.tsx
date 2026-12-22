@@ -10,7 +10,7 @@ import { messages } from "./messages.ts";
 import { githubMessages } from "./github-messages.ts";
 import { GitHubOffer } from "./GitHub.tsx";
 import { useGitHub } from "./use-github.ts";
-import { errorKey, folderName, githubKey, placeKey } from "./words.ts";
+import { errorKey, folderName, githubKey, placeKey, programName } from "./words.ts";
 
 interface PartProps {
   readonly view: BackupsView;
@@ -47,20 +47,28 @@ function PlaceRow({
     );
   };
   const online = place.kind === "github";
-  const name = online ? tGitHub("name") : folderName(place.path);
+  const here = place.kind === "computer";
+  const name = online ? tGitHub("name") : here ? t("thisComputer") : folderName(place.path);
   const calm = place.problem === null || place.problem === "offline" || place.problem === "slow";
-  const when = { when: place.lastCopyAt === null ? "" : ago(place.lastCopyAt) };
+  const when = {
+    when: place.lastCopyAt === null ? "" : ago(place.lastCopyAt),
+    program: programName(place.online, t("otherProgram")),
+  };
   const words = githubKey(place);
   const signIn = online && (place.problem === "signed-out" || place.problem === "changed");
   const startAgain = !online && place.problem === "changed";
   return (
     <li className="backups-place" data-problem={place.problem ?? "none"}>
       <span className={`backups-place__icon${calm ? "" : " backups-place__icon--bad"}`}>
-        <Icon name={calm ? (online ? "cloud" : "drive") : "warning"} size={22} />
+        <Icon
+          name={calm ? (online || place.online !== null ? "cloud" : here ? "laptop" : "drive") : "warning"}
+          size={22}
+        />
       </span>
       <div className="backups-place__text">
         <p className="backups-place__name">{name}</p>
-        {online ? <p className="page__note">{place.path}</p> : <FolderWay path={place.path} />}
+        {online && <p className="page__note">{place.path}</p>}
+        {!online && !here && <FolderWay path={place.path} />}
         <p className={calm ? "page__note" : "backups-place__bad"}>
           {words === null ? t(placeKey(place), when) : tGitHub(words, when)}
         </p>
@@ -97,14 +105,16 @@ function PlaceRow({
           </div>
         )}
       </div>
-      <Button
-        iconOnly
-        size="sm"
-        variant="ghost"
-        icon="trash"
-        label={t("remove", { name })}
-        onClick={onRemove}
-      />
+      {!here && (
+        <Button
+          iconOnly
+          size="sm"
+          variant="ghost"
+          icon="trash"
+          label={t("remove", { name })}
+          onClick={onRemove}
+        />
+      )}
     </li>
   );
 }
@@ -142,10 +152,10 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
       toast.show("error", t("failed"));
     }
   };
-  const first = view.places.length === 0;
+  const first = view.places.every((place) => place.kind === "computer");
   return (
     <div className="stack">
-      {!first && (
+      {view.places.length > 0 && (
         <ul className="backups-places">
           {view.places.map((place) => (
             <PlaceRow
