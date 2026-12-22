@@ -249,9 +249,7 @@ test("a folder on the same disk says so, and another disk warns before it holds 
   await press(page, "Choose another place");
   await pick("Backup disk");
   await press(page, "Keep new agents there");
-  await expect(
-    page.getByRole("heading", { name: "Then new agents will have no copy anywhere else" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A disk alone does not keep them safe" })).toBeVisible();
   await press(page, "Back");
   await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
 });

@@ -17,6 +17,8 @@ import { errorKey, folderName, programName } from "./words.ts";
 export interface SafePlaceProps {
   // How the agents came, for the setup, which goes on with one of them.
   readonly onAgent?: (id: string, how: "added" | "restored") => void;
+  // The choice is saved. More questions about the folder may come.
+  readonly onSaved?: () => void;
   // The place is chosen, and nothing in it waits for an answer.
   readonly onDone: () => void;
   // True when the person has agents already.
@@ -25,7 +27,7 @@ export interface SafePlaceProps {
 
 // "Where should your agents live?": a cloud folder, another disk or any folder, one question at a
 // time. What waits in the chosen folder, such as the agents of an old computer, comes last.
-export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): ReactNode {
+export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProps): ReactNode {
   const t = useT(safeMessages);
   const tBackups = useT(messages);
   const way = useFolderWay();
@@ -94,8 +96,9 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
         await api.post(`/api/backups/${to}`, { path: look.path, ...said, ...copies }, BackupsView);
       } catch (failure) {
         // The place is there already, which is what the person wants.
-        if (errorKey(failure) !== "error-already-added") throw failure;
+        if (to === "home" || errorKey(failure) !== "error-already-added") throw failure;
       }
+      onSaved?.();
       goOn(new Set());
     });
   };

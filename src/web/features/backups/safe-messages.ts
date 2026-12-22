@@ -35,14 +35,15 @@ export const safeMessages = defineMessages({
     keepCopies: "Keep copies here",
     liveThere: "Keep new agents there",
 
-    onlyTitle: "Then new agents will have no copy anywhere else",
-    onlyText: "If “{name}” breaks or gets lost, you lose the agents that live there.",
+    onlyTitle: "A disk alone does not keep them safe",
+    onlyText:
+      "It is then the only copy, unless you have another backup place. If “{name}” breaks or gets lost, you lose the agents that live there.",
     onlyCopiesInstead: "Keep copies there instead",
     onlyAnyway: "Keep new agents there anyway",
 
     sameTitle: "This folder is on the same disk",
     sameText:
-      "Copies here help when you delete something by mistake. If the disk breaks, you lose your agents and the copies.",
+      "A copy here helps when you delete something by mistake. If the disk breaks, the copy goes with it.",
     chooseOther: "Choose another place",
     sameAnyway: "Keep copies here anyway",
 
@@ -66,6 +67,8 @@ export const safeMessages = defineMessages({
     homeTitle: "Where your agents live",
     homeOnline: "New agents go here. {program} keeps this folder online.",
     homeCopied: "New agents go here, and Agent Hub copies them to your backup places.",
+    homeSameDisk:
+      "New agents go here. Their copies are on the same disk, so they do not help if it breaks. Add a place on another disk or online.",
     homeHere: "New agents go here. The folder is only on this computer, so they need a backup place.",
     homeDisk: "New agents go here, on another disk. They need a backup place too.",
     change: "Change",
@@ -104,14 +107,15 @@ export const safeMessages = defineMessages({
     keepCopies: "Guardar copias aquí",
     liveThere: "Guardar ahí los agentes nuevos",
 
-    onlyTitle: "Entonces los agentes nuevos solo estarán ahí",
-    onlyText: "Si «{name}» se estropea o se pierde, pierdes los agentes que viven ahí.",
+    onlyTitle: "Un disco solo no los protege",
+    onlyText:
+      "Será la única copia, si no tienes otro lugar de copia. Si «{name}» se estropea o se pierde, pierdes los agentes que viven ahí.",
     onlyCopiesInstead: "Mejor guardar ahí solo copias",
     onlyAnyway: "Guardar ahí los agentes nuevos de todos modos",
 
     sameTitle: "Esta carpeta está en el mismo disco",
     sameText:
-      "Una copia aquí te ayuda si borras algo por error. Si el disco se estropea, pierdes los agentes y las copias.",
+      "Una copia aquí te ayuda si borras algo por error. Si el disco se estropea, la copia se pierde con él.",
     chooseOther: "Elegir otro lugar",
     sameAnyway: "Guardar copias aquí de todos modos",
 
@@ -135,6 +139,8 @@ export const safeMessages = defineMessages({
     homeTitle: "Dónde viven tus agentes",
     homeOnline: "Los agentes nuevos van aquí. {program} guarda esta carpeta en internet.",
     homeCopied: "Los agentes nuevos van aquí y Agent Hub los copia en tus lugares de copia.",
+    homeSameDisk:
+      "Los agentes nuevos van aquí. Sus copias están en el mismo disco, así que no sirven si se estropea. Añade un lugar en otro disco o en internet.",
     homeHere:
       "Los agentes nuevos van aquí. La carpeta solo está en este ordenador, así que necesitan un lugar de copia.",
     homeDisk: "Los agentes nuevos van aquí, en otro disco. También necesitan un lugar de copia.",
@@ -174,14 +180,15 @@ export const safeMessages = defineMessages({
     keepCopies: "Desa còpies aquí",
     liveThere: "Desa-hi els agents nous",
 
-    onlyTitle: "Llavors els agents nous només seran allà",
-    onlyText: "Si «{name}» s'espatlla o es perd, perds els agents que hi viuen.",
+    onlyTitle: "Un disc sol no els protegeix",
+    onlyText:
+      "Serà l'única còpia, si no tens cap altre lloc de còpia. Si «{name}» s'espatlla o es perd, perds els agents que hi viuen.",
     onlyCopiesInstead: "Desa-hi només còpies",
     onlyAnyway: "Desa-hi els agents nous igualment",
 
     sameTitle: "Aquesta carpeta és al mateix disc",
     sameText:
-      "Una còpia aquí t'ajuda si esborres alguna cosa per error. Si el disc s'espatlla, perds els agents i les còpies.",
+      "Una còpia aquí t'ajuda si esborres alguna cosa per error. Si el disc s'espatlla, la còpia es perd amb ell.",
     chooseOther: "Tria un altre lloc",
     sameAnyway: "Desa còpies aquí igualment",
 
@@ -205,6 +212,8 @@ export const safeMessages = defineMessages({
     homeTitle: "On viuen els teus agents",
     homeOnline: "Els agents nous van aquí. {program} desa aquesta carpeta a internet.",
     homeCopied: "Els agents nous van aquí i Agent Hub els copia als teus llocs de còpia.",
+    homeSameDisk:
+      "Els agents nous van aquí. Les seves còpies són al mateix disc, així que no serveixen si s'espatlla. Afegeix un lloc en un altre disc o a internet.",
     homeHere:
       "Els agents nous van aquí. La carpeta només és en aquest ordinador, així que necessiten un lloc de còpia.",
     homeDisk: "Els agents nous van aquí, en un altre disc. També necessiten un lloc de còpia.",

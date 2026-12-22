@@ -9,7 +9,7 @@ import { useBackups, type Backups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { BackupPlaces } from "./Places.tsx";
 import { safeMessages } from "./safe-messages.ts";
-import { hasPicked, programName } from "./words.ts";
+import { hasPicked, homeKey, programName } from "./words.ts";
 import { StateCard, StateLine } from "./StateCard.tsx";
 
 function Loading({ backups }: { readonly backups: Backups }): ReactNode {
@@ -70,9 +70,7 @@ function HomeCard({ view }: { readonly view: BackupsView }): ReactNode {
   const { home } = view;
   const t = useT(safeMessages);
   const tBackups = useT(messages);
-  const copied = view.enabled && hasPicked(view);
-  const key =
-    home.online !== null ? "homeOnline" : copied ? "homeCopied" : home.sameDisk ? "homeHere" : "homeDisk";
+  const key = homeKey(home);
   return (
     <Card>
       <div className="stack">

@@ -134,13 +134,13 @@ export function BackupsPart({ settle, act }: PartProps): ReactNode {
           onAgent={(id, how) => {
             act({ do: "agent", agent: { id, how, purpose: "" } });
           }}
-          onDone={() => {
+          onSaved={() => {
             setChosen(true);
-            close();
           }}
+          onDone={close}
         />
         <div className="setup-actions">
-          {picked === true ? (
+          {picked === true || chosen ? (
             <Button onClick={close}>{t("backupsClose")}</Button>
           ) : github === null ? (
             <Later settle={settle} />
