@@ -3,6 +3,7 @@ import { FileListing } from "../../../../shared/agent-files.ts";
 import type { Agent, AgentLayout } from "../../../../shared/agents.ts";
 import { useApi } from "../../../app/api.ts";
 import type { AgentViewProps } from "../../../app/feature.ts";
+import { HelpLink } from "../../../app/help.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { Link } from "../../../app/router.tsx";
 import { Button, Spinner } from "../../../app/ui/index.ts";
@@ -92,6 +93,7 @@ function Overview({ agent, layout }: { readonly agent: Agent; readonly layout: A
         )}
       </section>
       <Listing agent={agent} path="" heading={t("other")} hide={(name) => shownInArea(name, layout)} />
+      <HelpLink topic="folder" />
     </div>
   );
 }

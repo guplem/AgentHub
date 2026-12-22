@@ -1,0 +1,266 @@
+import { defineMessages } from "../../app/i18n/index.ts";
+
+// The help pages. Short sentences and the plain words of the tutorial: "the brain", "memory",
+// "skills", "results". The titles are in `src/web/app/help.tsx`.
+export const messages = defineMessages({
+  en: {
+    nav: "Help",
+    title: "Help",
+    intro: "Short answers. Pick a question.",
+    all: "All questions",
+
+    agent1: "A normal AI chat forgets. Every time, you explain the same things again.",
+    agent2:
+      "An agent remembers. It lives in a folder on your computer. There it keeps who it is, what it knows about you, and what it has made for you.",
+    agent3:
+      "The AI program is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
+    agentPicture: "The brain and the folder together make an agent",
+    brain: "The brain",
+    brainText: "the AI program",
+    home: "The folder",
+    homeText: "its home and its memory",
+    result: "Your agent",
+    resultText: "it knows you and helps you",
+
+    folder1: "Normal files. You can open them, copy them or print them.",
+    rowInfo: "Who it is: its job, and how it behaves.",
+    rowMemory: "What it remembers: your class, your clients, your goals.",
+    rowSkills: "What it knows how to do, step by step, such as preparing an exam.",
+    rowExports: "The results: what it has made for you.",
+    rowPanel: "Its panel: a page of its own. Not every agent has one.",
+    folder2: "You do not need to touch any of this. Ask the agent, and it changes its own files.",
+
+    good1: "Give it one job. “Class 4B” works better than “everything”.",
+    good2: "Tell it who you are and what you want, as you would tell a new helper on the first day.",
+    good3: "Give it real examples: an exam that you like, or an old invoice.",
+    good4: "When it does something wrong, say how you want it, and add: “remember this”.",
+    good5: "When you ask for the same thing often, say: “make this a skill”. Next time, one tap is enough.",
+    goodLink: "Create an agent",
+
+    phone1:
+      "Your computer does the work, and your phone is a window to it. So the computer must be on and connected to the internet.",
+    phonePicture: "The phone reaches the computer through a private connection",
+    phonePhone: "Your phone",
+    phonePrivate: "private",
+    phoneComputer: "Your computer",
+    phoneStep1: "On the computer, open “Other devices” and follow the steps.",
+    phoneStep2: "On the phone, install the Tailscale app. Sign in with the same account as on the computer.",
+    phoneStep3: "With the phone's camera, scan the code that the computer shows.",
+    phoneStep4: "The phone shows four letters. Type them on the computer.",
+    phoneLink: "Open “Other devices”",
+
+    backups1:
+      "A backup is a second copy of your agents in another place. If the computer breaks, or you delete something, you bring them back.",
+    backupsPicture: "Each change goes from the computer to your backup places",
+    backupsDisk: "Another disk",
+    backupsCloud: "The internet",
+    backups2:
+      "Agent Hub copies each change by itself, after a few seconds. It also keeps one copy of each day for two weeks.",
+    backups3: "Good places: another disk, or your folder of Google Drive, OneDrive or Dropbox.",
+    backupsLink: "See my backups",
+    restoreLink: "Bring back an agent",
+
+    red1: "Do not worry. Your agents and their files are still there. Red means that one thing needs you.",
+    redStep1: "Open Settings. The problem is at the top.",
+    redStep2: "Press its button. It takes you to the right place.",
+    redStep3: "Follow the step that you see there.",
+    redLink: "Open Settings",
+    redPageTitle: "The page does not open on the computer",
+    redPageText:
+      "On Windows, look for the Agent Hub icon near the clock. Click it with the right button. Choose “Use another address” if you see it, or else “Restart”.",
+    redPhoneTitle: "The phone does not connect",
+    redPhoneText:
+      "Check that the computer is on and not asleep. Then check that the Tailscale app says Connected on both.",
+    redUpdateTitle: "Agent Hub does not update for a week",
+    redUpdateText: "Install it again, the same way as the first time. Your agents and your settings stay.",
+    installLink: "How to install (opens a new tab)",
+
+    ai1: "The AI program is the brain of your agents. Agent Hub is free. The AI program belongs to another company, with its own account and its own price.",
+    ai2: "You can change it whenever you want. Your agents stay the same.",
+    ai3: "If it says that you reached your limit, wait, or add credit to that account.",
+    aiLink: "Choose or change the AI",
+
+    privacy1:
+      "Your agents, their files and your chats are on your computer. Agent Hub has no place of its own on the internet, and nobody at Agent Hub sees them.",
+    privacy2:
+      "To answer you, the AI has to read. What you write, and the files that the agent reads, go to the company of your AI program: Anthropic for Claude, OpenAI for ChatGPT, Google for Antigravity. With Pi, they go to the service that you chose.",
+    privacy3:
+      "So do not give an agent things that you may not share, such as data about pupils or patients. Ask at work first. You can also write initials instead of names.",
+    privacy4: "Your copies go only to the places that you choose.",
+  },
+  es: {
+    nav: "Ayuda",
+    title: "Ayuda",
+    intro: "Respuestas cortas. Elige una pregunta.",
+    all: "Todas las preguntas",
+
+    agent1: "Un chat de IA normal olvida. Cada vez tienes que explicar lo mismo.",
+    agent2:
+      "Un agente se acuerda. Vive en una carpeta de tu ordenador. Ahí guarda quién es, lo que sabe de ti y lo que ha hecho para ti.",
+    agent3:
+      "El programa de IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
+    agentPicture: "El cerebro y la carpeta juntos forman un agente",
+    brain: "El cerebro",
+    brainText: "el programa de IA",
+    home: "La carpeta",
+    homeText: "su casa y su memoria",
+    result: "Tu agente",
+    resultText: "te conoce y te ayuda",
+
+    folder1: "Archivos normales. Puedes abrirlos, copiarlos o imprimirlos.",
+    rowInfo: "Quién es: cuál es su tarea y cómo se comporta.",
+    rowMemory: "Lo que recuerda: tu clase, tus clientes, tus objetivos.",
+    rowSkills: "Lo que sabe hacer, paso a paso, como preparar un examen.",
+    rowExports: "Los resultados: lo que ha hecho para ti.",
+    rowPanel: "Su panel: una página propia. No todos los agentes tienen uno.",
+    folder2: "No hace falta que toques nada de esto. Pídeselo al agente y él cambia sus propios archivos.",
+
+    good1: "Dale una sola tarea. «La clase 4B» funciona mejor que «todo».",
+    good2: "Dile quién eres y qué quieres, como se lo dirías a un ayudante nuevo el primer día.",
+    good3: "Dale ejemplos de verdad: un examen que te guste o una factura antigua.",
+    good4: "Cuando haga algo mal, dile cómo lo quieres y añade: «acuérdate de esto».",
+    good5:
+      "Cuando pidas lo mismo muchas veces, dile: «convierte esto en una habilidad». La próxima vez bastará con un toque.",
+    goodLink: "Crear un agente",
+
+    phone1:
+      "Tu ordenador hace el trabajo y tu móvil es una ventana para verlo. Por eso el ordenador tiene que estar encendido y conectado a internet.",
+    phonePicture: "El móvil llega al ordenador por una conexión privada",
+    phonePhone: "Tu móvil",
+    phonePrivate: "privada",
+    phoneComputer: "Tu ordenador",
+    phoneStep1: "En el ordenador, abre «Otros dispositivos» y sigue los pasos.",
+    phoneStep2:
+      "En el móvil, instala la app de Tailscale. Inicia sesión con la misma cuenta que en el ordenador.",
+    phoneStep3: "Con la cámara del móvil, escanea el código que muestra el ordenador.",
+    phoneStep4: "El móvil muestra cuatro letras. Escríbelas en el ordenador.",
+    phoneLink: "Abrir «Otros dispositivos»",
+
+    backups1:
+      "Una copia de seguridad es una segunda copia de tus agentes en otro lugar. Si el ordenador se estropea o borras algo, puedes recuperarlos.",
+    backupsPicture: "Cada cambio va del ordenador a tus lugares de copia",
+    backupsDisk: "Otro disco",
+    backupsCloud: "Internet",
+    backups2:
+      "Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda una copia de cada día durante dos semanas.",
+    backups3: "Buenos lugares: otro disco o tu carpeta de Google Drive, OneDrive o Dropbox.",
+    backupsLink: "Ver mis copias de seguridad",
+    restoreLink: "Recuperar un agente",
+
+    red1: "No te preocupes. Tus agentes y sus archivos siguen ahí. El rojo quiere decir que hay una cosa que necesita tu atención.",
+    redStep1: "Abre Ajustes. El problema aparece arriba del todo.",
+    redStep2: "Pulsa su botón. Te lleva al sitio correcto.",
+    redStep3: "Sigue el paso que veas allí.",
+    redLink: "Abrir Ajustes",
+    redPageTitle: "La página no se abre en el ordenador",
+    redPageText:
+      "En Windows, busca el icono de Agent Hub cerca del reloj. Haz clic en él con el botón derecho. Elige «Usar otra dirección» si aparece. Si no, elige «Reiniciar».",
+    redPhoneTitle: "El móvil no se conecta",
+    redPhoneText:
+      "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale dice Connected en los dos.",
+    redUpdateTitle: "Agent Hub lleva una semana sin actualizarse",
+    redUpdateText: "Instálalo otra vez, igual que la primera. Tus agentes y tus ajustes se quedan.",
+    installLink: "Cómo instalarlo (se abre en otra pestaña)",
+
+    ai1: "El programa de IA es el cerebro de tus agentes. Agent Hub es gratis. El programa de IA es de otra empresa, con su propia cuenta y su propio precio.",
+    ai2: "Puedes cambiarlo cuando quieras. Tus agentes siguen igual.",
+    ai3: "Si te dice que has llegado al límite, espera o añade saldo en esa cuenta.",
+    aiLink: "Elegir o cambiar la IA",
+
+    privacy1:
+      "Tus agentes, sus archivos y tus chats están en tu ordenador. Agent Hub no tiene un sitio propio en internet y nadie de Agent Hub los ve.",
+    privacy2:
+      "Para responderte, la IA tiene que leer. Lo que escribes y los archivos que lee el agente van a la empresa de tu programa de IA: Anthropic si usas Claude, OpenAI si usas ChatGPT y Google si usas Antigravity. Con Pi, van al servicio que hayas elegido.",
+    privacy3:
+      "Por eso, no le des a un agente nada que no puedas compartir, como datos de alumnos o pacientes. Pregunta antes en tu trabajo. También puedes escribir iniciales en lugar de nombres.",
+    privacy4: "Tus copias van solo a los lugares que tú elijas.",
+  },
+  ca: {
+    nav: "Ajuda",
+    title: "Ajuda",
+    intro: "Respostes curtes. Tria una pregunta.",
+    all: "Totes les preguntes",
+
+    agent1: "Un xat d'IA normal s'oblida de tot. Cada vegada has d'explicar el mateix.",
+    agent2:
+      "Un agent se'n recorda. Viu en una carpeta del teu ordinador. Allà guarda qui és, el que sap de tu i el que ha fet per a tu.",
+    agent3:
+      "El programa d'IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
+    agentPicture: "El cervell i la carpeta junts fan un agent",
+    brain: "El cervell",
+    brainText: "el programa d'IA",
+    home: "La carpeta",
+    homeText: "casa seva i la seva memòria",
+    result: "El teu agent",
+    resultText: "et coneix i t'ajuda",
+
+    folder1: "Fitxers normals. Els pots obrir, copiar o imprimir.",
+    rowInfo: "Qui és: quina feina fa i com es comporta.",
+    rowMemory: "El que recorda: la teva classe, els teus clients, els teus objectius.",
+    rowSkills: "El que sap fer, pas a pas, com ara preparar un examen.",
+    rowExports: "Els resultats: el que ha fet per a tu.",
+    rowPanel: "El seu panell: una pàgina pròpia. No tots els agents en tenen.",
+    folder2: "No cal que toquis res de tot això. Demana-ho a l'agent i ell mateix canvia els seus fitxers.",
+
+    good1: "Dona-li una sola feina. «La classe 4B» funciona millor que «tot».",
+    good2: "Digues-li qui ets i què vols, com ho faries amb un ajudant nou el primer dia.",
+    good3: "Dona-li exemples de veritat: un examen que t'agradi o una factura antiga.",
+    good4: "Quan faci alguna cosa malament, digues-li com la vols i afegeix: «recorda això».",
+    good5:
+      "Quan demanis el mateix sovint, digues-li: «converteix això en una habilitat». La pròxima vegada n'hi haurà prou amb un toc.",
+    goodLink: "Crear un agent",
+
+    phone1:
+      "El teu ordinador fa la feina i el mòbil és una finestra per veure-la. Per això l'ordinador ha d'estar engegat i connectat a internet.",
+    phonePicture: "El mòbil arriba a l'ordinador per una connexió privada",
+    phonePhone: "El teu mòbil",
+    phonePrivate: "privada",
+    phoneComputer: "El teu ordinador",
+    phoneStep1: "A l'ordinador, obre «Altres dispositius» i segueix els passos.",
+    phoneStep2:
+      "Al mòbil, instal·la l'app de Tailscale. Inicia la sessió amb el mateix compte que a l'ordinador.",
+    phoneStep3: "Amb la càmera del mòbil, escaneja el codi que mostra l'ordinador.",
+    phoneStep4: "El mòbil mostra quatre lletres. Escriu-les a l'ordinador.",
+    phoneLink: "Obre «Altres dispositius»",
+
+    backups1:
+      "Una còpia de seguretat és una segona còpia dels teus agents en un altre lloc. Si l'ordinador s'espatlla o esborres alguna cosa, els pots recuperar.",
+    backupsPicture: "Cada canvi va de l'ordinador als teus llocs de còpia",
+    backupsDisk: "Un altre disc",
+    backupsCloud: "Internet",
+    backups2:
+      "Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva una còpia de cada dia durant dues setmanes.",
+    backups3: "Bons llocs: un altre disc o la teva carpeta de Google Drive, OneDrive o Dropbox.",
+    backupsLink: "Mostra les meves còpies de seguretat",
+    restoreLink: "Recupera un agent",
+
+    red1: "No pateixis. Els teus agents i els seus fitxers continuen allà. El vermell vol dir que hi ha una cosa que necessita la teva atenció.",
+    redStep1: "Obre Configuració. El problema surt a dalt de tot.",
+    redStep2: "Prem el seu botó. Et porta al lloc correcte.",
+    redStep3: "Segueix el pas que hi vegis.",
+    redLink: "Obre Configuració",
+    redPageTitle: "La pàgina no s'obre a l'ordinador",
+    redPageText:
+      "A Windows, busca la icona d'Agent Hub a prop del rellotge. Fes-hi clic amb el botó dret. Tria «Fes servir una altra adreça» si hi surt. Si no, tria «Reinicia».",
+    redPhoneTitle: "El mòbil no es connecta",
+    redPhoneText:
+      "Comprova que l'ordinador està engegat i no està en repòs. Després, comprova que l'app de Tailscale diu Connected a tots dos.",
+    redUpdateTitle: "Agent Hub fa una setmana que no s'actualitza",
+    redUpdateText:
+      "Torna'l a instal·lar, igual que la primera vegada. Els teus agents i la teva configuració es queden.",
+    installLink: "Com s'instal·la (s'obre en una altra pestanya)",
+
+    ai1: "El programa d'IA és el cervell dels teus agents. Agent Hub és gratuït. El programa d'IA és d'una altra empresa, amb el seu compte i el seu preu.",
+    ai2: "El pots canviar quan vulguis. Els teus agents continuen igual.",
+    ai3: "Si et diu que has arribat al límit, espera o afegeix saldo a aquell compte.",
+    aiLink: "Tria o canvia la IA",
+
+    privacy1:
+      "Els teus agents, els seus fitxers i els teus xats són al teu ordinador. Agent Hub no té cap lloc propi a internet i ningú d'Agent Hub els veu.",
+    privacy2:
+      "Per respondre't, la IA ha de llegir. El que escrius i els fitxers que llegeix l'agent van a l'empresa del teu programa d'IA: Anthropic si fas servir Claude, OpenAI si fas servir ChatGPT i Google si fas servir Antigravity. Amb Pi, van al servei que hagis triat.",
+    privacy3:
+      "Per això, no donis a un agent res que no puguis compartir, com dades d'alumnes o pacients. Pregunta-ho abans a la feina. També pots escriure inicials en lloc de noms.",
+    privacy4: "Les teves còpies només van als llocs que tu triïs.",
+  },
+});

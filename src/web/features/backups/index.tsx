@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
+import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
@@ -30,6 +31,7 @@ function BackupsPage({ rest }: PageProps): ReactNode {
       </Link>
       <h1 className="page__title">{restoring ? tRestore("title") : t("title")}</h1>
       {restoring ? <RestoreAgent /> : <BackupsSettings />}
+      <HelpLink topic="backups" />
     </section>
   );
 }

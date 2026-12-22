@@ -4,6 +4,7 @@ export { feature as backups } from "./backups/index.tsx";
 export { feature as chats } from "./chats/index.tsx";
 export { feature as desktop } from "./desktop/index.tsx";
 export { feature as engines } from "./engines/index.tsx";
+export { feature as help } from "./help/index.tsx";
 export { feature as kit } from "./kit/index.tsx";
 export { feature as remote } from "./remote/index.tsx";
 export { feature as settings } from "./settings/index.tsx";
