@@ -100,41 +100,38 @@ jobs:
           path: dist/${{ matrix.asset }}
           if-no-files-found: error
 
-  # Both Mac programs, on an Intel Mac: Apple chip runners are often not free, and this Mac can build and
-  # sign for both. They go up together or not at all. A problem here never stops a release. The program for
-  # Apple chips ran on one in the checks of its pull request, and `installed.yml` tries it after the release.
+  # Both Mac programs, together or not at all, from a workflow of its own (build-macos.yml). A problem there never
+  # stops a release, and a Mac that does not come holds it for some minutes only (scripts/build-on-mac.ts).
   # The steps have their own time, because a job that runs out of it counts as cancelled and not as failed.
   build-macos:
     needs: version
     if: needs.version.outputs.version != ''
-    runs-on: macos-15-intel
-    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      run: ${{ steps.mac.outputs.run }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           ref: ${{ env.SHA }}
       - uses: oven-sh/setup-bun@v2
+        timeout-minutes: 3
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - name: Build and sign
-        timeout-minutes: 8
+        timeout-minutes: 3
+      - name: Build on a Mac
+        id: mac
+        timeout-minutes: 25
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
-        run: bun scripts/build.ts --target macos-x64 --target macos-arm64 --version "$VERSION" --sha "$SHA" --outdir dist
-      - name: Smoke test
-        timeout-minutes: 4
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: bun scripts/smoke-binary.ts dist/agenthub-macos-x64 "$VERSION"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-programs
-          path: |
-            dist/agenthub-macos-x64
-            dist/agenthub-macos-arm64
-          if-no-files-found: error
+        run: bun scripts/build-on-mac.ts "$VERSION" "$SHA"
 
   publish:
     needs: [version, build, build-macos]
@@ -143,6 +140,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -160,13 +158,15 @@ jobs:
       # Apart from the others: a download that breaks off must not leave half a program among them.
       - name: Take the Mac files
         id: macs
-        if: needs.build-macos.result == 'success'
+        if: needs.build-macos.outputs.run != ''
         continue-on-error: true
         timeout-minutes: 5
         uses: actions/download-artifact@v4
         with:
           name: macos-programs
           path: macos
+          run-id: ${{ needs.build-macos.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Add the Mac files
         if: steps.macs.outcome == 'success'
         run: mv macos/* dist/

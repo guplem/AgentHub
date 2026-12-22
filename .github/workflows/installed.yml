@@ -9,16 +9,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
-concurrency:
-  group: installed
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
   macos:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # On the job and not on the workflow, so a Release run that failed or skipped never ends a check that runs.
+    concurrency:
+      group: installed-${{ matrix.os }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
