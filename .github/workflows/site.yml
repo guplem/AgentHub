@@ -1,0 +1,86 @@
+name: Site
+
+# Builds the public website (site/) and puts it on GitHub Pages. It never blocks the app: `check`
+# does not need it. It runs when the site changes on main, and after each run of the Release
+# workflow, because the page shows the install lines only when a release exists. A release that a
+# workflow publishes starts no `release` event, so this waits for the end of that workflow.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/install/pictures/**"
+      - "src/web/app/styles/tokens.css"
+      - "src/web/app/i18n/define.ts"
+      - "src/web/assets/**"
+      - ".github/workflows/site.yml"
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  # By hand, such as after the owner switches GitHub Pages on.
+  workflow_dispatch:
+
+# One deploy at a time. A newer one waits and replaces the one that waits.
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      # The tip of main, also after a release: the site is always the newest one.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      # No release yet (404) builds the page that says so. Any other failure stops here, and the
+      # page that is live stays.
+      - name: Build the site for the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun run site
+      - name: Check the links to other sites
+        continue-on-error: true
+        run: bun run site:links || echo "::warning title=A link of the site does not answer::See the log of this step."
+      # Only the owner can switch GitHub Pages on. Until then the run ends here with a notice.
+      - name: Check that GitHub Pages is on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! kind="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2> error.txt)" && ! grep -q "HTTP 404" error.txt; then
+            cat error.txt
+            exit 1
+          fi
+          if [ "$kind" = "workflow" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          message="GitHub Pages is not ready for this site. Open Settings, Pages, and under Build and deployment choose the source 'GitHub Actions'. Then run this workflow by hand: Actions, Site, Run workflow."
+          echo "::notice title=The site was built, but not published::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.ready == 'true'
+        with:
+          path: dist/site
+      - id: deploy
+        if: steps.pages.outputs.ready == 'true'
+        uses: actions/deploy-pages@v4
