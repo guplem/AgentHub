@@ -1,4 +1,4 @@
-// The words that a chat gives to an engine, and the title of a chat.
+// The words that a chat gives to an engine.
 import type { Chat, ChatMessage, ChatTurn } from "../../../shared/chats.ts";
 
 function messageText(message: ChatMessage): string {
@@ -55,28 +55,4 @@ export function promptOf(chat: Chat, messages: readonly ChatMessage[], engineKno
   const before = historyText(chat, sending);
   if (before === "") return now;
   return `This conversation started before. What was said so far:\n\n${before}\n\n---\n\nThe new message:\n\n${now}`;
-}
-
-const maxTitle = 60;
-
-// A chat is named after its first message, until the person renames it.
-export function titleOf(message: ChatMessage): string {
-  const line = message.text
-    .split("\n")
-    .map((each) => each.replace(/\s+/g, " ").trim())
-    .find((each) => each !== "");
-  if (line !== undefined) {
-    if (line.length <= maxTitle) return line;
-    const cut = line.slice(0, maxTitle);
-    const space = cut.lastIndexOf(" ");
-    return `${cut.slice(0, space > 20 ? space : maxTitle).trimEnd()}…`;
-  }
-  if (message.skill !== null) return skillTitle(message.skill.name);
-  return message.files[0]?.split("/").at(-1) ?? "";
-}
-
-// "create-exercise" reads as "Create exercise".
-function skillTitle(name: string): string {
-  const words = name.replace(/[-_]+/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }

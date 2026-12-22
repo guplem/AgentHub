@@ -579,3 +579,12 @@ test("a notice in the middle of a text does not repeat the text", async () => {
     { t: "notice" },
   ]);
 });
+
+test("a chat that starts with a greeting takes its name from the next message", async () => {
+  await h.send(chatA, "message-1", "Hola!", true);
+  expect((await h.chat(chatA)).title).toBe("Hola!");
+  await h.send(chatA, "message-2", "Quiero un ejercicio de fracciones");
+  expect((await h.chat(chatA)).title).toBe("Quiero un ejercicio de fracciones");
+  await h.send(chatA, "message-3", "Y otro de historia");
+  expect((await h.chat(chatA)).title).toBe("Quiero un ejercicio de fracciones");
+});

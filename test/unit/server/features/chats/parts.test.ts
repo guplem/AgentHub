@@ -9,7 +9,7 @@ import {
   saveAttachment,
 } from "../../../../../src/server/features/chats/files.ts";
 import { chatNotice } from "../../../../../src/server/features/chats/notices.ts";
-import { promptOf, titleOf } from "../../../../../src/server/features/chats/prompt.ts";
+import { promptOf } from "../../../../../src/server/features/chats/prompt.ts";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import type { Chat, ChatMessage, ChatTurn } from "../../../../../src/shared/chats.ts";
 
@@ -114,16 +114,6 @@ test("a retry does not tell the engine the same message twice", () => {
   const lost = turn([one], { state: "failed" });
   expect(promptOf(chat([lost, turn([one], { state: "running" })]), [one], true)).toBe("One");
   expect(promptOf(chat([lost, turn([one], { state: "running" })]), [one], false)).toBe("One");
-});
-
-test("a chat is named after its first line, its skill or its file", () => {
-  expect(titleOf(message("1", "\n  Make   an exercise\nabout Rome"))).toBe("Make an exercise");
-  const long = titleOf(
-    message("1", "Make me a long exercise about the Roman empire with many questions and answers"),
-  );
-  expect(long).toBe("Make me a long exercise about the Roman empire with many…");
-  expect(titleOf(message("1", "", { skill }))).toBe("Create exercise");
-  expect(titleOf(message("1", " ", { files: ["attachments/photo.png"] }))).toBe("photo.png");
 });
 
 test("a notification opens the chat and speaks each language", () => {
