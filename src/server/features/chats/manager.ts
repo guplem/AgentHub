@@ -14,6 +14,7 @@ import type {
   TurnFailure,
 } from "../../../shared/chats.ts";
 import type { JsonStore } from "../../state/store.ts";
+import { holdChats, isHeld, type HeldChats } from "./archive.ts";
 import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { promptOf, titleOf } from "./prompt.ts";
@@ -145,6 +146,31 @@ export class ChatManager {
     }
   }
 
+  // The chats of an agent, by id.
+  async idsOf(agentId: string): Promise<string[]> {
+    await this.ready;
+    return [...this.summaries.values()].filter((each) => each.agentId === agentId).map(({ id }) => id);
+  }
+
+  // Keeps chats of a backup, hidden until `show` (`archive.ts`).
+  async hold(chats: readonly Chat[], over: string | null): Promise<HeldChats> {
+    await this.ready;
+    return holdChats(chats, over, {
+      ownerOf: (id) => this.summaries.get(id)?.agentId ?? null,
+      open: (id) => this.deps.files.open(id),
+      remove: (id) => this.deps.files.remove(id),
+      now: this.at(),
+      newId: this.deps.newId,
+      show: (chat, agent) => {
+        // The news of a new agent may still be on its way here.
+        if (!this.agentsById.has(agent.id)) this.agentsById.set(agent.id, agent);
+        const summary = summaryOf(chat);
+        this.summaries.set(chat.id, { ...summary, folder: chat.folder });
+        this.deps.publish.listed(summary);
+      },
+    });
+  }
+
   // Stops the running turns, which then show as interrupted, and waits until all is saved.
   async close(): Promise<void> {
     this.closed = true;
@@ -167,6 +193,11 @@ export class ChatManager {
       const file = this.deps.files.open(id);
       const chat = await readPatiently(file);
       if (chat === null) continue;
+      // A restore broke off before these showed.
+      if (isHeld(chat)) {
+        await this.deps.files.remove(id).catch(() => undefined);
+        continue;
+      }
       let current = recoverChat(chat, this.at(), this.deps.newId) ?? chat;
       if (!this.agentsById.has(current.agentId)) {
         const heir = agents.find((agent) => this.deps.sameFolder(agent.folder, current.folder));

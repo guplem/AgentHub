@@ -24,6 +24,7 @@ import type { JsonStore } from "../../state/store.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { approvalGate, defaultEngine, recheckEngines } from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
+import type { ChatArchive } from "./archive.ts";
 import type { ChatLimits } from "./deps.ts";
 import { demoChats } from "./demo.ts";
 import { chatError } from "./errors.ts";
@@ -51,6 +52,27 @@ function chatsOf(services: Services): ChatManager {
   const found = running.get(services);
   if (found === undefined) throw new Error("The chats feature has not started.");
   return found.chats;
+}
+
+export type { ChatArchive, HeldChats } from "./archive.ts";
+
+// The chats for a backup and a restore. Null while the chats do not run.
+export function chatArchive(services: Services): ChatArchive | null {
+  const chats = running.get(services)?.chats;
+  if (chats === undefined) return null;
+  return {
+    files: async (agentId) =>
+      (await chats.idsOf(agentId)).map((id) => ({ id, path: services.paths.stateFile(`chats/${id}`) })),
+    hold: (found, over) => chats.hold(found, over),
+  };
+}
+
+const waiting = new WeakMap<Services, Set<() => void>>();
+
+// Calls `listener` once the chats run, for a feature that starts before them.
+export function onChatsStart(services: Services, listener: () => void): void {
+  if (running.has(services)) listener();
+  else waiting.set(services, (waiting.get(services) ?? new Set()).add(listener));
 }
 
 const isFolder = (path: string): Promise<boolean> =>
@@ -161,6 +183,8 @@ export const feature: ServerFeature = {
       if (changed !== null) void chats.agentsChanged(changed.agents.map((entry) => entry.agent));
     });
     running.set(services, { chats, undo });
+    for (const listener of waiting.get(services) ?? []) listener();
+    waiting.delete(services);
   },
   stop: async (services) => {
     const found = running.get(services);
