@@ -58,6 +58,23 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
 
+  # Every named screen opens in Spanish and in Catalan too.
+  languages:
+    name: languages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        lang: [es, ca]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run capture --lang ${{ matrix.lang }} --size phone --theme light
+
   # The install of a person, from a local release folder: install script, status, a signed update
   # with `agenthub update`, and the uninstall script (scripts/smoke-install.ts).
   install-windows:
@@ -90,7 +107,7 @@ jobs:
   check:
     name: check
     if: always()
-    needs: [gate, windows, e2e, install-windows, install-linux]
+    needs: [gate, windows, e2e, languages, install-windows, install-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

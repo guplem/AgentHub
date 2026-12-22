@@ -16,11 +16,26 @@ export interface Shot {
   readonly file: string;
 }
 
-export function plan(screens: readonly string[], only: readonly string[]): Shot[] {
+export interface Choice {
+  // With none, every screen.
+  readonly only?: readonly string[];
+  // With none, both.
+  readonly viewport?: ViewportName;
+  readonly scheme?: Scheme;
+}
+
+export function plan(screens: readonly string[], { only = [], viewport, scheme }: Choice = {}): Shot[] {
   const chosen = only.length === 0 ? screens : screens.filter((screen) => only.includes(screen));
+  const sizes = viewport === undefined ? (Object.keys(viewports) as ViewportName[]) : [viewport];
+  const themes = scheme === undefined ? schemes : [scheme];
   return chosen.flatMap((screen) =>
-    (Object.keys(viewports) as ViewportName[]).flatMap((viewport) =>
-      schemes.map((scheme) => ({ screen, viewport, scheme, file: `${screen}-${viewport}-${scheme}.png` })),
+    sizes.flatMap((size) =>
+      themes.map((theme) => ({
+        screen,
+        viewport: size,
+        scheme: theme,
+        file: `${screen}-${size}-${theme}.png`,
+      })),
     ),
   );
 }

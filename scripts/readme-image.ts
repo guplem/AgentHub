@@ -31,7 +31,15 @@ async function savePicture(page: Page, file: string): Promise<void> {
 try {
   const only = [...new Set(Object.values(readmeShots).map((shot) => shot.screen))];
   const capture = Bun.spawnSync(
-    [process.execPath, "scripts/capture.ts", "--out", shots, ...only.flatMap((name) => ["--only", name])],
+    [
+      process.execPath,
+      "scripts/capture.ts",
+      "--out",
+      shots,
+      "--theme",
+      "light",
+      ...only.flatMap((name) => ["--only", name]),
+    ],
     { cwd: root, stdio: ["ignore", "ignore", "inherit"] },
   );
   if (capture.exitCode !== 0) process.exit(1);

@@ -1,38 +1,56 @@
 import type { Page } from "@playwright/test";
+import { messages } from "../../../src/web/features/chats/messages.ts";
 import type { Screen } from "../screen.ts";
+import { wordsOf, type Words } from "../words.ts";
 
-const openClassHelper = async (page: Page): Promise<void> => {
-  await page.getByRole("button", { name: /^(New messages )?Class helper/ }).click();
+type ChatWords = Words<keyof (typeof messages)["en"]>;
+
+const openClassHelper = async (page: Page): Promise<ChatWords> => {
+  const t = await wordsOf(page, messages);
+  await page.locator(".ui-agent-tile", { hasText: "Class helper" }).click();
   // This agent opens on its panel.
-  await page.getByRole("tab", { name: "Chat" }).click();
+  await page.getByRole("tab", { name: t("tab") }).click();
   await page.getByRole("link", { name: /^A Roman adventure/ }).waitFor();
+  return t;
 };
-const openChat = async (page: Page, name: RegExp): Promise<void> => {
-  await openClassHelper(page);
+const openChat = async (page: Page, name: RegExp): Promise<ChatWords> => {
+  const t = await openClassHelper(page);
   await page.getByRole("link", { name }).click();
-  await page.getByRole("button", { name: "Rename" }).waitFor();
+  await page.getByRole("button", { name: t("rename") }).waitFor();
+  return t;
 };
-const writeNew = async (page: Page, text: string): Promise<void> => {
-  await openClassHelper(page);
-  await page.getByRole("button", { name: "New chat" }).click();
-  await page.getByRole("textbox", { name: "Write to your agent" }).fill(text);
-  await page.getByRole("button", { name: "Send" }).click();
+const writeNew = async (page: Page, text: string): Promise<ChatWords> => {
+  const t = await openClassHelper(page);
+  await page.getByRole("button", { name: t("newChat") }).click();
+  await page.getByRole("textbox", { name: t("placeholder") }).fill(text);
+  await page.getByRole("button", { name: t("send") }).click();
+  return t;
 };
 const deleteChat = async (page: Page): Promise<void> => {
-  await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  const t = await wordsOf(page, messages);
+  await page.getByRole("button", { name: t("delete") }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: t("delete") })
+    .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
 };
 
 export const screens: readonly Screen[] = [
-  { name: "chat-list", path: "/", prepare: openClassHelper },
+  {
+    name: "chat-list",
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      await openClassHelper(page);
+    },
+  },
   {
     name: "chat-new",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await openClassHelper(page);
-      await page.getByRole("button", { name: "New chat" }).click();
-      await page.getByRole("heading", { name: "How can I help you?" }).waitFor();
+      const t = await openClassHelper(page);
+      await page.getByRole("button", { name: t("newChat") }).click();
+      await page.getByRole("heading", { name: t("helloTitle") }).waitFor();
     },
   },
   {
@@ -47,25 +65,25 @@ export const screens: readonly Screen[] = [
     name: "chat-steps",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await openChat(page, /^A Roman adventure/);
-      await page.getByText("3 steps").click();
-      await page.getByText("Reads memory/topics.md").waitFor();
+      const t = await openChat(page, /^A Roman adventure/);
+      await page.getByText(t("steps", { count: 3 })).click();
+      await page.getByText("memory/topics.md").waitFor();
     },
   },
   {
     name: "chat-failure",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await openChat(page, /^Letter for the parents/);
-      await page.getByRole("button", { name: "Try again" }).waitFor();
+      const t = await openChat(page, /^Letter for the parents/);
+      await page.getByRole("button", { name: t("tryAgain") }).waitFor();
     },
   },
   {
     name: "chat-approval",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await writeNew(page, "Save the exam in my Documents, with my approval");
-      await page.getByRole("button", { name: "Allow", exact: true }).waitFor();
+      const t = await writeNew(page, "Save the exam in my Documents, with my approval");
+      await page.getByRole("button", { name: t("allow"), exact: true }).waitFor();
     },
     after: deleteChat,
   },
@@ -82,8 +100,8 @@ export const screens: readonly Screen[] = [
     name: `chat-${word}`,
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await writeNew(page, `Prepare the fractions test (this shows the ${word})`);
-      await page.getByRole("button", { name: "Try again" }).waitFor();
+      const t = await writeNew(page, `Prepare the fractions test (this shows the ${word})`);
+      await page.getByRole("button", { name: t("tryAgain") }).waitFor();
     },
     after: deleteChat,
   })),
@@ -91,8 +109,8 @@ export const screens: readonly Screen[] = [
     name: "chat-delete",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await openChat(page, /^Ideas for the spring trip/);
-      await page.getByRole("button", { name: "Delete" }).click();
+      const t = await openChat(page, /^Ideas for the spring trip/);
+      await page.getByRole("button", { name: t("delete") }).click();
       await page.getByRole("dialog").waitFor();
     },
   },
