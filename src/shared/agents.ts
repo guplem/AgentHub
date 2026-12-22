@@ -68,12 +68,17 @@ export const Skill = z.object({
 export type Skill = z.infer<typeof Skill>;
 
 // What Agent Hub found in an agent's folder.
+// The names that a folder may have in an agent, the standard one first. `data` is the older layout;
+// the others are those of the Spanish and Catalan guides.
+export const memoryFolders = ["memory", "data", "memoria", "datos", "dades"] as const;
+export const resultFolders = ["exports", "exportaciones", "exportacions"] as const;
+
 export const AgentLayout = z.object({
   // "agents": AGENTS.md. "claude": only CLAUDE.md. Null: neither.
   instructions: z.enum(["agents", "claude"]).nullable(),
-  // The folder of the memory: `memory/`, or `data/` in the older layout.
-  memory: z.enum(["memory", "data"]).nullable(),
-  exports: z.boolean(),
+  memory: z.enum(memoryFolders).nullable(),
+  // The folder of the results.
+  exports: z.enum(resultFolders).nullable(),
   // An `index.html` at the top: the agent's own panel.
   panel: z.boolean(),
   skills: z.array(Skill),

@@ -1,6 +1,7 @@
 // Says a step of the agent in plain words. The engines describe a step with a short English line of a
 // fixed form, such as "Read memory/class.md" (`describeTool` and its siblings in `src/server/engine`).
 // The page shows the plain words first, and the name of the file or the command as small text.
+import { memoryFolders, resultFolders } from "../../../shared/agents.ts";
 import type { stepMessages } from "./steps-messages.ts";
 
 type Key = keyof (typeof stepMessages)["en"];
@@ -16,8 +17,8 @@ function areaOf(path: string): Area {
   const [first = "", ...more] = path.split(/[\\/]/);
   if (more.length === 0)
     return /^(?:agents|claude)\.md$/i.test(first) ? "About" : first === "index.html" ? "Panel" : "File";
-  if (first === "memory" || first === "data") return "Memory";
-  if (first === "exports") return "Results";
+  if (memoryFolders.some((name) => name === first)) return "Memory";
+  if (resultFolders.some((name) => name === first)) return "Results";
   if (first === "skills") return "Skills";
   // The folders where other apps keep the skills.
   return (first === ".agents" || first === ".claude") && more[0] === "skills" ? "Skills" : "File";

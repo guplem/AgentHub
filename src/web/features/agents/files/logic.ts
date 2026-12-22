@@ -33,7 +33,7 @@ export function areasOf(layout: AgentLayout): AreaItem[] {
     });
   }
   if (layout.memory !== null) items.push({ area: "memory", path: layout.memory, kind: "folder" });
-  if (layout.exports) items.push({ area: "exports", path: "exports", kind: "folder" });
+  if (layout.exports !== null) items.push({ area: "exports", path: layout.exports, kind: "folder" });
   if (layout.panel) items.push({ area: "panel", path: "index.html", kind: "file" });
   return items;
 }
@@ -41,14 +41,14 @@ export function areasOf(layout: AgentLayout): AreaItem[] {
 // The part that a folder at the top of the agent's folder is, such as "exports", or null.
 export function areaOfFolder(name: string, layout: AgentLayout): "memory" | "skills" | "exports" | null {
   if (name !== "" && name === layout.memory) return "memory";
-  if (name === "exports" && layout.exports) return "exports";
+  if (name !== "" && name === layout.exports) return "exports";
   return name === "skills" ? "skills" : null;
 }
 
 // True for a name at the top of the folder that the tab shows in its own part already.
 export function shownInArea(name: string, layout: AgentLayout): boolean {
   if (name === "AGENTS.md" || name === "CLAUDE.md" || name === "skills") return true;
-  if (name === layout.memory || (name === "exports" && layout.exports)) return true;
+  if (name === layout.memory || name === layout.exports) return true;
   return name === "index.html" && layout.panel;
 }
 

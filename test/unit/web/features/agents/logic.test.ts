@@ -8,6 +8,7 @@ import {
   suggestedTemplate,
 } from "../../../../../src/web/features/agents/create/logic.ts";
 import {
+  areaOfFolder,
   areasOf,
   fileKind,
   filesPath,
@@ -22,7 +23,7 @@ import { agentPath, readAgentsRoute } from "../../../../../src/web/features/agen
 const layout = (change: Partial<AgentLayout> = {}): AgentLayout => ({
   instructions: "agents",
   memory: "memory",
-  exports: true,
+  exports: "exports",
   panel: true,
   skills: [],
   warnings: [],
@@ -58,12 +59,14 @@ describe("the files tab", () => {
       { area: "exports", path: "exports", kind: "folder" },
       { area: "panel", path: "index.html", kind: "file" },
     ]);
-    expect(areasOf(layout({ instructions: "claude", memory: "data", exports: false, panel: false }))).toEqual(
-      [
-        { area: "about", path: "CLAUDE.md", kind: "file" },
-        { area: "memory", path: "data", kind: "folder" },
-      ],
+    expect(areasOf(layout({ memory: "datos", exports: "exportaciones" })).map((item) => item.path)).toContain(
+      "exportaciones",
     );
+    expect(areaOfFolder("exportaciones", layout({ exports: "exportaciones" }))).toBe("exports");
+    expect(areasOf(layout({ instructions: "claude", memory: "data", exports: null, panel: false }))).toEqual([
+      { area: "about", path: "CLAUDE.md", kind: "file" },
+      { area: "memory", path: "data", kind: "folder" },
+    ]);
   });
 
   test("leaves out of 'Other files' what has its own part", () => {

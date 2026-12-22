@@ -16,7 +16,7 @@ const tab = (id: string, order: number): AgentTab => ({
 const layout = (panel: boolean): AgentLayout => ({
   instructions: "agents",
   memory: null,
-  exports: false,
+  exports: null,
   panel,
   skills: [],
   warnings: [],
