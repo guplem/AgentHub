@@ -40,6 +40,8 @@ export const Agent = z.object({
   // Whether the backups copy this agent.
   backup: z.boolean(),
   createdAt: z.string(),
+  // The message that waits in the first chat, for an agent made from a template.
+  firstMessage: z.string().optional(),
 });
 export type Agent = z.infer<typeof Agent>;
 
@@ -110,8 +112,22 @@ export const CreateAgentBody = z.object({
   parent: z.string().min(1),
   // The language of the texts written in the new files.
   language: z.enum(agentLanguages),
+  // The id of a ready-made agent to start from. Its files then replace the ones made from `purpose`.
+  template: z.string().optional(),
 });
 export type CreateAgentBody = z.infer<typeof CreateAgentBody>;
+
+// A ready-made agent that the person can start from.
+export const AgentTemplateView = z.object({
+  id: z.string(),
+  icon: AgentIcon,
+  color: AgentColor,
+  // What the person reads before they choose it.
+  card: z.record(z.enum(agentLanguages), z.object({ name: z.string(), text: z.string() })),
+  // The person already has an agent like it, so nobody suggests it.
+  have: z.boolean(),
+});
+export type AgentTemplateView = z.infer<typeof AgentTemplateView>;
 
 export const UpdateAgentBody = z.object({
   name: AgentName.optional(),

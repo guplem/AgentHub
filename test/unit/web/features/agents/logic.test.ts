@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentLayout } from "../../../../../src/shared/agents.ts";
+import type { AgentLayout, AgentTemplateView } from "../../../../../src/shared/agents.ts";
 import { ApiRequestError } from "../../../../../src/web/app/api.ts";
-import { errorKey, newFolderPreview } from "../../../../../src/web/features/agents/create/logic.ts";
+import {
+  errorKey,
+  newFolderPreview,
+  suggestedTemplate,
+} from "../../../../../src/web/features/agents/create/logic.ts";
 import {
   areasOf,
   fileKind,
@@ -146,4 +150,17 @@ test("a note shows without its technical name, and other files keep theirs", () 
   expect(plainName("class-notes.md")).toBe("Class notes");
   expect(plainName("Term 2 marks.xlsx")).toBe("Term 2 marks.xlsx");
   expect(plainName(".md")).toBe(".md");
+});
+
+test("suggests the first ready-made agent that the person does not have, and else nothing", () => {
+  const view = (id: string, have: boolean): AgentTemplateView => ({
+    id,
+    have,
+    icon: "bot",
+    color: "teal",
+    card: { en: { name: id, text: "" }, es: { name: id, text: "" }, ca: { name: id, text: "" } },
+  });
+  expect(suggestedTemplate([view("a", true), view("b", false), view("c", false)])?.id).toBe("b");
+  expect(suggestedTemplate([view("a", true)])).toBeNull();
+  expect(suggestedTemplate([])).toBeNull();
 });

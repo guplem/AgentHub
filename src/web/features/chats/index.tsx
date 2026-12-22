@@ -51,12 +51,14 @@ function afterCreate(agent: Agent, purpose: string): string {
   const shown = document.documentElement.lang as Language;
   const language = languages.includes(shown) ? shown : "en";
   const wish = purpose.trim();
-  const lines = [
+  const finish = [
     // The chat takes its name from the first sentence.
     translate(messages, language, "finishAgent"),
     ...(wish === "" ? [] : [translate(messages, language, "finishAgentPurpose", { purpose: wish })]),
   ];
-  keepDraft(newChatDraft(agent.id), { text: lines.join("\n\n"), files: [] });
+  // A ready-made agent is complete, and brings its own first message.
+  const text = agent.firstMessage ?? finish.join("\n\n");
+  keepDraft(newChatDraft(agent.id), { text, files: [] });
   return chatPath(agent.id, "new");
 }
 

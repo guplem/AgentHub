@@ -12,6 +12,8 @@ A program runs on the person's computer, starts with it, and serves a web app. T
 
 The focus is the management of several specialised agents. It is not a personal assistant: no calendar, no tasks, no cases.
 
+A personal assistant can still be one of the agents. The owner decided on 2026-12-22 that Agent Hub offers one, ready-made, as the suggested first agent: a standard folder with a memory, whose instructions come from Eva. The app itself gets no feature for it.
+
 ## An agent
 
 An agent is any folder. A new agent that Agent Hub creates has:
@@ -59,7 +61,7 @@ Anthropic's terms, read on 2026-12-21, are not clear-cut here. The Claude Code p
 - **Setup:** fully guided, in numbered parts with few steps each. One choice per step. Progress is visible. A long step shows that it is alive. An error says what happened and what to do. Examples of agents appear at the side to give ideas (a teacher's class helper, a gym routine tracker, recipes, knot-bracelet patterns, invoices, exam correction, appointment schedules). Avoid medical diagnosis as an example.
 - **My agents:** a grid of agents, with unread marks and a "working" state. Create an agent, or add an existing folder.
 - **An agent:** the list of chats at the side. Tabs for the panel, the chat and the files. The files view marks each kind with its own icon: the agent's information, its memory, its skills, its exports. Skills can be started with one tap from the chat.
-- **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent.
+- **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent. A ready-made agent (a template) can be suggested first, never forced, and not when the person already has one like it.
 - **Agent settings:** name, colour, engine, trust, backup.
 - **Settings:** everything from setup, changeable. A red mark shows when something is broken, with a guided fix.
 - **Other devices:** the address in large type, copy and share buttons, and a QR code.

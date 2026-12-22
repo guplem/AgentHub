@@ -6,6 +6,7 @@ import { listSkills, readLayout } from "../../../../../src/server/features/agent
 import {
   agentsFileText,
   folderNameFor,
+  newAgentFiles,
   writeNewAgent,
 } from "../../../../../src/server/features/agents/create.ts";
 import { syncAgentFolder } from "../../../../../src/server/features/agents/sync.ts";
@@ -184,7 +185,10 @@ describe("a new agent", () => {
   test("gets the standard layout", async () => {
     const folder = join(root, "Gym routines");
     expect(
-      await writeNewAgent(folder, { name: "Gym routines", purpose: "Track my lifts.", language: "es" }),
+      await writeNewAgent(
+        folder,
+        newAgentFiles({ name: "Gym routines", purpose: "Track my lifts.", language: "es" }),
+      ),
     ).toEqual({
       ok: true,
     });
@@ -208,7 +212,9 @@ describe("a new agent", () => {
     async () => {
       await mkdir(join(root, "Locked"));
       await chmod(join(root, "Locked"), 0o555);
-      expect(await writeNewAgent(join(root, "Locked"), { name: "L", purpose: "", language: "en" })).toEqual({
+      expect(
+        await writeNewAgent(join(root, "Locked"), newAgentFiles({ name: "L", purpose: "", language: "en" })),
+      ).toEqual({
         ok: false,
         reason: "cannot-write",
       });
@@ -218,13 +224,17 @@ describe("a new agent", () => {
 
   test("never writes into a folder that holds something", async () => {
     await put({ "Mine/notes.md": "keep" });
-    expect(await writeNewAgent(join(root, "Mine"), { name: "Mine", purpose: "", language: "en" })).toEqual({
+    expect(
+      await writeNewAgent(join(root, "Mine"), newAgentFiles({ name: "Mine", purpose: "", language: "en" })),
+    ).toEqual({
       ok: false,
       reason: "folder-not-empty",
     });
     expect(await readdir(join(root, "Mine"))).toEqual(["notes.md"]);
     await put({ Notes: "a file" });
-    expect(await writeNewAgent(join(root, "Notes"), { name: "Notes", purpose: "", language: "en" })).toEqual({
+    expect(
+      await writeNewAgent(join(root, "Notes"), newAgentFiles({ name: "Notes", purpose: "", language: "en" })),
+    ).toEqual({
       ok: false,
       reason: "folder-not-empty",
     });

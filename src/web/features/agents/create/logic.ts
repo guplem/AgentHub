@@ -1,6 +1,11 @@
 // The logic of creating and adding an agent, with no React.
 import type { AgentColor } from "../../../../shared/agent-colors.ts";
-import { agentErrors, type AgentError, type AgentIcon } from "../../../../shared/agents.ts";
+import {
+  agentErrors,
+  type AgentError,
+  type AgentIcon,
+  type AgentTemplateView,
+} from "../../../../shared/agents.ts";
 import { ApiRequestError } from "../../../app/api.ts";
 
 export interface Idea {
@@ -19,6 +24,11 @@ export const ideas: readonly Idea[] = [
   { key: "Exams", icon: "book", color: "teal" },
   { key: "Appointments", icon: "calendar", color: "yellow" },
 ];
+
+// The ready-made agent to suggest: the first one that the person does not have.
+export function suggestedTemplate(templates: readonly AgentTemplateView[]): AgentTemplateView | null {
+  return templates.find((template) => !template.have) ?? null;
+}
 
 // The text key for a failed call to the agents API.
 export function errorKey(failure: unknown): `error-${AgentError}` | "error-other" {
