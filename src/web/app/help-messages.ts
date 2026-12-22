@@ -19,7 +19,7 @@ export const helpTitles = defineMessages({
     phone: "¿Cómo lo uso desde el móvil?",
     backups: "¿Para qué sirven las copias de seguridad?",
     red: "Hay algo en rojo. ¿Qué hago?",
-    ai: "¿Qué es el programa de IA y cuánto cuesta?",
+    ai: "¿Qué es la IA y cuánto cuesta?",
     privacy: "¿Quién puede ver mis cosas?",
   },
   ca: {

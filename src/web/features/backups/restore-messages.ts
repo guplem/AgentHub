@@ -86,7 +86,7 @@ export const restoreMessages = defineMessages({
     newest: "La copia más reciente",
     earlier: "O cómo estaba un día anterior",
     asNew: "Como agente nuevo",
-    asNewText: "Va a una carpeta nueva dentro de {parent}.",
+    asNewText: "Irá a una carpeta nueva dentro de {parent}.",
     changeParent: "Elegir otra carpeta",
     parentTitle: "¿Dónde va a vivir el agente?",
     over: "En lugar de {name}",
@@ -114,19 +114,19 @@ export const restoreMessages = defineMessages({
     "problem-source-gone": "No se encuentra la copia de seguridad. Conecta el disco y vuelve a intentarlo.",
     "problem-damaged": "Esta copia no se puede leer. Elige otro día.",
     "problem-bad-parent": "Esa carpeta está dentro de una copia de seguridad. Elige otra para el agente.",
-    "problem-interrupted": "Agent Hub se cerró a mitad, así que no se terminó. Vuelve a intentarlo.",
-    halfDone: "Se ha quedado a medias. Vuelve a intentarlo, o recupera los archivos de la carpeta de abajo.",
+    "problem-interrupted": "Agent Hub se cerró a medias y la recuperación no terminó. Vuelve a intentarlo.",
+    halfDone: "Se ha quedado a medias. Vuelve a intentarlo, o coge los archivos de la carpeta de abajo.",
     stop: "Parar",
     lookFailedTitle: "No se ha podido abrir este lugar",
     loadFailed: "No se ha podido cargar. Comprueba que Agent Hub está en marcha en tu ordenador.",
     "problem-no-internet":
-      "No se ha podido llegar a GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
+      "No se ha podido conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
     "problem-signed-out":
-      "GitHub te pide que inicies sesión otra vez. Hazlo en Copias de seguridad y vuelve a intentarlo.",
+      "GitHub te pide que inicies sesión otra vez. Hazlo en «Copias de seguridad» y vuelve a intentarlo.",
     leftOut:
       "Los archivos con contraseñas y los muy grandes nunca han estado en GitHub, así que no están aquí.",
     lookFailedOnline:
-      "Comprueba tu conexión a internet. Si funciona, inicia sesión en GitHub otra vez en Copias de seguridad.",
+      "Comprueba tu conexión a internet. Si funciona, inicia sesión en GitHub otra vez en «Copias de seguridad».",
     unchanged: "No ha cambiado nada.",
     safetyThere: "Lo que tenía antes está a salvo en esta carpeta:",
     retry: "Volver a intentar",

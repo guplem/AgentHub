@@ -12,14 +12,14 @@ export const messages = defineMessages({
     lockLost: "Another Agent Hub was started, so this one stops.",
   },
   es: {
-    running: "Agent Hub funciona en {url}",
+    running: "Agent Hub está en marcha en {url}",
     secondInstance: "Agent Hub ya está en marcha. Abre {url} en el navegador.",
     portTaken:
       "Agent Hub no puede arrancar: otro programa usa el puerto {port}.\nCierra ese programa, o elige otro puerto con: agenthub port next",
     portTakenEnv:
       "Agent Hub no puede arrancar: otro programa usa el puerto {port}.\nCierra ese programa, o pon otro número en la variable AGENTHUB_PORT.",
     failed:
-      "Agent Hub no ha podido arrancar: {reason}\nVuelve a probar. Si sigue fallando, reinicia el ordenador.",
+      "Agent Hub no ha podido arrancar: {reason}\nVuelve a intentarlo. Si sigue fallando, reinicia el ordenador.",
     lockLost: "Se ha abierto otro Agent Hub, así que este se cierra.",
   },
   ca: {

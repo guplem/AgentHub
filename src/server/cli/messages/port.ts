@@ -14,7 +14,8 @@ export const messages = defineMessages({
     fromEnv: "La variable AGENTHUB_PORT elige este puerto. Para cambiarlo, pon allí otro número.",
     usage: "Escribe un número de 1024 a 65535, o: agenthub port next",
     taken: "Otro programa usa el puerto {port}. Elige otro número, o ejecuta: agenthub port next",
-    noneFree: "No hay ningún puerto libre después del {port}. Cierra algunos programas y vuelve a probar.",
+    noneFree:
+      "No hay ningún puerto libre después del {port}. Cierra algunos programas y vuelve a intentarlo.",
     saved: "Puerto {port} guardado. La dirección de Agent Hub es ahora {url}",
   },
   ca: {

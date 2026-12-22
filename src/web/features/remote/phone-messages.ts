@@ -39,7 +39,7 @@ export const phoneMessages = defineMessages({
   },
   es: {
     installTitle: "Añade Agent Hub a tu pantalla de inicio",
-    installText: "Así se abre como cualquier app, con su propio icono.",
+    installText: "Así se abrirá como cualquier app, con su propio icono.",
     installed: "Agent Hub está instalado en este dispositivo.",
     installButton: "Instalar Agent Hub",
     installOr: "O sigue estos pasos:",
@@ -61,16 +61,16 @@ export const phoneMessages = defineMessages({
       "Recibe un aviso en este dispositivo cuando un agente termine un chat. Después el dispositivo pedirá permiso: toca Permitir.",
     pushSwitch: "Notificaciones en este dispositivo",
     pushNeedsInstall:
-      "En iPhone, primero añade Agent Hub a tu pantalla de inicio: los pasos están en Otros dispositivos. Después ábrelo desde su icono y activa el interruptor de aquí.",
+      "En iPhone, primero añade Agent Hub a tu pantalla de inicio: los pasos están en «Otros dispositivos». Después ábrelo desde su icono y activa el interruptor de aquí.",
     pushUnsupported:
-      "Este navegador no puede mostrar notificaciones aquí. Prueba Chrome en Android o Safari en iPhone, con la dirección de Otros dispositivos.",
+      "Este navegador no puede mostrar notificaciones aquí. Prueba Chrome en Android o Safari en iPhone, con la dirección de «Otros dispositivos».",
     pushBlocked:
       "Las notificaciones están bloqueadas. Abre los ajustes del móvil o del navegador, busca Agent Hub o el navegador, permite las notificaciones y vuelve a intentarlo.",
     pushFailed: "No se han podido activar las notificaciones. Comprueba la conexión y vuelve a intentarlo.",
     pushTest: "Enviar una prueba",
     pushTestTitle: "Agent Hub",
     pushTestBody: "Las notificaciones funcionan en este dispositivo.",
-    pushTestSent: "Un aviso de prueba está en camino.",
+    pushTestSent: "El aviso de prueba está en camino.",
   },
   ca: {
     installTitle: "Afegeix Agent Hub a la pantalla d'inici",
