@@ -1,6 +1,7 @@
 // The settings of Agent Hub as a program, and the keep-awake helper that follows them.
 import { DesktopSettings, DesktopSettingsChange, type DesktopSettingsView } from "../../../shared/desktop.ts";
 import { get, HttpError, patch, type Route } from "../../http/router.ts";
+import type { Autostart } from "../../platform/autostart-control.ts";
 import type { KeepAwake, KeepAwakeStarter } from "../../platform/keep-awake.ts";
 import type { Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
@@ -28,7 +29,10 @@ function requireThisComputer(request: Request): void {
   }
 }
 
-export function desktopSettings(starterOf: (services: Services) => KeepAwakeStarter): DesktopSettingsPart {
+export function desktopSettings(
+  starterOf: (services: Services) => KeepAwakeStarter,
+  autostartOf: (services: Services) => Autostart,
+): DesktopSettingsPart {
   const running = new WeakMap<Services, Running>();
   const store = (services: Services): JsonStore<DesktopSettings> =>
     services.store("desktop.settings", DesktopSettings, () => DesktopSettings.parse({}));
@@ -58,9 +62,13 @@ export function desktopSettings(starterOf: (services: Services) => KeepAwakeStar
       helper.stop();
     }
   };
-  const view = (services: Services, settings: DesktopSettings): DesktopSettingsView => {
+  const view = async (services: Services, settings: DesktopSettings): Promise<DesktopSettingsView> => {
     const now = state(services);
-    return { ...settings, keepAwakeAvailable: now.starter.available && now.works };
+    return {
+      ...settings,
+      keepAwakeAvailable: now.starter.available && now.works,
+      startsWithComputer: await autostartOf(services).isOn(),
+    };
   };
   return {
     start: async (services) => {
@@ -76,6 +84,11 @@ export function desktopSettings(starterOf: (services: Services) => KeepAwakeStar
       get("/api/desktop/settings", async () => view(services, await store(services).read())),
       patch("/api/desktop/settings", DesktopSettingsChange, async ({ body, request }) => {
         requireThisComputer(request);
+        if (body.startsWithComputer !== undefined) {
+          const autostart = autostartOf(services);
+          const done = body.startsWithComputer ? (await autostart.turnOn()).saved : await autostart.turnOff();
+          if (!done) throw new HttpError(500, "The computer refused this change.");
+        }
         // A switch turned again gives a helper that stopped by itself one more try.
         if (body.keepAwake === true) state(services).works = true;
         const settings = await store(services).update((current) => ({

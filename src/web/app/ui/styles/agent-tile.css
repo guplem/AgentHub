@@ -26,13 +26,16 @@
   color: var(--text);
   font: inherit;
   text-align: left;
-  cursor: pointer;
   transition:
     transform 0.15s,
     box-shadow 0.15s;
 }
 
-.ui-agent-tile:hover {
+button.ui-agent-tile {
+  cursor: pointer;
+}
+
+button.ui-agent-tile:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-raised);
 }

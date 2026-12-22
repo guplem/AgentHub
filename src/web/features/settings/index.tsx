@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { HealthProblem, WebFeature } from "../../app/feature.ts";
 import { brokenAreas } from "../../app/health-list.ts";
 import { useProblems } from "../../app/health.tsx";
+import { HelpLink } from "../../app/help.tsx";
 import { text, useT } from "../../app/i18n/index.ts";
 import { usePreferences, type LanguageChoice } from "../../app/preferences.tsx";
 import type { ThemeChoice } from "../../app/theme.ts";
@@ -11,6 +12,7 @@ import { BackupsSummary } from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { EnginesSummary } from "../engines/index.tsx";
 import { DevicesList, NotificationsSwitch } from "../remote/index.tsx";
+import { SetupCard } from "../setup/index.tsx";
 import { messages } from "./messages.ts";
 import { Problems } from "./Problems.tsx";
 import "./settings.css";
@@ -90,12 +92,14 @@ function SettingsPage(): ReactNode {
     <section className="page">
       <h1 className="page__title">{t("title")}</h1>
       <Problems problems={problems} />
+      {problems.length > 0 && <HelpLink topic="red" />}
       {areas.map(({ id, Panel }) => (
         <div key={id} className="settings-area" data-area={id} data-broken={broken.has(id)}>
           <Panel />
         </div>
       ))}
       <Appearance />
+      <SetupCard />
     </section>
   );
 }

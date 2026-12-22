@@ -82,6 +82,8 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
   color: var(--muted);
   text-decoration: none;
 }
@@ -189,6 +191,31 @@
 
   .shell__main {
     padding: var(--space-8) var(--space-8) var(--space-8);
+  }
+}
+
+/* A page with no menu, such as the first-run setup: one column on every screen. */
+.shell--focus .shell__main {
+  padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 900px) {
+  .shell--focus {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "top" "main";
+  }
+
+  .shell--focus .shell__top {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-4) var(--space-8);
+    border-right: 0;
+    background: none;
+  }
+
+  .shell--focus .shell__main {
+    padding-top: var(--space-4);
   }
 }
 

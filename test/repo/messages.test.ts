@@ -2,10 +2,10 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { languages, placeholders, type Catalogue } from "../../src/web/app/i18n/define.ts";
 
-// Every `messages.ts` in the web app holds catalogues. Each catalogue must have the same keys in
+// Every `messages.ts` and `*-messages.ts` in the web app holds catalogues. Each catalogue must have the same keys in
 // every language, no empty text, and the same placeholders in every language.
 const root = join(import.meta.dir, "..", "..");
-const files = [...new Bun.Glob("src/web/**/messages.ts").scanSync({ cwd: root })].sort();
+const files = [...new Bun.Glob("src/web/**/*messages.ts").scanSync({ cwd: root })].sort();
 
 function isCatalogue(value: unknown): value is Catalogue<string> {
   return (

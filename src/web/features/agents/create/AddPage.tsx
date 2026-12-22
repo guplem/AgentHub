@@ -10,10 +10,9 @@ import { errorKey } from "./logic.ts";
 import { messages } from "./messages.ts";
 
 // "Add a folder I already have": the person goes to the folder of an agent and adds it.
-export function AddPage(): ReactNode {
+export function AddFolder({ onAdded }: { readonly onAdded: (agent: Agent) => void }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
-  const { navigate } = useRouter();
   const [folder, setFolder] = useState<string | null>(null);
   // The picker reports the home folder when it opens. "Add" waits until the person goes somewhere.
   const [moved, setMoved] = useState(false);
@@ -29,7 +28,7 @@ export function AddPage(): ReactNode {
     try {
       const agent = await api.post("/api/agents/add", { folder }, Agent);
       toast.show("success", t("added", { name: agent.name }));
-      navigate(agentPath(agent.id));
+      onAdded(agent);
     } catch (failure) {
       setBusy(false);
       const key = errorKey(failure);
@@ -42,12 +41,7 @@ export function AddPage(): ReactNode {
     }
   };
   return (
-    <section className="page agents-add">
-      <Link to="/" className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {t("back")}
-      </Link>
-      <h1 className="page__title">{t("addTitle")}</h1>
+    <div className="stack">
       <p>{t("addText")}</p>
       <Card>
         <FolderPicker
@@ -83,6 +77,25 @@ export function AddPage(): ReactNode {
           {t("addButton")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+export function AddPage(): ReactNode {
+  const t = useT(messages);
+  const { navigate } = useRouter();
+  return (
+    <section className="page">
+      <Link to="/" className="agent-page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
+      <h1 className="page__title">{t("addTitle")}</h1>
+      <AddFolder
+        onAdded={(agent) => {
+          navigate(agentPath(agent.id));
+        }}
+      />
     </section>
   );
 }

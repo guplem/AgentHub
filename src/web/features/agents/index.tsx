@@ -12,6 +12,8 @@ import { messages } from "./messages.ts";
 import { MyAgents } from "./MyAgents.tsx";
 import { readAgentsRoute } from "./paths.ts";
 
+export { AddFolder } from "./create/AddPage.tsx";
+export { CreateAgent } from "./create/CreatePage.tsx";
 export { useAgentDetail, useAgents } from "./data.ts";
 export { activityText } from "./format.ts";
 export { fileIcon, filePath } from "./files/logic.ts";
