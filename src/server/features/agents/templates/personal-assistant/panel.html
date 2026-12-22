@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <link rel="stylesheet" href="agent-hub/theme.css" />
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      .row {
+        justify-content: flex-start;
+      }
+      .row span:last-child {
+        flex: 1;
+        min-width: 160px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="card accent">
+      <p id="today"></p>
+      <p class="big" id="focus" data-calm="{{calm}}">{{hi}}</p>
+    </section>
+    <section class="card" id="hello" hidden>
+      <h2>{{helloTitle}}</h2>
+      <p>{{helloText}}</p>
+      <button data-ask="{{helloAsk}}">{{helloButton}}</button>
+    </section>
+    <section class="card" hidden>
+      <h2>{{upcoming}}</h2>
+      <div id="upcoming"></div>
+    </section>
+    <section class="card" hidden>
+      <h2>{{tasks}}</h2>
+      <ul id="tasks"></ul>
+    </section>
+    <section class="card" hidden>
+      <h2>{{waiting}}</h2>
+      <ul id="waiting"></ul>
+    </section>
+    <div class="actions" id="actions" hidden>
+      <button data-ask="{{planAsk}}">{{planButton}}</button>
+      <button data-ask="{{rememberAsk}}">{{rememberButton}}</button>
+    </div>
+    <script>
+      const language = document.documentElement.lang;
+      const byId = (id) => document.getElementById(id);
+      const add = (parent, tag, text, className) => {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        element.className = className ?? "";
+        parent.append(element);
+        return element;
+      };
+      const show = (element) => {
+        element.hidden = false;
+      };
+      const texts = (value) =>
+        (Array.isArray(value) ? value : []).filter((item) => typeof item === "string" && item.trim() !== "");
+      const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+      const now = new Date();
+      const day = (date) => Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
+      const long = { weekday: "long", day: "numeric", month: "long" };
+      byId("today").textContent = capital(now.toLocaleDateString(language, long));
+
+      // "Today", "Tomorrow", "Friday", or a date.
+      const dayText = (date) => {
+        const away = day(date) - day(now);
+        if (away === 0 || away === 1)
+          return capital(new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(away, "day"));
+        if (away > 1 && away < 7) return capital(date.toLocaleDateString(language, { weekday: "long" }));
+        return date.toLocaleDateString(language, { day: "numeric", month: "short" });
+      };
+
+      // The day of "2026-05-14", also when a time follows it.
+      const dateOf = (text) => {
+        const [, year, month, date] = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text) ?? [];
+        return new Date(year, month - 1, date);
+      };
+
+      const list = (id, items) => {
+        for (const item of texts(items)) {
+          add(byId(id), "li", item);
+          show(byId(id).parentElement);
+        }
+      };
+
+      const load = async () => {
+        const answer = await fetch("memory/panel.json");
+        // A file that is not right fails here. Agent Hub then says so, and offers to ask the agent.
+        const data = (answer.ok ? await answer.json() : null) ?? {};
+        const upcoming = (Array.isArray(data.upcoming) ? data.upcoming : [])
+          .map((item) => ({ text: item?.text, date: dateOf(item?.date) }))
+          // A day that has passed is not coming up. The agent speaks about it in the chat.
+          .filter((item) => typeof item.text === "string" && day(item.date) >= day(now))
+          .sort((a, b) => a.date - b.date);
+        for (const item of upcoming) {
+          const row = add(byId("upcoming"), "div", "", "row");
+          add(row, "span", dayText(item.date), "chip");
+          add(row, "span", item.text);
+          show(byId("upcoming").parentElement);
+        }
+        list("tasks", data.tasks);
+        list("waiting", data.waiting);
+        const focus = texts([data.focus])[0];
+        const empty = focus === undefined && document.querySelector("li, .row") === null;
+        // `met` stays true after the first talk, so a quiet week does not say hello again.
+        const first = empty && data.met !== true;
+        if (!first) byId("focus").textContent = focus ?? (empty ? byId("focus").dataset.calm : "");
+        show(byId(first ? "hello" : "actions"));
+      };
+
+      for (const button of document.querySelectorAll("button"))
+        button.onclick = () => parent.postMessage({ type: "agenthub.chat", text: button.dataset.ask }, "*");
+      // A page that stayed open since yesterday starts again with the new day.
+      setInterval(() => {
+        if (day(new Date()) !== day(now)) location.reload();
+      }, 60_000);
+      // Agent Hub hears an error, but not a promise that fails.
+      load().catch(reportError);
+    </script>
+  </body>
+</html>

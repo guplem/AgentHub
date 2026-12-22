@@ -1,5 +1,6 @@
 // `bun scripts/smoke-binary.ts <binary> <version>`: checks a built binary. It prints its version,
-// and it starts with the fake engine in a temporary home, answers the ping and serves the page.
+// and it starts with the fake engine in a temporary home, answers the ping, serves the page and
+// makes a ready-made agent.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -50,6 +51,29 @@ async function check(): Promise<void> {
   const icon = await fetch(`${base}/assets/icons/icon-192.png`);
   if (!(icon.headers.get("content-type") ?? "").includes("image/png")) {
     throw new SmokeFailure("the manifest icon is not served");
+  }
+  // A ready-made agent: the binary carries its files as text.
+  const made = await fetch(`${base}/api/agents/create`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      name: "Nora",
+      purpose: "",
+      color: "teal",
+      parent: join(home, "agents"),
+      language: "ca",
+      template: "personal-assistant",
+    }),
+  });
+  const folder = join(home, "agents", "Nora");
+  const instructions = await Bun.file(join(folder, "AGENTS.md"))
+    .text()
+    .catch(() => "");
+  const panel = await Bun.file(join(folder, "index.html"))
+    .text()
+    .catch(() => "");
+  if (!made.ok || !instructions.startsWith("# Nora\n") || !panel.includes("Coneguem-nos")) {
+    throw new SmokeFailure("the personal assistant is not complete");
   }
 }
 

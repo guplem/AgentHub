@@ -6,12 +6,14 @@ import {
   type AgentDefaults,
   type AgentDetail,
   type AgentEntry,
+  type AgentTemplateView,
 } from "../../../shared/agents.ts";
 import { del, get, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { FileListing } from "../../../shared/agent-files.ts";
 import { seedDemoAgents } from "./demo.ts";
 import { fileResponse, listFiles } from "./files.ts";
+import { templateViews } from "./templates/index.ts";
 import { createAgentRegistry, type AgentRegistry } from "./registry.ts";
 
 export { folderNameFor } from "./create.ts";
@@ -38,6 +40,9 @@ export const feature: ServerFeature = {
     return [
       get("/api/agents", (): Promise<AgentEntry[]> => agents.entries()),
       get("/api/agents/defaults", (): Promise<AgentDefaults> => agents.defaults()),
+      get("/api/agents/templates", async (): Promise<AgentTemplateView[]> =>
+        templateViews(await agents.list()),
+      ),
       post("/api/agents/add", AddAgentBody, ({ body }): Promise<Agent> => agents.add(body)),
       post("/api/agents/create", CreateAgentBody, ({ body }): Promise<Agent> => agents.create(body)),
       get("/api/agents/:id", ({ params }): Promise<AgentDetail> => agents.detail(params.id)),
