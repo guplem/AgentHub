@@ -1,8 +1,9 @@
 import { useId, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
+import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
-import { Icon } from "../../app/ui/index.ts";
+import { Button, Icon } from "../../app/ui/index.ts";
 import { useEngines } from "./data.ts";
 import { engineKeys, engineOrder } from "./flow.ts";
 import { enginePath, engineProducts, isReady } from "./health.ts";
@@ -12,7 +13,9 @@ interface Row {
   readonly engine: EngineName | null;
   readonly name: string;
   readonly text: string;
-  readonly needsSetup: boolean;
+  // The AI that its link prepares.
+  readonly setup: EngineName | null;
+  readonly ready: boolean | null;
 }
 
 // The AI of one agent: the same as all agents, or its own. Each one says honestly what it needs.
@@ -26,28 +29,46 @@ export function AgentEngine({
 }): ReactNode {
   const t = useT(messages);
   const id = useId();
-  const { list, defaultEngine } = useEngines();
+  const { list, defaultEngine, failed, reload } = useEngines();
   const shared = defaultEngine ?? list?.find(isReady)?.name ?? null;
+  const sharedInfo = list?.find((item) => item.name === shared);
+  // Null while the list loads: say nothing that may be wrong.
+  const readyOf = (info: EngineInfo | undefined): boolean | null => (list === null ? null : isReady(info));
   const rows: Row[] = [
     {
       engine: null,
+      setup: shared,
       name: t("agentSame"),
-      text: shared === null ? t("agentSameNone") : t("agentSameNow", { name: engineProducts[shared] }),
-      needsSetup: false,
+      text:
+        list === null
+          ? "…"
+          : shared === null
+            ? t("agentSameNone")
+            : t("agentSameNow", { name: engineProducts[shared] }),
+      ready: readyOf(sharedInfo),
     },
     ...engineOrder.map((engine) => {
       const info = list?.find((item) => item.name === engine);
       return {
         engine,
+        setup: engine,
         name: t(engineKeys[engine].name),
         text: t(engineKeys[engine].need),
-        needsSetup: info !== undefined && !isReady(info),
+        ready: readyOf(info),
       };
     }),
   ];
   return (
     <fieldset className="engine-rows">
       <legend className="engine-rows__legend">{t("agentAi")}</legend>
+      {failed && list === null && (
+        <div className="stack" role="alert">
+          <p>{t("loadFailed")}</p>
+          <Button size="sm" icon="refresh" onClick={reload}>
+            {t("tryAgain")}
+          </Button>
+        </div>
+      )}
       {rows.map((row, index) => {
         const key = `${id}-${String(index)}`;
         return (
@@ -73,9 +94,15 @@ export function AgentEngine({
                 </span>
               </span>
             </label>
-            {row.needsSetup && row.engine !== null && (
+            {row.ready === true && (
+              <span className="engine-row__ready">
+                <Icon name="check" size={18} />
+                {t("ready")}
+              </span>
+            )}
+            {row.ready === false && (
               <Link
-                to={enginePath(row.engine)}
+                to={enginePath(row.setup ?? undefined)}
                 className="engine-row__setup"
                 aria-label={t("prepareName", { name: row.name })}
               >
