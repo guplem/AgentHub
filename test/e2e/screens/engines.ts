@@ -103,7 +103,7 @@ export const screens: readonly Screen[] = [
       await cards(page);
       await pickEngine(page, "claude-code");
       await page.locator(".ui-card .ui-button--primary").last().click();
-      await expect(page.locator(".engine-ok")).toBeVisible();
+      await expect(page.locator(".engine-works")).toBeVisible();
     },
   },
 ];

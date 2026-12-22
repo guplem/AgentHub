@@ -1,7 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { EngineInfo, LoginInput, LoginOption, LoginStep } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, CopyButton, Disclosure, Icon, Spinner, TextField } from "../../app/ui/index.ts";
+import {
+  Button,
+  Card,
+  CopyButton,
+  Disclosure,
+  Icon,
+  Spinner,
+  StepTitle,
+  TextField,
+} from "../../app/ui/index.ts";
+import { isLocalPage } from "../remote/index.tsx";
 import { engineActions } from "./data.ts";
 import { engineKeys, loginChoices, optionKeys, optionNote } from "./flow.ts";
 import { messages } from "./messages.ts";
@@ -63,16 +73,26 @@ function Answer(props: {
 }
 
 // Draws one login step of any engine, and sends the person's answer.
-export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNode {
+export function LoginPart({
+  engine,
+  cancels = true,
+}: {
+  readonly engine: EngineInfo;
+  // False where the way back of the page ends the login.
+  readonly cancels?: boolean;
+}): ReactNode {
   const t = useT(messages);
   const name = t(engineKeys[engine.name].name);
   const [failed, setFailed] = useState(false);
   // True while one answer is on its way: a second tap waits.
   const [sending, setSending] = useState(false);
   const step: LoginStep = engine.login;
+  // The person went to the sign-in page, so now the field for its code has a use.
+  const [opened, setOpened] = useState(false);
   // A new step clears an old "that did not work".
   useEffect(() => {
     setFailed(false);
+    if (step.step === "idle" || step.step === "choose") setOpened(false);
   }, [step.step]);
   const act = (work: Promise<unknown>): Promise<void> => {
     setSending(true);
@@ -113,14 +133,21 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
           void answer({ kind: "choose", option: option.id });
         }}
       >
-        <span className="engine-card__name">{words === undefined ? option.label : t(words.name)}</span>
-        {note !== null && <span className="engine-card__need">{t(note)}</span>}
+        <span className="engine-card__words">
+          <span className="engine-card__name">{words === undefined ? option.label : t(words.name)}</span>
+          {note !== null && <span className="engine-card__need">{t(note)}</span>}
+        </span>
+        <Icon name="chevron-right" />
       </Card>
     );
   };
+  // A page that only this computer can finish is the main step here, and no use on a phone.
+  const here = isLocalPage(location.hostname);
+  const pastes = step.step === "open-url" && step.then === "paste";
+  const pasting = pastes && (opened || problem !== undefined);
   return (
     <div className="stack">
-      <h2 className="page__heading">{t("loginTitle", { name })}</h2>
+      <StepTitle>{step.step === "choose" ? t("howLogin") : t("loginTitle", { name })}</StepTitle>
       {failed && <p role="alert">{t("actionFailed")}</p>}
       {(step.step === "idle" || step.step === "done") && (
         <>
@@ -132,7 +159,6 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
       )}
       {step.step === "choose" && (
         <div className="stack" role="group" aria-label={t("howLogin")}>
-          <p>{t("howLogin")}</p>
           {choices.first.map(choice)}
           {choices.more.length > 0 && (
             <Disclosure label={t("moreWays")}>{choices.more.map(choice)}</Disclosure>
@@ -143,19 +169,42 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
         <div className="stack">
           {engine.name === "codex" && step.code !== null && <p>{t("codexCodeFirst")}</p>}
           {/* Where to open it comes first: a page that only this computer can finish is no use on a phone. */}
-          <p>{step.where === "this-computer" ? t("thisComputer") : t("anyDevice")}</p>
+          <p>
+            {t(
+              step.where === "this-computer" && !here
+                ? "thisComputer"
+                : pastes
+                  ? "openThenCode"
+                  : step.where === "this-computer"
+                    ? "openHere"
+                    : "anyDevice",
+            )}
+          </p>
           <a
-            className={`ui-button ui-button--${step.where === "this-computer" ? "secondary" : "primary"} ui-button--md`}
+            className={`ui-button ui-button--${(step.where === "this-computer" && !here) || pasting ? "secondary" : "primary"} ui-button--md`}
             href={step.url}
             aria-label={t("opensNewTab", { label: t("openPage") })}
             target="_blank"
             rel="noreferrer"
+            onClick={() => {
+              setOpened(true);
+            }}
           >
             <Icon name="external-link" size={20} />
             <span className="ui-button__text">{t("openPage")}</span>
           </a>
           {step.code !== null && <CopyCode code={step.code} t={t} />}
-          {step.then === "paste" ? (
+          {pastes && !pasting && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setOpened(true);
+              }}
+            >
+              {t("haveCode")}
+            </Button>
+          )}
+          {pasting && (
             <Answer
               label={t("codeLabel")}
               hint={t("codeHint")}
@@ -164,7 +213,8 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
               t={t}
               onSend={(code) => answer({ kind: "code", code })}
             />
-          ) : (
+          )}
+          {step.then === "wait" && (
             <p className="engine-waiting" aria-live="polite">
               <Spinner decorative />
               <span>{t("waiting")}</span>
@@ -202,7 +252,7 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
         </p>
       )}
       {step.step === "failed" && <Problem problem={step.problem} detail={step.detail} onRetry={start} />}
-      {step.step !== "idle" && step.step !== "done" && step.step !== "failed" && (
+      {cancels && step.step !== "idle" && step.step !== "done" && step.step !== "failed" && (
         <Button
           variant="ghost"
           onClick={() => {

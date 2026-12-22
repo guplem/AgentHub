@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
-import { Card, Steps } from "../../app/ui/index.ts";
+import { Button, StepCard, Steps } from "../../app/ui/index.ts";
 import { CheckPart } from "./CheckPart.tsx";
+import { EngineLogo } from "./EngineLogo.tsx";
+import { engineActions } from "./data.ts";
 import { partOf } from "./flow.ts";
 import { InstallPart } from "./InstallPart.tsx";
 import { LoginPart } from "./LoginPart.tsx";
@@ -11,22 +13,25 @@ export interface EngineSetupProps {
   readonly engine: EngineInfo;
   readonly defaultEngine: EngineName | null;
   readonly onReady?: () => void;
+  // The way to another AI, below the step. It also ends a login that runs.
+  readonly other?: { readonly label: string; readonly onPress: () => void };
 }
 
 const order = ["install", "login", "check"] as const;
 
 // The setup of one engine in three numbered steps: install, log in, check. It shows the step that
 // the engine's state needs, so a page reload or another device lands on the same step.
-export function EngineSetup({ engine, defaultEngine, onReady }: EngineSetupProps): ReactNode {
+export function EngineSetup({ engine, defaultEngine, onReady, other }: EngineSetupProps): ReactNode {
   const part = partOf(engine);
   if (part === "unavailable") return null;
   return (
     // A key per engine: another engine starts its steps fresh, with no answer of the last one.
-    <Card key={engine.name}>
+    <StepCard key={engine.name}>
       <div className="stack">
         <Steps current={order.indexOf(part) + 1} total={order.length} />
+        <EngineLogo engine={engine.name} />
         {part === "install" && <InstallPart engine={engine} />}
-        {part === "login" && <LoginPart engine={engine} />}
+        {part === "login" && <LoginPart engine={engine} cancels={other === undefined} />}
         {part === "check" && (
           <CheckPart
             engine={engine}
@@ -34,7 +39,19 @@ export function EngineSetup({ engine, defaultEngine, onReady }: EngineSetupProps
             {...(onReady === undefined ? {} : { onReady })}
           />
         )}
+        {other !== undefined && (
+          <Button
+            variant="ghost"
+            icon="chevron-left"
+            onClick={() => {
+              if (part === "login") void engineActions.cancelLogin(engine.name).catch(() => undefined);
+              other.onPress();
+            }}
+          >
+            {other.label}
+          </Button>
+        )}
       </div>
-    </Card>
+    </StepCard>
   );
 }

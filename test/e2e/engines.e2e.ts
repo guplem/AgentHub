@@ -20,7 +20,7 @@ test("install Pi, sign in with a key, check, and use it", async ({ page }) => {
   await page.getByLabel("OpenRouter key").fill("sk-or-example");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { name: "Check" }).click();
-  await expect(page.getByText("Pi (advanced) works.")).toBeVisible();
+  await expect(page.getByText("Pi (advanced) works")).toBeVisible();
   await page.getByRole("button", { name: "Use for my agents" }).click();
   await expect(page.getByText("Your agents use Pi (advanced).")).toBeVisible();
 });
@@ -33,7 +33,10 @@ test("a wrong code says what to do, and the right one logs in", async ({ page })
   // The subscription comes first, then the Console.
   await expect(page.locator(".engine-option").first()).toContainText("I pay for Claude: Pro or Max");
   await page.locator(".engine-option").first().click();
+  // The field for the code comes once it has a use.
   await expect(page.getByRole("link", { name: "Open the sign-in page" })).toBeVisible();
+  await expect(page.getByLabel("Code from the sign-in page")).toHaveCount(0);
+  await page.getByRole("button", { name: "I have the code" }).click();
   await page.getByLabel("Code from the sign-in page").fill("wrong");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("That code or key did not work.", { exact: false })).toBeVisible();

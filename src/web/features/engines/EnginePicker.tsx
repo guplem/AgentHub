@@ -3,47 +3,60 @@ import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Card, Icon } from "../../app/ui/index.ts";
-import { engineKeys, partOf } from "./flow.ts";
+import { EngineLogo } from "./EngineLogo.tsx";
+import { engineKeys, stateKey } from "./flow.ts";
 import { messages } from "./messages.ts";
 
 export interface EnginePickerProps {
   readonly engines: readonly EngineInfo[];
   readonly defaultEngine: EngineName | null;
+  // An AI that the person does not know yet gets other words, such as "None yet".
+  readonly names?: Readonly<Partial<Record<EngineName, { readonly name: string; readonly text: string }>>>;
+  // "all" also says that an AI needs its whole setup. "news" says only what saves the person work.
+  readonly states?: "all" | "news";
   readonly onPick: (name: EngineName) => void;
 }
 
-// Plain cards, one per engine: its name, what you need, and whether it is ready.
-export function EnginePicker({ engines, defaultEngine, onPick }: EnginePickerProps): ReactNode {
+// The AIs to choose from, in one column: the logo, the name, one short line, and how each is on this
+// computer.
+export function EnginePicker({
+  engines,
+  defaultEngine,
+  names = {},
+  states = "all",
+  onPick,
+}: EnginePickerProps): ReactNode {
   const t = useT(messages);
   return (
     <div className="engine-cards" role="list">
       {engines.map((engine) => {
         const keys = engineKeys[engine.name];
-        const part = partOf(engine);
-        const state =
-          part === "unavailable"
-            ? t("soon")
-            : engine.name === defaultEngine
-              ? t("inUse")
-              : part === "check"
-                ? t("ready")
-                : t("needsSetup");
+        const state = stateKey(engine, defaultEngine);
+        const good = state === "ready" || state === "inUse";
+        const words = names[engine.name] ?? { name: t(keys.name), text: t(keys.need) };
         return (
           <div role="listitem" key={engine.name}>
             <Card
               as="button"
               className="engine-card"
-              disabled={part === "unavailable"}
+              data-engine={engine.name}
+              disabled={!engine.available}
               onClick={() => {
                 onPick(engine.name);
               }}
             >
-              <span className="engine-card__name">{t(keys.name)}</span>
-              <span className="engine-card__need">{t(keys.need)}</span>
-              <span className={`engine-card__state engine-card__state--${part === "check" ? "ready" : part}`}>
-                {part === "check" && <Icon name="check-circle" size={18} />}
-                {state}
+              <EngineLogo engine={engine.name} size={56} />
+              <span className="engine-card__words">
+                <span className="engine-card__name">{words.name}</span>
+                <span className="engine-card__need">{words.text}</span>
+                {(states === "all" || state !== "needsSetup") && (
+                  <span className={`engine-card__state${good ? " engine-card__state--ready" : ""}`}>
+                    {good && <Icon name="check-circle" size={18} />}
+                    {t(state)}
+                  </span>
+                )}
               </span>
+              <Icon name="chevron-right" />
             </Card>
           </div>
         );
