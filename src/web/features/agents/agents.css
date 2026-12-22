@@ -219,12 +219,14 @@
   gap: 0 var(--space-3);
 }
 
-/* "Saved" stands at the right of the label of the field, so it moves nothing. */
-.agents-settings__name {
+/* "Saved" stands at the right of the first line, so it moves nothing. */
+.agents-settings__name,
+.agents-settings__ai {
   position: relative;
 }
 
-.agents-settings__name .agents-saved {
+.agents-settings__name .agents-saved,
+.agents-settings__ai > .agents-saved {
   position: absolute;
   top: 0;
   right: 0;

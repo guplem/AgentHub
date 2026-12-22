@@ -87,7 +87,7 @@ export function AgentSettings({
         </div>
       </Card>
       <Card>
-        <div ref={ai} className="stack">
+        <div ref={ai} className="stack agents-settings__ai">
           <AgentEngine
             value={agent.engine}
             onChange={(engine) => {
