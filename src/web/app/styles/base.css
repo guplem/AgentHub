@@ -61,14 +61,12 @@ button,
 
 /* A finger leaves no mouse behind, so only a mouse shows this one. */
 @media (hover: hover) {
-  button:hover:not(:disabled),
-  .press:hover:not(:disabled) {
+  :is(button, .ui-button, .press):hover:not(:disabled) {
     background-image: linear-gradient(var(--veil), var(--veil));
   }
 }
 
-button:active:not(:disabled),
-.press:active:not(:disabled) {
+:is(button, .ui-button, .press):active:not(:disabled) {
   background-image: linear-gradient(var(--veil-press), var(--veil-press));
 }
 
