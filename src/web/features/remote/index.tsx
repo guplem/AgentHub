@@ -8,7 +8,7 @@ import { RemoteOverlay } from "./RemoteOverlay.tsx";
 import "./remote.css";
 
 // Pieces that the first-run setup and settings embed.
-export { OpenOnDevice } from "./OpenOnDevice.tsx";
+export { AddressBlock } from "./OpenOnDevice.tsx";
 export { isLocalPage } from "./setup-steps.ts";
 export { DevicesList } from "./Devices.tsx";
 export { NotificationsSwitch } from "./NotificationsSwitch.tsx";

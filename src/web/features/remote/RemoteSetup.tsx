@@ -1,7 +1,16 @@
 import { type ReactNode } from "react";
 import type { RemoteStatus } from "../../../shared/remote.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, CopyButton, Disclosure, Icon, Spinner, Steps } from "../../app/ui/index.ts";
+import {
+  Button,
+  CopyButton,
+  Disclosure,
+  Icon,
+  Spinner,
+  StepCard,
+  Steps,
+  StepTitle,
+} from "../../app/ui/index.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { messages } from "./messages.ts";
 import { phoneStepNumber, setupTotal, stepNumber } from "./setup-steps.ts";
@@ -47,10 +56,10 @@ function Problem({ status }: { readonly status: RemoteStatus }): ReactNode {
 export function PhoneSteps({ status }: { readonly status: RemoteStatus }): ReactNode {
   const t = useT(connectMessages);
   return (
-    <Card>
+    <StepCard>
       <div className="stack">
         <Steps current={phoneStepNumber} total={setupTotal} />
-        <h2 className="page__heading">{t("phoneTitle")}</h2>
+        <StepTitle>{t("phoneTitle")}</StepTitle>
         <ol className="remote-steps">
           <li>{t("phoneInstall")}</li>
           <li>
@@ -62,7 +71,7 @@ export function PhoneSteps({ status }: { readonly status: RemoteStatus }): React
           <li>{t("phoneOpen")}</li>
         </ol>
       </div>
-    </Card>
+    </StepCard>
   );
 }
 
@@ -83,7 +92,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
     failed: t("failedTitle"),
   };
   return (
-    <Card>
+    <StepCard>
       <div className="stack remote-setup">
         {status.broken && (
           <div className="remote-broken" role="note">
@@ -93,11 +102,8 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
             </Button>
           </div>
         )}
-        <Steps current={stepNumber(step)} total={setupTotal} title={t("onComputer")} />
-        <span className="remote-pairing__icon">
-          <Icon name="laptop" size={32} />
-        </span>
-        <h2 className="page__heading">{titles[step]}</h2>
+        <Steps current={stepNumber(step)} total={setupTotal} />
+        <StepTitle>{titles[step]}</StepTitle>
         {step === "install" && (
           <>
             <p>{t("installText")}</p>
@@ -165,6 +171,6 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
           </p>
         )}
       </div>
-    </Card>
+    </StepCard>
   );
 }

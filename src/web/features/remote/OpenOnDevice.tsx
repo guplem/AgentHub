@@ -22,7 +22,16 @@ function QrCode({ address }: { readonly address: string }): ReactNode {
 }
 
 // An address in large type with a copy button, and a share button where the device has one.
-export function AddressBlock({ address, qr }: { readonly address: string; readonly qr: boolean }): ReactNode {
+export function AddressBlock({
+  address,
+  qr,
+  quiet = false,
+}: {
+  readonly address: string;
+  readonly qr: boolean;
+  // True where another button is the main one.
+  readonly quiet?: boolean;
+}): ReactNode {
   const t = useT(connectMessages);
   const toast = useToast();
   const [canShare] = useState(() => typeof navigator.share === "function");
@@ -45,7 +54,7 @@ export function AddressBlock({ address, qr }: { readonly address: string; readon
         {address}
       </p>
       <div className="remote-actions">
-        <Button variant="primary" icon="copy" onClick={copy}>
+        <Button variant={quiet ? "secondary" : "primary"} icon="copy" onClick={copy}>
           {t("copy")}
         </Button>
         {canShare && (
