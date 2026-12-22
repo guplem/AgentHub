@@ -82,8 +82,8 @@ export const screens: readonly Screen[] = [
       await page.getByText(t("firstText")).waitFor();
     },
     after: async (page: Page): Promise<void> => {
-      const id = new URL(page.url()).pathname.split("/")[2] ?? "";
-      await page.request.delete(`/api/agents/${id}`);
+      const { origin, pathname } = new URL(page.url());
+      await page.request.delete(`${origin}/api/agents/${pathname.split("/")[2] ?? ""}`);
     },
   },
   {
