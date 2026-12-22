@@ -1,30 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { z } from "zod";
 import { PushInfo } from "../../../shared/remote.ts";
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
-import { keyBytes, platformOf, pushSupport } from "./phone.ts";
+import { keyBytes } from "./phone.ts";
 import { phoneMessages } from "./phone-messages.ts";
-import { isStandalone } from "./use-service-worker.ts";
-
-// The worker may never start, such as in a private window: give up after a while.
-function workerReady(): Promise<ServiceWorkerRegistration> {
-  return Promise.race([
-    navigator.serviceWorker.ready,
-    new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error("The service worker did not start."));
-      }, 10_000);
-    }),
-  ]);
-}
-
-async function currentSubscription(): Promise<PushSubscription | null> {
-  const registration = await workerReady();
-  return registration.pushManager.getSubscription();
-}
+import { currentSubscription, usePush, workerReady } from "./use-push.ts";
 
 function sameKey(had: ArrayBuffer | null, wanted: Uint8Array): boolean {
   if (had === null) return false;
@@ -37,26 +20,10 @@ export function NotificationsSwitch(): ReactNode {
   const t = useT(phoneMessages);
   const toast = useToast();
   const { language } = usePreferences();
-  const support = pushSupport({
-    platform: platformOf(navigator.userAgent, navigator.maxTouchPoints),
-    standalone: isStandalone(),
-    hasPushManager: "PushManager" in window && "serviceWorker" in navigator,
-    secure: window.isSecureContext,
-  });
-  const [on, setOn] = useState(false);
+  const { support, on: known, setOn } = usePush();
+  const on = known === true;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"blocked" | "failed" | null>(null);
-  useEffect(() => {
-    if (support !== "ready") return;
-    void currentSubscription().then(async (subscription) => {
-      if (subscription === null) return;
-      const info = await api.get(
-        `/api/remote/push?endpoint=${encodeURIComponent(subscription.endpoint)}`,
-        PushInfo,
-      );
-      setOn(info.subscribed);
-    });
-  }, [support]);
   if (support === "needs-install") return <p>{t("pushNeedsInstall")}</p>;
   if (support === "unsupported") return <p className="page__note">{t("pushUnsupported")}</p>;
 

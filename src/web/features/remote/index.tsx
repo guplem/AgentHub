@@ -9,8 +9,8 @@ import "./remote.css";
 
 // Pieces that the first-run setup and settings embed.
 export { AddressBlock } from "./OpenOnDevice.tsx";
-export { DevicesList } from "./Devices.tsx";
 export { NotificationsSwitch } from "./NotificationsSwitch.tsx";
+export { DevicesRow, NotificationsRow } from "./Rows.tsx";
 export { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
 export { useRemoteStatus } from "./use-remote-status.ts";
 

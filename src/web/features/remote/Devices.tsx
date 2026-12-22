@@ -58,8 +58,8 @@ function RemoveDialog({
   );
 }
 
-// The paired devices, with a remove action. Settings and the setup embed it.
-export function DevicesList(): ReactNode {
+// The paired devices, with a remove action.
+function DevicesList(): ReactNode {
   const t = useT(messages);
   const { language } = usePreferences();
   const devices = useApi("/api/remote/devices", Devices);

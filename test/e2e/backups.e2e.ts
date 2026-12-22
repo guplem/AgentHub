@@ -32,9 +32,9 @@ test("Back goes one step in a restore, and the steps name the agent and the copy
 
 test("settings name the agent that is not copied, and lead to the backups", async ({ page }) => {
   await page.goto("/settings");
-  await expect(page.getByText("All but Invoices are safe")).toBeVisible();
-  await expect(page.getByText("All your agents are safe")).toHaveCount(0);
-  await page.getByRole("link", { name: "See my backups" }).click();
+  await expect(page.locator('[data-area="backups"]')).toContainText("Invoices is not copied");
+  await expect(page.getByText("All safe")).toHaveCount(0);
+  await page.locator('[data-area="backups"]').click();
   await expect(page).toHaveURL(path);
   await expect(page.getByText("Backup disk", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("switch", { name: "Invoices" })).toHaveAttribute("aria-checked", "false");

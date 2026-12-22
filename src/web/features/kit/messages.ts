@@ -2,6 +2,9 @@ import { defineMessages } from "../../app/i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    rowNote: "All safe",
+    rowTitle: "Backups",
+    rows: "Lines of a list",
     moreText: "Most people do not need this.",
     moreLabel: "More ways to sign in",
     more: "One line that hides the rest",
@@ -81,6 +84,9 @@ export const messages = defineMessages({
     avatars: "Avatars",
   },
   es: {
+    rowNote: "Todo a salvo",
+    rowTitle: "Copias de seguridad",
+    rows: "Líneas de una lista",
     moreText: "Casi nadie lo necesita.",
     moreLabel: "Otras formas de iniciar sesión",
     more: "Una línea que esconde el resto",
@@ -160,6 +166,9 @@ export const messages = defineMessages({
     avatars: "Avatares",
   },
   ca: {
+    rowNote: "Tot protegit",
+    rowTitle: "Còpies de seguretat",
+    rows: "Línies d'una llista",
     moreText: "Gairebé ningú no ho necessita.",
     moreLabel: "Altres maneres d'iniciar sessió",
     more: "Una línia que amaga la resta",

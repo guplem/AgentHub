@@ -3,7 +3,7 @@ import type { BackupsView } from "../../../shared/backups.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
-import { Button, Card, EmptyState, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, Card, EmptyState, Icon, Row, Spinner } from "../../app/ui/index.ts";
 import { BackupChoices } from "./Agents.tsx";
 import { useBackups, type Backups } from "./data.ts";
 import { messages } from "./messages.ts";
@@ -11,7 +11,9 @@ import { BackupPlaces } from "./Places.tsx";
 import { safeMessages } from "./safe-messages.ts";
 import { hasPicked, homeKey, programName } from "./words.ts";
 import type { GitHubLogin } from "./use-github.ts";
-import { StateCard, StateLine } from "./StateCard.tsx";
+import { headline, uncopied, type Headline } from "./state.ts";
+import { StateCard } from "./StateCard.tsx";
+import { stateMessages } from "./state-messages.ts";
 
 function Loading({ backups }: { readonly backups: Backups }): ReactNode {
   const t = useT(messages);
@@ -96,22 +98,25 @@ export function BackupsPlaces({ login }: { readonly login?: GitHubLogin }): Reac
   return <BackupPlaces view={view} onChange={backups.set} more={false} login={login} />;
 }
 
-// One card for the settings page: how the backups are, and the way to them.
-export function BackupsSummary(): ReactNode {
+// The line of the settings: how the backups are, in a few words.
+export function BackupsRow({ alert }: { readonly alert: boolean }): ReactNode {
   const t = useT(messages);
-  const { view, failed } = useBackups();
+  const tState = useT(stateMessages);
+  const { view } = useBackups();
+  const left = view === undefined ? [] : uncopied(view);
+  const key = view === undefined ? null : headline(view);
+  // One name fits in the line. More do not.
+  const note =
+    key === null
+      ? null
+      : key === "state-all-but" && left.length > 1
+        ? tState("row-all-but-many", { count: left.length })
+        : tState(`row-${key.slice("state-".length) as RowState}`, {
+            name: left[0]?.name ?? "",
+            count: left.length,
+          });
   return (
-    <Card>
-      <div className="stack">
-        <h2 className="page__heading">{t("title")}</h2>
-        {/* Settings tells a problem at the top of the page, with the way to its fix. */}
-        {view !== undefined && view.state !== "problem" && <StateLine view={view} />}
-        {view === undefined && failed && <p className="page__note">{t("loadFailed")}</p>}
-        <Link to="/settings/backups" className="ui-button ui-button--secondary ui-button--md">
-          <Icon name="shield" size={20} />
-          <span className="ui-button__text">{t("seeBackups")}</span>
-        </Link>
-      </div>
-    </Card>
+    <Row area="backups" to="/settings/backups" icon="shield" title={t("title")} note={note} alert={alert} />
   );
 }
+type RowState = Headline extends `state-${infer Name}` ? Name : never;

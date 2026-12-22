@@ -3,6 +3,12 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
+    rowBroken: "They cannot connect",
+    rowAway: "{count} devices, not connected now",
+    rowMany: "{count} connected",
+    rowOne: "1 connected",
+    rowReady: "Ready for your phone",
+    rowNone: "Not set up yet",
     accountWhy:
       "Tailscale does not let Agent Hub use it. This usually happens when another user of this computer uses Tailscale.",
     accountTitle: "Sign in to Tailscale again",
@@ -75,6 +81,12 @@ export const connectMessages = defineMessages({
     live: "This page moves on by itself when you finish a step.",
   },
   es: {
+    rowBroken: "No se pueden conectar",
+    rowAway: "{count} dispositivos, ahora sin conexión",
+    rowMany: "{count} conectados",
+    rowOne: "1 conectado",
+    rowReady: "Listo para tu móvil",
+    rowNone: "Aún sin configurar",
     accountWhy:
       "Tailscale no deja que Agent Hub lo use. Suele pasar cuando otro usuario de este ordenador usa Tailscale.",
     accountTitle: "Vuelve a iniciar sesión en Tailscale",
@@ -150,6 +162,12 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
+    rowBroken: "No es poden connectar",
+    rowAway: "{count} dispositius, ara sense connexió",
+    rowMany: "{count} connectats",
+    rowOne: "1 connectat",
+    rowReady: "A punt per al teu mòbil",
+    rowNone: "Encara sense configurar",
     accountWhy:
       "Tailscale no deixa que Agent Hub el faci servir. Sol passar quan un altre usuari d'aquest ordinador fa servir Tailscale.",
     accountTitle: "Torna a iniciar sessió a Tailscale",

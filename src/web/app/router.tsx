@@ -48,6 +48,7 @@ export interface LinkProps {
   readonly children: ReactNode;
   readonly "aria-current"?: "page";
   readonly "aria-label"?: string;
+  readonly "data-area"?: string;
 }
 
 export function Link({ to, className, children, ...rest }: LinkProps): ReactNode {

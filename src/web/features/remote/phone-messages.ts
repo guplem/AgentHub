@@ -3,6 +3,10 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of the app on the phone: install it, and notifications.
 export const phoneMessages = defineMessages({
   en: {
+    rowInstall: "First add Agent Hub to the home screen",
+    rowNever: "Not in this browser",
+    rowOff: "Off, on this device",
+    rowOn: "On, on this device",
     installTitle: "Add Agent Hub to your home screen",
     installText: "It then opens like any app, with its own icon.",
     installed: "Agent Hub is installed on this device.",
@@ -38,6 +42,10 @@ export const phoneMessages = defineMessages({
     pushTestSent: "A test notice is on its way.",
   },
   es: {
+    rowInstall: "Antes añade Agent Hub a la pantalla de inicio",
+    rowNever: "No en este navegador",
+    rowOff: "Desactivadas en este dispositivo",
+    rowOn: "Activadas en este dispositivo",
     installTitle: "Añade Agent Hub a tu pantalla de inicio",
     installText: "Así se abrirá como cualquier app, con su propio icono.",
     installed: "Agent Hub está instalado en este dispositivo.",
@@ -73,6 +81,10 @@ export const phoneMessages = defineMessages({
     pushTestSent: "El aviso de prueba está en camino.",
   },
   ca: {
+    rowInstall: "Abans afegeix Agent Hub a la pantalla d'inici",
+    rowNever: "No en aquest navegador",
+    rowOff: "Desactivades en aquest dispositiu",
+    rowOn: "Activades en aquest dispositiu",
     installTitle: "Afegeix Agent Hub a la pantalla d'inici",
     installText: "Després s'obre com qualsevol app, amb la seva pròpia icona.",
     installed: "Agent Hub està instal·lat en aquest dispositiu.",

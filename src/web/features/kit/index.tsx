@@ -8,6 +8,8 @@ import {
   EmptyState,
   Markdown,
   Progress,
+  Row,
+  Rows,
   Spinner,
   Steps,
   TabPanel,
@@ -50,6 +52,14 @@ function Page(): ReactNode {
           <div style={columnStyle}>
             <Card>{t("cardText")}</Card>
             <Card as="button">{t("cardButton")}</Card>
+          </div>
+        </Section>
+        <Section title={t("rows")}>
+          <div style={columnStyle}>
+            <Rows>
+              <Row to="/kit" icon="shield" title={t("rowTitle")} note={t("rowNote")} />
+              <Row to="/kit" icon="laptop" title={t("rowTitle")} note={t("rowNote")} alert />
+            </Rows>
           </div>
         </Section>
         <Section title={t("tabs")}>

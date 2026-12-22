@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    rowNone: "Not chosen yet",
     openHere: "Sign in on the page that opens. Then come back here.",
     installFailed: "{name} is not installed yet",
     openThenCode: "Sign in on that page. It then shows a code. Copy it and come back here.",
@@ -32,8 +33,6 @@ export const messages = defineMessages({
     healthEngineText: "The agents that use it cannot answer until you fix this.",
     healthLoginFix: "Sign in",
     healthMissingFix: "Install it",
-    summaryNone: "No AI is ready yet.",
-    summaryChange: "Change or check the AI",
     back: "Settings",
     title: "AI",
     opensNewTab: "{label} (opens a new tab)",
@@ -107,6 +106,7 @@ export const messages = defineMessages({
     problemFailed: "Something went wrong. Try again.",
   },
   es: {
+    rowNone: "Aún sin elegir",
     openHere: "Inicia sesión en la página que se abre. Después vuelve aquí.",
     installFailed: "{name} todavía no está instalado",
     openThenCode: "Inicia sesión en esa página. Después te muestra un código: cópialo y vuelve aquí.",
@@ -137,8 +137,6 @@ export const messages = defineMessages({
     healthEngineText: "Los agentes que lo usan no podrán responder hasta que lo arregles.",
     healthLoginFix: "Iniciar sesión",
     healthMissingFix: "Instalarlo",
-    summaryNone: "Todavía no hay ninguna IA lista.",
-    summaryChange: "Cambiar o comprobar la IA",
     back: "Ajustes",
     title: "IA",
     opensNewTab: "{label} (se abre en una pestaña nueva)",
@@ -213,6 +211,7 @@ export const messages = defineMessages({
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
   ca: {
+    rowNone: "Encara sense triar",
     openHere: "Inicia sessió a la pàgina que s'obre. Després torna aquí.",
     installFailed: "{name} encara no està instal·lat",
     openThenCode: "Inicia sessió en aquella pàgina. Després et mostra un codi: copia'l i torna aquí.",
@@ -243,8 +242,6 @@ export const messages = defineMessages({
     healthEngineText: "Els agents que el fan servir no podran respondre fins que ho arreglis.",
     healthLoginFix: "Inicia sessió",
     healthMissingFix: "Instal·la'l",
-    summaryNone: "Encara no hi ha cap IA a punt.",
-    summaryChange: "Canvia o comprova la IA",
     back: "Configuració",
     title: "IA",
     opensNewTab: "{label} (s'obre en una pestanya nova)",

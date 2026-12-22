@@ -1,17 +1,50 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { ready, setEngine } from "./engines-demo.ts";
 
 const mark = "Something needs your attention";
 
-test("all is well: no red mark, and every area has its card and its page", async ({ page }) => {
+const row = (page: Page, area: string): Locator => page.locator(`[data-area="${area}"]`);
+
+test("all is well: a short list with the state of each area, and each leads to its page", async ({
+  page,
+}) => {
   await page.goto("/settings");
-  const headings = ["AI", "Other devices and notifications", "Backups", "This computer", "Appearance"];
-  for (const name of headings) await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(row(page, "ai")).toContainText("Claude");
+  await expect(row(page, "backups")).toContainText("Invoices is not copied");
+  await expect(row(page, "devices")).toContainText("2 devices, not connected now");
+  await expect(row(page, "computer")).toContainText("Starts with the computer");
+  await expect(row(page, "look")).toContainText("Like my device");
   await expect(page.getByRole("img", { name: mark })).toHaveCount(0);
-  await page.getByRole("link", { name: "Change or check the AI" }).click();
-  await expect(page.getByRole("heading", { name: "AI", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Settings" }).first().click();
-  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+  for (const [area, title] of [
+    ["ai", "AI"],
+    ["devices", "Other devices"],
+    ["notifications", "Notifications"],
+    ["backups", "Backups"],
+    ["computer", "This computer"],
+    ["look", "Look and language"],
+  ] as const) {
+    await row(page, area).click();
+    await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
+    await page.goBack();
+  }
+});
+
+test("the list fits a laptop, and nearly a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await page.goto("/settings");
+  await expect(row(page, "setup")).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(row(page, "look")).toBeInViewport({ ratio: 1 });
+});
+
+test("the colours and the language change at once on their own page", async ({ page }) => {
+  await page.goto("/settings/look");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("radio", { name: "Español" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Aspecto e idioma" })).toBeVisible();
+  await page.getByRole("link", { name: "Ajustes" }).first().click();
+  await expect(row(page, "look")).toContainText("Oscuro · Español");
 });
 
 test("a login that ended shows a red mark, and one tap leads to that login", async ({ page }) => {
@@ -24,7 +57,8 @@ test("a login that ended shows a red mark, and one tap leads to that login", asy
     await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
     await expect(page.getByText("ChatGPT asks you to sign in again")).toBeVisible();
     await expect(page.locator(".settings-problem .engine-logo img")).toBeVisible();
-    await expect(page.locator('[data-area="ai"]')).toHaveAttribute("data-broken", "true");
+    await expect(row(page, "ai").getByRole("img", { name: mark })).toBeVisible();
+    await expect(row(page, "backups").getByRole("img", { name: mark })).toHaveCount(0);
     await page.getByRole("link", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Sign in to ChatGPT" })).toBeVisible();
   } finally {

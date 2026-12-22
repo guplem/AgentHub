@@ -4,7 +4,11 @@ import type { Screen } from "../screen.ts";
 const demo = (page: Page, scene: string): Promise<unknown> =>
   page.request.post(new URL("/api/backups/demo", page.url()).toString(), { data: { scene } });
 
+const listed = (page: Page): Promise<void> => page.locator('[data-area="backups"] .ui-row__note').waitFor();
+
 export const screens: readonly Screen[] = [
+  { name: "settings", path: "/settings", prepare: listed },
+  { name: "settings-look", path: "/settings/look" },
   {
     // A full backup disk, and updates that fail since long ago.
     name: "settings-attention",

@@ -77,10 +77,8 @@ export const messages = defineMessages({
     readyAgents: "See my agents",
     readyLater: "You left this for later: {parts}. You find it in Settings.",
     cardAgain: "Run the setup again",
-    cardAgainText: "Go through the five parts once more. Nothing is lost.",
     cardOn: "Go on with the setup",
     cardOnText: "It is not finished yet.",
-    cardTitle: "Setup",
   },
   es: {
     safeHomeText: "Si se estropea el disco donde está su carpeta, los pierdes.",
@@ -158,10 +156,8 @@ export const messages = defineMessages({
     readyAgents: "Ver mis agentes",
     readyLater: "Has dejado para más tarde: {parts}. Lo encontrarás en Ajustes.",
     cardAgain: "Repetir la preparación",
-    cardAgainText: "Vuelve a pasar por las cinco partes. No se pierde nada.",
     cardOn: "Seguir con la preparación",
     cardOnText: "Todavía no está terminada.",
-    cardTitle: "Preparación",
   },
   ca: {
     safeHomeText: "Si s'espatlla el disc on hi ha la seva carpeta, els perds.",
@@ -239,9 +235,7 @@ export const messages = defineMessages({
     readyAgents: "Mostra els meus agents",
     readyLater: "Has deixat per a més tard: {parts}. Ho trobaràs a Configuració.",
     cardAgain: "Repeteix la preparació",
-    cardAgainText: "Torna a passar per les cinc parts. No es perd res.",
     cardOn: "Continua la preparació",
     cardOnText: "Encara no està acabada.",
-    cardTitle: "Preparació",
   },
 });
