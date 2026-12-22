@@ -131,6 +131,7 @@ export const screens: readonly Screen[] = [
   step("ai-login-paste", "ai", async (page) => {
     await login("claude-code", ".engine-option")(page);
     await page.locator(".engine-option").first().click();
+    await page.locator('a[href*="login"]').waitFor();
     await page.locator(".setup__step .ui-button--ghost").first().click();
     await page.locator(".ui-field").first().waitFor();
   }),
