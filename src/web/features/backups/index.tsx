@@ -8,6 +8,7 @@ import "./backups.css";
 import { BackupsSettings } from "./BackupsSettings.tsx";
 import { useBackupHealth } from "./data.ts";
 import { messages } from "./messages.ts";
+import { BackupNote, FolderNote } from "./Notes.tsx";
 import { RestoreAgent } from "./RestoreAgent.tsx";
 import { restoreMessages } from "./restore-messages.ts";
 
@@ -16,6 +17,7 @@ export { BackupsSummary } from "./BackupsSettings.tsx";
 export { BackupsSetup } from "./BackupsSettings.tsx";
 export { StateLine as BackupsState } from "./StateCard.tsx";
 export { useBackups } from "./data.ts";
+export { hasPicked } from "./words.ts";
 export { RestoreAgent } from "./RestoreAgent.tsx";
 
 function BackupsPage({ rest }: PageProps): ReactNode {
@@ -41,4 +43,5 @@ export const feature: WebFeature = {
   path: "/settings/backups",
   Page: BackupsPage,
   useHealth: useBackupHealth,
+  agent: { FolderNote, BackupNote },
 };

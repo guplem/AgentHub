@@ -4,8 +4,7 @@ import { BackupsView, historyDayChoices, type BackupAgent } from "../../../share
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Choice, Toggle, useToast } from "../../app/ui/index.ts";
-import { useAgo } from "./data.ts";
-import { githubMessages } from "./github-messages.ts";
+import { useAgentStatus } from "./status.ts";
 import { fileLabel } from "./words.ts";
 import { messages } from "./messages.ts";
 
@@ -25,17 +24,7 @@ function AgentRow({
   readonly onSwitch: (on: boolean) => void;
 }): ReactNode {
   const t = useT(messages);
-  const tGitHub = useT(githubMessages);
-  const ago = useAgo();
-  const status = !agent.backup
-    ? t("agentOff")
-    : agent.problem !== null
-      ? t(`agent-${agent.problem}`)
-      : agent.lastCopyAt === null
-        ? agent.ownCopy
-          ? tGitHub("ownCopy")
-          : t("agentNever")
-        : t("agentCopied", { when: ago(agent.lastCopyAt) });
+  const status = useAgentStatus()(agent);
   return (
     <li className="backups-agent">
       <AgentAvatar color={agent.color} icon={agent.icon} />

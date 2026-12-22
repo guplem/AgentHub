@@ -54,6 +54,10 @@ export interface AgentExtension {
   // After the person made a new agent: the address to open next, such as a chat with a prepared
   // prompt that finishes the agent. Null to let another feature answer, or the agent page open.
   readonly afterCreate?: (agent: Agent, purpose: string) => string | null;
+  // Says something about a folder before the person puts an agent in it, such as its backup.
+  readonly FolderNote?: ComponentType<{ readonly folder: string }>;
+  // Says how the backup of one agent is, in its settings.
+  readonly BackupNote?: ComponentType<{ readonly agent: Agent }>;
 }
 
 // Something that is broken and needs the person: what happened, what to do, and the page that

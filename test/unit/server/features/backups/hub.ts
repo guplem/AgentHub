@@ -1,14 +1,24 @@
 // A running app with fast backups, and one agent on a real temporary disk.
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, realpath } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { createBackupsFeature } from "../../../../../src/server/features/backups/index.ts";
-import type { BackupTimes } from "../../../../../src/server/features/backups/manager.ts";
+import type { BackupTimes } from "../../../../../src/server/features/backups/times.ts";
 import type { ServerFeature } from "../../../../../src/server/services.ts";
 import { feature as agents } from "../../../../../src/server/features/agents/index.ts";
 import { Agent } from "../../../../../src/shared/agents.ts";
 import { BackupsView } from "../../../../../src/shared/backups.ts";
+import type { Surroundings } from "../../../../../src/server/features/backups/guard.ts";
 import { put } from "./disk.ts";
+
+// The data home and the agents are on one disk. Any other folder beside them is a disk of its own.
+export const twoDisks = (root: string): Surroundings => ({
+  synced: () => Promise.resolve([]),
+  diskOf: async (path) => {
+    const first = relative(await realpath(root), path).split(sep)[0] ?? "";
+    return first === "home" || first === "agents" ? "main" : first;
+  },
+});
 
 export const fast: BackupTimes = {
   settleMs: 60,
@@ -34,6 +44,7 @@ export async function startHub(
   root: string,
   times: Partial<BackupTimes> = {},
   more: readonly ServerFeature[] = [],
+  around: Partial<Surroundings> = {},
 ): Promise<Hub> {
   const app = await startApp({
     env: {
@@ -43,7 +54,11 @@ export async function startHub(
       AGENTHUB_GITHUB: "fake",
       AGENTHUB_LANG: "en",
     },
-    features: [agents, createBackupsFeature({ ...fast, ...times }), ...more],
+    features: [
+      agents,
+      createBackupsFeature({ ...fast, ...times }, () => ({ ...twoDisks(root), ...around })),
+      ...more,
+    ],
   });
   const place = join(root, "Disco de seguridad");
   await mkdir(place, { recursive: true });

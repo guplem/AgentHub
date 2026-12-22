@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from "react";
 import { Agent, type UpdateAgentBody } from "../../../shared/agents.ts";
+import { useFeatures } from "../../app/agents-context.tsx";
 import { api } from "../../app/api.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
@@ -22,6 +23,7 @@ export function AgentSettings({
   const t = useT(messages);
   const toast = useToast();
   const { navigate } = useRouter();
+  const features = useFeatures();
   const [name, setName] = useState(agent.name);
   const [asking, setAsking] = useState(false);
   const [askingTrust, setAskingTrust] = useState(false);
@@ -130,6 +132,9 @@ export function AgentSettings({
             checked={agent.backup}
             onChange={(on) => void save({ backup: on })}
           />
+          {features.map(({ id, agent: add }) =>
+            add?.BackupNote === undefined ? null : <add.BackupNote key={id} agent={agent} />,
+          )}
         </div>
       </Card>
       <Card>

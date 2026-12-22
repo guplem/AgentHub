@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { PairingRequest, pairingRequested, pairingSettled } from "../../../shared/remote.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
@@ -18,13 +18,27 @@ export function PairingPrompt(): ReactNode {
   const [code, setCode] = useState("");
   const [wrong, setWrong] = useState(false);
   const [busy, setBusy] = useState(false);
+  // How many news came. A list that is older than the last one would hide a device that waits.
+  const news = useRef(0);
   useEffect(() => {
-    api.get("/api/remote/pairing", Pending).then(setRequests, () => undefined);
+    const load = (): void => {
+      const before = news.current;
+      api.get("/api/remote/pairing", Pending).then(
+        (list) => {
+          if (news.current === before) setRequests(list);
+          else load();
+        },
+        () => undefined,
+      );
+    };
+    load();
   }, []);
   useEvent(pairingRequested, (request) => {
+    news.current += 1;
     setRequests((current) => [...current.filter((entry) => entry.id !== request.id), request]);
   });
   useEvent(pairingSettled, ({ id }) => {
+    news.current += 1;
     setRequests((current) => current.filter((entry) => entry.id !== id));
   });
   // A request that ended leaves the screen by itself.

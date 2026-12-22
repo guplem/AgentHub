@@ -1,9 +1,10 @@
 // The small steps of a restore on the disk, and what a failure of one means for the person.
 import { rm, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import type { RestoreProblem } from "../../../shared/backups.ts";
+import { inBackupFolder } from "../../../shared/protection.ts";
 import { AgentFailure, codeOf, PlaceFailure } from "./problems.ts";
-import { fullPath } from "./scan.ts";
+import { fullPath, realOf, within } from "./scan.ts";
 
 export class RestoreFailure extends Error {
   constructor(readonly reason: RestoreProblem) {
@@ -32,4 +33,17 @@ export function problemOf(error: unknown): RestoreProblem {
   const code = codeOf(error);
   if (code === "ENOSPC" || code === "EDQUOT") return "full";
   return ["EACCES", "EPERM", "EROFS", "ENOENT", "ENOTDIR"].includes(code) ? "cannot-write" : "damaged";
+}
+
+// Refuses a place for a new agent that is inside a backup.
+export async function checkParent(parent: string, roots: readonly string[]): Promise<void> {
+  if (!isAbsolute(parent)) throw new RestoreFailure("cannot-write");
+  // The nearest folder that is there tells where a new one would be.
+  let there = parent;
+  while (!(await exists(there)) && dirname(there) !== there) there = dirname(there);
+  const real = await realOf(there);
+  if (inBackupFolder(real) || inBackupFolder(parent)) throw new RestoreFailure("bad-parent");
+  for (const root of roots) {
+    if (within(await realOf(root).catch(() => root), real)) throw new RestoreFailure("bad-parent");
+  }
 }

@@ -87,6 +87,9 @@ Languages: English, Spanish and Catalan, chosen from the device.
 ## Backups
 
 - **Folders:** the person picks one or more folders: a second disk, a Google Drive, OneDrive or Dropbox folder, a network folder. Each gets a live copy of every agent, updated shortly after each change, replacing the earlier copy. A `history/` folder beside it gets one compressed copy per agent per day, for the last 14 days.
+- **A folder that a cloud program keeps online** (Google Drive, OneDrive, Dropbox) already protects the agents in it. The owner decided on 2026-12-22 that Agent Hub takes the place of an agent into account. Such an agent gets no second copy in the same cloud. It still gets a daily copy, because the program also copies a mistake. That copy stays on this computer. Its chats, which live outside its folder, go to the cloud place that the person picked.
+- **Honest words:** each agent says what protects it. A copy on the same disk is allowed, and Agent Hub says that it does not help when the disk breaks. An agent that lives directly on the backup disk is not protected. When the person adds a folder, Agent Hub says at once whether it has a backup.
+- Agents may live in a backup place, but never inside `Agent Hub Backup/`.
 - **GitHub:** a private repository, with a guided setup that starts from creating the account.
 - Backups can be switched per agent, with one general switch.
 - **Restore:** a simple "Restore an agent from a backup" action, which also moves agents to a new computer.

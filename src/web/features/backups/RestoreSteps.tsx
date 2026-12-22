@@ -16,6 +16,7 @@ import { githubMessages } from "./github-messages.ts";
 import { GitHubConnect } from "./GitHub.tsx";
 import { useGitHub } from "./use-github.ts";
 import { dayText } from "./restore-flow.ts";
+import { messages } from "./messages.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { folderName } from "./words.ts";
 
@@ -74,6 +75,7 @@ export function WhereStep({
 }): ReactNode {
   const t = useT(restoreMessages);
   const tGitHub = useT(githubMessages);
+  const tBackups = useT(messages);
   const way = useFolderWay();
   const [picking, setPicking] = useState(false);
   const github = useGitHub();
@@ -101,13 +103,13 @@ export function WhereStep({
         />
       ) : null}
       {view?.places
-        .filter((place) => place.kind === "folder")
+        .filter((place) => place.kind !== "github")
         .map((place) => (
           <Option
             key={place.id}
-            icon={mark("drive")}
-            title={folderName(place.path)}
-            note={way(place.path)}
+            icon={mark(place.kind === "computer" ? "laptop" : "drive")}
+            title={place.kind === "computer" ? tBackups("thisComputer") : folderName(place.path)}
+            note={place.kind === "computer" ? tBackups("onlineDays") : way(place.path)}
             onClick={() => {
               onPick({ kind: "folder", path: place.path });
             }}

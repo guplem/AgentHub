@@ -12,6 +12,7 @@ export async function demoComputer(home: string): Promise<string> {
     ["Desktop"],
     ["Downloads"],
     ["Pictures", "Holidays"],
+    ["OneDrive"],
   ]) {
     await mkdir(join(computer, ...folder), { recursive: true });
   }
