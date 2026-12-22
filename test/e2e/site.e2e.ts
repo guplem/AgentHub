@@ -168,6 +168,25 @@ for (const language of languages)
     }
   });
 
+test("a paper that steps back in the drawing of an agent stays solid", async ({ page }) => {
+  await page.goto(`${states.soon}en/`);
+  await page.locator('[data-part="brain"]').hover();
+  const papers = page.locator(".slip.is-dim");
+  await expect(papers).toHaveCount(3);
+  const seen = await papers.evaluateAll(async (all) => {
+    await Promise.all(
+      all.flatMap((one) => one.getAnimations({ subtree: true }).map((move) => move.finished)),
+    );
+    const page = getComputedStyle(document.body).backgroundColor;
+    return all.map((one) => {
+      const veil = getComputedStyle(one, "::after");
+      return [getComputedStyle(one).opacity, veil.opacity, veil.backgroundColor === page];
+    });
+  });
+  // The folder must not show through: a veil inside the paper calms it, not its own opacity.
+  expect(seen).toEqual(Array.from({ length: 3 }, () => ["1", "0.5", true]));
+});
+
 for (const [name, options] of Object.entries({
   "with no script": { javaScriptEnabled: false },
   "with reduced motion": { reducedMotion: "reduce" as const },

@@ -154,9 +154,23 @@
     transform: scale(1.1);
   }
 
-  .slip.is-dim,
   .anatomy__brain.is-dim {
     opacity: 0.55;
+  }
+
+  /* A paper lies on the folder, so it never turns see-through: a veil in the colour of the page calms it. */
+  .slip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+  }
+
+  .slip.is-dim::after {
+    opacity: 0.5;
   }
 
   .anatomy__link i {
