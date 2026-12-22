@@ -323,9 +323,9 @@ Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<nam
 - The texts are in `site/texts/<language>/`, with the same keys in each (`site/texts/index.ts`). The page is a promise in public: check each fact in the app before you write it, never invent a user, a number or a review, and change the page when the app changes what it says there.
 - The styles use the tokens of the app; the build turns its dark block into a media query (`lib/theme-css.ts`). The pictures of the steps are those of `docs/install/pictures/`, with their words and colours replaced (`lib/pictures.ts`): a changed word there fails the build until the list there changes too.
 - Every link inside is relative, because the site lives under a path. The content policy of each page forbids any request to another site: no fonts, statistics or pictures from outside.
-- The build asks GitHub for the latest release. With none, the page says that the first version comes soon and shows no install line. Any failure but "not found" stops the build, so the page that is live stays.
+- The build asks GitHub for the latest release. Any failure, also no release, stops the build, so the page that is live stays.
 - `.github/workflows/site.yml` publishes it when the site changes on `main` and after each Release run. It is not in `check`. With GitHub Pages off, it ends with a notice.
-- `bun run site` builds it into `dist/site` (`--release none` or `--release 1.2.3` picks the state). `bun run site:serve` shows both states. `bun run site:share` makes the pictures for shared links again: run it when the first screen changes. `bun run site:links` asks the outside links. Its specs are in `test/e2e/site.e2e.ts` and `test/unit/site/`.
+- `bun run site` builds it into `dist/site` (`--release 1.2.3` skips the question to GitHub). `bun run site:serve` serves it. `bun run site:share` makes the pictures for shared links again: run it when the first screen changes. `bun run site:links` asks the outside links. Its specs are in `test/e2e/site.e2e.ts` and `test/unit/site/`.
 - Use `docs(site)`, `test(site)` or `ci(site)` in the commit titles: the site is not part of the program, so it releases nothing.
 
 ## Commands

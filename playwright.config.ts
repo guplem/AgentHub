@@ -30,7 +30,7 @@ export default defineConfig({
       gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
       timeout: 60_000,
     },
-    // The public website, before and after the first release (site/serve.ts).
+    // The public website (site/serve.ts).
     {
       command: "bun site/serve.ts",
       env: { AGENTHUB_SITE_PORT: String(sitePort) },

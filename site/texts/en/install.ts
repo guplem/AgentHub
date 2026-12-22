@@ -2,10 +2,6 @@
 export const install = {
   installTitle: "Install it in about 5 minutes",
   installLead: "You do it once. You do not need the password of the administrator.",
-  soonTitle: "The first version comes out very soon",
-  soonLead: "We are finishing it. On the day that it is ready, you install it from here.",
-  soonKeep: "Send yourself the link to this page, so that you find it again.",
-  soonFollow: "See the public page of the project",
   installSystem: "Your computer",
   windows: "Windows",
   linux: "Linux",

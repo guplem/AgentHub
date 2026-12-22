@@ -4,7 +4,7 @@ import { Scene } from "./Scene.tsx";
 import { useSite } from "./site.tsx";
 
 export function Hero(): ReactNode {
-  const { release, t } = useSite();
+  const { t } = useSite();
   return (
     <section className="hero">
       <div className="hero__words">
@@ -17,7 +17,7 @@ export function Hero(): ReactNode {
         <p className="hero__lead">{t("heroLead")}</p>
         <p className="hero__actions">
           <a className="button" href="#install">
-            {t(release === null ? "heroSoon" : "heroInstall")}
+            {t("heroInstall")}
           </a>
           <a className="button button--quiet" href="#examples">
             {t("heroExamples")}

@@ -7,7 +7,7 @@ import { texts, type TextKey } from "../texts/index.ts";
 export interface Site {
   readonly language: Language;
   // The version of the latest release, or null before the first one.
-  readonly release: string | null;
+  readonly release: string;
 }
 
 // The names of the languages, each in its own language.

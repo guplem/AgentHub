@@ -5,32 +5,13 @@ import { pictureSvg, type PictureName } from "../lib/pictures.ts";
 import type { TextKey } from "../texts/index.ts";
 import { Outside, useSite } from "./site.tsx";
 
-// The install part. A release exists: the line of the visitor's system, with its steps. No release
-// yet: the page says so, and shows no line, because it would fail. On a phone, no line either way.
+// The install part: the line of the visitor's system, with its steps. On a phone, no line.
 export function Install(): ReactNode {
   const { release } = useSite();
   return (
     <section className="install" id="install" data-install="">
-      {release === null ? <Soon /> : <Ready version={release} />}
+      <Ready version={release} />
     </section>
-  );
-}
-
-function Soon(): ReactNode {
-  const { t } = useSite();
-  return (
-    <div className="install__sheet install__sheet--soon">
-      <div>
-        <h2>{t("soonTitle")}</h2>
-        <p className="lead">{t("soonLead")}</p>
-        <p>{t("soonKeep")}</p>
-        <SendPage />
-        <p>
-          <Outside href={links.repository}>{t("soonFollow")}</Outside>
-        </p>
-      </div>
-      <Short />
-    </div>
   );
 }
 
@@ -77,7 +58,7 @@ function Ready({ version }: { readonly version: string }): ReactNode {
         <h2>{t("installTitle")}</h2>
         <p className="lead">{t("installLead")}</p>
       </div>
-      <div className="install__sheet install__sheet--soon" data-only-phone="" hidden>
+      <div className="install__sheet install__sheet--phone" data-only-phone="" hidden>
         <div>
           <h3 className="install__here">{t("phoneHereTitle")}</h3>
           <p className="lead">{t("phoneHereText")}</p>

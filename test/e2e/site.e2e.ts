@@ -5,7 +5,7 @@ import { sitePort } from "./site-port.ts";
 
 // The public website, served under a path as GitHub Pages does.
 const root = `http://127.0.0.1:${String(sitePort)}`;
-const states = { soon: `${root}/AgentHub/`, ready: `${root}/released/AgentHub/` };
+const site = `${root}/AgentHub/`;
 
 const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 const phone = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
@@ -39,7 +39,7 @@ async function open(
 for (const language of languages)
   for (const [device, options] of Object.entries(devices))
     test(`the site opens in "${language}" on a ${device}`, async ({ browser }) => {
-      const { page, problems } = await open(browser, `${states.ready}${language}/`, options);
+      const { page, problems } = await open(browser, `${site}${language}/`, options);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(texts[language].heroTitle);
       await expect(page.locator("html")).toHaveAttribute("lang", language);
       await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -57,20 +57,20 @@ const firstVisits: readonly (readonly [string, Language])[] = [
 ];
 for (const [locale, language] of firstVisits)
   test(`a first visit from a browser in ${locale} opens "${language}"`, async ({ browser }) => {
-    const { page, problems } = await open(browser, states.soon, { locale });
+    const { page, problems } = await open(browser, site, { locale });
     await page.waitForURL(`**/${language}/`);
     expect(problems).toEqual([]);
     await page.close();
   });
 
 test("the language switch leads to the same page in another language, and stays there", async ({ page }) => {
-  await page.goto(`${states.soon}en/`);
+  await page.goto(`${site}en/`);
   await page.getByRole("link", { name: "Català" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(texts.ca.heroTitle);
 });
 
 test("a visitor picks an example, with the mouse and with the keys", async ({ page }) => {
-  await page.goto(`${states.soon}en/`);
+  await page.goto(`${site}en/`);
   await expect(page.locator("#example-teacher")).toBeVisible();
   await page.getByRole("tab", { name: texts.en.invoicesTab }).click();
   await expect(page.locator("#example-invoices")).toBeVisible();
@@ -81,7 +81,7 @@ test("a visitor picks an example, with the mouse and with the keys", async ({ pa
 
 for (const language of languages)
   test(`every tab of the examples in "${language}" shows its whole name at any width`, async ({ page }) => {
-    await page.goto(`${states.soon}${language}/`);
+    await page.goto(`${site}${language}/`);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const width of [320, 390, 480, 640, 768, 860, 900, 1100]) {
       await page.setViewportSize({ width, height: 800 });
@@ -93,7 +93,7 @@ for (const language of languages)
   });
 
 test("a computer with Windows gets its line, and copies it", async ({ browser }) => {
-  const { page } = await open(browser, `${states.ready}en/`, {
+  const { page } = await open(browser, `${site}en/`, {
     ...devices.computer,
     permissions: ["clipboard-read", "clipboard-write"],
   });
@@ -111,7 +111,7 @@ test("a computer with Windows gets its line, and copies it", async ({ browser })
 });
 
 test("a phone gets no line, but a way to send the page", async ({ browser }) => {
-  const { page } = await open(browser, `${states.ready}en/`, {
+  const { page } = await open(browser, `${site}en/`, {
     ...devices.phone,
     permissions: ["clipboard-read", "clipboard-write"],
   });
@@ -119,19 +119,12 @@ test("a phone gets no line, but a way to send the page", async ({ browser }) => 
   for (const line of await page.locator("[data-line]").all()) await expect(line).toBeHidden();
   await page.getByRole("button", { name: texts.en.copyLink }).click();
   await expect(page.getByRole("button", { name: texts.en.linkCopied })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(states.ready);
-  await page.close();
-});
-
-test("before the first release, the page says so and shows no line", async ({ browser }) => {
-  const { page } = await open(browser, `${states.soon}en/`, devices.computer);
-  await expect(page.getByRole("heading", { name: texts.en.soonTitle })).toBeVisible();
-  await expect(page.locator("[data-line]")).toHaveCount(0);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site);
   await page.close();
 });
 
 test("the question of the app can be tried", async ({ page }) => {
-  await page.goto(`${states.soon}en/`);
+  await page.goto(`${site}en/`);
   await page.getByRole("button", { name: texts.en.askYes, exact: true }).click();
   await expect(page.getByText(texts.en.askYesDone)).toBeVisible();
   await page.getByRole("button", { name: texts.en.askAgain }).click();
@@ -139,7 +132,7 @@ test("the question of the app can be tried", async ({ page }) => {
 });
 
 test("the first scene plays to its end, and plays again", async ({ page }) => {
-  await page.goto(`${states.soon}en/`);
+  await page.goto(`${site}en/`);
   await page.getByRole("button", { name: texts.en.scenePause }).click();
   await expect(page.locator(".scene__paper")).toHaveCSS("opacity", "1");
   await page.getByRole("button", { name: texts.en.sceneAgain }).click();
@@ -149,7 +142,7 @@ test("the first scene plays to its end, and plays again", async ({ page }) => {
 
 for (const language of languages)
   test(`the control of the first scene in "${language}" stays clear of the paper sheet`, async ({ page }) => {
-    await page.goto(`${states.soon}${language}/`);
+    await page.goto(`${site}${language}/`);
     await page.getByRole("button", { name: texts[language].scenePause }).click();
     const control = page.getByRole("button", { name: texts[language].sceneAgain });
     const sheet = page.locator(".scene__paper");
@@ -169,7 +162,7 @@ for (const language of languages)
   });
 
 test("a paper that steps back in the drawing of an agent stays solid", async ({ page }) => {
-  await page.goto(`${states.soon}en/`);
+  await page.goto(`${site}en/`);
   await page.locator('[data-part="brain"]').hover();
   const papers = page.locator(".slip.is-dim");
   await expect(papers).toHaveCount(3);
@@ -192,7 +185,7 @@ for (const [name, options] of Object.entries({
   "with reduced motion": { reducedMotion: "reduce" as const },
 }))
   test(`the page is whole and still ${name}`, async ({ browser }) => {
-    const { page } = await open(browser, `${states.ready}en/`, { ...devices.computer, ...options });
+    const { page } = await open(browser, `${site}en/`, { ...devices.computer, ...options });
     await expect(page.locator(".scene__paper")).toHaveCSS("opacity", "1");
     await expect(page.locator(".scene .bubble").last()).toHaveCSS("opacity", "1");
     await expect(page.locator(".away__notice")).toHaveCSS("opacity", "1");
@@ -208,7 +201,7 @@ for (const [name, options] of Object.entries({
 
 test("the page is whole when its script does not arrive", async ({ page }) => {
   await page.route("**/assets/site-*.js", (route) => route.abort());
-  await page.goto(`${states.ready}en/`);
+  await page.goto(`${site}en/`);
   const tops = await page
     .locator(".folder")
     .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top));
@@ -219,7 +212,7 @@ test("the page is whole when its script does not arrive", async ({ page }) => {
 test("a browser that refuses the clipboard gets the line selected", async ({ browser }) => {
   const { page } = await open(browser, "about:blank", devices.computer);
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
-  await page.goto(`${states.ready}en/`);
+  await page.goto(`${site}en/`);
   await page.locator("#windows").getByRole("button", { name: texts.en.copyLine }).click();
   await expect(page.getByRole("button", { name: texts.en.copyFailed })).toBeVisible();
   expect(await page.evaluate(() => getSelection()?.toString())).toContain("install.ps1 | iex");
@@ -227,7 +220,7 @@ test("a browser that refuses the clipboard gets the line selected", async ({ bro
 });
 
 test("an unknown address leads back", async ({ page }) => {
-  const answer = await page.goto(`${states.soon}nowhere/at/all`);
+  const answer = await page.goto(`${site}nowhere/at/all`);
   expect(answer?.status()).toBe(404);
   await expect(page.getByText(texts.es.lostTitle)).toBeVisible();
 });
