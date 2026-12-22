@@ -1,6 +1,5 @@
-// The chats of every agent: one turn at a time per chat, messages that wait for the running turn,
-// and the state that every page shows. Adapted and simplified from Eva (`guplem/eva`,
-// `src/core/sessions/session-manager.ts`).
+// The chats of every agent: one turn at a time per chat, and the messages that wait for it. Adapted and
+// simplified from Eva (`guplem/eva`, `src/core/sessions/session-manager.ts`).
 import type { Agent } from "../../../shared/agents.ts";
 import { applyChange, isWaiting, summaryOf, type ChatChange } from "../../../shared/chat-changes.ts";
 import type {
@@ -70,8 +69,10 @@ export class ChatManager {
 
   async stop(id: string): Promise<void> {
     const live = await this.mustOpen(id);
+    if (live.turn === null) return;
+    // Also when the answer is complete already and only the look at the folder is left.
     live.held = new Set(live.chat.queue.map((message) => message.id));
-    live.turn?.stop("person");
+    live.turn.stop("person");
   }
 
   // Takes a message that waits out of the chat, before the agent hears it.
@@ -317,6 +318,7 @@ export class ChatManager {
       this.deps.limits,
     );
     live.turn = running;
+    live.held = null;
     this.emit(live, { t: "turn-started", turn });
     this.emit(live, { t: "queue", queue: [] });
     const working = this.deps.mark("working");
@@ -375,8 +377,8 @@ export class ChatManager {
     // After a failure or a stop nothing starts by itself: the messages that wait stay for the person.
     // Nor for an agent that the person took off the list.
     // A message that came after the stop is a new wish, and takes the others along.
-    const wished = result.state === "stopped" && live.chat.queue.some(({ id }) => !live.held.has(id));
-    const goesOn = (result.state === "done" || wished) && this.agentsById.has(live.chat.agentId);
+    const wished = live.held === null || live.chat.queue.some(({ id }) => live.held?.has(id) !== true);
+    const goesOn = result.state !== "failed" && wished && this.agentsById.has(live.chat.agentId);
     if (goesOn && live.chat.queue.length > 0) this.start(live, live.chat.queue, null);
   }
 

@@ -174,6 +174,30 @@ test("a message sent right after a stop runs, also while the turn still ends", a
   expect((await turn(1)).request.prompt).toContain("Two\n\nDo this instead");
 });
 
+test("a stop while the answer is complete and only its files are looked at also starts nothing", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  const first = await turn(0);
+  await h.send(chatA, "message-2", "Two");
+  first.send({ kind: "session_started", engineSessionId: "s1" });
+  first.send({ kind: "text", text: "Done.", messageId: "m" });
+  await until(async () => (await h.chat(chatA)).turns[0]?.blocks.length === 1);
+  // The new id of the conversation is told after the engine's end, just before the look at the folder.
+  const push = h.changes.push.bind(h.changes);
+  let stopped = false;
+  h.changes.push = (...each) => {
+    if (each.some(({ change }) => change.t === "fields" && change.fields.engineSessionId === "s2")) {
+      stopped = true;
+      void h.chats.stop(chatA);
+    }
+    return push(...each);
+  };
+  first.send({ kind: "turn_finished", engineSessionId: "s2", usage: null });
+  await idle();
+  expect(stopped).toBe(true);
+  expect(h.engine.turns).toHaveLength(1);
+  expect((await h.chat(chatA)).queue).toHaveLength(1);
+});
+
 test("a message that waits can be taken back, and one that runs cannot", async () => {
   await h.send(chatA, "message-1", "One", true);
   const first = await turn(0);
