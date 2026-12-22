@@ -4,7 +4,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 export const safeMessages = defineMessages({
   en: {
     question: "Where should your agents live?",
-    text: "Pick a folder that is also online. If this computer breaks, you lose nothing.",
+    text: "If this computer breaks, what is only here is lost. Pick a folder that is also online.",
     cloud: "In {program}",
     cloudText: "It is also online, so your agents are safe there.",
     other: "In another place",
@@ -23,7 +23,8 @@ export const safeMessages = defineMessages({
     askNo: "No, or I do not know",
 
     onlineTitle: "Keep your agents in “{name}”?",
-    onlineText: "{program} keeps it online. Agent Hub also saves a copy of each day on this computer.",
+    onlineText:
+      "{program} also has it online: if this computer breaks, you do not lose them. Agent Hub saves a copy of each day here too.",
     onlineStay: "The agents that you have now stay where they are, and Agent Hub copies them here.",
     keepHere: "Keep my agents here",
     onlyCopies: "Only keep copies here",
@@ -75,9 +76,9 @@ export const safeMessages = defineMessages({
   },
   es: {
     question: "¿Dónde quieres que vivan tus agentes?",
-    text: "Elige una carpeta que también esté en internet. Si este ordenador se estropea, no pierdes nada.",
+    text: "Si este ordenador se estropea, pierdes lo que solo está aquí. Elige una carpeta que también esté en internet.",
     cloud: "En {program}",
-    cloudText: "También está en internet: ahí tus agentes están seguros.",
+    cloudText: "También está en internet: ahí tus agentes están a salvo.",
     other: "En otro lugar",
     otherText: "Otro disco o cualquier carpeta.",
     pick: "Elegir una carpeta",
@@ -95,7 +96,7 @@ export const safeMessages = defineMessages({
 
     onlineTitle: "¿Guardar tus agentes en «{name}»?",
     onlineText:
-      "{program} la guarda en internet. Agent Hub guarda además una copia de cada día en este ordenador.",
+      "{program} también la tiene en internet: si este ordenador se estropea, no los pierdes. Agent Hub guarda además una copia de cada día aquí.",
     onlineStay: "Los agentes que ya tienes se quedan donde están, y Agent Hub los copia aquí.",
     keepHere: "Guardar mis agentes aquí",
     onlyCopies: "Guardar aquí solo las copias",
@@ -148,9 +149,9 @@ export const safeMessages = defineMessages({
   },
   ca: {
     question: "On vols que visquin els teus agents?",
-    text: "Tria una carpeta que també sigui a internet. Si aquest ordinador s'espatlla, no perds res.",
+    text: "Si aquest ordinador s'espatlla, perds el que només és aquí. Tria una carpeta que també sigui a internet.",
     cloud: "A {program}",
-    cloudText: "També és a internet: allà els teus agents estan segurs.",
+    cloudText: "També és a internet: allà els teus agents estan protegits.",
     other: "En un altre lloc",
     otherText: "Un altre disc o qualsevol carpeta.",
     pick: "Tria una carpeta",
@@ -168,7 +169,7 @@ export const safeMessages = defineMessages({
 
     onlineTitle: "Vols desar els teus agents a «{name}»?",
     onlineText:
-      "{program} la desa a internet. Agent Hub també desa una còpia de cada dia en aquest ordinador.",
+      "{program} també la té a internet: si aquest ordinador s'espatlla, no els perds. Agent Hub també desa una còpia de cada dia aquí.",
     onlineStay: "Els agents que ja tens es queden on són, i Agent Hub els copia aquí.",
     keepHere: "Desa els meus agents aquí",
     onlyCopies: "Desa-hi només les còpies",

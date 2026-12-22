@@ -191,12 +191,22 @@ export function GitHubOffer({
   return <GitHubConnect login={login} title={t("title")} />;
 }
 
-// The question about GitHub for the setup, with one more answer, `later`. Null while this version has no
-// way to sign in, or once it is connected.
-export function useGitHubSetup(view: BackupsView | undefined, later: ReactNode): ReactNode {
+export interface GitHubQuestion {
+  // Null while this version has no way to sign in, or once GitHub is connected.
+  readonly screen: ReactNode;
+  // A sign-in runs or has failed, so it needs its screen now.
+  readonly joining: boolean;
+}
+
+// The question about GitHub for the setup, with more answers in `later`.
+export function useGitHubSetup(view: BackupsView | undefined, later: ReactNode): GitHubQuestion {
   const t = useT(githubMessages);
   const login = useGitHub();
-  if (view === undefined || login.status === undefined || login.status.state === "not-ready") return null;
-  if (!offersGitHub(view, login.status)) return null;
-  return <GitHubConnect login={login} title={t("title")} later={later} />;
+  const state = login.status?.state;
+  if (view === undefined || state === undefined || state === "not-ready" || !offersGitHub(view, login.status))
+    return { screen: null, joining: false };
+  return {
+    screen: <GitHubConnect login={login} title={t("title")} later={later} />,
+    joining: state !== "idle",
+  };
 }

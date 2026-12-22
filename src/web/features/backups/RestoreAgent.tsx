@@ -35,7 +35,7 @@ import {
   type RestoreChoices,
 } from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
-import { AgentStep, CopyStep, LoadFailed, WhereStep } from "./RestoreSteps.tsx";
+import { AgentStep, CopyStep, WhereStep } from "./RestoreSteps.tsx";
 import { ToStep } from "./RestoreTo.tsx";
 import { errorKey, fileLabel } from "./words.ts";
 
@@ -213,7 +213,23 @@ export function RestoreAgent({
     if (fresh) setChoices(noChoices);
     api.delete("/api/backups/restore", RestoreStatus).then(setStatus, load);
   };
-  if (status === null) return failed ? <LoadFailed onRetry={load} /> : <Spinner />;
+  if (status === null)
+    return failed ? (
+      <div className="stack" role="alert">
+        <StepTitle>{t("lookFailedTitle")}</StepTitle>
+        <p>{t("loadFailed")}</p>
+        <Button variant="primary" icon="refresh" onClick={load}>
+          {t("retry")}
+        </Button>
+        {onBack !== undefined && (
+          <Button variant="ghost" icon="chevron-left" onClick={onBack}>
+            {t("goBack")}
+          </Button>
+        )}
+      </div>
+    ) : (
+      <Spinner />
+    );
   if (status.state !== "idle")
     return (
       <StepCard>

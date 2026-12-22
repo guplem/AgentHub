@@ -203,9 +203,13 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
   const back: Choice = { label: t("back"), run: start, back: true };
   if (path !== null && look === null)
     return error === null ? (
-      <p className="backups-looking" role="status">
-        <Spinner decorative /> {t("looking")}
-      </p>
+      <div className="stack">
+        <StepTitle>{t("looking")}</StepTitle>
+        <Spinner />
+        <Button variant="ghost" onClick={start}>
+          {t("back")}
+        </Button>
+      </div>
     ) : (
       <Question
         title={folderName(path)}
