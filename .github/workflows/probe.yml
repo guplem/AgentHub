@@ -23,8 +23,10 @@ jobs:
           $run = "iex([IO.File]::ReadAllText('$pwd\install\install.ps1'))"
           $env:AGENTHUB_LANG = 'es'
           & probe\shots.ps1 conhost conhost.exe @('powershell.exe', '-NoProfile', '-NoExit', '-Command', $run)
+          $env:AGENTHUB_INSTALL_NO_OPEN = '1'
           $env:AGENTHUB_LANG = 'ca'
           & probe\shots.ps1 light conhost.exe @('powershell.exe', '-NoProfile', '-NoExit', '-Command', "`$u=`$Host.UI.RawUI;`$u.BackgroundColor='White';`$u.ForegroundColor='Black';Clear-Host;$run") 18
+          $env:AGENTHUB_INSTALL_NO_OPEN = ''
           $env:AGENTHUB_LANG = 'en'
           & probe\shots.ps1 wt wt.exe @('--size', '100,28', 'powershell.exe', '-NoProfile', '-NoExit', '-EncodedCommand', [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($run))) 20
       - name: held
