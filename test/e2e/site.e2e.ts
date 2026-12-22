@@ -147,6 +147,27 @@ test("the first scene plays to its end, and plays again", async ({ page }) => {
   await expect(page.locator(".scene .file")).toHaveCSS("opacity", "1", { timeout: 15_000 });
 });
 
+for (const language of languages)
+  test(`the control of the first scene in "${language}" stays clear of the paper sheet`, async ({ page }) => {
+    await page.goto(`${states.soon}${language}/`);
+    await page.getByRole("button", { name: texts[language].scenePause }).click();
+    const control = page.getByRole("button", { name: texts[language].sceneAgain });
+    const sheet = page.locator(".scene__paper");
+    // The sheet rises into its place: measure it once it rests.
+    await expect(sheet).toHaveCSS("transform", /^matrix\(0\.99\d*, -0\.06\d*, 0\.06\d*, 0\.99\d*, 0, 0\)$/);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const paper = (await sheet.boundingBox())!;
+      const button = (await control.boundingBox())!;
+      expect({ width, clear: button.y >= paper.y + paper.height }).toEqual({ width, clear: true });
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      // Nothing of the next part of the page covers the control.
+      const next = (await page.locator(".hero + *").boundingBox())!;
+      expect({ width, inside: button.y + button.height <= next.y }).toEqual({ width, inside: true });
+    }
+  });
+
 for (const [name, options] of Object.entries({
   "with no script": { javaScriptEnabled: false },
   "with reduced motion": { reducedMotion: "reduce" as const },
