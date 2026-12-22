@@ -6,7 +6,7 @@ Agent Hub lets a person with no technical background manage their own AI agents,
 
 An agent is a folder on your computer. The folder holds what the agent is (`AGENTS.md`), what it remembers (`memory/`), what it knows how to do (`skills/`) and what it has made (`exports/`). Agent Hub runs on that computer, shows your agents in a web page, and lets you chat with each one from any device.
 
-> **Status: early.** The parts below are built, and new versions come often. Copies to GitHub are not switched on yet. Tell us what breaks in the [issues](https://github.com/guplem/AgentHub/issues).
+> **Status: early.** The parts below are built, and new versions come often. Backups to GitHub are not switched on yet. Tell us what breaks in the [issues](https://github.com/guplem/AgentHub/issues).
 
 ## Install
 
