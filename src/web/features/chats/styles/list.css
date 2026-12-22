@@ -125,7 +125,13 @@
     min-height: 0;
   }
 
-  /* The rows scroll inside what the window leaves them, down to a few rows. */
+  /* The rows scroll inside what the window leaves them. In a low window two rows and a half stay in
+     sight, and the whole column scrolls. */
+  .chats-side {
+    flex-basis: auto;
+    min-height: calc(var(--control-height) + var(--space-4) + 2.5 * var(--row-height));
+  }
+
   .chats-side .chats-list {
     flex: 1;
     min-height: 0;

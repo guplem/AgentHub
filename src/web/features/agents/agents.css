@@ -134,6 +134,7 @@
     position: sticky;
     top: var(--page-pad);
     max-height: calc(100dvh - 2 * var(--page-pad));
+    overflow-y: auto;
     padding: var(--space-4);
     border-radius: var(--radius-lg);
     background: var(--surface-soft);

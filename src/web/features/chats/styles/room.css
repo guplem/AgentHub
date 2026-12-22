@@ -121,7 +121,7 @@
   .shell__main:has(.chats-room) {
     display: flex;
     flex-direction: column;
-    height: max(100dvh, 25rem);
+    height: max(100dvh, var(--window-least));
   }
 
   .shell__main:has(.chats-room) .agent-page {

@@ -79,6 +79,18 @@ for (const [name, size] of [
     await page.close();
   });
 
+test("in a low window, the chats of an agent stay in reach", async ({ browser }) => {
+  const page = await touchPage(browser, { width: 932, height: 430 });
+  await openChat(page);
+  const list = page.locator(".chats-side .chats-list__rows");
+  // Two rows and a half of 60 px, and a chat keeps its room: the page scrolls.
+  expect(await heightOf(list)).toBeGreaterThanOrEqual(150);
+  expect(await heightOf(page.locator(".chats-room"))).toBeGreaterThanOrEqual(420);
+  await page.getByRole("tab", { name: "Files" }).click();
+  expect(await heightOf(list)).toBeGreaterThanOrEqual(150);
+  await page.close();
+});
+
 const touchPage = (browser: Browser, viewport: { width: number; height: number }): Promise<Page> =>
   browser.newPage({ viewport, hasTouch: true, isMobile: true });
 

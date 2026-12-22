@@ -91,6 +91,8 @@
   --content-width: 1080px;
   --page-pad: 32px;
   --card-pad: 20px;
+  /* A page that fills the window scrolls when the window is lower than this. */
+  --window-least: 564px;
 
   --tile-height: 136px;
   --tile-picture: 44px;
@@ -131,6 +133,7 @@
     --side-picture: 40px;
     --page-pad: 20px;
     --card-pad: 16px;
+    --window-least: 400px;
 
     --tile-height: 112px;
     --tile-picture: 36px;
