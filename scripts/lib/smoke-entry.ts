@@ -126,6 +126,10 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
     return opened().slice(before);
   };
 
+  // A slow start opens the page of the launch, which goes on to Agent Hub in the same tab.
+  const isOurPage = (tab = ""): boolean =>
+    tab === `http://127.0.0.1:${String(port())}` || /^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f-]{36}\/$/.test(tab);
+
   const cli = (...argv: string[]): Promise<string> => run([installed, ...argv], env);
 
   async function checkContent(file: string): Promise<void> {
@@ -161,9 +165,9 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
   }
 
   // Every window that shows while `work` runs. Windows only.
-  async function windowsDuring(work: () => Promise<void>): Promise<string[]> {
+  async function windowsDuring(work: (seen: () => string[]) => Promise<void>): Promise<string[]> {
     if (!windows) {
-      await work();
+      await work(() => []);
       return [];
     }
     const file = join(root, `watch-${crypto.randomUUID()}`);
@@ -186,7 +190,7 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
         .filter((line) => line !== "");
     try {
       await until("the window watch", () => (existsSync(output) && lines().includes("ready") ? true : null));
-      await work();
+      await work(lines);
     } finally {
       rmSync(file, { force: true });
       await child.exited;
@@ -195,6 +199,7 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
     console.log(`Windows that showed: ${JSON.stringify(seen)}`);
     return seen;
   }
+  const isBrowser = (line: string): boolean => /\|(msedge|chrome|firefox)$/i.test(line);
   const isConsole = (line: string): boolean => /^(ConsoleWindowClass|CASCADIA|PseudoConsole)/.test(line);
 
   return {
@@ -212,15 +217,13 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
       }
       await cli("stop");
       let count = opened().length;
-      const seen = await windowsDuring(async () => {
+      const seen = await windowsDuring(async (shown) => {
         await click(file);
         const tab = await newTabs(count);
-        check(
-          tab.length === 1 && tab[0] === `http://127.0.0.1:${String(port())}`,
-          "the entry starts a stopped Agent Hub and opens its page once",
-        );
-        // The browser takes a moment to show its window.
-        if (windows) await Bun.sleep(8_000);
+        check(tab.length === 1 && isOurPage(tab[0]), "the entry of a stopped Agent Hub opens one page");
+        await until("the start", status);
+        if (windows)
+          await until("the window of the browser", () => (shown().some(isBrowser) ? true : null), 30);
       });
       check(!seen.some(isConsole), "no console window showed");
       const first = await status();
