@@ -18,7 +18,7 @@ import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { promptOf } from "./prompt.ts";
 import { newTurn, readPatiently, recoverChat } from "./recover.ts";
-import { isGreeting, titleOf } from "./title.ts";
+import { titleOf, wantsTitle } from "./title.ts";
 import { RunningTurn, type TurnResult } from "./turn.ts";
 
 interface LiveChat {
@@ -68,7 +68,7 @@ export class ChatManager {
     if (known.some((message) => message.id === body.id)) return;
     const at = this.at();
     const message: ChatMessage = { id: body.id, text: body.text, files: body.files, skill: body.skill, at };
-    if (live.chat.title === "" || isGreeting(live.chat.title))
+    if (wantsTitle(live.chat.title, known[0]))
       this.emit(live, { t: "fields", fields: { title: titleOf(message) } });
     this.emit(live, { t: "fields", fields: { lastActivityAt: at } });
     this.emit(live, { t: "queue", queue: [...live.chat.queue, message] });

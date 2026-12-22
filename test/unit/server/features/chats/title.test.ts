@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { isGreeting, titleOf } from "../../../../../src/server/features/chats/title.ts";
+import { isGreeting, titleOf, wantsTitle } from "../../../../../src/server/features/chats/title.ts";
 import type { ChatMessage, ChatSkill } from "../../../../../src/shared/chats.ts";
 
 const message = (text: string, files: string[] = [], skill: ChatSkill | null = null): ChatMessage => ({
@@ -15,7 +15,7 @@ const titles: [string, string][] = [
   ["Hi! Can you please make a test about fractions?", "Make a test about fractions"],
   ["I would like you to plan my week. Three days, please.", "Plan my week"],
   ["Hola, ¿puedes hacer un ejercicio de fracciones?", "Hacer un ejercicio de fracciones"],
-  ["Buenos días,\n\n¿Me podrías corregir este examen, por favor?", "Corregir este examen, por favor"],
+  ["Buenos días,\n\n¿Me podrías corregir este examen, por favor?", "Corregir este examen"],
   ["Bon dia! Em pots preparar la classe de dilluns?", "Preparar la classe de dilluns"],
   // A real question stays one.
   ["¿Cuándo es el examen?", "¿Cuándo es el examen?"],
@@ -29,6 +29,20 @@ const titles: [string, string][] = [
     "Make me a long exercise about the Roman empire with many questions",
     "Make me a long exercise about the Roman empire…",
   ],
+  ["Soy profesora de primaria. Quiero un examen de verbos.", "Quiero un examen de verbos"],
+  ["Hola, soy profesora", "Soy profesora"],
+  ["Exercises for Mr. J. Smith knee", "Exercises for Mr. J. Smith knee"],
+  ["Corrige el ejercicio núm. 3 del libro", "Corrige el ejercicio núm. 3 del libro"],
+  ["Calculate 3*4*5 step by step", "Calculate 3*4*5 step by step"],
+  ["Read my_file_name.pdf", "Read my_file_name.pdf"],
+  ["```\ncode\n```", "Code"],
+  ["Pots de vidre: experiment", "Pots de vidre: experiment"],
+  ["Pots ajudar-me amb la fitxa?", "Ajudar-me amb la fitxa"],
+  ["Hey Jude lyrics", "Hey Jude lyrics"],
+  ["Please-and-thank-you poster", "Please-and-thank-you poster"],
+  ["Good morning class! Make a poster", "Make a poster"],
+  ["Hi can you make a test", "Make a test"],
+  ["Hola necesito un examen", "Hola necesito un examen"],
   ["Hello", "Hello"],
   ["por favor", "Por favor"],
   ["highlight the verbs", "Highlight the verbs"],
@@ -49,6 +63,26 @@ test("a very long word and an emoji are cut whole", () => {
 });
 
 test("only a greeting is a greeting", () => {
-  for (const each of ["Hola", "Hello!", "Hi there", "Bon dia"]) expect(isGreeting(each)).toBe(true);
+  for (const each of ["Hola", "Hello!", "Hi there", "Bon dia", "Hola 👋"])
+    expect(isGreeting(each)).toBe(true);
   for (const each of ["", "Hola mundo", "Hierarchy", "Rome"]) expect(isGreeting(each)).toBe(false);
+});
+
+test("a name that the person gave stays, also one that is a greeting", () => {
+  expect(wantsTitle("", undefined)).toBe(true);
+  expect(wantsTitle("Hola!", message("Hola!"))).toBe(true);
+  expect(wantsTitle("Hello", message("Words for a lesson"))).toBe(false);
+  expect(wantsTitle("Rome", message("Hola!"))).toBe(false);
+});
+
+test("a very long line is quick", () => {
+  const start = performance.now();
+  for (const each of [
+    "a. ".repeat(60_000),
+    "¿".repeat(200_000),
+    "**a ".repeat(50_000),
+    "hola ".repeat(40_000),
+  ])
+    titleOf(message(each));
+  expect(performance.now() - start).toBeLessThan(1_000);
 });
