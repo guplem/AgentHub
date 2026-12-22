@@ -97,7 +97,7 @@ test("an account whose other services say nothing about themselves still tells a
 
 test("the folder that a cloud program left behind after a new sign-in is not online", async () => {
   const storage = join(root, "Library", "CloudStorage");
-  for (const name of ["GoogleDrive-ana@example.com", "GoogleDrive-ana@example.com (9-9-24 10:05)"])
+  for (const name of ["GoogleDrive-ana@example.com", "GoogleDrive-ana@example.com (9-9-24 10.05)"])
     await mkdir(join(storage, name), { recursive: true });
   await mkdir(join(storage, "OneDrive-Acme(Spain)"));
   const report = await macClouds(root, mac({ ps: "Google Drive\nOneDrive\n", defaults: "{}" }));
