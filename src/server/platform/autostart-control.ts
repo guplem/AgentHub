@@ -36,7 +36,10 @@ export function autostartControl(system: System, env: Env): Autostart {
       timer = setTimeout(resolve, stepTimeoutMs, noAnswer);
     });
     try {
-      return await Promise.race([system.spawn(command, { detached: false, env }).catch(() => noAnswer), late]);
+      return await Promise.race([
+        system.spawn(command, { detached: false, env }).catch(() => noAnswer),
+        late,
+      ]);
     } finally {
       // A timer that stays keeps the command line alive until it fires.
       clearTimeout(timer);

@@ -70,7 +70,8 @@ test("with no user systemd it says that it cannot, and writes nothing", async ()
 
 // A timer that stays behind keeps the command alive, so each install took 30 seconds more.
 test("a command ends as soon as its step has answered", async () => {
-  const from = (file: string): string => JSON.stringify(join(import.meta.dir, "../../../../src/server", file));
+  const from = (file: string): string =>
+    JSON.stringify(join(import.meta.dir, "../../../../src/server", file));
   const program = `
     const { autostartControl } = await import(${from("platform/autostart-control.ts")});
     const { realSystem } = await import(${from("platform/system.ts")});
