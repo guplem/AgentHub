@@ -1,16 +1,23 @@
 import type { Locator, Page } from "@playwright/test";
+import { messages as createMessages } from "../../../src/web/features/agents/create/messages.ts";
+import { messages as filesMessages } from "../../../src/web/features/agents/files/messages.ts";
+import { messages as agentMessages } from "../../../src/web/features/agents/messages.ts";
+import { messages as folderMessages } from "../../../src/web/app/folders/messages.ts";
 import type { Screen } from "../screen.ts";
+import { wordsOf, type Words } from "../words.ts";
 
-const tile = (page: Page, name: string): Locator =>
-  // An agent with news says "New messages" first.
-  page.getByRole("button", { name: new RegExp(`^(New messages )?${name}`) });
+const tile = (page: Page, name: string): Locator => page.locator(".ui-agent-tile", { hasText: name });
 const row = (page: Page, name: string): Locator => page.getByRole("link", { name: new RegExp(`^${name}`) });
 
+type FileWords = Words<keyof (typeof filesMessages)["en"]>;
+
 // The agent id is random, so each screen starts on "My agents" and clicks to its target.
-const classHelper = async (page: Page): Promise<void> => {
+const classHelper = async (page: Page): Promise<FileWords> => {
+  const t = await wordsOf(page, filesMessages);
   await tile(page, "Class helper").click();
-  await page.getByRole("tab", { name: "Files" }).click();
-  await row(page, "Memory").waitFor();
+  await page.getByRole("tab", { name: t("tab") }).click();
+  await row(page, t("memory")).waitFor();
+  return t;
 };
 
 export const screens: readonly Screen[] = [
@@ -22,13 +29,19 @@ export const screens: readonly Screen[] = [
       await tile(page, "Invoices").waitFor();
     },
   },
-  { name: "agent-files", path: "/", prepare: classHelper },
+  {
+    name: "agent-files",
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      await classHelper(page);
+    },
+  },
   {
     name: "agent-file-markdown",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await classHelper(page);
-      await row(page, "Memory").click();
+      const t = await classHelper(page);
+      await row(page, t("memory")).click();
       await row(page, "class.md").click();
       await page.getByRole("heading", { name: "Class 4B" }).waitFor();
     },
@@ -37,8 +50,8 @@ export const screens: readonly Screen[] = [
     name: "agent-file-folder",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await classHelper(page);
-      await row(page, "Made for you").click();
+      const t = await classHelper(page);
+      await row(page, t("exports")).click();
       await row(page, "Term 2 marks.xlsx").waitFor();
     },
   },
@@ -47,33 +60,36 @@ export const screens: readonly Screen[] = [
     path: "/",
     fullPage: true,
     prepare: async (page: Page): Promise<void> => {
+      const t = await wordsOf(page, agentMessages);
       await classHelper(page);
-      await page.getByRole("link", { name: "Agent settings" }).click();
-      await page.getByRole("switch", { name: "Full trust" }).waitFor();
+      await page.getByRole("link", { name: t("settingsLink") }).click();
+      await page.getByRole("switch", { name: t("trust") }).waitFor();
     },
   },
   {
     name: "create-agent",
     path: "/agents/new",
     prepare: async (page: Page): Promise<void> => {
-      await page.getByRole("heading", { name: "Ideas" }).waitFor();
+      await page.locator(".agents-create__ideas").waitFor();
     },
   },
   {
     name: "create-agent-look",
     path: "/agents/new",
     prepare: async (page: Page): Promise<void> => {
-      await page.getByLabel("Name").fill("Class helper");
-      await page.getByRole("button", { name: "Next" }).click();
-      await page.getByRole("radiogroup", { name: "Colour" }).waitFor();
+      const t = await wordsOf(page, createMessages);
+      await page.getByLabel(t("name")).fill("Class helper");
+      await page.getByRole("button", { name: t("next") }).click();
+      await page.getByRole("radiogroup", { name: t("color") }).waitFor();
     },
   },
   {
     name: "add-folder",
     path: "/agents/add",
     prepare: async (page: Page): Promise<void> => {
-      await page.getByRole("button", { name: "Open Documents" }).click();
-      await page.getByRole("button", { name: "Open School" }).waitFor();
+      const t = await wordsOf(page, folderMessages);
+      await page.getByRole("button", { name: t("open", { name: "Documents" }) }).click();
+      await page.getByRole("button", { name: t("open", { name: "School" }) }).waitFor();
     },
   },
 ];

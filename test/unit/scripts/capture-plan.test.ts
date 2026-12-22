@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { plan } from "../../../scripts/lib/capture-plan.ts";
 
 test("each screen is taken at phone and desktop width, light and dark", () => {
-  expect(plan(["home"], []).map((shot) => shot.file)).toEqual([
+  expect(plan(["home"]).map((shot) => shot.file)).toEqual([
     "home-phone-light.png",
     "home-phone-dark.png",
     "home-desktop-light.png",
@@ -11,5 +11,14 @@ test("each screen is taken at phone and desktop width, light and dark", () => {
 });
 
 test("--only keeps the named screens", () => {
-  expect(new Set(plan(["home", "kit"], ["kit"]).map((shot) => shot.screen))).toEqual(new Set(["kit"]));
+  expect(new Set(plan(["home", "kit"], { only: ["kit"] }).map((shot) => shot.screen))).toEqual(
+    new Set(["kit"]),
+  );
+});
+
+test("--size and --theme keep one picture of each screen", () => {
+  expect(plan(["home", "kit"], { viewport: "phone", scheme: "dark" }).map((shot) => shot.file)).toEqual([
+    "home-phone-dark.png",
+    "kit-phone-dark.png",
+  ]);
 });

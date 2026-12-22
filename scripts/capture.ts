@@ -1,4 +1,5 @@
-// `bun run capture [--out folder] [--only name]... [--lang en|es|ca]`: starts the demo and writes
+// `bun run capture [--out folder] [--only name]... [--lang en|es|ca]
+// [--size phone|desktop] [--theme light|dark]`: starts the demo and writes
 // a picture of each named screen (test/e2e/screens/*.ts) at phone and desktop width, light and
 // dark. make-change step 9 uses it for the "Before and after" table.
 import { existsSync, mkdirSync, rmSync } from "node:fs";
@@ -7,18 +8,27 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser } from "@playwright/test";
 import type { Screen } from "../test/e2e/screen.ts";
-import { locales, plan, viewports } from "./lib/capture-plan.ts";
+import { locales, plan, schemes, viewports, type ViewportName } from "./lib/capture-plan.ts";
 
 const { values } = parseArgs({
   options: {
     out: { type: "string", default: "captures" },
     only: { type: "string", multiple: true, default: [] },
     lang: { type: "string", default: "en" },
+    size: { type: "string" },
+    theme: { type: "string" },
   },
 });
 const locale = locales[values.lang as keyof typeof locales] as string | undefined;
 if (locale === undefined) {
   console.error(`--lang must be one of: ${Object.keys(locales).join(", ")}`);
+  process.exit(2);
+}
+
+const scheme = schemes.find((each) => each === values.theme);
+const viewport = (Object.keys(viewports) as ViewportName[]).find((each) => each === values.size);
+if (values.theme !== scheme || values.size !== viewport) {
+  console.error("--size must be phone or desktop, and --theme light or dark.");
   process.exit(2);
 }
 
@@ -29,7 +39,11 @@ for (const file of [...new Bun.Glob("test/e2e/screens/*.ts").scanSync({ cwd: roo
   screens.push(...(module.screens ?? []));
 }
 const byName = new Map(screens.map((screen) => [screen.name, screen]));
-const shots = plan([...byName.keys()], values.only);
+const shots = plan([...byName.keys()], {
+  only: values.only,
+  ...(viewport === undefined ? {} : { viewport }),
+  ...(scheme === undefined ? {} : { scheme }),
+});
 if (shots.length === 0) {
   console.error(`No screen matches. Known screens: ${[...byName.keys()].join(", ")}`);
   process.exit(2);
@@ -90,7 +104,11 @@ try {
     });
     await page.goto(`${base}${screen.path}`);
     await page.evaluate(() => document.fonts.ready);
-    await screen.prepare?.(page);
+    try {
+      await screen.prepare?.(page);
+    } catch (error) {
+      throw new Error(`The screen "${screen.name}" did not open in "${values.lang}".`, { cause: error });
+    }
     await page.screenshot({ path: join(out, shot.file), fullPage: screen.fullPage === true });
     await screen.after?.(page);
     await page.close();
