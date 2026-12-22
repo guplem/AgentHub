@@ -5,7 +5,7 @@ import { usePreferences } from "../../../app/preferences.tsx";
 import { Link } from "../../../app/router.tsx";
 import { Icon, type IconName } from "../../../app/ui/index.ts";
 import { sizeText } from "../format.ts";
-import { fileKind, kindIcons, type FileKind } from "./logic.ts";
+import { fileKind, kindIcons, plainName, type FileKind } from "./logic.ts";
 import { messages } from "./messages.ts";
 
 const kindKeys = {
@@ -52,7 +52,10 @@ export function EntryRow({ entry, to }: { readonly entry: FileEntry; readonly to
   const t = useT(messages);
   const { language } = usePreferences();
   const kind = fileKind(entry);
-  const line =
-    kind === "folder" ? t(kindKeys.folder) : `${t(kindKeys[kind])} · ${sizeText(entry.size, language)}`;
-  return <Row to={to} icon={kindIcons[kind]} title={entry.name} line={line} />;
+  const title = kind === "folder" ? entry.name : plainName(entry.name);
+  const details = kind === "folder" ? [] : [sizeText(entry.size, language)];
+  // The name of the file too, when more than its ending differs.
+  if (!entry.name.startsWith(title)) details.push(entry.name);
+  const line = [t(kindKeys[kind]), ...details].join(" · ");
+  return <Row to={to} icon={kindIcons[kind]} title={title} line={line} />;
 }

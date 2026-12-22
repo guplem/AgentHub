@@ -129,3 +129,8 @@
     overflow: hidden auto;
   }
 }
+
+/* A filled square, so it reads as the stop of a player. */
+.chats-stop svg {
+  fill: currentColor;
+}

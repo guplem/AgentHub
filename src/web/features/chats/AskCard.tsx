@@ -7,6 +7,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Button, Icon, TextField, useToast } from "../../app/ui/index.ts";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
+import { stepWords } from "./steps.ts";
 import type { Ask } from "./view.ts";
 
 type Key = keyof (typeof messages)["en"];
@@ -52,13 +53,17 @@ function Approval({
 }): ReactNode {
   const t = useT(messages);
   const title = useId();
+  // The title says the action in the person's language. The file or the command goes below.
+  const what = stepWords(ask.summary, agent.folder);
   return (
     <section className="chats-card" aria-labelledby={title}>
       <h3 id={title} className="chats-card__title">
         <Icon name="help" />
         <span>{t(askTitles[ask.actionKind], { name: agent.name })}</span>
       </h3>
-      <p className="chats-card__what">{ask.summary}</p>
+      <p className="chats-card__what">
+        {what.key !== null && what.detail === "" ? t(what.key) : what.detail}
+      </p>
       <div className="chats-card__actions">
         <Button
           variant="primary"

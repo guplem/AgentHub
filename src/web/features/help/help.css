@@ -172,3 +172,9 @@
   align-items: flex-start;
   gap: var(--space-1);
 }
+
+.help-rows__file {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

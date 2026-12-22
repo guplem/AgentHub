@@ -9,6 +9,7 @@ import {
   linkedPath,
   readFilesRoute,
   shownInArea,
+  plainName,
 } from "../../../../../src/web/features/agents/files/logic.ts";
 import { activityText, sizeText } from "../../../../../src/web/features/agents/format.ts";
 import { agentPath, readAgentsRoute } from "../../../../../src/web/features/agents/paths.ts";
@@ -139,4 +140,10 @@ describe("words for times and sizes", () => {
     expect(sizeText(3277, "en")).toBe("3.2 KB");
     expect(sizeText(2.3 * 1024 * 1024, "es")).toBe("2,3 MB");
   });
+});
+
+test("a note shows without its technical name, and other files keep theirs", () => {
+  expect(plainName("class-notes.md")).toBe("Class notes");
+  expect(plainName("Term 2 marks.xlsx")).toBe("Term 2 marks.xlsx");
+  expect(plainName(".md")).toBe(".md");
 });

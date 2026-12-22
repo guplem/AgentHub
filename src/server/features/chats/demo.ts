@@ -30,7 +30,7 @@ const chats: readonly DemoChat[] = [
       {
         says: "Prepare an exercise about the Roman Empire for tomorrow. Make it feel like an adventure.",
         skill: "create-exercise",
-        steps: ["Reads memory/class.md", "Reads memory/topics.md", "Writes exports/A day in Rome.pdf"],
+        steps: ["Read memory/class.md", "Read memory/topics.md", "Write to exports/A day in Rome.pdf"],
         answer:
           "Done. I made **A day in Rome**: six questions where each pupil is a merchant who crosses the city.\n\n- Bela and Sami get shorter texts.\n- Gus and Zoe have a bonus question at the end.\n\nThe answers are in a second file, only for you.",
         files: ["exports/A day in Rome.pdf", "exports/Rome quiz answers.md"],
@@ -50,7 +50,7 @@ const chats: readonly DemoChat[] = [
       {
         says: "Correct the unit 3 exam and save the marks.",
         skill: "correct-exam",
-        steps: ["Reads the answers of 24 pupils", "Writes exports/Term 2 marks.xlsx"],
+        steps: ["Read exports/Term 2 exam answers.pdf", "Write to exports/Term 2 marks.xlsx"],
         allowed: "Read Documents/School/Unit 3 exam.pdf",
         answer:
           "All 24 exams are marked. The average is **7.4**.\n\n| Pupil | Mark | To practise |\n| --- | --- | --- |\n| Aiden | 7.5 | Dates |\n| Bela | 6 | Reading the question twice |\n| Carlos | 9 | Nothing, well done |",
@@ -77,7 +77,7 @@ const chats: readonly DemoChat[] = [
     turns: [
       {
         says: "Write a short letter for the parents about the meeting on Thursday.",
-        steps: ["Reads memory/class.md"],
+        steps: ["Read memory/class.md"],
         failure: { kind: "engine", detail: "The connection to the AI was lost." },
       },
     ],
@@ -90,7 +90,7 @@ const chats: readonly DemoChat[] = [
       {
         says: "",
         skill: "plan-week",
-        steps: ["Reads memory/progress.md", "Writes exports/Week 12 plan.md"],
+        steps: ["Read memory/progress.md", "Write to exports/Week 12 plan.md"],
         answer: "Your week is ready: legs on Monday, upper body on Wednesday, full body on Friday.",
         files: ["exports/Week 12 plan.md"],
       },

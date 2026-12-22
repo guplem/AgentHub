@@ -293,3 +293,8 @@
   gap: var(--space-3);
   color: var(--muted);
 }
+
+.chats-steps__detail {
+  display: block;
+  font-size: var(--text-xs);
+}

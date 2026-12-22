@@ -216,7 +216,11 @@ export function Composer({
               void attach(files);
             }}
           />
-          {running && <Button iconOnly variant="secondary" icon="stop" label={t("stop")} onClick={onStop} />}
+          {running && (
+            <Button variant="secondary" icon="stop" className="chats-stop" onClick={onStop}>
+              {t("stop")}
+            </Button>
+          )}
           {(!running || !empty) && (
             <Button
               iconOnly
