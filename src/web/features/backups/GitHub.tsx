@@ -139,7 +139,7 @@ export function GitHubConnect({ login }: { readonly login: GitHubLogin }): React
     <div className="stack">
       <p>{t("what")}</p>
       <div className="backups-actions">
-        <Button variant="primary" onClick={connect}>
+        <Button className="backups-github-start" onClick={connect}>
           {t("haveAccount")}
         </Button>
         <Button

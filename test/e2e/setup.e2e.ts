@@ -42,7 +42,7 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await expect(page.getByText("Setup bracelets is here")).toBeVisible();
   await press(page, "Continue");
 
-  await title(page, "Use it from your phone");
+  await title(page, "Use it on your other devices");
   await press(page, "Set up my phone");
   await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
   await fake(page, "needs_login");
@@ -51,9 +51,11 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
   await press(page, "It opens on my phone");
 
-  await title(page, "Keep your agents safe");
+  await title(page, "Backups keep your agents safe");
   await page.request.post("/api/backups/demo", { data: { scene: "real" } });
-  await expect(page.getByText("copies your agents by itself from now on", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText("From now on, Agent Hub makes the backups by itself.", { exact: false }),
+  ).toBeVisible();
   await press(page, "Continue");
 
   await title(page, "This computer");
@@ -79,19 +81,19 @@ test("what is left for later shows on the map, and another visit goes on at the 
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
   await press(page, "Skip this part for now");
-  await title(page, "Keep your agents safe");
+  await title(page, "Backups keep your agents safe");
   const map = page.getByRole("navigation", { name: "Parts of the setup" });
-  await expect(map.getByRole("button", { name: /On your phone For later/ })).toBeVisible();
+  await expect(map.getByRole("button", { name: /Other devices: For later/ })).toBeVisible();
 
   const other = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await other.goto(new URL("/", page.url()).toString());
-  await title(other, "Keep your agents safe");
-  await press(other, "Leave (what you did is saved)");
+  await title(other, "Backups keep your agents safe");
+  await press(other, "Leave and finish later");
   await title(other, "My agents");
   await other.close();
 
-  await map.getByRole("button", { name: /On your phone/ }).click();
-  await title(page, "Use it from your phone");
+  await map.getByRole("button", { name: /Other devices/ }).click();
+  await title(page, "Use it on your other devices");
 });
 
 test("a failed install says what to do, and the retry goes on", async ({ page }) => {
@@ -102,10 +104,52 @@ test("a failed install says what to do, and the retry goes on", async ({ page })
   await pickEngine(page, "pi");
   await press(page, "Install");
   await expect(page.getByRole("alert")).toContainText("could not reach the internet");
+  // The words of the program wait behind one line.
+  await expect(page.getByText("Could not resolve host")).toBeHidden();
+  await page.getByText("What the program said").click();
+  await expect(page.getByText("Could not resolve host")).toBeVisible();
   await press(page, "Try again");
   await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
   await press(page, "Choose another AI");
   await expect(page.locator(".engine-card")).toHaveCount(4);
+});
+
+test("one progress shows the part and the step in it", async ({ page }) => {
+  await page.goto("/setup");
+  await expect(page.getByText("Part 1 of 5", { exact: true })).toBeVisible();
+  await pickEngine(page, "pi");
+  await expect(page.getByText("Part 1 of 5 · Step 1 of 3")).toBeVisible();
+  await expect(page.locator(".ui-steps")).toHaveCount(0);
+  await press(page, "Choose another AI");
+  await expect(page.getByText("Part 1 of 5", { exact: true })).toBeVisible();
+});
+
+test("on a phone the ideas wait behind one line, only where they help", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/setup");
+  const idea = page.getByText("prepares lessons", { exact: false });
+  await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeVisible();
+  await expect(idea).toBeHidden();
+  await press(page, "See ideas for agents");
+  await expect(idea).toBeVisible();
+  // The steps of an AI, and the parts after the first agent, have no ideas.
+  await pickEngine(page, "pi");
+  await expect(idea).toBeHidden();
+  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await changeSetup(page, { do: "settle", part: "agent", as: "done" });
+  await page.goto("/setup");
+  await title(page, "Use it on your other devices");
+  await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeHidden();
+});
+
+test("a finished backup leads with the way on, and more places wait behind a button", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  await page.goto("/setup");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
+  await expect(page.getByText("Also keep a copy on the internet")).toHaveCount(0);
+  await press(page, "Add another place");
+  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
 });
 
 test("settings run the setup again", async ({ page }) => {
@@ -134,7 +178,7 @@ test("a step on the phone does not close what the person fills in on the compute
   await page.getByRole("button", { name: "Create a new one" }).click();
   await page.getByLabel("Name").fill("Half written");
   await changeSetup(page, { do: "settle", part: "phone", as: "skipped" });
-  await expect(page.getByRole("button", { name: /On your phone For later/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Other devices: For later/ })).toBeVisible();
   await expect(page.getByLabel("Name")).toHaveValue("Half written");
 });
 

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon } from "../../app/ui/index.ts";
-import { BackupsSetup, useBackups } from "../backups/index.tsx";
+import { BackupsSetup, BackupsState, useBackups } from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { isLocalPage, OpenOnDevice, PhoneSteps, RemoteSetup, useRemoteStatus } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
@@ -101,18 +101,51 @@ export function PhonePart({ settle }: PartProps): ReactNode {
   );
 }
 
-// Part 4: a second copy of the agents.
+// Part 4: a second copy of the agents. Once there is one, the way on leads and the rest is optional.
 export function BackupsPart({ settle }: PartProps): ReactNode {
   const t = useT(messages);
   const { view } = useBackups();
-  const has = view !== undefined && view.places.length > 0;
+  const [more, setMore] = useState(false);
+  if (view === undefined || view.places.length === 0)
+    return (
+      <div className="stack">
+        <Card>
+          <BackupsSetup />
+        </Card>
+        <div className="setup-actions">
+          <Later settle={settle} />
+        </div>
+        <HelpLink topic="backups" />
+      </div>
+    );
+  // A backup that does not work shows its place, which says what to do.
+  const open = more || view.state === "problem";
   return (
     <div className="stack">
       <Card>
-        <BackupsSetup />
+        <div className="stack">
+          <BackupsState view={view} />
+          {view.state !== "problem" && <p>{t("backupsGot")}</p>}
+          <div className="setup-actions">
+            <GoOn settle={settle} />
+            {!open && (
+              <Button
+                icon="plus"
+                onClick={() => {
+                  setMore(true);
+                }}
+              >
+                {t("backupsMore")}
+              </Button>
+            )}
+          </div>
+        </div>
       </Card>
-      {has && <p role="status">{t("backupsGot")}</p>}
-      <div className="setup-actions">{has ? <GoOn settle={settle} /> : <Later settle={settle} />}</div>
+      {open && (
+        <Card>
+          <BackupsSetup />
+        </Card>
+      )}
       <HelpLink topic="backups" />
     </div>
   );

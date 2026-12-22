@@ -4,6 +4,7 @@ import type { WebFeature } from "../../app/feature.ts";
 import {
   Button,
   Card,
+  Disclosure,
   EmptyState,
   Markdown,
   Progress,
@@ -79,6 +80,11 @@ function Page(): ReactNode {
               </Button>
             </div>
           </div>
+        </Section>
+        <Section title={t("more")}>
+          <Disclosure label={t("moreLabel")}>
+            <p>{t("moreText")}</p>
+          </Disclosure>
         </Section>
         <Section title={t("empty")}>
           <Card>

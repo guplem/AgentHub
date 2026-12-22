@@ -60,7 +60,7 @@ export function BackupsSettings(): ReactNode {
   );
 }
 
-// The backups part of the setup: what a backup is, and the places.
+// The backups part of the setup: what a backup is while there is none, and the places.
 export function BackupsSetup(): ReactNode {
   const t = useT(messages);
   const backups = useBackups();
@@ -68,8 +68,7 @@ export function BackupsSetup(): ReactNode {
   if (view === undefined) return <Loading backups={backups} />;
   return (
     <div className="stack">
-      <p>{t("explain")}</p>
-      {view.places.length > 0 && <StateLine view={view} />}
+      {view.places.length === 0 && <p>{t("explain")}</p>}
       <BackupPlaces view={view} onChange={backups.set} />
     </div>
   );

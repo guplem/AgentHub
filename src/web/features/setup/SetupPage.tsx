@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Reac
 import { setupParts, type SetupChange, type SetupPart, type SetupState } from "../../../shared/setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { Button, EmptyState, Spinner, useToast } from "../../app/ui/index.ts";
+import { Button, EmptyState, Spinner, StepsHost, useToast, type StepPlace } from "../../app/ui/index.ts";
 import { AgentPart } from "./AgentPart.tsx";
 import { AiPart } from "./AiPart.tsx";
 import { useSetup } from "./data.ts";
@@ -39,6 +39,8 @@ export function SetupPage(): ReactNode {
     },
     [save, toast, t],
   );
+  // The steps inside a part tell their place here, so the page shows one progress.
+  const [step, setStep] = useState<StepPlace | null>(null);
   // A new part replaces the button that was pressed, so the focus and the eye go to its title.
   const heading = useRef<HTMLHeadingElement>(null);
   const part = place ?? state?.part;
@@ -82,21 +84,31 @@ export function SetupPage(): ReactNode {
       />
       <section className="setup__main">
         <header>
-          <p className="setup__count">{t("count", { number, total: setupParts.length })}</p>
+          <p className="setup__count" data-step={step?.current}>
+            {step === null
+              ? t("count", { number, total: setupParts.length })
+              : t("countStep", {
+                  number,
+                  total: setupParts.length,
+                  step: step.current,
+                  steps: step.total,
+                })}
+          </p>
           <h1 ref={heading} tabIndex={-1} className="page__title">
             {t(`${current}Title`)}
           </h1>
         </header>
-        <Panel
-          key={current}
-          state={state}
-          act={act}
-          settle={(as) => {
-            act({ do: "settle", part: current, as });
-          }}
-        />
+        <StepsHost value={setStep}>
+          <Panel
+            key={current}
+            state={state}
+            act={act}
+            settle={(as) => {
+              act({ do: "settle", part: current, as });
+            }}
+          />
+        </StepsHost>
         <Button
-          variant="ghost"
           size="sm"
           className="setup__leave"
           onClick={() => {
@@ -106,7 +118,7 @@ export function SetupPage(): ReactNode {
           {t("leave")}
         </Button>
       </section>
-      <Ideas turn={number - 1} />
+      <Ideas part={current} />
     </div>
   );
 }

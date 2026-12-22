@@ -61,7 +61,7 @@ test("pi: choose a provider, then paste its key", async () => {
   const { steps, flow } = login("pi");
   await settle();
   expect(steps[0]?.step).toBe("choose");
-  await flow.advance({ kind: "choose", option: "openrouter" });
+  await flow.advance({ kind: "choose", option: "openrouter:api_key" });
   expect(steps.at(-1)).toMatchObject({ step: "enter-key", label: "OpenRouter" });
   await flow.advance({ kind: "key", key: "sk-example" });
   expect(steps.at(-1)?.step).toBe("done");

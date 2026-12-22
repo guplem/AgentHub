@@ -1,9 +1,12 @@
 import { expect, test } from "bun:test";
-import type { EngineInfo } from "../../../../../src/shared/engine-setup.ts";
+import type { EngineInfo, LoginOption } from "../../../../../src/shared/engine-setup.ts";
 import {
   engineKeys,
+  extraDetail,
+  loginChoices,
   partOf,
   optionKeys,
+  optionNote,
   problemKeys,
   sorted,
   withEngine,
@@ -48,4 +51,29 @@ test("every engine and every problem has its text", () => {
       expect(keys.has(words?.note ?? "")).toBe(true);
     }
   }
+});
+
+test("the account that most people have comes first, the rest is behind one line", () => {
+  const option = (id: string): LoginOption => ({ id, label: id, needs: "account" });
+  const ids = (list: readonly LoginOption[]): string[] => list.map((each) => each.id);
+  const claude = loginChoices("claude-code", [option("subscription"), option("console")]);
+  expect([ids(claude.first), ids(claude.more)]).toEqual([["subscription"], ["console"]]);
+  const pi = loginChoices("pi", [option("openrouter:api_key"), option("github-copilot:oauth")]);
+  expect([ids(pi.first), ids(pi.more)]).toEqual([["openrouter:api_key"], ["github-copilot:oauth"]]);
+  // A second question of the program, or a list with none of the usual ones, shows whole.
+  expect(ids(loginChoices("pi", [option("work"), option("home")]).first)).toEqual(["work", "home"]);
+  expect(loginChoices("codex", [option("a")]).more).toEqual([]);
+});
+
+test("an answer to a later question of the program is not called an account", () => {
+  const option = (id: string): LoginOption => ({ id, label: id, needs: "account" });
+  expect(optionNote("pi", option("github-copilot:oauth"))).toBe("withAccount");
+  expect(optionNote("pi", option("mistral:api_key"))).toBe("withKey");
+  expect(optionNote("pi", option("Europe"))).toBeNull();
+});
+
+test("the words of the program show only when they add something", () => {
+  expect(extraDetail("The login took too long.", undefined)).toBeNull();
+  expect(extraDetail("The login took too long.", " the login took too long")).toBeNull();
+  expect(extraDetail("Something went wrong.", "exit code 3\n")).toBe("exit code 3");
 });
