@@ -1,12 +1,13 @@
 // Where the agents live: the choice of the setup, and the agents that another computer left there.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, realpath, rm } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { withoutTwins } from "../../../../../src/server/features/backups/arrivals.ts";
 import { feature as chats } from "../../../../../src/server/features/chats/index.ts";
 import { Agent, AgentDefaults, AgentList } from "../../../../../src/shared/agents.ts";
-import { ChatList, ChatSnapshot } from "../../../../../src/shared/chats.ts";
-import { CloudChoices, FolderLook } from "../../../../../src/shared/protection.ts";
+import { ChatList, ChatSnapshot, type Chat, type ChatTurn } from "../../../../../src/shared/chats.ts";
+import { CloudChoices, FolderLook, UsedAgents } from "../../../../../src/shared/protection.ts";
 import { put, read, tempFolder } from "./disk.ts";
 import { startHub, type Hub } from "./hub.ts";
 
@@ -191,4 +192,139 @@ test("tells about the copies in a backup, but not of an agent that lives there",
   await newComputer();
   expect(await look(cloud)).toMatchObject({ living: [], copies: 1 });
   expect(await readdir(cloud)).toEqual(["Agent Hub Backup"]);
+});
+
+// An agent in the cloud folder with one chat, copied to the place, and then a new computer.
+async function leftBehind(place: string, folder: string): Promise<{ agent: Agent; chat: string }> {
+  await mkdir(place, { recursive: true });
+  await hub.addPlace(place);
+  await put(folder, { "AGENTS.md": "x" });
+  const agent = Agent.parse(await (await hub.call("POST", "/api/agents/add", { folder })).json());
+  const chat = crypto.randomUUID();
+  const body = { id: crypto.randomUUID(), text: "Hola", newChatFor: agent.id };
+  await hub.call("POST", `/api/chats/${chat}/messages`, body);
+  const file = join(kept(place, agent.id), ".agent-hub-chats", `${chat}.json`);
+  await hub.until(async (now) => {
+    const copy = await readFile(file, "utf8").catch(() => "");
+    return now.state === "safe" && copy.includes('"state": "done"');
+  });
+  await newComputer();
+  return { agent, chat };
+}
+const kept = (place: string, id: string): string =>
+  join(place, "Agent Hub Backup", ".agent-hub", "lives-here", id);
+const chatIds = async (): Promise<string[]> =>
+  ChatList.parse(await (await hub.call("GET", "/api/chats")).json()).chats.map((each) => each.id);
+const comes = (count: number): Promise<unknown> => hub.until(async () => (await chatIds()).length === count);
+
+test("the chats come from a place in any folder of the cloud, also for an agent added by hand", async () => {
+  const folder = join(cloud, "Agents", "Clase");
+  const { chat } = await leftBehind(join(cloud, "Copias"), folder);
+  expect((await look(cloud)).living).toHaveLength(1);
+  await hub.call("POST", "/api/agents/add", { folder });
+  await comes(1);
+  expect(await chatIds()).toEqual([chat]);
+  // One that the person deletes here stays away.
+  await hub.call("DELETE", `/api/chats/${chat}`);
+  await Bun.sleep(300);
+  expect(await chatIds()).toEqual([]);
+});
+
+test("a chat that is still on its way comes later", async () => {
+  const folder = join(cloud, "Agents", "Clase");
+  const { agent, chat } = await leftBehind(cloud, folder);
+  const file = join(kept(cloud, agent.id), ".agent-hub-chats", `${chat}.json`);
+  const whole = await readFile(file, "utf8");
+  await writeFile(file, "");
+  const used = UsedAgents.parse(
+    await (await hub.call("POST", "/api/backups/use", { path: cloud, folders: [folder] })).json(),
+  );
+  expect(used.chatsOnTheWay).toBe(true);
+  expect(await chatIds()).toEqual([]);
+  await writeFile(file, whole);
+  await comes(1);
+  // A second try, such as after a failure in the middle, changes nothing.
+  const again = await hub.call("POST", "/api/backups/use", { path: cloud, folders: [folder] });
+  expect(UsedAgents.parse(await again.json()).agents[0]?.id).toBe(used.agents[0]!.id);
+  expect(await chatIds()).toHaveLength(1);
+});
+
+test("two ways to one folder give one agent, and a record with no name takes the one of its folder", async () => {
+  const folder = join(cloud, "Agents", "Clase");
+  const { agent } = await leftBehind(cloud, folder);
+  const file = `${kept(cloud, agent.id)}.json`;
+  await writeFile(file, (await readFile(file, "utf8")).replace('"name": "Clase"', '"name": ""'));
+  const link = join(root, "Enlace");
+  await symlink(cloud, link, "junction");
+  expect((await look(link)).living.map((each) => each.name)).toEqual(["Clase"]);
+  await hub.call("POST", "/api/backups/use", { path: link, folders: [folder] });
+  expect((await look(link)).living).toEqual([]);
+});
+
+test("an agent that waits does not hide the backup of another one with its name", async () => {
+  await hub.addAgent("Clase");
+  await hub.addPlace(cloud);
+  await hub.until((now) => now.state === "safe");
+  await put(join(cloud, "Agents", "Clase"), { "AGENTS.md": "another" });
+  await newComputer();
+  const found = await look(cloud);
+  expect(found.living).toHaveLength(1);
+  expect(found.copies).toBe(1);
+});
+
+test("a disk that only takes copies is no home any more", async () => {
+  const usb = join(root, "USB");
+  await mkdir(usb);
+  await choose(usb);
+  expect(await parent()).toBe(usb);
+  await hub.call("POST", "/api/backups/places", { path: usb, onlyCopies: true });
+  expect(await parent()).not.toContain("USB");
+});
+
+test("a yes that the person takes back counts at once", async () => {
+  const folder = join(root, "agents", "Nextcloud");
+  await mkdir(folder, { recursive: true });
+  await choose(folder, true);
+  await create("Clase", folder);
+  await hub.until((now) => now.agents[0]?.protection.by === "online");
+  await hub.call("POST", "/api/backups/not-online", { path: folder });
+  expect((await hub.view()).agents[0]?.protection.by).not.toBe("online");
+});
+
+test("two computers that went on in one chat keep both ways", () => {
+  const turn = (id: string): ChatTurn => ({
+    id,
+    retryOf: null,
+    messages: [],
+    blocks: [],
+    state: "done",
+    failure: null,
+    files: [],
+    startedAt: "2026-12-22T10:00:00.000Z",
+    endedAt: null,
+  });
+  const chat = (...turns: string[]): Chat => ({
+    id: "c",
+    agentId: "",
+    folder: "",
+    title: "Hola",
+    createdAt: "2026-12-22T10:00:00.000Z",
+    lastActivityAt: "2026-12-22T10:00:00.000Z",
+    engine: null,
+    engineSessionId: null,
+    turns: turns.map(turn),
+    queue: [],
+    news: 0,
+    seen: 0,
+  });
+  const from = (record: string, ...turns: string[]): { record: string; chat: Chat } => ({
+    record,
+    chat: chat(...turns),
+  });
+  const turnsOf = (chats: readonly Chat[]): string[] =>
+    chats.map((each) => each.turns.map((one) => one.id).join(""));
+  expect(turnsOf(withoutTwins([from("a", "1"), from("b", "1", "2")]))).toEqual(["12"]);
+  const both = withoutTwins([from("a", "1", "2"), from("b", "1", "3")]);
+  expect(turnsOf(both).sort()).toEqual(["12", "13"]);
+  expect(new Set(both.map((each) => each.id)).size).toBe(2);
 });

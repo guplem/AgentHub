@@ -8,6 +8,7 @@ import { join, relative, resolve } from "node:path";
 import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
+import { inBackupFolder } from "../../../shared/protection.ts";
 import { writeFileAtomic } from "../../state/files.ts";
 import type { ChatArchive } from "../chats/index.ts";
 import { jsonOf, withChats } from "./chats.ts";
@@ -71,11 +72,26 @@ export async function copyChats(
   }
 }
 
-export interface FoundResident extends Pick<Resident, "name" | "color" | "icon"> {
+export interface FoundResident extends Pick<Resident, "id" | "name" | "color" | "icon"> {
+  // When the record last changed.
+  readonly at: number;
   // The agent's folder on this computer.
   readonly folder: string;
   // The folder that holds its chats.
   readonly chats: string;
+}
+
+// A cloud folder can hold thousands of folders, and each question to it can be slow.
+const mostFolders = 200;
+
+// The folders inside one, without the hidden ones and the backups.
+export async function foldersIn(folder: string): Promise<string[]> {
+  const names = await readdir(fullPath(folder)).catch(() => []);
+  return names
+    .filter((name) => !name.startsWith(".") && !inBackupFolder(name))
+    .sort((a, b) => a.localeCompare(b))
+    .slice(0, mostFolders)
+    .map((name) => join(folder, name));
 }
 
 // What a place knows about the agents that live beside it, the newest record last. A record that
@@ -94,19 +110,18 @@ export async function residentsIn(place: string): Promise<FoundResident[]> {
         ]);
         const record = Resident.safeParse(jsonOf(text));
         if (!record.success || info === null) return null;
-        const { name: called, color, icon } = record.data;
+        const { id, name: called, color, icon } = record.data;
         const resident: FoundResident = {
+          id,
+          at: info.mtimeMs,
           name: called,
           color,
           icon,
           folder: resolve(place, record.data.folder),
           chats: join(folder, name.slice(0, -".json".length)),
         };
-        return { at: info.mtimeMs, resident };
+        return resident;
       }),
   );
-  return found
-    .filter((each) => each !== null)
-    .sort((a, b) => a.at - b.at)
-    .map((each) => each.resident);
+  return found.filter((each) => each !== null).sort((a, b) => a.at - b.at);
 }

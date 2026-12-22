@@ -7,6 +7,8 @@ export interface BackupTimes {
   readonly checkMs: number;
   readonly awayRetryMs: number;
   readonly retryMs: number;
+  // The chats that a cloud program still brings are looked for this often.
+  readonly arrivalsMs: number;
 }
 
 export const usualTimes: BackupTimes = {
@@ -15,4 +17,5 @@ export const usualTimes: BackupTimes = {
   checkMs: 10 * 60_000,
   awayRetryMs: 30_000,
   retryMs: 60_000,
+  arrivalsMs: 2 * 60_000,
 };

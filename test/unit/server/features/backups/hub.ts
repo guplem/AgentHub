@@ -26,6 +26,7 @@ export const fast: BackupTimes = {
   checkMs: 60_000,
   awayRetryMs: 50,
   retryMs: 50,
+  arrivalsMs: 60,
 };
 
 export interface Hub {

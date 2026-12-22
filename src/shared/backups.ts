@@ -118,7 +118,12 @@ export const BackupsChange = z.object({
 export type BackupsChange = z.infer<typeof BackupsChange>;
 
 // `online`: the person said whether a program keeps the folder online.
-export const AddPlaceBody = z.object({ path: z.string().min(1), online: z.boolean().optional() });
+// `onlyCopies`: no agent lives there, so a home for new agents in it goes back to the usual folder.
+export const AddPlaceBody = z.object({
+  path: z.string().min(1),
+  online: z.boolean().optional(),
+  onlyCopies: z.boolean().optional(),
+});
 export type AddPlaceBody = z.infer<typeof AddPlaceBody>;
 
 // The reason in an error answer of the backups API. The page shows a text for each one.

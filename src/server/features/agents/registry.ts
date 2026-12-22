@@ -77,8 +77,8 @@ export interface AgentRegistry {
   readonly update: (id: string, body: UpdateAgentBody) => Promise<Agent>;
   readonly remove: (id: string) => Promise<void>;
   readonly defaults: () => Promise<AgentDefaults>;
-  // The person chose where their agents live.
-  readonly setHome: (parent: string) => Promise<void>;
+  // The person chose where their agents live. Null goes back to the usual folder.
+  readonly setHome: (parent: string | null) => Promise<void>;
   // Remembers where new agents go, such as a demo folder.
   readonly setDefaultParent: (parent: string) => Promise<void>;
 }
@@ -213,7 +213,7 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       parent: (await store.read()).parent ?? join(await documentsFolder(), "Agents"),
     }),
     setHome: async (parent) => {
-      await store.update((state) => ({ ...state, parent, chosen: true }));
+      await store.update((state) => ({ ...state, parent, chosen: parent !== null }));
     },
     setDefaultParent: async (parent) => {
       await store.update((state) => ({ ...state, parent }));

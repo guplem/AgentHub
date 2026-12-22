@@ -1,7 +1,7 @@
 // What keeps an agent safe, by where its folder is and where its copies go.
 import { z } from "zod";
 import { AgentColor } from "./agent-colors.ts";
-import { AgentIcon } from "./agents.ts";
+import { Agent, AgentIcon } from "./agents.ts";
 
 // The folder that Agent Hub makes in a backup place. No agent lives in it.
 export const backupFolderName = "Agent Hub Backup";
@@ -68,8 +68,18 @@ export type FolderLook = z.infer<typeof FolderLook>;
 export const HomeBody = z.object({ path: z.string().min(1), online: z.boolean().optional() });
 export type HomeBody = z.infer<typeof HomeBody>;
 
+export const FolderBody = z.object({ path: z.string().min(1) });
+export type FolderBody = z.infer<typeof FolderBody>;
+
 export const UseBody = z.object({ path: z.string().min(1), folders: z.array(z.string().min(1)).min(1) });
 export type UseBody = z.infer<typeof UseBody>;
+
+export const UsedAgents = z.object({
+  agents: z.array(Agent),
+  // True when some chats cannot be read yet. They come by themselves.
+  chatsOnTheWay: z.boolean(),
+});
+export type UsedAgents = z.infer<typeof UsedAgents>;
 
 // Where the new agents go now.
 export const AgentsHome = z.object({

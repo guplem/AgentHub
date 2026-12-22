@@ -1,10 +1,9 @@
 // Where the agents live. The person picks a folder, new agents go there, and the agents that another
 // computer left in it join the list. Nothing here moves or copies the files of an agent.
-import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, rm, stat, writeFile } from "node:fs/promises";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import type { Agent } from "../../../shared/agents.ts";
 import type { BackupsView } from "../../../shared/backups.ts";
-import type { Chat } from "../../../shared/chats.ts";
 import {
   inBackupFolder,
   type CloudChoices,
@@ -12,23 +11,21 @@ import {
   type HomeBody,
   type LivingAgent,
   type UseBody,
+  type UsedAgents,
 } from "../../../shared/protection.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
-import { chatArchive } from "../chats/index.ts";
-import { readChats } from "./chats.ts";
+import { recordsAround, type ChatArrivals } from "./arrivals.ts";
 import { backupError } from "./errors.ts";
 import { realOrGiven, type Guard } from "./guard.ts";
 import type { BackupManager } from "./manager.ts";
 import { aroundBackup } from "./new-place.ts";
-import { residentsIn, type FoundResident } from "./residents.ts";
+import { foldersIn, type FoundResident } from "./residents.ts";
 import { fullPath, within } from "./scan.ts";
 import { folderSource } from "./sources.ts";
 
 // The folder for the agents in a cloud folder, as in Documents.
 const agentsFolder = "Agents";
-// A cloud folder can hold thousands of folders, and each question to it can be slow.
-const mostFolders = 200;
 
 const isFolder = async (path: string): Promise<boolean> =>
   (await stat(fullPath(path)).catch(() => null))?.isDirectory() === true;
@@ -39,25 +36,13 @@ async function isAgent(folder: string): Promise<boolean> {
   return false;
 }
 
-async function foldersIn(folder: string): Promise<string[]> {
-  const names = await readdir(fullPath(folder)).catch(() => []);
-  return names
-    .filter((name) => !name.startsWith(".") && !inBackupFolder(name))
-    .sort((a, b) => a.localeCompare(b))
-    .slice(0, mostFolders)
-    .map((name) => join(folder, name));
-}
-
-interface Living extends LivingAgent {
-  // What Agent Hub kept about it, one for each computer that had it.
-  readonly known: readonly FoundResident[];
-}
-
 export class HomeOfAgents {
   readonly #services: Services;
   readonly #manager: BackupManager;
+  readonly #arrivals: ChatArrivals;
 
-  constructor(services: Services, manager: BackupManager) {
+  constructor(services: Services, manager: BackupManager, arrivals: ChatArrivals) {
+    this.#arrivals = arrivals;
     this.#services = services;
     this.#manager = manager;
   }
@@ -80,11 +65,15 @@ export class HomeOfAgents {
   async look(given: string): Promise<FolderLook> {
     const path = await this.#folder(given);
     const { program, root, sameDisk } = await (await this.#guard()).spotAt(path);
-    const living = await this.#living(path, root);
-    const names = new Set(living.map((agent) => agent.name.toLowerCase()));
+    const { living, records } = await this.#living(path, root);
     const mine = await agentsOf(this.#services).list();
-    for (const agent of mine) names.add(agent.name.toLowerCase());
+    // Such a copy is of an agent that is here, or that waits here. When unsure, it counts.
+    const known = new Set([...records.map((each) => each.id), ...mine.map((agent) => agent.id)]);
+    const names = new Set([...living, ...mine].map((agent) => agent.name.toLowerCase()));
     const copies = (await (await folderSource(path))?.list().catch(() => [])) ?? [];
+    const others = copies.filter((copy) =>
+      copy.agentId === null ? !names.has(copy.name.toLowerCase()) : !known.has(copy.agentId),
+    );
     return {
       path,
       online: program,
@@ -92,8 +81,8 @@ export class HomeOfAgents {
       ask: sameDisk && (program === null || program === "other"),
       sameDisk,
       home: homeIn(path, root),
-      living: living.map(({ folder, name, color, icon }) => ({ folder, name, color, icon })),
-      copies: copies.filter((copy) => !names.has(copy.name.toLowerCase())).length,
+      living,
+      copies: others.length,
     };
   }
 
@@ -114,36 +103,43 @@ export class HomeOfAgents {
     return this.#manager.view();
   }
 
-  // Adds agents that live in the folder already, with the chats that another computer left there.
-  async use({ path: given, folders }: UseBody): Promise<Agent[]> {
-    const path = await this.#folder(given);
-    const living = await this.#living(path, (await (await this.#guard()).spotAt(path)).root);
-    const wanted = folders.map((folder) => living.find((agent) => samePath(agent.folder, folder)));
-    const found = wanted.filter((agent) => agent !== undefined);
-    if (found.length < wanted.length) throw backupError("not-found");
-    const added: Agent[] = [];
-    for (const agent of found) added.push(await this.#add(agent));
-    return added;
+  // The person says that no program keeps this folder online after all.
+  async takeBack(given: string): Promise<BackupsView> {
+    await this.#manager.say(await this.#folder(given), false);
+    return this.#manager.view();
   }
 
-  async #add({ folder, name, color, icon, known }: Living): Promise<Agent> {
+  // The agents live somewhere else than on this disk, which only takes copies. A home on it goes back
+  // to the usual folder.
+  async leave(given: string): Promise<void> {
+    const path = await this.#folder(given);
+    const { parent } = await agentsOf(this.#services).defaults();
+    if (within(path, await realOrGiven(parent))) await agentsOf(this.#services).setHome(null);
+  }
+
+  // Adds agents that live in the folder already, with the chats that another computer left there. One
+  // that is in the list already, such as after a failure in the middle, counts as added.
+  async use({ path: given, folders }: UseBody): Promise<UsedAgents> {
+    const path = await this.#folder(given);
+    const { living } = await this.#living(path, (await (await this.#guard()).spotAt(path)).root);
     const agents = agentsOf(this.#services);
-    const chats = new Map<string, Chat>();
-    // Two computers can have gone on in one chat. The one with more in it wins.
-    for (const resident of known)
-      for (const chat of (await readChats(resident.chats)).chats)
-        if (chat.turns.length >= (chats.get(chat.id)?.turns.length ?? 0)) chats.set(chat.id, chat);
-    // As in a restore: the chats wait, hidden, until their agent is there.
-    const held = await chatArchive(this.#services)?.hold([...chats.values()], { agentId: null, folder });
-    let agent: Agent;
-    try {
-      agent = await agents.add({ folder, name, color });
-    } catch (error) {
-      await held?.drop();
-      throw error;
+    const mine = await agents.list();
+    const plan = folders.map((folder) => ({
+      here: mine.find((agent) => samePath(agent.folder, folder)),
+      waits: living.find((agent) => samePath(agent.folder, folder)),
+    }));
+    if (plan.some(({ here, waits }) => here === undefined && waits === undefined))
+      throw backupError("not-found");
+    const used: Agent[] = [];
+    for (const { here, waits } of plan) {
+      if (here !== undefined) used.push(here);
+      else if (waits !== undefined) {
+        const { folder, name, color, icon } = waits;
+        const agent = await agents.add({ folder, name, color });
+        used.push(await agents.update(agent.id, { icon }));
+      }
     }
-    await held?.show(agent);
-    return agents.update(agent.id, { icon });
+    return { agents: used, chatsOnTheWay: (await this.#arrivals.bring()) > 0 };
   }
 
   // The real folder that the person means. The backup folder itself means the one around it.
@@ -152,21 +148,28 @@ export class HomeOfAgents {
     const path = aroundBackup(resolve(given));
     if (inBackupFolder(path)) throw backupError("inside-backup");
     if (!(await isFolder(path))) throw backupError("folder-missing");
-    return path;
+    // Two ways to one folder must not give two agents.
+    const real = await realOrGiven(path);
+    if (inBackupFolder(real)) throw backupError("inside-backup");
+    return real;
   }
 
   // The agents in the folder, or in its "Agents" folder, that are not in the list.
-  async #living(path: string, root: string | null): Promise<Living[]> {
-    const mine = (await agentsOf(this.#services).list()).map((agent) => agent.folder);
+  async #living(
+    path: string,
+    root: string | null,
+  ): Promise<{ readonly living: LivingAgent[]; readonly records: readonly FoundResident[] }> {
+    const list = await agentsOf(this.#services).list();
+    const mine = await Promise.all(list.map((agent) => realOrGiven(agent.folder)));
     // A record may name a folder beside the place, but never one outside the cloud folder.
-    const places = root === null || samePath(root, path) ? [path] : [root, path];
-    const records = (await Promise.all(places.map(residentsIn))).flat();
-    const residents = records.filter((each) => within(root ?? path, each.folder));
-    const seen = [
-      ...residents.map((each) => each.folder),
-      ...(await foldersIn(path)),
-      ...(await foldersIn(join(path, agentsFolder))),
-    ];
+    const records = (await recordsAround(root, [path])).filter((each) => within(root ?? path, each.folder));
+    const seen = await Promise.all(
+      [
+        ...records.map((each) => each.folder).filter((folder) => within(path, folder)),
+        ...(await foldersIn(path)),
+        ...(await foldersIn(join(path, agentsFolder))),
+      ].map(realOrGiven),
+    );
     const folders = seen.filter(
       (folder, index) =>
         !inBackupFolder(folder) &&
@@ -176,20 +179,20 @@ export class HomeOfAgents {
     const checked = await Promise.all(
       folders.map(async (folder) => ((await isAgent(folder)) ? folder : null)),
     );
-    return checked
+    const living = checked
       .filter((folder) => folder !== null)
-      .map((folder): Living => {
-        const known = residents.filter((each) => samePath(each.folder, folder));
-        const last = known.at(-1);
+      .map((folder): LivingAgent => {
+        const last = records.findLast((each) => samePath(each.folder, folder));
+        const name = (last?.name ?? "").trim() || basename(folder);
         return {
           folder,
-          name: last?.name ?? basename(folder),
+          name: name.slice(0, 80),
           color: last?.color ?? "blue",
           icon: last?.icon ?? "bot",
-          known,
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name));
+    return { living, records };
   }
 }
 
