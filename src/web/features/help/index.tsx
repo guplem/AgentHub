@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
-import { helpPath, helpTitles, helpTopics } from "../../app/help.tsx";
+import { helpTitles } from "../../app/help-messages.ts";
+import { helpPath, helpTopics } from "../../app/help.tsx";
 import { text, useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";

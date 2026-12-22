@@ -207,7 +207,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 ### Help
 
-The help pages (`src/web/features/help/`) each answer one question. `src/web/app/help.tsx` holds the topics and their titles, and `<HelpLink topic="phone" />` links to one from a screen where a person may be lost. Keep a page to a few lines in the words of the owner's tutorial: the brain, the folder, memory, skills, results.
+The help pages (`src/web/features/help/`) each answer one question. `src/web/app/help.tsx` holds the topics (their titles are in `help-messages.ts`), and `<HelpLink topic="phone" />` links to one from a screen where a person may be lost. Keep a page to a few lines in the words of the owner's tutorial: the brain, the folder, memory, skills, results.
 
 ### Report what is broken
 

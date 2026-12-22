@@ -45,8 +45,9 @@ export const messages = defineMessages({
     phoneComputer: "Your computer",
     phoneStep1: "On the computer, open “Other devices” and follow the steps.",
     phoneStep2: "On the phone, install the Tailscale app. Sign in with the same account as on the computer.",
-    phoneStep3: "With the phone's camera, scan the code that the computer shows.",
-    phoneStep4: "The phone shows four letters. Type them on the computer.",
+    phoneStep3: "With the phone's camera, scan the square code that the computer shows.",
+    phoneStep4:
+      "The phone shows four letters. On the computer, Agent Hub asks for them: type them and press “Allow”.",
     phoneLink: "Open “Other devices”",
 
     backups1:
@@ -55,19 +56,19 @@ export const messages = defineMessages({
     backupsDisk: "Another disk",
     backupsCloud: "The internet",
     backups2:
-      "Agent Hub copies each change by itself, after a few seconds. It also keeps one copy of each day for two weeks.",
+      "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks.",
     backups3: "Good places: another disk, or your folder of Google Drive, OneDrive or Dropbox.",
     backupsLink: "See my backups",
     restoreLink: "Bring back an agent",
 
-    red1: "Do not worry. Your agents and their files are still there. Red means that one thing needs you.",
+    red1: "Do not worry. Your agents and their files are still there. Red means that something needs you.",
     redStep1: "Open Settings. The problem is at the top.",
     redStep2: "Press its button. It takes you to the right place.",
     redStep3: "Follow the step that you see there.",
     redLink: "Open Settings",
     redPageTitle: "The page does not open on the computer",
     redPageText:
-      "On Windows, look for the Agent Hub icon near the clock. Click it with the right button. Choose “Use another address” if you see it, or else “Restart”.",
+      "On Windows, look for the Agent Hub icon near the clock. It may be behind the small arrow. Click it with the right button. Choose “Use another address” if you see it, or else “Restart”. If there is no icon, turn the computer off and on again.",
     redPhoneTitle: "The phone does not connect",
     redPhoneText:
       "Check that the computer is on and not asleep. Then check that the Tailscale app says Connected on both.",
@@ -77,7 +78,7 @@ export const messages = defineMessages({
 
     ai1: "The AI program is the brain of your agents. Agent Hub is free. The AI program belongs to another company, with its own account and its own price.",
     ai2: "You can change it whenever you want. Your agents stay the same.",
-    ai3: "If it says that you reached your limit, wait, or add credit to that account.",
+    ai3: "If it says that you reached your limit, wait until later. In an account that you pay by use, you can also add credit.",
     aiLink: "Choose or change the AI",
 
     privacy1:
@@ -85,7 +86,7 @@ export const messages = defineMessages({
     privacy2:
       "To answer you, the AI has to read. What you write, and the files that the agent reads, go to the company of your AI program: Anthropic for Claude, OpenAI for ChatGPT, Google for Antigravity. With Pi, they go to the service that you chose.",
     privacy3:
-      "So do not give an agent things that you may not share, such as data about pupils or patients. Ask at work first. You can also write initials instead of names.",
+      "So do not give an agent things that you may not share, such as data about pupils or patients. Ask at work first. Initials instead of names help a little, but people may still guess who it is.",
     privacy4: "Your copies go only to the places that you choose.",
   },
   es: {
@@ -132,8 +133,9 @@ export const messages = defineMessages({
     phoneStep1: "En el ordenador, abre «Otros dispositivos» y sigue los pasos.",
     phoneStep2:
       "En el móvil, instala la app de Tailscale. Inicia sesión con la misma cuenta que en el ordenador.",
-    phoneStep3: "Con la cámara del móvil, escanea el código que muestra el ordenador.",
-    phoneStep4: "El móvil muestra cuatro letras. Escríbelas en el ordenador.",
+    phoneStep3: "Con la cámara del móvil, escanea el código cuadrado que muestra el ordenador.",
+    phoneStep4:
+      "El móvil muestra cuatro letras. En el ordenador, Agent Hub te las pide: escríbelas y pulsa «Permitir».",
     phoneLink: "Abrir «Otros dispositivos»",
 
     backups1:
@@ -142,7 +144,7 @@ export const messages = defineMessages({
     backupsDisk: "Otro disco",
     backupsCloud: "Internet",
     backups2:
-      "Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda una copia de cada día durante dos semanas.",
+      "Primero eliges un lugar. A partir de ahí, Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda las copias diarias de las últimas dos semanas.",
     backups3: "Buenos lugares: otro disco o tu carpeta de Google Drive, OneDrive o Dropbox.",
     backupsLink: "Ver mis copias de seguridad",
     restoreLink: "Recuperar un agente",
@@ -154,7 +156,7 @@ export const messages = defineMessages({
     redLink: "Abrir Ajustes",
     redPageTitle: "La página no se abre en el ordenador",
     redPageText:
-      "En Windows, busca el icono de Agent Hub cerca del reloj. Haz clic en él con el botón derecho. Elige «Usar otra dirección» si aparece. Si no, elige «Reiniciar».",
+      "En Windows, busca el icono de Agent Hub cerca del reloj. Puede estar detrás de la flecha pequeña. Haz clic en él con el botón derecho. Elige «Usar otra dirección» si aparece. Si no, elige «Reiniciar». Si no hay ningún icono, apaga el ordenador y vuelve a encenderlo.",
     redPhoneTitle: "El móvil no se conecta",
     redPhoneText:
       "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale dice Connected en los dos.",
@@ -164,7 +166,7 @@ export const messages = defineMessages({
 
     ai1: "El programa de IA es el cerebro de tus agentes. Agent Hub es gratis. El programa de IA es de otra empresa, con su propia cuenta y su propio precio.",
     ai2: "Puedes cambiarlo cuando quieras. Tus agentes siguen igual.",
-    ai3: "Si te dice que has llegado al límite, espera o añade saldo en esa cuenta.",
+    ai3: "Si te dice que has llegado al límite, espera un tiempo. Si en esa cuenta pagas por lo que usas, también puedes añadir saldo.",
     aiLink: "Elegir o cambiar la IA",
 
     privacy1:
@@ -172,7 +174,7 @@ export const messages = defineMessages({
     privacy2:
       "Para responderte, la IA tiene que leer. Lo que escribes y los archivos que lee el agente van a la empresa de tu programa de IA: Anthropic si usas Claude, OpenAI si usas ChatGPT y Google si usas Antigravity. Con Pi, van al servicio que hayas elegido.",
     privacy3:
-      "Por eso, no le des a un agente nada que no puedas compartir, como datos de alumnos o pacientes. Pregunta antes en tu trabajo. También puedes escribir iniciales en lugar de nombres.",
+      "Por eso, no le des a un agente nada que no puedas compartir, como datos de alumnos o pacientes. Pregunta antes en tu trabajo. Poner iniciales en lugar de nombres ayuda un poco, pero aun así alguien puede adivinar quién es.",
     privacy4: "Tus copias van solo a los lugares que tú elijas.",
   },
   ca: {
@@ -219,8 +221,9 @@ export const messages = defineMessages({
     phoneStep1: "A l'ordinador, obre «Altres dispositius» i segueix els passos.",
     phoneStep2:
       "Al mòbil, instal·la l'app de Tailscale. Inicia la sessió amb el mateix compte que a l'ordinador.",
-    phoneStep3: "Amb la càmera del mòbil, escaneja el codi que mostra l'ordinador.",
-    phoneStep4: "El mòbil mostra quatre lletres. Escriu-les a l'ordinador.",
+    phoneStep3: "Amb la càmera del mòbil, escaneja el codi quadrat que mostra l'ordinador.",
+    phoneStep4:
+      "El mòbil mostra quatre lletres. A l'ordinador, Agent Hub te les demana: escriu-les i prem «Permet».",
     phoneLink: "Obre «Altres dispositius»",
 
     backups1:
@@ -229,7 +232,7 @@ export const messages = defineMessages({
     backupsDisk: "Un altre disc",
     backupsCloud: "Internet",
     backups2:
-      "Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva una còpia de cada dia durant dues setmanes.",
+      "Primer tries un lloc. A partir d'aquí, Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva les còpies diàries de les últimes dues setmanes.",
     backups3: "Bons llocs: un altre disc o la teva carpeta de Google Drive, OneDrive o Dropbox.",
     backupsLink: "Mostra les meves còpies de seguretat",
     restoreLink: "Recupera un agent",
@@ -241,18 +244,18 @@ export const messages = defineMessages({
     redLink: "Obre Configuració",
     redPageTitle: "La pàgina no s'obre a l'ordinador",
     redPageText:
-      "A Windows, busca la icona d'Agent Hub a prop del rellotge. Fes-hi clic amb el botó dret. Tria «Fes servir una altra adreça» si hi surt. Si no, tria «Reinicia».",
+      "A Windows, busca la icona d'Agent Hub a prop del rellotge. Pot ser darrere de la fletxa petita. Fes-hi clic amb el botó dret. Tria «Fes servir una altra adreça» si hi surt. Si no, tria «Reinicia». Si no hi ha cap icona, apaga l'ordinador i torna'l a engegar.",
     redPhoneTitle: "El mòbil no es connecta",
     redPhoneText:
       "Comprova que l'ordinador està engegat i no està en repòs. Després, comprova que l'app de Tailscale diu Connected a tots dos.",
     redUpdateTitle: "Agent Hub fa una setmana que no s'actualitza",
     redUpdateText:
-      "Torna'l a instal·lar, igual que la primera vegada. Els teus agents i la teva configuració es queden.",
+      "Torna'l a instal·lar, igual que la primera vegada. Els teus agents i la teva configuració es conserven.",
     installLink: "Com s'instal·la (s'obre en una altra pestanya)",
 
     ai1: "El programa d'IA és el cervell dels teus agents. Agent Hub és gratuït. El programa d'IA és d'una altra empresa, amb el seu compte i el seu preu.",
     ai2: "El pots canviar quan vulguis. Els teus agents continuen igual.",
-    ai3: "Si et diu que has arribat al límit, espera o afegeix saldo a aquell compte.",
+    ai3: "Si et diu que has arribat al límit, espera una estona. Si en aquell compte pagues pel que fas servir, també hi pots afegir saldo.",
     aiLink: "Tria o canvia la IA",
 
     privacy1:
@@ -260,7 +263,7 @@ export const messages = defineMessages({
     privacy2:
       "Per respondre't, la IA ha de llegir. El que escrius i els fitxers que llegeix l'agent van a l'empresa del teu programa d'IA: Anthropic si fas servir Claude, OpenAI si fas servir ChatGPT i Google si fas servir Antigravity. Amb Pi, van al servei que hagis triat.",
     privacy3:
-      "Per això, no donis a un agent res que no puguis compartir, com dades d'alumnes o pacients. Pregunta-ho abans a la feina. També pots escriure inicials en lloc de noms.",
+      "Per això, no donis a un agent res que no puguis compartir, com dades d'alumnes o pacients. Pregunta-ho abans a la feina. Posar inicials en lloc de noms ajuda una mica, però tot i així algú pot endevinar qui és.",
     privacy4: "Les teves còpies només van als llocs que tu triïs.",
   },
 });
