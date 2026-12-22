@@ -1,6 +1,6 @@
 // One folder as one zip file, and back. Files go through as streams, so a very large one does not
 // fill the memory.
-import { createReadStream, createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream, type WriteStream } from "node:fs";
 import { mkdir, open, rm, stat, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Readable } from "node:stream";
@@ -18,6 +18,15 @@ const packed =
 
 // A zip refuses names that Windows would read as another place. Linux allows them in a folder.
 const zipName = (path: string): string => path.replaceAll("\\", "_").replace(/^([a-zA-Z]):/, "$1_");
+
+// Ends the writing, and waits until the system let the file go. Before that, the file may only be
+// about to come, and would come back after it was removed.
+function closed(stream: WriteStream): Promise<void> {
+  return new Promise((resolve) => {
+    if (stream.closed) resolve();
+    else stream.once("close", resolve).destroy();
+  });
+}
 
 // Writes everything in `folder` to the zip file `file`.
 export async function zipFolder(folder: string, file: string, signal?: AbortSignal): Promise<void> {
@@ -54,7 +63,7 @@ export async function zipFolder(folder: string, file: string, signal?: AbortSign
   try {
     await Promise.race([pipeline(zip.outputStream, written), failed.promise]);
   } catch (error) {
-    written.destroy();
+    await closed(written);
     await rm(fullPath(file), { force: true }).catch(() => undefined);
     throw error;
   }

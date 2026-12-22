@@ -37,8 +37,13 @@ test("a stopped zip leaves no file", async () => {
   await put(join(root, "agent"), { "a.md": "a" });
   const stop = new AbortController();
   stop.abort();
-  const file = join(root, "x.zip");
-  expect(await zipFolder(join(root, "agent"), file, stop.signal).catch(() => "stopped")).toBe("stopped");
+  // Many at once: a file that opens slowly must not come after its removal.
+  const stopped = await Promise.all(
+    Array.from({ length: 50 }, (_, index) =>
+      zipFolder(join(root, "agent"), join(root, `${String(index)}.zip`), stop.signal).catch(() => "stopped"),
+    ),
+  );
+  expect(new Set(stopped)).toEqual(new Set(["stopped"]));
   expect(await readdir(root)).toEqual(["agent"]);
 });
 
