@@ -3,6 +3,7 @@
 // a crash, so a computer never stays awake for nothing.
 // Windows: a hidden PowerShell asks SetThreadExecutionState for ES_CONTINUOUS | ES_SYSTEM_REQUIRED,
 // which holds while its thread lives, and waits for Agent Hub's process. No administrator.
+// macOS: caffeinate holds off the sleep of an idle Mac while Agent Hub's process runs.
 // Linux: systemd-inhibit holds a sleep lock while `tail --pid` waits for Agent Hub's process.
 import { windowsSystemRoot } from "./background.ts";
 
@@ -37,6 +38,8 @@ export function keepAwakeCommand(
       encoded,
     ];
   }
+  if (platform === "darwin" && hasProgram("caffeinate"))
+    return ["sh", "-c", 'exec caffeinate -i -w "$AGENTHUB_AWAKE_FOR"'];
   if (platform === "linux" && hasProgram("systemd-inhibit") && hasProgram("tail")) {
     return [
       "systemd-inhibit",
