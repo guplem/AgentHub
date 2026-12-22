@@ -50,10 +50,10 @@ s cloud; ls -la ~/Library/CloudStorage "$HOME/Library/Mobile Documents" 2>&1; de
 s caffeinate; sleep 5 & p=$!; caffeinate -i -w $p & sleep 1; pmset -g assertions | grep -i caffeinate; wait $p; sleep 1; pgrep caffeinate; echo "gone $?"
 }
 ai() {
-s pi; time bun .github/macos-facts/pi.mts; find ~/.local ~/.pi -name pi -maxdepth 5 -exec ls -l {} \;; for p in ~/.local/bin/pi ~/.pi/agent/bin/pi; do env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin $p --version; done
+s pi; time cp .github/macos-facts/pi.txt .github/macos-facts/pi.ts; bun .github/macos-facts/pi.ts; find ~/.local ~/.pi -name pi -maxdepth 5 -exec ls -l {} \;; for p in ~/.local/bin/pi ~/.pi/agent/bin/pi; do env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin $p --version; done
 }
 for part in build desktop launchd disks rest ai; do ( $part ) > /tmp/part-$part 2>&1 & done
 wait
 cat /tmp/part-*
-s tray; bun .github/macos-facts/tray.mts
+s tray; cp .github/macos-facts/tray.txt .github/macos-facts/tray.ts; bun .github/macos-facts/tray.ts
 exit 0
