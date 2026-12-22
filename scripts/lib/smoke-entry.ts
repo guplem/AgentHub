@@ -31,7 +31,6 @@ const windows = process.platform === "win32";
 
 async function run(command: string[], env: Env): Promise<string> {
   console.log(`$ ${command.join(" ").slice(0, 300)}`);
-  // Files, not pipes: a program that the command leaves running would keep a pipe open.
   const child = Bun.spawn(command, {
     env,
     stdin: "ignore",
@@ -43,6 +42,13 @@ async function run(command: string[], env: Env): Promise<string> {
   if ((await child.exited) !== 0) throw new SmokeFailure(`${command[0] ?? ""} ended with an error: ${out}`);
   if (out !== "") console.log(out);
   return out;
+}
+
+// Starts a program that can stay, such as the page of a problem. A pipe would wait for its end.
+async function start(command: string[], env: Env): Promise<void> {
+  console.log(`$ ${command.join(" ")}`);
+  const child = Bun.spawn(command, { env, stdio: ["ignore", "ignore", "ignore"] });
+  await Promise.race([child.exited, Bun.sleep(1_000)]);
 }
 
 async function until<T>(what: string, look: () => Promise<T | null> | T | null, seconds = 90): Promise<T> {
@@ -106,10 +112,10 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
   // A choice in the Start menu goes through the same call of Windows (ShellExecute).
   async function click(file: string): Promise<void> {
     if (windows) await powershell("Start-Process -FilePath $env:ENTRY", { ENTRY: file });
-    else if (Bun.which("gio") !== null) await run(["gio", "launch", file], openEnv);
+    else if (Bun.which("gio") !== null) await start(["gio", "launch", file], openEnv);
     else {
       const line = /^Exec=(.*)$/m.exec(readFileSync(file, "utf8"))?.[1] ?? "";
-      await run(["sh", "-c", `${line} >/dev/null 2>&1 &`], openEnv);
+      await start(["sh", "-c", line], openEnv);
     }
   }
 
