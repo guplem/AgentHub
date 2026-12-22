@@ -67,7 +67,9 @@ export function AgentTile({
         <AgentAvatar color={color} icon={icon} />
         {unread && <span className="ui-agent-tile__unread" role="img" aria-label={t("unread")} />}
       </span>
-      <span className="ui-agent-tile__name">{name}</span>
+      <span className="ui-agent-tile__name" title={name}>
+        {name}
+      </span>
       <span className="ui-agent-tile__status">
         {working && <span className="ui-agent-tile__pulse" role="img" aria-label={t("working")} />}
         <span>{status}</span>

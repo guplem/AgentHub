@@ -1,6 +1,6 @@
 import type { AgentBadge } from "./feature.ts";
 
-export const emptyBadge: AgentBadge = { unread: 0, working: false, lastActivityAt: null };
+export const emptyBadge: AgentBadge = { unread: 0, needsYou: false, working: false, lastActivityAt: null };
 
 type PartialBadges = Readonly<Record<string, Partial<AgentBadge>>>;
 
@@ -14,6 +14,7 @@ export function mergeBadges(sources: readonly PartialBadges[]): Readonly<Record<
       const at = part.lastActivityAt ?? null;
       merged[id] = {
         unread: before.unread + Math.max(0, part.unread ?? 0),
+        needsYou: before.needsYou || part.needsYou === true,
         working: before.working || part.working === true,
         lastActivityAt:
           at === null || (before.lastActivityAt !== null && before.lastActivityAt >= at)
