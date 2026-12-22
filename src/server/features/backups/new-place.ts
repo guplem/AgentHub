@@ -10,7 +10,7 @@ import { PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
 
 // The person may pick the backup folder itself. The place is the folder around it.
-function around(picked: string): string {
+export function aroundBackup(picked: string): string {
   return basename(picked).toLowerCase() === backupFolderName.toLowerCase() ? dirname(picked) : picked;
 }
 
@@ -20,7 +20,7 @@ export async function openNewPlace(
   agents: readonly Agent[],
   isThere: (path: string) => boolean,
 ): Promise<string> {
-  const path = around(resolve(given));
+  const path = aroundBackup(resolve(given));
   const found = isAbsolute(given) ? await stat(fullPath(path)).catch(() => null) : null;
   if (found?.isDirectory() !== true) throw backupError("folder-missing");
   if (isThere(path)) throw backupError("already-added");

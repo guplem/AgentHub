@@ -10,7 +10,9 @@ import type { RepositoryName } from "./github/api.ts";
 import { createGitHub } from "./github/index.ts";
 import type { Remote } from "./github/remote.ts";
 import type { GitHubService } from "./github/service.ts";
-import { Guard, type Surroundings } from "./guard.ts";
+import { Guard, realOrGiven, type FolderSpot, type Surroundings } from "./guard.ts";
+import type { SyncedRoot } from "./protection.ts";
+import { within } from "./scan.ts";
 import {
   computerPlace,
   computerStored,
@@ -28,27 +30,9 @@ import {
 import { openNewPlace } from "./new-place.ts";
 import { demoView, type DemoScene } from "./scenes.ts";
 import { backupsView, type PlaceFacts } from "./view.ts";
+import type { BackupTimes } from "./times.ts";
 import { FolderWatch } from "./watch.ts";
 import { PlaceWorker } from "./worker.ts";
-
-export interface BackupTimes {
-  // How long an agent's folder must be quiet before its copy starts.
-  readonly settleMs: number;
-  // A folder that never rests is copied at least this often.
-  readonly maxWaitMs: number;
-  // Every agent is compared this often, for the changes that the system did not tell.
-  readonly checkMs: number;
-  readonly awayRetryMs: number;
-  readonly retryMs: number;
-}
-
-export const usualTimes: BackupTimes = {
-  settleMs: 4_000,
-  maxWaitMs: 60_000,
-  checkMs: 10 * 60_000,
-  awayRetryMs: 30_000,
-  retryMs: 60_000,
-};
 
 interface Place {
   readonly stored: StoredPlace;
@@ -82,7 +66,7 @@ export class BackupManager {
 
   constructor(services: Services, times: BackupTimes, around: Surroundings) {
     this.#services = services;
-    this.#guard = new Guard(around, computerPlace);
+    this.#guard = new Guard(around, computerPlace, services.paths.home);
     this.github = createGitHub(services, (repo) => this.#connected(repo));
     this.#times = times;
     this.#settingsStore = settingsStore(services);
@@ -118,6 +102,34 @@ export class BackupManager {
     return this.view();
   }
 
+  // The cloud folders of this computer.
+  async clouds(): Promise<readonly SyncedRoot[]> {
+    await this.#looked.promise;
+    return this.#guard.clouds;
+  }
+
+  async spotOf(path: string): Promise<FolderSpot> {
+    await this.#looked.promise;
+    return this.#guard.spotAt(path);
+  }
+
+  hasPlaceIn(root: string): boolean {
+    return this.#guard.hasPlaceIn(root);
+  }
+
+  // The person says whether a program keeps a folder online.
+  async say(path: string, online: boolean): Promise<void> {
+    const real = await realOrGiven(path);
+    const around = (folder: string): boolean => within(folder, real);
+    this.#settings = await this.#settingsStore.update((settings) => ({
+      ...settings,
+      online: online
+        ? [...settings.online.filter((folder) => folder !== real), real]
+        : settings.online.filter((folder) => !around(folder)),
+    }));
+    await this.refresh();
+  }
+
   // What a folder would mean for an agent in it.
   async about(folder: string): Promise<FolderAbout> {
     await this.#looked.promise;
@@ -147,11 +159,10 @@ export class BackupManager {
     if (this.#ended) return;
     const before = new Map(this.#agents.map((agent) => [agent.id, JSON.stringify(agent)]));
     const agents = await agentsOf(this.#services).list();
-    await this.#guard.look(
-      agents,
-      this.#places.map((place) => place.stored),
-      this.#settings.enabled,
-    );
+    const { enabled, online: said } = this.#settings;
+    const { parent: home } = await agentsOf(this.#services).defaults();
+    const places = this.#places.map((place) => place.stored);
+    await this.#guard.look({ agents, places, enabled, said, home });
     if (this.#over()) return;
     this.#agents = agents;
     const wanted = this.#wanted();
@@ -192,6 +203,7 @@ export class BackupManager {
       halfRestored: this.halfRestored,
       now: this.#services.now(),
       protection: (id) => this.#guard.protection(id),
+      home: this.#guard.home,
       places: this.#places.map((place): PlaceFacts => ({
         ...shownPlace(place.stored),
         problem: place.worker.problem,
@@ -215,7 +227,8 @@ export class BackupManager {
     return this.view();
   }
 
-  async addPlace(given: string): Promise<BackupsView> {
+  async addPlace(given: string, online?: boolean): Promise<BackupsView> {
+    if (online !== undefined) await this.say(given, online);
     const path = await openNewPlace(given, await agentsOf(this.#services).list(), (other) =>
       holdsFolder(this.#settings, other),
     );

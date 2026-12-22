@@ -3,24 +3,26 @@
 //   Agent Hub Backup/.agent-hub/lives-here/<agent id>/       its chats
 // The agent's own files are online already. A folder of its own keeps this apart from a full copy that
 // an earlier version made: taking one for the other would remove files.
-import { readFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { readdir, readFile, stat } from "node:fs/promises";
+import { join, relative, resolve } from "node:path";
+import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import { writeFileAtomic } from "../../state/files.ts";
 import type { ChatArchive } from "../chats/index.ts";
-import { withChats } from "./chats.ts";
+import { jsonOf, withChats } from "./chats.ts";
 import { mirror, placeFailure } from "./mirror.ts";
-import { type CopyRecord, recordsFolder, rootOf } from "./place.ts";
+import { CopyRecord, recordsFolder, rootOf } from "./place.ts";
 import { AgentFailure, Stopped } from "./problems.ts";
 import { fullPath, type Scan } from "./scan.ts";
 
 const residentsFolder = "lives-here";
 
-type Resident = Pick<CopyRecord, "id" | "name" | "color" | "icon" | "engine"> & {
+const Resident = CopyRecord.pick({ id: true, name: true, color: true, icon: true, engine: true }).extend({
   // The way from the place to the agent's folder, with forward slashes.
-  readonly folder: string;
-};
+  folder: z.string(),
+});
+type Resident = z.infer<typeof Resident>;
 
 const folderOf = (place: string): string => join(rootOf(place), recordsFolder, residentsFolder);
 
@@ -59,4 +61,44 @@ export async function copyChats(
     if (error instanceof Stopped || error instanceof AgentFailure) throw error;
     throw await placeFailure(error, place);
   }
+}
+
+export interface FoundResident extends Pick<Resident, "name" | "color" | "icon"> {
+  // The agent's folder on this computer.
+  readonly folder: string;
+  // The folder that holds its chats.
+  readonly chats: string;
+}
+
+// What a place knows about the agents that live beside it, the newest record last. A record that
+// cannot be read is left out: its agent is still found by its folder.
+export async function residentsIn(place: string): Promise<FoundResident[]> {
+  const folder = folderOf(place);
+  const names = await readdir(fullPath(folder)).catch(() => []);
+  const found = await Promise.all(
+    names
+      .filter((name) => name.endsWith(".json"))
+      .map(async (name) => {
+        const file = fullPath(join(folder, name));
+        const [text, info] = await Promise.all([
+          readFile(file, "utf8").catch(() => ""),
+          stat(file).catch(() => null),
+        ]);
+        const record = Resident.safeParse(jsonOf(text));
+        if (!record.success || info === null) return null;
+        const { name: called, color, icon } = record.data;
+        const resident: FoundResident = {
+          name: called,
+          color,
+          icon,
+          folder: resolve(place, record.data.folder),
+          chats: join(folder, name.slice(0, -".json".length)),
+        };
+        return { at: info.mtimeMs, resident };
+      }),
+  );
+  return found
+    .filter((each) => each !== null)
+    .sort((a, b) => a.at - b.at)
+    .map((each) => each.resident);
 }

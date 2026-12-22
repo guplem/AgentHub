@@ -1,6 +1,6 @@
 import { isAbsolute } from "node:path";
 import { z } from "zod";
-import { agentsChanged } from "../../../shared/agents.ts";
+import { agentsChanged, type Agent } from "../../../shared/agents.ts";
 import {
   AddPlaceBody,
   BackupsChange,
@@ -13,14 +13,22 @@ import {
 } from "../../../shared/backups.ts";
 import { chatListed, chatRemoved } from "../../../shared/chat-changes.ts";
 import { readEvent } from "../../../shared/events.ts";
-import type { FolderAbout } from "../../../shared/protection.ts";
+import {
+  HomeBody,
+  UseBody,
+  type CloudChoices,
+  type FolderAbout,
+  type FolderLook,
+} from "../../../shared/protection.ts";
 import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import { onChatsStart } from "../chats/index.ts";
 import { seedDemoBackups } from "./demo.ts";
 import { fakeOf } from "./github/index.ts";
 import { backupError } from "./errors.ts";
-import { BackupManager, usualTimes, type BackupTimes } from "./manager.ts";
+import { HomeOfAgents } from "./home.ts";
+import { BackupManager } from "./manager.ts";
+import { usualTimes, type BackupTimes } from "./times.ts";
 import { Restorer } from "./restore.ts";
 import type { Surroundings } from "./guard.ts";
 import { DemoBody } from "./scenes.ts";
@@ -52,6 +60,7 @@ export function createBackupsFeature(
     routes: (services) => {
       const manager = (): BackupManager => runningOf(services).manager;
       const restorer = (): Restorer => runningOf(services).restorer;
+      const home = (): HomeOfAgents => new HomeOfAgents(services, manager());
       return [
         get("/api/backups", (): Promise<BackupsView> => manager().known()),
         get("/api/backups/about", ({ query }): Promise<FolderAbout> => {
@@ -60,9 +69,14 @@ export function createBackupsFeature(
           return manager().about(path);
         }),
         patch("/api/backups", BackupsChange, ({ body }): Promise<BackupsView> => manager().change(body)),
+        // Where the agents live.
+        get("/api/backups/choices", (): Promise<CloudChoices> => home().choices()),
+        get("/api/backups/look", ({ query }): Promise<FolderLook> => home().look(query.get("path") ?? "")),
+        post("/api/backups/home", HomeBody, ({ body }): Promise<BackupsView> => home().choose(body)),
+        post("/api/backups/use", UseBody, ({ body }): Promise<Agent[]> => home().use(body)),
         post("/api/backups/now", z.object({}), (): BackupsView => manager().copyNow()),
         post("/api/backups/places", AddPlaceBody, ({ body }): Promise<BackupsView> =>
-          manager().addPlace(body.path),
+          manager().addPlace(body.path, body.online),
         ),
         del("/api/backups/places/:id", ({ params }): Promise<BackupsView> =>
           manager().removePlace(params.id),

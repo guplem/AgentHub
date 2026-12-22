@@ -68,6 +68,7 @@ test("shows the copy with the most left", () => {
     state: "copying",
     lastCopyAt: null,
     agents: [],
+    home: { path: "/a", online: null, sameDisk: true },
     places: [
       place({ copying: { agent: "A", done: 9, total: 10 } }),
       place({ copying: { agent: "B", done: 1, total: 10 } }),

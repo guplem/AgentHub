@@ -33,6 +33,8 @@ const Settings = z.object({
   enabled: z.boolean(),
   historyDays: z.number().int(),
   places: z.array(z.union([GitHubPlace, FolderPlace])),
+  // The folders that the person says a program keeps online.
+  online: z.array(z.string()).default([]),
 });
 export type Settings = z.infer<typeof Settings>;
 
@@ -46,7 +48,12 @@ export type PlaceStatus = z.infer<typeof PlaceStatus>;
 export const Status = z.object({ places: z.record(z.string(), PlaceStatus) });
 export type Status = z.infer<typeof Status>;
 
-export const firstSettings = (): Settings => ({ enabled: true, historyDays: 14, places: [] });
+export const firstSettings = (): Settings => ({
+  enabled: true,
+  historyDays: 14,
+  places: [],
+  online: [],
+});
 
 export const settingsStore = (services: Services): JsonStore<Settings> =>
   services.store("backups", Settings, firstSettings);

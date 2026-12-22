@@ -64,7 +64,20 @@ export async function holdChats(
 }
 
 async function takeChats(stage: string): Promise<{ chats: Chat[]; unread: string[] }> {
-  const folder = join(stage, chatsFolder);
+  const found = await readChats(stage);
+  // An antivirus can hold a file that just arrived. The folder must not go on with the agent's files.
+  await rm(fullPath(join(stage, chatsFolder)), {
+    recursive: true,
+    force: true,
+    maxRetries: 8,
+    retryDelay: 100,
+  });
+  return found;
+}
+
+// The chats that a copy holds. A file that this version cannot read is in `unread`.
+export async function readChats(copy: string): Promise<{ chats: Chat[]; unread: string[] }> {
+  const folder = join(copy, chatsFolder);
   const chats: Chat[] = [];
   const unread: string[] = [];
   const names = await readdir(fullPath(folder)).catch((error: unknown) => {
@@ -77,12 +90,10 @@ async function takeChats(stage: string): Promise<{ chats: Chat[]; unread: string
     if (chat?.success === true && name === `${chat.data.id}.json`) chats.push(chat.data);
     else unread.push(`${chatsFolder}/${name}`);
   }
-  // An antivirus can hold a file that just arrived. The folder must not go on with the agent's files.
-  await rm(fullPath(folder), { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
   return { chats, unread };
 }
 
-function jsonOf(text: string): unknown {
+export function jsonOf(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
   } catch {

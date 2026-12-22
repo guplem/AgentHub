@@ -8,6 +8,7 @@ const statusOf: Readonly<Record<BackupError, number>> = {
   "holds-agent": 409,
   "inside-agent": 409,
   "cannot-write": 409,
+  "inside-backup": 409,
   busy: 409,
   working: 409,
 };

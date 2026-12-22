@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AgentColor } from "./agent-colors.ts";
 import { AgentIcon } from "./agents.ts";
 import { defineEvent } from "./events.ts";
-import { Protection, SyncProgram } from "./protection.ts";
+import { AgentsHome, Protection, SyncProgram } from "./protection.ts";
 
 // Why a backup place takes no copies now.
 // "offline": the disk or the folder is not there. "full": no room is left. "cannot-write": the
@@ -102,6 +102,8 @@ export const BackupsView = z.object({
   lastCopyAt: z.string().nullable(),
   places: z.array(BackupPlace),
   agents: z.array(BackupAgent),
+  // Where new agents go.
+  home: AgentsHome,
 });
 export type BackupsView = z.infer<typeof BackupsView>;
 
@@ -113,11 +115,13 @@ export const BackupsChange = z.object({
 });
 export type BackupsChange = z.infer<typeof BackupsChange>;
 
-export const AddPlaceBody = z.object({ path: z.string().min(1) });
+// `online`: the person said whether a program keeps the folder online.
+export const AddPlaceBody = z.object({ path: z.string().min(1), online: z.boolean().optional() });
 export type AddPlaceBody = z.infer<typeof AddPlaceBody>;
 
 // The reason in an error answer of the backups API. The page shows a text for each one.
 // "holds-agent": an agent lives inside the backup of that folder. "inside-agent": the folder is inside an agent.
+// "inside-backup": the folder is a part of a backup.
 export const backupErrors = [
   "not-found",
   "folder-missing",
@@ -125,6 +129,7 @@ export const backupErrors = [
   "holds-agent",
   "inside-agent",
   "cannot-write",
+  "inside-backup",
   // A restore runs already.
   "busy",
   // An agent works in a chat now, so its files may change.
