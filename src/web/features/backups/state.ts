@@ -1,0 +1,60 @@
+// What the top card says about the backups: what is safe, what is not, and what is wrong.
+import type { BackupAgent, BackupPlace, BackupsView, SkippedFile } from "../../../shared/backups.ts";
+
+// The agents with no copy anywhere, because the person turned their switch off.
+export const uncopied = (view: BackupsView): readonly BackupAgent[] =>
+  view.agents.filter(
+    (agent) => !agent.backup && agent.protection.by !== "online" && agent.protection.by !== "own-copy",
+  );
+
+// How many names fit in a title.
+const mostNames = 3;
+
+export type Headline =
+  | `state-${BackupsView["state"]}`
+  | "state-all-but"
+  | "state-all-but-many"
+  | "state-none-on"
+  | "state-elsewhere";
+
+// The title. It never calls all agents safe while one of them has no copy.
+export function headline(view: BackupsView): Headline {
+  const left = uncopied(view).length;
+  if (view.state === "safe" && left > 0) return left > mostNames ? "state-all-but-many" : "state-all-but";
+  if (view.state === "nothing" && view.agents.length > 0)
+    return left > 0 ? "state-none-on" : "state-elsewhere";
+  return `state-${view.state}`;
+}
+
+export type Trouble =
+  // `other`: another place of the person that still takes the copies.
+  | { readonly kind: "place"; readonly place: BackupPlace; readonly other: BackupPlace | null }
+  | { readonly kind: "agent"; readonly agent: BackupAgent }
+  | { readonly kind: "file"; readonly agent: BackupAgent; readonly file: SkippedFile };
+
+const waits = (place: BackupPlace): boolean => place.problem === "offline" || place.problem === "slow";
+
+// The one thing that needs the person first. Null when nothing does.
+export function troubleOf(view: BackupsView): Trouble | null {
+  if (view.state !== "problem") return null;
+  const place = (found: BackupPlace): Trouble => ({
+    kind: "place",
+    place: found,
+    other:
+      view.places.find(
+        (each) =>
+          each.kind !== "computer" && each.problem === null && !each.waiting && each.lastCopyAt !== null,
+      ) ?? null,
+  });
+  const bad = view.places.find((each) => each.problem !== null && !waits(each));
+  if (bad !== undefined) return place(bad);
+  const wanted = view.agents.filter((agent) => agent.backup);
+  const broken = wanted.find((agent) => agent.problem !== null);
+  if (broken !== undefined) return { kind: "agent", agent: broken };
+  for (const agent of wanted) {
+    const file = agent.skipped.find(({ reason }) => reason === "name" || reason === "too-big");
+    if (file !== undefined) return { kind: "file", agent, file };
+  }
+  const away = view.places.find(waits);
+  return away === undefined ? null : place(away);
+}

@@ -2,9 +2,37 @@ import { expect, test } from "@playwright/test";
 
 const path = "/settings/backups";
 
-test("settings show that the agents are safe, and lead to the backups", async ({ page }) => {
+// First, while Invoices has never been copied.
+test("Back goes one step in a restore, and the steps name the agent and the copy", async ({ page }) => {
+  await page.goto(path);
+  await page.getByRole("link", { name: "Choose a backup" }).click();
+  await page.getByRole("button", { name: "Backup disk" }).click();
+  await expect(page.getByText("Invoices has no copy here.")).toBeVisible();
+  await page.getByRole("button", { name: "Home recipes" }).click();
+  const title = page.locator(".ui-steps__title");
+  await expect(title).toHaveText("Which copy of Home recipes?");
+  // Today's daily copy holds the same as the newest one.
+  await expect(page.getByRole("button", { name: /today/i })).toHaveCount(0);
+  await page.getByRole("button", { name: /yesterday/i }).click();
+  await expect(title).toHaveText("Home recipes (yesterday): where should it go?");
+  await page.goBack();
+  await expect(title).toHaveText("Which copy of Home recipes?");
+  await page.goForward();
+  await expect(title).toHaveText("Home recipes (yesterday): where should it go?");
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(title).toHaveText("Which copy of Home recipes?");
+  await page.goBack();
+  await expect(title).toHaveText("Which agent?");
+  await page.goBack();
+  await expect(title).toHaveText("Where is the backup?");
+  await page.goBack();
+  await expect(page).toHaveURL(path);
+});
+
+test("settings name the agent that is not copied, and lead to the backups", async ({ page }) => {
   await page.goto("/settings");
-  await expect(page.getByText("All your agents are safe")).toBeVisible();
+  await expect(page.getByText("All but Invoices are safe")).toBeVisible();
+  await expect(page.getByText("All your agents are safe")).toHaveCount(0);
   await page.getByRole("link", { name: "See my backups" }).click();
   await expect(page).toHaveURL(path);
   await expect(page.getByText("Backup disk", { exact: true }).first()).toBeVisible();
@@ -23,6 +51,30 @@ test("the person switches one agent on and off", async ({ page }) => {
   await expect(invoices).toHaveAttribute("aria-checked", "false");
   await page.reload();
   await expect(invoices).toHaveAttribute("aria-checked", "false");
+});
+
+test("one press copies the agent that was left out, and only then all are safe", async ({ page }) => {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Copy Invoices too" }).click();
+  await expect(page.getByText("All your agents are safe")).toBeVisible();
+  const invoices = page.getByRole("switch", { name: "Invoices" });
+  await expect(invoices).toHaveAttribute("aria-checked", "true");
+  await invoices.click();
+  await expect(page.getByText("All but Invoices are safe")).toBeVisible();
+});
+
+test("a full disk says what to do at the top, with the buttons for it", async ({ page }) => {
+  await page.goto(path);
+  await page.request.post("/api/backups/demo", { data: { scene: "full" } });
+  try {
+    const card = page.locator(".backups-state");
+    await expect(card).toContainText("There is no space left on Backup disk");
+    await expect(card.getByRole("button", { name: "I freed some space" })).toBeVisible();
+    await card.getByRole("button", { name: "Choose another place" }).click();
+    await expect(page.getByRole("dialog").getByText("Where should the copy go?")).toBeVisible();
+  } finally {
+    await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  }
 });
 
 test("the person adds a second place on the same disk, and takes it away", async ({ page }) => {

@@ -12,6 +12,7 @@ export function useAgentStatus(): (agent: BackupAgent) => string {
   const ago = useAgo();
   return (agent) => {
     const { by, program, chatsHere } = agent.protection;
+    if (!agent.backup && by === "own-copy") return tGitHub("ownCopy");
     if (!agent.backup && by !== "online") return t("agentOff");
     const key = agentKey(agent);
     if (key === null) return tGitHub("ownCopy");

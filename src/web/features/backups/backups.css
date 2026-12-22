@@ -220,3 +220,17 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* The buttons of the state card. */
+.backups-state__text > .stack,
+.backups-state__text > .backups-actions {
+  margin-top: var(--space-3);
+}
+
+/* What a list of agents leaves out. */
+.backups-missing {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--muted);
+}

@@ -7,6 +7,7 @@ import { usePreferences } from "../../app/preferences.tsx";
 import type { HealthProblem } from "../../app/feature.ts";
 import { text, useT } from "../../app/i18n/index.ts";
 import { messages } from "./messages.ts";
+import { stateMessages } from "./state-messages.ts";
 import { agoText } from "./words.ts";
 
 export interface Backups {
@@ -45,7 +46,7 @@ const broken: readonly HealthProblem[] = [
   {
     id: "backups",
     area: "backups",
-    title: text(messages, "state-problem"),
+    title: text(stateMessages, "state-problem"),
     text: text(messages, "healthText"),
     action: text(messages, "healthFix"),
     to: "/settings/backups",
