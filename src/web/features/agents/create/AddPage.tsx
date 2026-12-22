@@ -4,14 +4,21 @@ import { api } from "../../../app/api.ts";
 import { FolderPicker } from "../../../app/folders/FolderPicker.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { Link, useRouter } from "../../../app/router.tsx";
-import { Button, Card, Icon, useToast } from "../../../app/ui/index.ts";
+import { Button, Icon, StepCard, useToast } from "../../../app/ui/index.ts";
 import { agentPath } from "../paths.ts";
 import { FolderNotes } from "./FolderNotes.tsx";
 import { errorKey } from "./logic.ts";
 import { messages } from "./messages.ts";
 
 // "Add a folder I already have": the person goes to the folder of an agent and adds it.
-export function AddFolder({ onAdded }: { readonly onAdded: (agent: Agent) => void }): ReactNode {
+export function AddFolder({
+  onAdded,
+  onBack,
+}: {
+  readonly onAdded: (agent: Agent) => void;
+  // The way back, where the page has none of its own.
+  readonly onBack?: () => void;
+}): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const [folder, setFolder] = useState<string | null>(null);
@@ -44,7 +51,7 @@ export function AddFolder({ onAdded }: { readonly onAdded: (agent: Agent) => voi
   return (
     <div className="stack">
       <p>{t("addText")}</p>
-      <Card>
+      <StepCard>
         <FolderPicker
           value={folder}
           onChange={(path) => {
@@ -55,7 +62,7 @@ export function AddFolder({ onAdded }: { readonly onAdded: (agent: Agent) => voi
             if (reports.current > 1) setMoved(true);
           }}
         />
-      </Card>
+      </StepCard>
       {folder !== null && moved && error === null && <FolderNotes folder={folder} />}
       {error !== null && (
         <p className="agents-create__error" role="alert">
@@ -78,6 +85,11 @@ export function AddFolder({ onAdded }: { readonly onAdded: (agent: Agent) => voi
         >
           {t("addButton")}
         </Button>
+        {onBack !== undefined && (
+          <Button variant="ghost" icon="chevron-left" onClick={onBack}>
+            {t("back")}
+          </Button>
+        )}
       </div>
     </div>
   );

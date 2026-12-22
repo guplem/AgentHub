@@ -36,6 +36,23 @@ test("a scripted install failure is a network problem, once", async () => {
   expect((await setup.detect()).installed).toBe(true);
 });
 
+test("a scripted wait keeps the install at half, until it is stopped", async () => {
+  const setup = createFakeSetup("pi", { delayMs: 0 });
+  setup.reset({ installed: false, loggedIn: false, installWaits: true });
+  const stop = new AbortController();
+  const percents: (number | null)[] = [];
+  const ended = setup
+    .install((state) => {
+      percents.push(state.percent);
+    }, stop.signal)
+    .catch(() => "stopped");
+  // Longer than the whole install takes with no delay.
+  await Bun.sleep(50);
+  expect(percents.at(-1)).toBe(50);
+  stop.abort();
+  expect(await ended).toBe("stopped");
+});
+
 test("claude-code: choose the account, open the address, paste the code, a wrong code is refused", async () => {
   const { setup, steps, flow } = login("claude-code");
   await settle();

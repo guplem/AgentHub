@@ -1,5 +1,5 @@
 // `bun run capture [--out folder] [--only name]... [--lang en|es|ca]
-// [--size phone|laptop|desktop] [--theme light|dark]`: starts the demo and writes
+// [--size phone|laptop|desktop] [--theme light|dark] [--width 1920]`: starts the demo and writes
 // a picture of each named screen (test/e2e/screens/*.ts) at phone, laptop and desktop width,
 // light and dark. make-change step 9 uses it for the "Before and after" table.
 import { existsSync, mkdirSync, rmSync } from "node:fs";
@@ -17,6 +17,8 @@ const { values } = parseArgs({
     lang: { type: "string", default: "en" },
     size: { type: "string" },
     theme: { type: "string" },
+    // Another width for the desktop pictures, such as 1920.
+    width: { type: "string" },
   },
 });
 const locale = locales[values.lang as keyof typeof locales] as string | undefined;
@@ -29,6 +31,12 @@ const scheme = schemes.find((each) => each === values.theme);
 const viewport = (Object.keys(viewports) as ViewportName[]).find((each) => each === values.size);
 if (values.theme !== scheme || values.size !== viewport) {
   console.error("--size must be phone, laptop or desktop, and --theme light or dark.");
+  process.exit(2);
+}
+
+const wide = values.width === undefined ? {} : { width: Number(values.width), height: 900 };
+if (values.width !== undefined && !Number.isInteger(wide.width)) {
+  console.error("--width must be a number of pixels.");
   process.exit(2);
 }
 
@@ -96,7 +104,7 @@ try {
     const screen = byName.get(shot.screen);
     if (screen === undefined) continue;
     const page = await browser.newPage({
-      viewport: viewports[shot.viewport],
+      viewport: { ...viewports[shot.viewport], ...(shot.viewport === "desktop" ? wide : {}) },
       deviceScaleFactor: 2,
       colorScheme: shot.scheme,
       reducedMotion: "reduce",

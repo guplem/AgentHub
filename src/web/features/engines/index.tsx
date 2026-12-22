@@ -18,6 +18,7 @@ import "./engines.css";
 export { AgentEngine } from "./AgentEngine.tsx";
 export { CheckPart } from "./CheckPart.tsx";
 export { useEngines, type Engines } from "./data.ts";
+export { EngineLogo } from "./EngineLogo.tsx";
 export { EngineNeeds } from "./EngineNeeds.tsx";
 export { EnginePicker, type EnginePickerProps } from "./EnginePicker.tsx";
 export { EngineSetup, type EngineSetupProps } from "./EngineSetup.tsx";

@@ -9,6 +9,7 @@ import {
   optionNote,
   problemKeys,
   sorted,
+  stateKey,
   withEngine,
 } from "../../../../../src/web/features/engines/flow.ts";
 import { messages } from "../../../../../src/web/features/engines/messages.ts";
@@ -29,6 +30,17 @@ test("each engine needs the next part of its setup", () => {
   expect(partOf({ ...ready, login: { step: "waiting" } })).toBe("login");
   expect(partOf({ ...ready, login: { step: "done" } })).toBe("check");
   expect(partOf(ready)).toBe("check");
+});
+
+test("a row says what an AI still needs on this computer", () => {
+  const signedOut = { ...ready, status: { ...ready.status, loggedIn: false } };
+  expect(stateKey({ ...ready, available: false }, null)).toBe("soon");
+  expect(stateKey(ready, null)).toBe("ready");
+  expect(stateKey(ready, "claude-code")).toBe("inUse");
+  expect(stateKey(signedOut, "claude-code")).toBe("needsLogin");
+  expect(stateKey({ ...ready, status: { installed: false, loggedIn: false, version: null } }, null)).toBe(
+    "needsSetup",
+  );
 });
 
 test("a changed engine replaces its old state; the cards keep their order", () => {

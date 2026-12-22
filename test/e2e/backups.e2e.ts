@@ -116,7 +116,7 @@ test("the person connects GitHub with a code, sees the agents there, and takes i
   await answer("approved");
   const place = page.getByRole("listitem").filter({ hasText: "ana/agent-hub-backup" });
   await expect(place).toContainText("Up to date");
-  await expect(page.getByText("Also keep a copy on the internet")).toHaveCount(0);
+  await expect(page.getByText("Do you want a copy on GitHub?")).toHaveCount(0);
 
   await page.goto(`${path}/restore`);
   await page.getByRole("button", { name: "GitHub" }).click();
@@ -126,6 +126,6 @@ test("the person connects GitHub with a code, sees the agents there, and takes i
   await place.getByRole("button", { name: "Remove GitHub" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Stop copying" }).click();
   await expect(place).toHaveCount(0);
-  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
+  await expect(page.getByText("Do you want a copy on GitHub?")).toBeVisible();
   await answer("waiting");
 });

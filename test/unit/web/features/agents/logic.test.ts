@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { AgentLayout, AgentTemplateView } from "../../../../../src/shared/agents.ts";
 import { ApiRequestError } from "../../../../../src/web/app/api.ts";
 import {
+  createBack,
+  createNumber,
   errorKey,
   newFolderPreview,
   suggestedTemplate,
@@ -163,4 +165,13 @@ test("suggests the first ready-made agent that the person does not have, and els
   expect(suggestedTemplate([view("a", true), view("b", false), view("c", false)])?.id).toBe("b");
   expect(suggestedTemplate([view("a", true)])).toBeNull();
   expect(suggestedTemplate([])).toBeNull();
+});
+
+test("the steps to create an agent: an idea goes straight to the name, own words come first", () => {
+  expect([createNumber.ideas, createNumber.own, createNumber.name, createNumber.place]).toEqual([1, 1, 2, 3]);
+  expect(createBack("ideas", false)).toBeNull();
+  expect(createBack("own", true)).toBe("ideas");
+  expect(createBack("name", false)).toBe("ideas");
+  expect(createBack("name", true)).toBe("own");
+  expect(createBack("place", true)).toBe("name");
 });

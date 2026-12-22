@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { changeSetup, freshSetup, type SetupState } from "../../../src/shared/setup.ts";
+import { changeSetup, freshSetup, SetupState } from "../../../src/shared/setup.ts";
 
 const settle = (state: SetupState, part: SetupState["part"], as: "done" | "skipped"): SetupState =>
   part === "ready" ? state : changeSetup(state, { do: "settle", part, as });
@@ -41,5 +41,18 @@ test("a part left for later can be done later, and the setup goes on where it wa
 test("to run it again keeps it finished, so it does not open by itself", () => {
   const done: SetupState = { ...settle(freshSetup, "ai", "done"), finished: true };
   const again = changeSetup(done, { do: "again" });
-  expect(again).toEqual({ ...freshSetup, finished: true });
+  expect(again).toEqual({ ...freshSetup, finished: true, welcomed: true });
+});
+
+test("the first words show once, at the start of a new setup", () => {
+  expect(freshSetup.welcomed).toBe(false);
+  const begun = changeSetup(freshSetup, { do: "begin" });
+  expect(begun).toEqual({ ...freshSetup, welcomed: true });
+  // Any other step means that the person is past them.
+  expect(settle(freshSetup, "ai", "done").welcomed).toBe(true);
+});
+
+test("a setup that began before there were first words goes on without them", () => {
+  const { welcomed: _none, ...older } = settle(freshSetup, "ai", "done");
+  expect(SetupState.parse(older).welcomed).toBe(true);
 });

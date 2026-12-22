@@ -58,11 +58,16 @@ Anthropic's terms, read on 2026-12-21, are not clear-cut here. The Claude Code p
 
 ## Screens
 
-- **Setup:** fully guided, in numbered parts with few steps each. The question about a safe place comes before the first agent, and new agents go there (decided on 2026-12-22). One choice per step. Progress is visible. A long step shows that it is alive. An error says what happened and what to do. Examples of agents appear at the side to give ideas (a teacher's class helper, a gym routine tracker, recipes, knot-bracelet patterns, invoices, exam correction, appointment schedules). Avoid medical diagnosis as an example.
+- **Setup:** fully guided, in five parts with few steps each. The question about a safe place comes before the first agent, and new agents go there (decided on 2026-12-22).
+  - **One thing at a time** (decided on 2026-12-22, after the owner opened the first release): the screen shows only what to do now, large and in the middle. One question, at most one short line, one main button. The map of the parts is small, at the edge. Nothing to read stands beside the step.
+  - **Inspiration only when there is nothing to decide:** a welcome screen at the start of a new setup, and the wait of a long step. There a small example plays by itself: a person asks, the agent answers, a finished sheet lands. At the first agent the examples are the choices (a class helper, gym routines, recipes, knot bracelets, invoices, exam correction, appointments). Avoid medical diagnosis as an example.
+  - **The AI:** the question fits the computer. One AI is ready: use it. Several: choose between those. None: "Which AI do you use already?", with Claude, ChatGPT, and Antigravity for a person who has none. Pi waits behind "More options".
+  - Every part but the AI can wait. A long step shows that it is alive. An error says what happened and what to do.
 - **My agents:** a grid of agents, with unread marks and a "working" state. Create an agent, or add an existing folder.
 - **An agent:** the list of chats at the side. Tabs for the panel, the chat and the files. The files view marks each kind with its own icon: the agent's information, its memory, its skills, its exports. Skills can be started with one tap from the chat.
 - **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent. A ready-made agent (a template) can be suggested first, never forced, and not when the person already has one like it.
 - **Agent settings:** name, colour, engine, trust, backup.
+- **The logo of each AI** stands beside its name wherever the person chooses one or sees its state (decided on 2026-12-22). It names the product and suggests no link with its vendor. The website does not show them.
 - **Settings:** everything from setup, changeable. A red mark shows when something is broken, with a guided fix.
 - **Other devices:** the address in large type, copy and share buttons, and a QR code.
 - **Help:** short pages.

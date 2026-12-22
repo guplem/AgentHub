@@ -1,8 +1,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Button, Card } from "../../app/ui/index.ts";
+import { Button, StepCard, StepTitle } from "../../app/ui/index.ts";
 
 export interface Choice {
   readonly primary?: boolean;
+  // The way back, quieter than an answer.
+  readonly back?: boolean;
   readonly label: string;
   readonly run: () => void;
 }
@@ -27,11 +29,11 @@ export function Question({
     heading.current?.focus();
   }, [title]);
   return (
-    <Card>
+    <StepCard>
       <div className="stack backups-safe">
-        <h2 ref={heading} tabIndex={-1} className="page__heading">
+        <StepTitle ref={heading} tabIndex={-1}>
           {title}
-        </h2>
+        </StepTitle>
         {children}
         {error !== null && (
           <p className="backups-place__bad" role="alert">
@@ -42,7 +44,7 @@ export function Question({
           {choices.map((choice, index) => (
             <Button
               key={choice.label}
-              variant={choice.primary === true ? "primary" : "secondary"}
+              variant={choice.primary === true ? "primary" : choice.back === true ? "ghost" : "secondary"}
               busy={busy && index === 0}
               disabled={busy && index > 0}
               onClick={choice.run}
@@ -52,6 +54,6 @@ export function Question({
           ))}
         </div>
       </div>
-    </Card>
+    </StepCard>
   );
 }

@@ -20,6 +20,8 @@ export interface FakeSetupState {
   readonly loggedIn: boolean;
   // The next install fails with a network problem.
   readonly installFails?: boolean | undefined;
+  // The next install stays at 50 percent, so a page can show a long wait.
+  readonly installWaits?: boolean | undefined;
 }
 
 export interface FakeSetup extends EngineSetup {
@@ -54,6 +56,11 @@ function abortable(signal: AbortSignal, ms: number): Promise<void> {
   });
 }
 
+// Waits until the install is stopped, or the state is set again.
+function untilStopped(signal: AbortSignal): Promise<void> {
+  return abortable(signal, 24 * 60 * 60 * 1000);
+}
+
 export function createFakeSetup(name: EngineName, options: FakeSetupOptions): FakeSetup {
   let state: FakeSetupState = { installed: true, loggedIn: true };
   const step = options.delayMs;
@@ -71,6 +78,7 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
   const install: EngineSetup["install"] = async (progress, signal) => {
     for (const percent of [0, 25, 50, 75, 100]) {
       progress({ phase: "downloading", percent });
+      if (percent === 50 && state.installWaits === true) await untilStopped(signal);
       await abortable(signal, step * 5);
     }
     if (state.installFails === true) {

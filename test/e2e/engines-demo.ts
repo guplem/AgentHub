@@ -5,6 +5,8 @@ export interface FakeState {
   readonly installed: boolean;
   readonly loggedIn: boolean;
   readonly installFails?: boolean;
+  // The install stays at 50 percent.
+  readonly installWaits?: boolean;
 }
 
 export async function setEngine(page: Page, engine: string, state: FakeState): Promise<void> {
@@ -16,9 +18,13 @@ export async function setEngine(page: Page, engine: string, state: FakeState): P
 
 export const ready: FakeState = { installed: true, loggedIn: true };
 
-// The cards come in this order: Claude, ChatGPT, Antigravity, Pi.
-export const cardIndex = { "claude-code": 0, codex: 1, antigravity: 2, pi: 3 } as const;
-
-export async function pickEngine(page: Page, engine: keyof typeof cardIndex): Promise<void> {
-  await page.locator(".engine-card").nth(cardIndex[engine]).click();
+export async function pickEngine(
+  page: Page,
+  engine: "claude-code" | "codex" | "antigravity" | "pi",
+): Promise<void> {
+  const row = page.locator(`.engine-card[data-engine="${engine}"]`);
+  // In the setup, Pi waits behind "More options".
+  await page.locator(".engine-card").first().waitFor();
+  if (!(await row.isVisible())) await page.locator(".ui-disclosure__line").last().click();
+  await row.click();
 }

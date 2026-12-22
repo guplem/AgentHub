@@ -1,0 +1,79 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { texts as siteTexts } from "../../../site/texts/index.ts";
+import { languages, powershellTexts, shellTexts, type Texts } from "./scripts.ts";
+
+const scripts: Readonly<Record<string, Texts>> = {
+  "install.ps1": powershellTexts("install.ps1"),
+  "install.sh": shellTexts("install.sh"),
+  "uninstall.ps1": powershellTexts("uninstall.ps1"),
+  "uninstall.sh": shellTexts("uninstall.sh"),
+};
+
+const blanks = (text: string): string[] => (text.match(/\{\d\}/g) ?? []).sort();
+
+for (const [name, texts] of Object.entries(scripts)) {
+  test(`${name} says the same things in the three languages`, () => {
+    expect(Object.keys(texts.en).length).toBeGreaterThan(10);
+    for (const language of languages) {
+      expect(Object.keys(texts[language])).toEqual(Object.keys(texts.en));
+      for (const [key, text] of Object.entries(texts[language]))
+        expect([language, key, blanks(text)]).toEqual([language, key, blanks(texts.en[key]!)]);
+    }
+  });
+}
+
+test("each problem of the install says the next thing to do", () => {
+  for (const name of ["install.ps1", "install.sh"])
+    for (const problem of ["offline", "cutOff", "away", "damaged", "diskFull", "notStarted", "other"])
+      expect(scripts[name]!.en).toContainKeys([problem, `${problem}Do`]);
+  expect(scripts["install.ps1"]!.en).toContainKeys(["stillOpen", "portTaken", "held", "blocked"]);
+});
+
+test("the normal course of the install names no path, port or technical thing", () => {
+  const normal = /^(hello|helloAgain|calm|\w+ing|\w+ed|ready|opens|address|next)$/;
+  for (const name of ["install.ps1", "install.sh"])
+    for (const language of languages)
+      for (const [key, text] of Object.entries(scripts[name]![language]))
+        if (normal.test(key) && !["damaged", "notStarted"].includes(key))
+          expect(text).not.toMatch(/PATH|SHA|checksum|port\b|puerto|\\Users|\.local|release|PowerShell/);
+});
+
+const root = join(import.meta.dir, "../../..");
+
+test("the pictures of the guide show the words of the script", () => {
+  const texts = scripts["install.ps1"]!.en;
+  const lines = Object.values(texts).flatMap((text) => text.split("\n"));
+  for (const name of ["powershell-working", "powershell-done"]) {
+    const svg = readFileSync(join(root, "docs/install/pictures", `${name}.svg`), "utf8");
+    const words = [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map(([, text]) => text!);
+    const own = words.filter(
+      (text) => !/^(Windows PowerShell|Agent Hub|http:.*|\d+%|\d+ of \d+ MB)$/.test(text),
+    );
+    expect(own.length).toBeGreaterThan(3);
+    for (const text of own) expect(lines).toContain(text);
+  }
+});
+
+test("the website shows the lines of the script in each language", () => {
+  for (const language of languages) {
+    const script = scripts["install.ps1"]![language];
+    const site = siteTexts[language];
+    expect([site.picHello, `${site.picCalm}\n${site.picNoPassword}`, site.picDownloading]).toEqual([
+      script["hello"]!,
+      script["calm"]!,
+      script["downloading"]!,
+    ]);
+  }
+});
+
+test("the guide names each problem and what to do, in the words of the script", () => {
+  for (const language of languages) {
+    const guide = readFileSync(join(root, "docs/install", `${language}.md`), "utf8");
+    const texts = scripts["install.ps1"]![language];
+    for (const key of Object.keys(texts).filter((name) => name.endsWith("Do")))
+      expect(guide).toContain(`| ${texts[key.slice(0, -2)]!} | ${texts[key]!} |`);
+    expect(guide).toContain(texts["noBuild"]!);
+  }
+});

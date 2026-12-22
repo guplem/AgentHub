@@ -25,6 +25,8 @@ export const SetupState = z.object({
   finished: z.boolean(),
   // Grows with each saved change, so a page can tell an old answer from a new one.
   revision: z.number().int().nonnegative(),
+  // The person has seen the first words, or began before there were any. They show once per new setup.
+  welcomed: z.boolean().default(true),
   // What the person sees now. "ready" is the last screen.
   part: z.enum([...setupParts, "ready"]),
   parts: z.object({
@@ -43,6 +45,7 @@ export type SetupState = z.infer<typeof SetupState>;
 export const freshSetup: SetupState = {
   finished: false,
   revision: 0,
+  welcomed: false,
   part: "ai",
   parts: { ai: "todo", agent: "todo", phone: "todo", backups: "todo", computer: "todo" },
   engine: null,
@@ -50,6 +53,8 @@ export const freshSetup: SetupState = {
 };
 
 export const SetupChange = z.discriminatedUnion("do", [
+  // Leave the first words, and begin.
+  z.object({ do: z.literal("begin") }),
   // Go to one part from the map.
   z.object({ do: z.literal("open"), part: SetupPart }),
   // The part is done, or left for later: go on with the next one.
@@ -69,8 +74,15 @@ function nextPart(parts: SetupState["parts"], after: SetupPart): SetupState["par
   return order.find((part) => parts[part] === "todo") ?? "ready";
 }
 
+// Every change means that the person has begun, so the first words do not come back.
 export function changeSetup(state: SetupState, change: SetupChange): SetupState {
+  return { ...applied(state, change), welcomed: true };
+}
+
+function applied(state: SetupState, change: SetupChange): SetupState {
   switch (change.do) {
+    case "begin":
+      return state;
     case "open":
       return { ...state, part: change.part };
     case "settle": {

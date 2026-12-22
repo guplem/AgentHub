@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { pickEngine } from "./engines-demo.ts";
+import { pickEngine, ready, setEngine } from "./engines-demo.ts";
 import { changeSetup, endSetup, startSetup } from "./setup-demo.ts";
 
 const title = (page: Page, name: string): Promise<void> =>
@@ -24,33 +24,45 @@ test.afterEach(async ({ page }) => {
 });
 
 test("a person goes from the install to the first chat", async ({ page }) => {
+  await startSetup(page, true);
   await page.goto("/");
-  await title(page, "Choose your AI");
+  await title(page, "Let's create your first helper");
+  await expect(page.getByRole("img", { name: /^An example: a teacher/ })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main menu" })).toHaveCount(0);
+  await press(page, "Start");
 
+  // Nothing is ready: the ones that people know, and a way for a person who has none.
+  await title(page, "Which AI do you use already?");
+  await expect(page.locator(".engine-card:visible")).toHaveText([
+    /^Claude/,
+    /^ChatGPT/,
+    /^None yet.*Antigravity/,
+  ]);
   await pickEngine(page, "claude-code");
   await press(page, "Install");
   await press(page, "Sign in");
-  await page.getByRole("button", { name: "I pay for Claude: Pro or Max" }).click();
+  await page.getByRole("button", { name: "I already pay for Claude: Pro or Max" }).click();
+  await press(page, "I have the code");
   await page.getByLabel("Code from the sign-in page").fill("abc123");
   await press(page, "Send");
-  await press(page, "Check");
-  await press(page, "Use for my agents");
-
-  await title(page, "A safe place for your agents");
-  await page.getByRole("button", { name: /^In OneDrive/ }).click();
-  await expect(page.getByRole("heading", { name: "Keep new agents in “OneDrive”?" })).toBeVisible();
-  await press(page, "Keep new agents here");
-  await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
-  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
+  // It checks by itself.
+  await title(page, "Claude works");
   await press(page, "Continue");
 
-  await title(page, "Your first agent");
+  await title(page, "Where should your agents live?");
+  await page.getByRole("button", { name: /^In OneDrive/ }).click();
+  await title(page, "Keep new agents in “OneDrive”?");
+  await press(page, "Keep new agents here");
+  await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
+  await press(page, "Continue");
+  await title(page, "Do you want a copy on GitHub?");
+  await press(page, "Not now");
+
+  await expect(page.getByRole("heading", { name: /^You already have \d+ agents here/ })).toBeVisible();
   await press(page, "Add one more");
-  await page.getByRole("button", { name: "Create a new one" }).click();
+  await title(page, "What should your agent help you with?");
   await page.getByRole("button", { name: "Knot bracelets" }).click();
   await page.getByLabel("Name").fill("Setup bracelets");
-  await press(page, "Next");
   await press(page, "Next");
   await expect(page.getByText("Home › OneDrive › Agents › Setup bracelets")).toBeVisible();
   await expect(page.getByText("OneDrive already keeps this folder online.")).toBeVisible();
@@ -58,16 +70,16 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await expect(page.getByText("Setup bracelets is here")).toBeVisible();
   await press(page, "Continue");
 
-  await title(page, "Use it on other devices");
+  await title(page, "Do you want to use it from your phone?");
   await press(page, "Set up my phone");
-  await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
+  await title(page, "Install Tailscale");
   await fake(page, "needs_login");
-  await expect(page.getByRole("heading", { name: "Sign in to Tailscale" })).toBeVisible();
+  await title(page, "Sign in to Tailscale");
   await fake(page, "ready");
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
   await press(page, "It opens on my phone");
 
-  await title(page, "This computer");
+  await title(page, "Your agents work while this computer is on");
   await expect(page.getByRole("switch", { name: "Start with the computer" })).toBeVisible();
   await press(page, "Continue");
 
@@ -90,20 +102,20 @@ test("what is left for later shows on the map, and another visit goes on at the 
   await changeSetup(page, { do: "settle", part: "backups", as: "done" });
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
-  await press(page, "Skip this part for now");
-  await title(page, "This computer");
+  await press(page, "Not now");
+  await title(page, "Your agents work while this computer is on");
   const map = page.getByRole("navigation", { name: "Parts of the setup" });
   await expect(map.getByRole("button", { name: /Other devices: For later/ })).toBeVisible();
 
   const other = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await other.goto(new URL("/", page.url()).toString());
-  await title(other, "This computer");
+  await title(other, "Your agents work while this computer is on");
   await press(other, "Leave and finish later");
   await title(other, "My agents");
   await other.close();
 
   await map.getByRole("button", { name: /Other devices/ }).click();
-  await title(page, "Use it on other devices");
+  await title(page, "Do you want to use it from your phone?");
 });
 
 test("a failed install says what to do, and the retry goes on", async ({ page }) => {
@@ -121,7 +133,7 @@ test("a failed install says what to do, and the retry goes on", async ({ page })
   await press(page, "Try again");
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await press(page, "Choose another AI");
-  await expect(page.locator(".engine-card")).toHaveCount(4);
+  await title(page, "Which AI do you use already?");
 });
 
 test("one progress shows the part and the step in it", async ({ page }) => {
@@ -134,23 +146,196 @@ test("one progress shows the part and the step in it", async ({ page }) => {
   await expect(page.getByText("Part 1 of 5", { exact: true })).toBeVisible();
 });
 
-test("on a phone the ideas wait behind one line, only where they help", async ({ page }) => {
+test("one AI that is ready is one tap away", async ({ page }) => {
+  await setEngine(page, "claude-code", ready);
+  await page.goto("/setup");
+  await title(page, "You already have Claude on this computer");
+  await expect(page.locator(".engine-card")).toHaveCount(0);
+  await press(page, "Use Claude");
+  await title(page, "Claude works");
+  await press(page, "Continue");
+  await title(page, "Where should your agents live?");
+});
+
+test("with two ready, the choice is between only those", async ({ page }) => {
+  await setEngine(page, "claude-code", ready);
+  await setEngine(page, "codex", ready);
+  await page.goto("/setup");
+  await title(page, "Which AI do you want to use?");
+  await expect(page.locator(".engine-card")).toHaveText([/^Claude/, /^ChatGPT/]);
+  await press(page, "Choose another AI");
+  await expect(page.locator(".engine-card:visible")).toHaveText([/^Claude/, /^ChatGPT/, /^Antigravity/]);
+  await press(page, "Back");
+  await pickEngine(page, "codex");
+  await title(page, "ChatGPT works");
+});
+
+test("an AI that is there, but signed out, says so", async ({ page }) => {
+  await setEngine(page, "codex", { installed: true, loggedIn: false });
+  await page.goto("/setup");
+  await expect(page.locator('[data-engine="codex"]')).toContainText("You only need to sign in");
+  await expect(page.locator(".engine-card__state")).toHaveCount(1);
+});
+
+test("the first words show once: a person who comes back goes on in the middle", async ({
+  page,
+  browser,
+}) => {
+  await startSetup(page, true);
+  await page.goto("/setup");
+  await press(page, "Start");
+  await title(page, "Which AI do you use already?");
+  const other = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await other.goto(new URL("/", page.url()).toString());
+  await title(other, "Which AI do you use already?");
+  await other.close();
+});
+
+test("a long install shows examples below it, and nothing moves", async ({ page }) => {
+  await setEngine(page, "pi", { installed: false, loggedIn: false, installWaits: true });
+  await page.goto("/setup");
+  await pickEngine(page, "pi");
+  await press(page, "Install");
+  const bar = page.getByRole("progressbar");
+  await expect(bar).toHaveAttribute("aria-valuenow", "50");
+  const places = (): Promise<unknown[]> =>
+    Promise.all([
+      bar.boundingBox(),
+      page.getByRole("button", { name: "Choose another AI" }).boundingBox(),
+      page.getByRole("button", { name: "Leave and finish later" }).boundingBox(),
+    ]);
+  const before = await places();
+  await expect(page.getByText("Meanwhile, see what it will do for you:")).toBeVisible();
+  expect(await places()).toEqual(before);
+});
+
+test("with reduced motion the example is whole and still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await startSetup(page, true);
+  await page.goto("/setup");
+  await expect(page.locator(".scene__sheet")).toHaveCSS("opacity", "1");
+  const moving = page.locator(".scene").evaluate((scene) => scene.getAnimations({ subtree: true }).length);
+  expect(await moving).toBe(0);
+});
+
+test("on a phone the parts are one thin line, and the main button needs no scroll", async ({ page }) => {
+  await startSetup(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/setup");
-  const idea = page.getByText("prepares lessons", { exact: false });
-  await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeVisible();
-  await expect(idea).toBeHidden();
-  await press(page, "See ideas for agents");
-  await expect(idea).toBeVisible();
-  // The steps of an AI, and the parts after the first agent, have no ideas.
-  await pickEngine(page, "pi");
-  await expect(idea).toBeHidden();
-  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
-  await changeSetup(page, { do: "settle", part: "backups", as: "done" });
-  await changeSetup(page, { do: "settle", part: "agent", as: "done" });
+  await expect(page.getByRole("button", { name: "Start" })).toBeInViewport();
+  await press(page, "Start");
+  const map = page.getByRole("navigation", { name: "Parts of the setup" });
+  await expect(map.getByText("Devices")).toBeHidden();
+  await map.getByRole("button", { name: /Other devices/ }).click();
+  await title(page, "Do you want to use it from your phone?");
+  await expect(page.getByRole("button", { name: "Set up my phone" })).toBeInViewport();
+  // The way back to the part before.
+  await press(page, "Go back to: Your first agent");
+  await expect(page.getByRole("heading", { name: /^You already have \d+ agents here/ })).toBeVisible();
+});
+
+test("the keyboard goes to the title of each new step, and to a field that waits", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "agent" });
   await page.goto("/setup");
-  await title(page, "Use it on other devices");
-  await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeHidden();
+  await page.getByRole("button", { name: "Add one more" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.getByRole("button", { name: "Invoices" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByLabel("Name")).toBeFocused();
+});
+
+test("an AI that does not answer leaves the way to another one", async ({ page }) => {
+  await setEngine(page, "claude-code", ready);
+  await page.route("**/validate", (route) =>
+    route.fulfill({ json: { ok: false, problem: "usage-limit", detail: "" } }),
+  );
+  await page.goto("/setup");
+  await press(page, "Use Claude");
+  await title(page, "Claude does not answer yet");
+  await press(page, "Choose another AI");
+  await title(page, "Which AI do you want to use?");
+  await expect(page.locator(".engine-card:visible")).toHaveCount(3);
+});
+
+test("a check that ends after the person left does not choose that AI", async ({ page }) => {
+  await setEngine(page, "claude-code", ready);
+  let end = (): void => undefined;
+  const waits = new Promise<void>((resolve) => {
+    end = resolve;
+  });
+  await page.route("**/claude-code/validate", async (route) => {
+    await waits;
+    await route.fulfill({ json: { ok: true } });
+  });
+  const chosen: unknown[] = [];
+  await page.route("**/api/engines/default", (route) => {
+    chosen.push(route.request().postDataJSON());
+    return route.continue();
+  });
+  await setEngine(page, "codex", ready);
+  await page.goto("/setup");
+  await pickEngine(page, "claude-code");
+  await title(page, "Checking that Claude answers");
+  await press(page, "Choose another AI");
+  const answered = page.waitForResponse("**/claude-code/validate");
+  end();
+  await answered;
+  // The next AI goes its whole way, so the old check has had its time.
+  await pickEngine(page, "codex");
+  await title(page, "ChatGPT works");
+  await press(page, "Continue");
+  await title(page, "Where should your agents live?");
+  expect(chosen).toEqual([{ engine: "codex" }]);
+});
+
+test("each part has one title, one main button at most, and nothing beside the step", async ({ page }) => {
+  for (const width of [390, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const part of ["ai", "backups", "agent", "phone", "computer"]) {
+      await changeSetup(page, { do: "open", part });
+      await page.goto("/setup");
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toHaveCount(1);
+      expect(await page.locator(".setup__step .ui-button--primary").count()).toBeLessThanOrEqual(1);
+      await expect(page.getByRole("complementary")).toHaveCount(0);
+      const box = await page.locator(".setup__main").boundingBox();
+      expect(box?.width).toBeLessThanOrEqual(640);
+      // In the middle of the window.
+      expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - width / 2)).toBeLessThanOrEqual(8);
+    }
+  }
+  // The updates need no answer, so they stay in settings.
+  await expect(page.getByRole("switch")).toHaveCount(2);
+});
+
+test("a saved folder never looks unsafe, also when the news of the server is late", async ({ page }) => {
+  // No event reaches the page.
+  await page.routeWebSocket("**/api/events", () => undefined);
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await page.getByRole("button", { name: /^In OneDrive/ }).click();
+  await press(page, "Keep new agents here");
+  await title(page, "Your agents have a safe place");
+});
+
+test("a question about GitHub that fails is no failed sign-in", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  await page.route("**/api/backups/github", (route) => route.abort(), { times: 1 });
+  await page.goto("/setup");
+  await title(page, "Your agents have a safe place");
+  await press(page, "Continue");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Your agents have a safe place");
+  await expect(page.getByText("GitHub is not connected")).toHaveCount(0);
+});
+
+test("the way back from GitHub leads to the folder", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await press(page, "Not now");
+  await title(page, "Do you want a copy on GitHub?");
+  await press(page, "Back");
+  await title(page, "Where should your agents live?");
 });
 
 test("a place that is there leads with the way on, and more places wait behind a button", async ({
@@ -161,10 +346,11 @@ test("a place that is there leads with the way on, and more places wait behind a
   await page.goto("/setup");
   await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
   await press(page, "Add another place");
-  await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
+  await title(page, "Where should your agents live?");
   // The way back does not turn a backup that works into "for later".
-  await press(page, "Close this question");
+  await press(page, "Back");
   await press(page, "Continue");
+  await press(page, "Not now");
   await expect(page.getByRole("button", { name: /Backups: Done/ })).toBeVisible();
 });
 
@@ -179,15 +365,16 @@ test("the agents of another computer wait in the cloud folder, and the setup goe
   await expect(page.getByText("Trip planner")).toBeVisible();
   await press(page, "Use it");
   await press(page, "Continue");
+  await press(page, "Not now");
   await expect(page.getByText("Trip planner is here")).toBeVisible();
 });
 
 test("a person who leaves the folder for later still gets the offer of GitHub", async ({ page }) => {
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
   await page.goto("/setup");
-  await press(page, "Leave the folder for later");
-  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
-  await press(page, "Skip this part for now");
+  await press(page, "Not now");
+  await title(page, "Do you want a copy on GitHub?");
+  await press(page, "Not now");
   await expect(page.getByRole("button", { name: /Backups: For later/ })).toBeVisible();
 });
 
@@ -220,6 +407,7 @@ test("the backup of an old computer leads to its restore, and the setup goes on 
   await press(page, "Continue");
   await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
   await press(page, "Continue");
+  await press(page, "Not now");
   await expect(page.getByText("Knot bracelets is here")).toBeVisible();
   // Leaves the demo as it was.
   await page.request.delete(`/api/agents/${await agentId(page, "Knot bracelets")}`);
@@ -258,26 +446,27 @@ test("settings run the setup again", async ({ page }) => {
   await endSetup(page);
   await page.goto("/settings");
   await press(page, "Run the setup again");
-  await title(page, "Choose your AI");
+  // No first words: this person has a helper already.
+  await title(page, "Which AI do you want to use?");
 });
 
 test("a person changes the AI although one is ready", async ({ page }) => {
   await page.request.post("/api/engines/codex/fake-reset", { data: { installed: true, loggedIn: true } });
   await page.request.put("/api/engines/default", { data: { engine: "codex" } });
   await page.goto("/setup");
-  await expect(page.getByText("ChatGPT is ready")).toBeVisible();
+  await title(page, "You already have ChatGPT on this computer");
   await press(page, "Choose another AI");
   await pickEngine(page, "antigravity");
-  await expect(page.getByRole("heading", { name: "Install Antigravity" })).toBeVisible();
+  await title(page, "Install Antigravity");
   await press(page, "Choose another AI");
-  await expect(page.locator(".engine-card")).toHaveCount(4);
+  await expect(page.locator(".engine-card:visible")).toHaveCount(3);
 });
 
 test("a step on the phone does not close what the person fills in on the computer", async ({ page }) => {
   await changeSetup(page, { do: "open", part: "agent" });
   await page.goto("/setup");
   await press(page, "Add one more");
-  await page.getByRole("button", { name: "Create a new one" }).click();
+  await press(page, "Class helper");
   await page.getByLabel("Name").fill("Half written");
   await changeSetup(page, { do: "settle", part: "phone", as: "skipped" });
   await expect(page.getByRole("button", { name: /Other devices: For later/ })).toBeVisible();
@@ -296,6 +485,6 @@ test("the setup opens although the first questions to the computer failed", asyn
     { times: 3 },
   );
   await page.goto("/");
-  await title(page, "Choose your AI");
+  await title(page, "Which AI do you use already?");
   expect(failed).toBe(3);
 });

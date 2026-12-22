@@ -70,7 +70,7 @@ export const screens: readonly Screen[] = [
     name: "create-agent",
     path: "/agents/new",
     prepare: async (page: Page): Promise<void> => {
-      await page.locator(".agents-create__ideas").waitFor();
+      await page.locator(".agents-create__idea-list").waitFor();
       await page.locator(".agents-suggestion").waitFor();
     },
   },
@@ -79,8 +79,8 @@ export const screens: readonly Screen[] = [
     path: "/agents/new",
     prepare: async (page: Page): Promise<void> => {
       const t = await wordsOf(page, createMessages);
-      await page.getByLabel(t("name")).fill("Class helper");
-      await page.getByRole("button", { name: t("next") }).click();
+      await page.locator(".agents-create__idea").first().click();
+      await page.getByText(t("lookStep")).click();
       await page.getByRole("radiogroup", { name: t("color") }).waitFor();
     },
   },
