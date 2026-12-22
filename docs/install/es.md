@@ -29,13 +29,17 @@ Haz clic dentro de la ventana de PowerShell. Pulsa Ctrl y V. Si no aparece nada,
 
 ## 3. Qué verás
 
-PowerShell escribe unas líneas. Se ven así:
+PowerShell primero descarga Agent Hub. Tarda uno o dos minutos y no tienes que hacer nada:
 
-![PowerShell con las líneas de la instalación y el aviso de que todo está listo](pictures/powershell-done.svg)
+![PowerShell con la descarga en marcha](pictures/powershell-working.svg)
+
+Después se ve así:
+
+![PowerShell cuando Agent Hub está listo](pictures/powershell-done.svg)
 
 La ventana muestra estas líneas en el idioma de Windows.
 
-Cuando leas «Agent Hub está listo», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar la ventana de PowerShell.
+Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar la ventana de PowerShell.
 
 ![El navegador con Agent Hub](pictures/browser.svg)
 
@@ -47,18 +51,23 @@ Cuando leas «Agent Hub está listo», el navegador abre Agent Hub. La preparaci
 
 ## Si algo falla
 
-Cada mensaje de abajo detiene la instalación. No queda nada a medias que limpiar.
+La instalación se para con palabras tranquilas y dice qué hacer. Tu ordenador se queda como estaba. Si estabas actualizando, también se queda el Agent Hub que tenías, salvo cuando el mensaje dice que el nuevo ya está instalado.
 
 | Mensaje | Qué hacer |
 | --- | --- |
-| La descarga no ha funcionado. Comprueba la conexión a internet y vuelve a ejecutar la misma línea. | Comprueba tu internet. Luego pega la misma línea otra vez. |
-| La descarga ha llegado dañada, así que no se ha instalado nada. Vuelve a ejecutar la misma línea. | Pega la misma línea otra vez. |
-| La versión publicada no incluye el programa para Windows. Vuelve a probar más tarde. | Espera un rato y vuelve a intentarlo. |
-| Agent Hub solo funciona en Windows 10 u 11 de 64 bits. | Este ordenador no puede usar Agent Hub. |
-| Agent Hub está instalado, pero no ha arrancado. Reinicia el ordenador: arranca al iniciar sesión. | Reinicia el ordenador. Agent Hub arranca al iniciar sesión. |
-| La instalación se ha detenido: ... Vuelve a ejecutar la misma línea. Si se detiene otra vez, mira la guía de instalación. | Pega la misma línea otra vez. Si se detiene otra vez, lee esta guía. |
+| Unas letras rojas, y nada de Agent Hub | Windows no ha podido traer la instalación. Comprueba internet y pega otra vez la misma línea. |
+| No hay conexión a internet, o es muy débil. | Comprueba internet. Luego pega otra vez la misma línea. |
+| La descarga se ha parado antes de terminar. | Comprueba internet. Luego pega otra vez la misma línea. |
+| El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego pega otra vez la misma línea. |
+| La descarga no ha llegado como debía, así que no se ha usado. | Pega otra vez la misma línea. |
+| No queda espacio en el disco de este ordenador. | Vacía la papelera o borra algo grande. Luego pega otra vez la misma línea. |
+| Agent Hub está abierto, y antes hay que cerrarlo. | Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego pega otra vez la misma línea. |
+| Otro programa tiene cogido el archivo. Suele ser el antivirus, que mira primero los programas nuevos. | Espera dos minutos. Luego pega otra vez la misma línea. |
+| Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Agent Hub arranca solo al iniciar sesión. |
+| Ha pasado algo inesperado. | Pega otra vez la misma línea. |
+| Agent Hub necesita Windows 10 u 11 de 64 bits, y este ordenador tiene otro. | Este ordenador no puede usar Agent Hub. |
 
-Si se detiene otra vez, vuelve a esta guía.
+Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «Para quien te ayude», a alguien que sepa de ordenadores.
 
 ### Agent Hub no se abre
 
@@ -108,6 +117,10 @@ Abre una terminal y pega:
 ```
 curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.sh | sh
 ```
+
+Agent Hub arranca al iniciar sesión. En algunos sistemas se para al cerrar la sesión del ordenador.
+
+Para escribir `agenthub` en la terminal, la carpeta `~/.local/bin` tiene que estar en tu `PATH`. Si no está, ejecuta `export PATH="$HOME/.local/bin:$PATH"`.
 
 Para desinstalar:
 
