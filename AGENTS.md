@@ -250,9 +250,11 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 - The style is Cercano (`docs/design/cercano-reference.html`). Use only the tokens of `src/web/app/styles/tokens.css`, so light and dark both work. `theme.ts` sets `data-theme` on `<html>`.
 - **Two scales, both in `tokens.css`.** Compact on a computer with a mouse (from 900 pixels), large to touch (a phone, a tablet) and in the first-run setup (`.shell--focus` sets the large sizes again). Take every height, gap, corner and text size from a token, and never write one for a single screen: use `--control-height` for a button, `--target` for anything else to press, `--row-height` for a row, `--page-pad` and `--card-pad` around things. The text of a chat (`--text-read`) stays 16 pixels. Write a text size in rem, never px, so the larger text of a browser works. Let a part fill the window with flex or grid, never with a sum of the other heights. `useScale()` (`src/web/app/scale.ts`) tells the scale to code, such as an agent's panel.
+- **One look for every press.** Each `<button>` gets a light veil under the mouse and a stronger one while pressed (`base.css`, `--veil`). Give a link or a label that acts as a row or a tile the class `press`. Write no hover, press or movement of your own.
+- **The width of a button.** A button is as wide as its words, at the left; on a phone the main one fills the width. A direct child of `stack`, `page` or a card gets this by itself. Put a group of buttons in `actions`, the main one first. A label fits on one line at 360 pixels in the three languages: shorten it when it does not.
 - Build screens from the kit (`src/web/app/ui/index.ts`) and the page classes (`page`, `page__title`, `stack` in `base.css`). Use `Icon` for every icon; never emoji.
 - Theme and language follow the device; the person's override stays in the browser (`preferences.tsx`).
-- Design for a phone first: the shell has a bottom tab bar below 900 pixels and a side bar above.
+- Design for a phone first: the shell has a bottom tab bar below 900 pixels and a side bar above that stays in sight. A menu entry stays marked on every address below its own, such as `/settings/backups`. A page with its own header line says so with `ownHeader` of its `WebFeature`: a phone then leaves the logo out, as on an agent page.
 
 ### Add a web feature
 
