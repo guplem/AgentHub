@@ -36,12 +36,16 @@ Four engines, each driven through the vendor's own program, which keeps its own 
 
 | Engine | Interface |
 |---|---|
-| Claude Code | Claude Agent SDK |
+| Claude Code | Claude Agent SDK, on the login that the installed program has: a Claude subscription (Pro or Max), a Console account or an API key |
 | ChatGPT | `codex app-server` |
 | Antigravity | `agy acp` (Agent Client Protocol) |
 | Pi | `pi --mode rpc`, for OpenRouter and API keys |
 
-Agent Hub installs the program, guides the login, and checks that it works. Before the Claude adapter is built, check Anthropic's current terms for subscription use through the Agent SDK.
+Agent Hub installs the program, guides the login, and checks that it works.
+
+**Claude subscriptions.** The owner decided on 2026-12-22 that Agent Hub works with a Claude subscription, as Eva does. The reason: Agent Hub does not replace Claude Code. It starts the person's own installed Claude Code, unchanged, on their own computer, and only organises agents around it. The program does the login and keeps it; Agent Hub never holds a token.
+
+Anthropic's terms, read on 2026-12-21, are not clear-cut here. The Claude Code page "Legal and compliance" says that Anthropic does not permit third-party developers to offer Claude.ai login in their own applications, or to route requests through plan credentials on behalf of their users. The same page says that this does not prevent an end user from signing in to the unmodified Claude Code with their own subscription. Read the page again before a change to the Claude login.
 
 ## Permissions
 

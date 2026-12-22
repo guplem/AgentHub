@@ -9,7 +9,7 @@ import {
 
 // The scripted setup of the fake engine, so the setup screens can be built and captured with no
 // real program. Each engine name shows another style of login:
-// - claude-code: open an address, then paste the code it shows.
+// - claude-code: choose the account, open an address, then paste the code it shows.
 // - codex: open an address and type a code there; the login then ends by itself.
 // - antigravity: open an address; the login ends by itself.
 // - pi: choose a provider, then paste its key, or log in with an account.
@@ -114,7 +114,13 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
     if (!state.installed) {
       current = { step: "failed", problem: "not-installed", detail: "" };
     } else if (name === "claude-code") {
-      current = pasteStep;
+      current = {
+        step: "choose",
+        options: [
+          { id: "subscription", label: "Claude Pro / Max", needs: "account" },
+          { id: "console", label: "Anthropic Console", needs: "account" },
+        ],
+      };
     } else if (name === "codex") {
       current = { step: "open-url", url: address, code: "ABCD-1234", then: "wait", where: "any-device" };
       finishLater();
@@ -137,7 +143,8 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
     const advance = async (input: LoginInput): Promise<void> => {
       if (finished) throw new SetupError("failed", "No login waits for an answer.");
       if (current.step === "choose" && input.kind === "choose") {
-        if (input.option === "openrouter") current = keyStep;
+        if (name === "claude-code") current = pasteStep;
+        else if (input.option === "openrouter") current = keyStep;
         else {
           current = { step: "open-url", url: address, code: null, then: "wait", where: "any-device" };
           finishLater();

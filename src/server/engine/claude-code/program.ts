@@ -44,32 +44,15 @@ export function installCommand(platform: NodeJS.Platform): string[] {
   return ["bash", "-c", "curl -fsSL https://claude.ai/install.sh | bash"];
 }
 
-// Login methods that use a Claude subscription. Anthropic's terms do not let a third-party program
-// use them, so Agent Hub counts them as no login. See docs on "Authentication and credential use".
-// The turn itself checks the account before it sends anything (`accountRefusal`), so a name that
-// is missing here can only make the page show a login as ready.
-const subscriptionMethods = new Set(["claude.ai", "claudeai", "oauth", "oauth_token", "subscription"]);
-
-export type AuthKind = "usable" | "subscription" | "none";
-
-// Reads `claude auth status --json`.
-export function readAuthKind(stdout: string): AuthKind {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdout);
-  } catch {
-    return "none";
-  }
-  if (typeof parsed !== "object" || parsed === null) return "none";
-  const status = parsed as { loggedIn?: unknown; authMethod?: unknown };
-  if (status.loggedIn !== true) return "none";
-  const method = typeof status.authMethod === "string" ? status.authMethod.toLowerCase() : "";
-  return subscriptionMethods.has(method) ? "subscription" : "usable";
-}
-
-// A subscription login counts as no login.
+// Reads `claude auth status --json`. Any login of the program counts: a Claude subscription, the
+// Console, an API key or a cloud provider. The program itself picks which one a turn uses.
 export function readAuthStatus(stdout: string): boolean {
-  return readAuthKind(stdout) === "usable";
+  try {
+    const status: unknown = JSON.parse(stdout);
+    return typeof status === "object" && status !== null && "loggedIn" in status && status.loggedIn === true;
+  } catch {
+    return false;
+  }
 }
 
 // `claude --version` prints such as "2.1.353 (Claude Code)".

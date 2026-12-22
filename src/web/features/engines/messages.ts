@@ -28,7 +28,11 @@ export const messages = defineMessages({
     choose: "Choose the AI",
     claudeName: "Claude",
     claudeNeed:
-      "You need an Anthropic Console account. You pay for what you use. A Claude subscription does not work here.",
+      "Works with your Claude subscription (Pro or Max). An Anthropic Console account or an API key works too.",
+    claudeSubscription: "I pay for Claude: Pro or Max",
+    claudeSubscriptionNote: "Uses the plan you already have",
+    claudeConsole: "I have an Anthropic Console account",
+    claudeConsoleNote: "You pay for what you use",
     codexName: "ChatGPT",
     codexNeed: "You need a ChatGPT account with a paid plan, such as Plus. The free plan may not work.",
     antigravityName: "Antigravity",
@@ -116,7 +120,11 @@ export const messages = defineMessages({
     choose: "Elige la IA",
     claudeName: "Claude",
     claudeNeed:
-      "Necesitas una cuenta de Anthropic Console. Pagas lo que usas. Una suscripción de Claude no sirve aquí.",
+      "Funciona con tu suscripción de Claude (Pro o Max). También con una cuenta de Anthropic Console o una clave de API.",
+    claudeSubscription: "Pago por Claude: Pro o Max",
+    claudeSubscriptionNote: "Usa el plan que ya tienes",
+    claudeConsole: "Tengo una cuenta de Anthropic Console",
+    claudeConsoleNote: "Pagas lo que usas",
     codexName: "ChatGPT",
     codexNeed:
       "Necesitas una cuenta de ChatGPT con un plan de pago, como Plus. Puede que el plan gratuito no funcione.",
@@ -205,7 +213,11 @@ export const messages = defineMessages({
     choose: "Tria la IA",
     claudeName: "Claude",
     claudeNeed:
-      "Necessites un compte d'Anthropic Console. Pagues el que fas servir. Una subscripció de Claude no serveix aquí.",
+      "Funciona amb la teva subscripció de Claude (Pro o Max). També amb un compte d'Anthropic Console o una clau d'API.",
+    claudeSubscription: "Pago per Claude: Pro o Max",
+    claudeSubscriptionNote: "Fa servir el pla que ja tens",
+    claudeConsole: "Tinc un compte d'Anthropic Console",
+    claudeConsoleNote: "Pagues el que fas servir",
     codexName: "ChatGPT",
     codexNeed:
       "Necessites un compte de ChatGPT amb un pla de pagament, com ara Plus. Pot ser que el pla gratuït no funcioni.",

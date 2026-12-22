@@ -80,7 +80,12 @@ export const screens: readonly Screen[] = [
     await primary(page);
     await page.locator(".engine-problem").waitFor();
   }),
-  step("ai-login-code", "ai", login("claude-code", ".ui-field")),
+  step("ai-login-claude", "ai", login("claude-code", ".engine-option")),
+  step("ai-login-code", "ai", async (page) => {
+    await login("claude-code", ".engine-option")(page);
+    await page.locator(".engine-option").first().click();
+    await page.locator(".ui-field").first().waitFor();
+  }),
   step("ai-login-device", "ai", login("codex", ".engine-code")),
   step("ai-login-browser", "ai", login("antigravity", ".engine-waiting")),
   step("ai-login-key", "ai", login("pi", ".engine-option")),

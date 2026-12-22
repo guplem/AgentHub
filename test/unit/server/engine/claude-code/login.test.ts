@@ -1,19 +1,21 @@
 import { expect, test } from "bun:test";
-import { startConsoleLogin } from "../../../../../src/server/engine/claude-code/login.ts";
+import { startClaudeLogin } from "../../../../../src/server/engine/claude-code/login.ts";
 import type { TerminalProcess } from "../../../../../src/server/platform/terminal.ts";
 import type { LoginStep } from "../../../../../src/shared/engine-setup.ts";
 
-// A terminal that a test writes into, as `claude auth login --console` would.
+// A terminal that a test writes into, as `claude auth login` would.
 function fakeTerminal(): {
   terminal: TerminalProcess;
   print: (text: string) => void;
   end: (code: number) => void;
   typed: string[];
+  stopped: () => boolean;
 } {
   let output = "";
   const listeners = new Set<() => void>();
   let finish: (code: number) => void = () => undefined;
   const typed: string[] = [];
+  let stopped = false;
   const terminal: TerminalProcess = {
     output: () => output,
     received: () => output.length,
@@ -26,12 +28,14 @@ function fakeTerminal(): {
       finish = resolve;
     }),
     stop: () => {
+      stopped = true;
       finish(1);
     },
   };
   return {
     terminal,
     typed,
+    stopped: () => stopped,
     print: (text) => {
       output += text;
       for (const listener of listeners) listener();
@@ -42,21 +46,27 @@ function fakeTerminal(): {
   };
 }
 
-const address = "https://console.anthropic.com/oauth/authorize?code=true&client_id=x";
+const address = "https://claude.ai/oauth/authorize?code=true&client_id=x";
+const settle = (): Promise<void> => Bun.sleep(5);
 
+// Each start of the program gets its own terminal, as after a refused code.
 function start(loggedIn: () => boolean): {
   steps: LoginStep[];
-  fake: ReturnType<typeof fakeTerminal>;
-  flow: ReturnType<typeof startConsoleLogin>;
+  runs: ReturnType<typeof fakeTerminal>[];
+  flow: ReturnType<typeof startClaudeLogin>;
   commands: string[][];
+  cancel: () => void;
 } {
-  const fake = fakeTerminal();
+  const runs: ReturnType<typeof fakeTerminal>[] = [];
   const steps: LoginStep[] = [];
   const commands: string[][] = [];
-  const flow = startConsoleLogin(
+  const controller = new AbortController();
+  const flow = startClaudeLogin(
     {
       start: (command) => {
         commands.push([...command]);
+        const fake = fakeTerminal();
+        runs.push(fake);
         return fake.terminal;
       },
       program: "claude",
@@ -68,89 +78,185 @@ function start(loggedIn: () => boolean): {
       addressMs: 200,
     },
     (step) => steps.push(step),
-    new AbortController().signal,
+    controller.signal,
   );
-  return { steps, fake, flow, commands };
+  return {
+    steps,
+    runs,
+    flow,
+    commands,
+    cancel: () => {
+      controller.abort();
+    },
+  };
 }
 
-const settle = (): Promise<void> => Bun.sleep(5);
+type Started = ReturnType<typeof start>;
 
-test("it runs the Console login and shows its address, to open on any device", async () => {
-  const { steps, fake, commands } = start(() => false);
+// Picks the subscription and prints its address.
+async function atAddress(
+  started: Started,
+  option = "subscription",
+): Promise<ReturnType<typeof fakeTerminal>> {
+  await settle();
+  await started.flow.advance({ kind: "choose", option });
+  const fake = started.runs.at(-1);
+  if (fake === undefined) throw new Error("the program did not start");
   fake.print(
-    `Browser didn't open? Use the url below to sign in:\r\n\r\n${address}\r\n\r\nPaste code here if prompted > `,
+    `Opening browser to sign in…\r\nIf the browser didn't open, visit:\r\n${address}\r\nPaste code here if prompted > `,
   );
   await settle();
-  expect(commands[0]).toEqual(["claude", "auth", "login", "--console"]);
-  expect(steps.at(-1)).toEqual({
-    step: "open-url",
-    url: address,
-    code: null,
-    then: "paste",
-    where: "any-device",
-  });
+  return fake;
+}
+
+test("it offers the subscription first, then the Console, and starts nothing before the choice", async () => {
+  const { steps, commands } = start(() => false);
+  await settle();
+  expect(steps).toEqual([
+    {
+      step: "choose",
+      options: [
+        { id: "subscription", label: "Claude Pro / Max", needs: "account" },
+        { id: "console", label: "Anthropic Console", needs: "account" },
+      ],
+    },
+  ]);
+  expect(commands).toEqual([]);
 });
 
-test("the pasted code goes to the program; its end with a login is done", async () => {
+test("each choice runs the program's own login, and shows its address for any device", async () => {
+  for (const [option, flag] of [
+    ["subscription", "--claudeai"],
+    ["console", "--console"],
+  ] as const) {
+    const started = start(() => false);
+    await atAddress(started, option);
+    expect(started.commands).toEqual([["claude", "auth", "login", flag]]);
+    expect(started.steps.at(-1)).toEqual({
+      step: "open-url",
+      url: address,
+      code: null,
+      then: "paste",
+      where: "any-device",
+    });
+  }
+});
+
+test("the pasted code goes to the program; its good end with a login is done", async () => {
   let logged = false;
-  const { steps, fake, flow } = start(() => logged);
-  fake.print(`${address}\r\n`);
-  await settle();
-  const answering = flow.advance({ kind: "code", code: " abc123 " });
+  const started = start(() => logged);
+  const fake = await atAddress(started);
+  const answering = started.flow.advance({ kind: "code", code: " abc123 " });
   await settle();
   expect(fake.typed).toEqual(["abc123", "\r"]);
   logged = true;
   fake.end(0);
   await answering;
-  expect(steps.map((step) => step.step).slice(-2)).toEqual(["waiting", "done"]);
+  expect(started.steps.map((step) => step.step).slice(-2)).toEqual(["waiting", "done"]);
 });
 
-test("a refused code shows the new address again with the problem", async () => {
-  const { steps, fake, flow } = start(() => false);
-  fake.print(`${address}\r\n`);
+test("a refused code ends the program: it starts again and shows the new address with the problem", async () => {
+  // An older login still counts, so only the program's end tells that this code was refused.
+  const started = start(() => true);
+  const fake = await atAddress(started);
+  const answering = started.flow.advance({ kind: "code", code: "bad" });
   await settle();
-  const answering = flow.advance({ kind: "code", code: "bad" });
+  fake.print("Couldn't log in: That code wasn't accepted. It may be incomplete, expired, already used.\r\n");
+  fake.end(1);
+  await settle();
+  started.runs.at(-1)?.print(`${address}&state=2\r\n`);
+  await answering;
+  expect(started.commands).toHaveLength(2);
+  expect(started.commands[1]).toEqual(["claude", "auth", "login", "--claudeai"]);
+  expect(started.steps.at(-1)).toMatchObject({
+    step: "open-url",
+    url: `${address}&state=2`,
+    problem: "wrong-code",
+  });
+});
+
+test("an older program that waits after a refused code is stopped and started again", async () => {
+  const started = start(() => false);
+  const fake = await atAddress(started);
+  const answering = started.flow.advance({ kind: "code", code: "bad" });
   await settle();
   fake.print("OAuth error: Invalid code. Press Enter to retry.\r\n");
   await settle();
-  fake.print(`${address}&state=2\r\n`);
+  expect(fake.stopped()).toBe(true);
+  started.runs.at(-1)?.print(`${address}&state=2\r\n`);
   await answering;
-  expect(steps.at(-1)).toMatchObject({ step: "open-url", url: `${address}&state=2`, problem: "wrong-code" });
+  expect(started.steps.at(-1)).toMatchObject({ step: "open-url", problem: "wrong-code" });
+});
+
+test("another bad end after a code says what the program said, without the code", async () => {
+  const started = start(() => false);
+  const fake = await atAddress(started);
+  const answering = started.flow.advance({ kind: "code", code: "secret-code" });
+  await settle();
+  fake.print(
+    "secret-code\r\nCouldn't log in: your organization does not allow it.\r\nPaste code > secret-code\r\n",
+  );
+  fake.end(1);
+  await answering;
+  expect(started.steps.at(-1)).toEqual({
+    step: "failed",
+    problem: "failed",
+    detail: "Couldn't log in: your organization does not allow it.",
+  });
 });
 
 test("a login in the browser of this computer ends the program by itself", async () => {
-  const { steps, fake } = start(() => true);
-  fake.print(`${address}\r\n`);
-  await settle();
+  const started = start(() => true);
+  const fake = await atAddress(started);
   fake.end(0);
   await settle();
-  expect(steps.at(-1)).toEqual({ step: "done" });
+  expect(started.steps.at(-1)).toEqual({ step: "done" });
 });
 
 test("with no address in time, the person finishes in this computer's browser", async () => {
-  const { steps, fake } = start(() => true);
-  await Bun.sleep(260);
-  expect(steps.at(-1)).toEqual({ step: "waiting", where: "this-computer" });
-  fake.end(0);
+  const started = start(() => true);
   await settle();
-  expect(steps.at(-1)).toEqual({ step: "done" });
+  const choosing = started.flow.advance({ kind: "choose", option: "subscription" });
+  await choosing;
+  await Bun.sleep(260);
+  expect(started.steps.at(-1)).toEqual({ step: "waiting", where: "this-computer" });
+  started.runs[0]?.end(0);
+  await settle();
+  expect(started.steps.at(-1)).toEqual({ step: "done" });
 });
 
-test("a program that cannot start fails in plain words, with no crash", async () => {
-  const steps: LoginStep[] = [];
-  startConsoleLogin(
-    {
-      start: () => {
-        throw new Error("Could not start claude.");
-      },
-      program: "claude",
-      cwd: "/",
-      environment: {},
-      loggedIn: () => Promise.resolve(false),
-    },
-    (step) => steps.push(step),
-    new AbortController().signal,
-  );
+test("a cancel stops the program and shows nothing more", async () => {
+  const started = start(() => false);
+  const fake = await atAddress(started);
+  const before = started.steps.length;
+  started.cancel();
   await settle();
-  expect(steps).toEqual([{ step: "failed", problem: "failed", detail: "Could not start claude." }]);
+  expect(fake.stopped()).toBe(true);
+  expect(started.steps).toHaveLength(before);
+});
+
+test("a missing program, or one that cannot start, fails in plain words", async () => {
+  for (const program of [null, "claude"]) {
+    const steps: LoginStep[] = [];
+    const flow = startClaudeLogin(
+      {
+        start: () => {
+          throw new Error("Could not start claude.");
+        },
+        program,
+        cwd: "/",
+        environment: {},
+        loggedIn: () => Promise.resolve(false),
+      },
+      (step) => steps.push(step),
+      new AbortController().signal,
+    );
+    await settle();
+    if (program !== null) await flow.advance({ kind: "choose", option: "subscription" });
+    expect(steps.at(-1)).toEqual(
+      program === null
+        ? { step: "failed", problem: "not-installed", detail: "" }
+        : { step: "failed", problem: "failed", detail: "Could not start claude." },
+    );
+  }
 });

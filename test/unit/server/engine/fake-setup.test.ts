@@ -36,9 +36,11 @@ test("a scripted install failure is a network problem, once", async () => {
   expect((await setup.detect()).installed).toBe(true);
 });
 
-test("claude-code: open the address, paste the code, a wrong code is refused", async () => {
+test("claude-code: choose the account, open the address, paste the code, a wrong code is refused", async () => {
   const { setup, steps, flow } = login("claude-code");
   await settle();
+  expect(steps.at(-1)?.step).toBe("choose");
+  await flow.advance({ kind: "choose", option: "subscription" });
   expect(steps.at(-1)).toMatchObject({ step: "open-url", then: "paste" });
   await flow.advance({ kind: "code", code: "wrong" });
   expect(steps.at(-1)).toMatchObject({ step: "open-url", problem: "wrong-code" });

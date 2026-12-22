@@ -80,22 +80,22 @@ test("a write outside asks with its kind and a short line", async () => {
   expect(needed).toMatchObject({ actionKind: "write-outside", summary: "Write to /elsewhere/exam.pdf" });
 });
 
-test("a subscription login is refused before the prompt is sent", async () => {
-  const sent: Sent = { prompts: [] };
-  const account = {
-    apiProvider: "firstParty" as const,
-    subscriptionType: "Claude subscription",
-    apiKeySource: "none",
-  };
-  const events = await run(engine({ account }, [], sent), request("Hello"));
-  const last = events.at(-1);
-  expect(last?.kind === "turn_failed" && last.loginExpired).toBe(true);
-  expect(sent.prompts).toEqual([]);
+test("a turn runs on any login of the program, a subscription too", async () => {
+  // The program says "none" for a subscription: it uses no API key.
+  for (const apiKeySource of ["none", "/login managed key", "ANTHROPIC_API_KEY"]) {
+    const sent: Sent = { prompts: [] };
+    const events = await run(engine({ apiKeySource }, [], sent), request("Hello"));
+    expect(events.at(-1)?.kind).toBe("turn_finished");
+    expect(sent.prompts).toEqual(["Hello"]);
+  }
 });
 
-test("a cloud provider has no key, and still runs", async () => {
-  const events = await run(engine({ account: { apiProvider: "bedrock" } }), request("Hello"));
-  expect(events.at(-1)?.kind).toBe("turn_finished");
+test("a turn that was stopped before it began sends nothing", async () => {
+  const sent: Sent = { prompts: [] };
+  const events = await run(engine({}, [], sent), request("Hello", { signal: AbortSignal.abort() }));
+  expect(events.at(-1)).toMatchObject({ kind: "turn_failed", stopped: true });
+  await Bun.sleep(1);
+  expect(sent.prompts).toEqual([]);
 });
 
 test("a stop while the person decides closes the question first", async () => {

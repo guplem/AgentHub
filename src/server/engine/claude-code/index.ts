@@ -1,6 +1,6 @@
 // The Claude Code engine: turns through the Claude Agent SDK and the installed `claude` program,
-// which keeps its own login. Only an Anthropic Console login (billed by use) is used: Anthropic's
-// terms do not let a third-party program use a Claude subscription. See `map.ts` and `login.ts`.
+// which keeps its own login. A turn runs on whatever login that program has: a Claude subscription,
+// the Anthropic Console, an API key or a cloud provider. See `login.ts` for the login from the page.
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { query } from "@anthropic-ai/claude-agent-sdk";
@@ -10,7 +10,7 @@ import { runCommand, type RunCommand } from "../../platform/command.ts";
 import { startTerminal, type TerminalStarter } from "../../platform/terminal.ts";
 import { createLoginMemory } from "../login-memory.ts";
 import type { EngineAdapter } from "../registry.ts";
-import { startConsoleLogin } from "./login.ts";
+import { startClaudeLogin } from "./login.ts";
 import { detectClaude, installClaude, locateClaude } from "./program.ts";
 import { runClaudeTurn, type QueryFunction } from "./turn.ts";
 
@@ -49,7 +49,7 @@ export function createClaudeCodeEngine(deps: ClaudeCodeDependencies): EnginePort
         progress({ phase: "checking", percent: null });
       },
       login: (show, signal) =>
-        startConsoleLogin(
+        startClaudeLogin(
           {
             start: deps.startTerminal,
             program: deps.locate(),

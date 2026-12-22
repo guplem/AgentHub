@@ -2,7 +2,6 @@
 // agent's folder. The program's own permission check calls `canUseTool`; there the shared policy
 // lets actions inside the folder run, and asks the person about the rest.
 import type {
-  AccountInfo,
   CanUseTool,
   Options,
   PermissionResult,
@@ -13,17 +12,14 @@ import type { EngineEvent } from "../../../shared/engine-events.ts";
 import type { TurnRequest } from "../../../shared/engine-port.ts";
 import { createChannel } from "../channel.ts";
 import { answersFor, questionsOf } from "../questions.ts";
-import { accountRefusal, mapSdkMessages } from "./map.ts";
+import { mapSdkMessages } from "./map.ts";
 import { describeTool } from "./tools.ts";
 
-// The SDK's `query`, with the prompt as a stream of messages: the turn sends its prompt only after
-// it read the program's account.
+// The SDK's `query`, with the prompt as a stream of messages.
 export type QueryFunction = (args: {
   prompt: AsyncIterable<SDKUserMessage>;
   options: Options;
-}) => AsyncIterable<SDKMessage> & {
-  accountInfo(): Promise<AccountInfo>;
-};
+}) => AsyncIterable<SDKMessage>;
 
 export interface ClaudeTurnOptions {
   // The `claude` program. Null: not installed.
@@ -135,18 +131,13 @@ export async function* runClaudeTurn(
     ...(request.history.kind === "continue" ? { resume: request.history.engineSessionId } : {}),
   };
 
-  // The prompt waits until the account is known; the input stays open until the turn ends, since
-  // the program's permission questions travel on the same line.
-  let release: (send: boolean) => void = () => undefined;
-  const gate = new Promise<boolean>((resolve) => {
-    release = resolve;
-  });
+  // The input stays open until the turn ends, since the program's permission questions travel on
+  // the same line.
   let endInput: () => void = () => undefined;
   const inputEnded = new Promise<void>((resolve) => {
     endInput = resolve;
   });
   async function* input(): AsyncGenerator<SDKUserMessage> {
-    if (!(await gate)) return;
     yield {
       type: "user",
       message: { role: "user", content: request.prompt },
@@ -159,15 +150,9 @@ export async function* runClaudeTurn(
   // The SDK stream and the permission callbacks meet in one ordered channel.
   const pump = (async (): Promise<void> => {
     try {
+      // Stopped before it began: nothing goes to the program.
+      if (abortController.signal.aborted) return;
       const messages = options.query({ prompt: input(), options: sdkOptions });
-      // Anthropic's terms: no Claude subscription in a third-party program. Nothing is sent before this.
-      const refusal = accountRefusal(await messages.accountInfo());
-      if (refusal !== null) {
-        release(false);
-        events.push({ kind: "turn_failed", reason: refusal, loginExpired: true });
-        return;
-      }
-      release(true);
       for await (const event of mapSdkMessages(messages, {
         folder: request.agentFolder,
         ...(options.platform === undefined ? {} : { platform: options.platform }),
@@ -185,7 +170,6 @@ export async function* runClaudeTurn(
         ...(session === null ? {} : { engineSessionId: session }),
       });
     } finally {
-      release(false);
       events.close();
     }
   })();

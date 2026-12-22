@@ -1,24 +1,35 @@
 // Turns the Agent SDK's messages into engine events. Pure, so recorded streams can test it.
 // Adapted from Eva (guplem/eva, MIT).
-import type { AccountInfo, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKMessage, SDKRateLimitInfo } from "@anthropic-ai/claude-agent-sdk";
 import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
 import { describeTool } from "./tools.ts";
 
-// The keys that a Console login or the person's own API key give. A Claude subscription has none.
-const keySources = new Set(["ANTHROPIC_API_KEY", "apiKeyHelper", "/login managed key"]);
+const loginFailed = "The Claude login no longer works. Log in again.";
+const noCredit = "The Claude account is out of credits. Add some in the Anthropic Console, then try again.";
+// The program's own lines, such as "run /login", which needs a terminal. Our words replace them.
+const syntheticModel = "<synthetic>";
 
-// Why the turn may not run on this account, or null. Anthropic's terms do not let a third-party
-// program use a Claude subscription: only an API key, or a cloud provider (Bedrock, Vertex,
-// Foundry, a gateway), whose login is the person's own.
-export function accountRefusal(info: AccountInfo): string | null {
-  if (info.apiProvider !== undefined && info.apiProvider !== "firstParty") return null;
-  return info.apiKeySource !== undefined && keySources.has(info.apiKeySource) ? null : subscriptionRefused;
+function windowWords(window: SDKRateLimitInfo["rateLimitType"]): string {
+  if (window === "five_hour") return " for these five hours";
+  return window?.startsWith("seven_day") === true ? " for this week" : "";
 }
 
-export const subscriptionRefused =
-  "Agent Hub can use Claude only with an Anthropic Console account, billed by use. Log in again with that account.";
-const loginFailed = "The Claude login no longer works. Log in again.";
-const usageLimit = "Claude reached its usage limit. Try again later, or check the account's credit.";
+// When the person can go on, in the time of this computer. The program gives Unix seconds.
+function resetWords(resetsAt: number | undefined, timeZone?: string): string | null {
+  const date = new Date((resetsAt ?? Number.NaN) * 1000);
+  if (Number.isNaN(date.getTime())) return null;
+  const zone = timeZone === undefined ? {} : { timeZone };
+  const day = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", ...zone });
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...zone });
+  return `${day.replace(",", "")}, ${time}`;
+}
+
+// Why a limit ended the turn, and when the person can go on.
+export function limitReason(info: SDKRateLimitInfo, timeZone?: string): string {
+  const when = resetWords(info.resetsAt, timeZone);
+  const next = when === null ? "Try again later." : `You can go on after ${when}.`;
+  return `Claude reached its usage limit${windowWords(info.rateLimitType)}. ${next}`;
+}
 
 // A failed end in plain words; the program's own words follow for help.
 function plainEnd(subtype: string, errors: readonly string[]): string {
@@ -60,7 +71,8 @@ export async function* mapSdkMessages(
 ): AsyncGenerator<EngineEvent> {
   let session: string | null = null;
   let authFailed = false;
-  let refused = false;
+  // Why the account cannot answer now: its limit, or no credit.
+  let refused: string | null = null;
   for await (const message of messages) {
     if (session === null && "session_id" in message && typeof message.session_id === "string") {
       session = message.session_id;
@@ -69,8 +81,11 @@ export async function* mapSdkMessages(
     switch (message.type) {
       case "assistant": {
         if (message.parent_tool_use_id !== null) break;
-        if (message.error === "authentication_failed") authFailed = true;
-        if (message.error === "rate_limit" || message.error === "billing_error") refused = true;
+        if (message.error === "authentication_failed" || message.error === "oauth_org_not_allowed")
+          authFailed = true;
+        if (message.error === "rate_limit") refused ??= limitReason({ status: "rejected" });
+        if (message.error === "billing_error") refused = noCredit;
+        if ((authFailed || refused !== null) && message.message.model === syntheticModel) break;
         for (const block of message.message.content) {
           if (block.type === "text" && block.text !== "") {
             yield { kind: "text", text: block.text, messageId: message.uuid };
@@ -115,7 +130,7 @@ export async function* mapSdkMessages(
         break;
       }
       case "rate_limit_event": {
-        if (message.rate_limit_info.status === "rejected") refused = true;
+        refused = message.rate_limit_info.status === "rejected" ? limitReason(message.rate_limit_info) : null;
         break;
       }
       case "result": {
@@ -123,8 +138,8 @@ export async function* mapSdkMessages(
         const failed = message.subtype !== "success" || message.is_error;
         if (failed && authFailed) {
           yield { kind: "turn_failed", reason: loginFailed, loginExpired: true, engineSessionId: id };
-        } else if (failed && refused) {
-          yield { kind: "turn_failed", reason: usageLimit, engineSessionId: id };
+        } else if (failed && refused !== null) {
+          yield { kind: "turn_failed", reason: refused, engineSessionId: id };
         } else if (message.subtype !== "success") {
           yield {
             kind: "turn_failed",
