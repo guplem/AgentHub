@@ -88,7 +88,8 @@ function isClaimed(file: string, system: Pick<CliContext["system"], "isProcessAl
 
 function endClaim(file: string): void {
   try {
-    writeFileSync(file, idle);
+    // An uninstall can have taken it away: it must not come back.
+    if (existsSync(file)) writeFileSync(file, idle);
   } catch {
     // The claim ends by its age.
   }
@@ -144,15 +145,26 @@ function untilRemoved(claim: string): { readonly gone: Promise<unknown>; readonl
 // Opens Agent Hub, or the page that says what is wrong. `log` tells what happened: this command has
 // no window.
 export async function launch(
-  context: CliContext,
+  given: CliContext,
   log: (text: string) => void,
   times: LaunchTimes = {},
 ): Promise<number> {
-  const claim = launchClaim(context.env);
-  if (!claimLaunch(claim, context.system)) {
+  const claim = launchClaim(given.env);
+  if (!claimLaunch(claim, given.system)) {
     log("Agent Hub is being opened already, so this launch ends.");
     return exitCodes.clean;
   }
+  // An uninstall also ends a start that still waits, before it starts Agent Hub again.
+  const context: CliContext = {
+    ...given,
+    system: {
+      ...given.system,
+      sleep: async (ms) => {
+        await given.system.sleep(ms);
+        if (!existsSync(claim)) throw new Error("an uninstall ended this launch");
+      },
+    },
+  };
   const now: { state: LaunchState } = { state: { kind: "starting" } };
   const work = async (start: () => Promise<StartResult>): Promise<void> => {
     now.state = { kind: "starting" };
@@ -178,6 +190,7 @@ export async function launch(
   };
 
   await atMost(work(start), times.slowMs ?? slowMs);
+  if (!existsSync(claim)) return exitCodes.clean;
   if (now.state.kind === "ready") {
     const opened = await open(now.state.url);
     endClaim(claim);

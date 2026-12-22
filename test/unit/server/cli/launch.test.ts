@@ -191,6 +191,21 @@ test.if(process.platform === "linux")(
   15_000,
 );
 
+test("an uninstall during a start ends the launch: it opens nothing and starts nothing again", async () => {
+  // Another start holds the lock of the supervisor, and goes away after the uninstall.
+  const lock = join(home, "state", "supervisor.lock");
+  const { pid, bootId } = realSystem();
+  writeFileSync(lock, `${String(pid)}\n${bootId ?? ""}\nheartbeat\n`);
+  const launching = go(context());
+  await Bun.sleep(300);
+  rmSync(join(home, "state", "launch.json"));
+  rmSync(lock);
+  expect(await launching).toBe(0);
+  await Bun.sleep(600);
+  expect({ starts, opened }).toEqual({ starts: 0, opened: [] });
+  expect(existsSync(join(home, "state", "launch.json"))).toBe(false);
+});
+
 test("an uninstall ends the page of a problem that nobody closed", async () => {
   const launching = go(context({ extra: { AGENTHUB_PORT: "many" } }));
   await openedTab();
