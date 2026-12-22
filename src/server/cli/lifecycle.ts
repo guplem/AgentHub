@@ -33,6 +33,12 @@ function supervisorRuns(paths: AgentHubPaths, context: CliContext): boolean {
   return heldNow(paths.supervisorLockFile, context);
 }
 
+// Another person on this computer can have an Agent Hub on the same port. It is not ours: this home
+// must never open it, and for this home the port is taken.
+function isOurs(status: DesktopStatus, paths: AgentHubPaths, context: CliContext): boolean {
+  return runningInstancePid(paths.lockFile, context.system) === status.pid;
+}
+
 // Waits until the server answers on the port of the stored settings, a start problem appears, or
 // nothing is left that could start it.
 async function waitForStart(
@@ -48,7 +54,8 @@ async function waitForStart(
     const config = readConfig(context.env);
     const paths = agenthubPaths(config.home);
     const status = await readLocalStatus(config.port, 1_000);
-    if (status !== null && isNew(status)) return { kind: "running", status, already: false };
+    if (status !== null && isOurs(status, paths, context) && isNew(status))
+      return { kind: "running", status, already: false };
     const problem = readStartProblem(paths.startProblemFile);
     if (problem !== null && Date.parse(problem.at) >= since)
       return { kind: "port_taken", port: problem.port };
@@ -78,9 +85,9 @@ async function launchSupervisor(context: CliContext): Promise<boolean> {
 // Starts Agent Hub in the background with no window. A supervisor that runs already, maybe
 // waiting after a taken port, gets a restart request instead: a second one would only stop.
 export async function startAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
-  const status = await readLocalStatus(config.port);
-  if (status !== null) return { kind: "running", status, already: true };
   const paths = agenthubPaths(config.home);
+  const status = await readLocalStatus(config.port);
+  if (status !== null && isOurs(status, paths, context)) return { kind: "running", status, already: true };
   const since = Date.now() - 1_000;
   // A server that is still starting must not restart: only a parked supervisor gets a request, which
   // waitForStart sends.
@@ -99,7 +106,11 @@ export async function stopAgentHub(
   config: AppConfig,
 ): Promise<"stopped" | "not_running" | "failed"> {
   const paths = agenthubPaths(config.home);
-  const answering = (await readLocalStatus(config.port)) !== null;
+  const answers = async (timeoutMs?: number): Promise<boolean> => {
+    const status = await readLocalStatus(config.port, timeoutMs);
+    return status !== null && isOurs(status, paths, context);
+  };
+  const answering = await answers();
   if (supervisorRuns(paths, context)) await sendSupervisorRequest(paths.supervisorRequests, "stop");
   else if (!answering) return "not_running";
   else if (!(await requestLocal(config.port, "quit"))) return "failed";
@@ -107,9 +118,7 @@ export async function stopAgentHub(
   while (Date.now() < deadline) {
     await context.system.sleep(pollMs);
     const gone =
-      !supervisorRuns(paths, context) &&
-      !heldNow(paths.lockFile, context) &&
-      (await readLocalStatus(config.port, 1_000)) === null;
+      !supervisorRuns(paths, context) && !heldNow(paths.lockFile, context) && !(await answers(1_000));
     if (gone) return "stopped";
   }
   return "failed";
@@ -119,7 +128,8 @@ export async function stopAgentHub(
 // `config` names the port that it runs on now; the new start reads the stored settings.
 export async function restartAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
   const status = await readLocalStatus(config.port);
-  if (status === null) return startAgentHub(context, readConfig(context.env));
+  if (status === null || !isOurs(status, agenthubPaths(config.home), context))
+    return startAgentHub(context, readConfig(context.env));
   if (status.supervised) {
     const since = Date.now() - 1_000;
     if (!(await requestLocal(config.port, "restart"))) return { kind: "failed" };
