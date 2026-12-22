@@ -6,12 +6,12 @@ import { readConfig } from "../config.ts";
 import { openInBrowser } from "../platform/browser.ts";
 import { exitCodes } from "../platform/exit-codes.ts";
 import { localUrl } from "../platform/local-server.ts";
-import { nextFreePort, storePort } from "../platform/port.ts";
+import { isPortFree, nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
 import { agenthubHome, agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
 import { serveLaunchPage, type LaunchAction, type LaunchState } from "./launch-page.ts";
-import { restartAgentHub, startAgentHub, type StartResult } from "./lifecycle.ts";
+import { restartAgentHub, runsHere, startAgentHub, type StartResult } from "./lifecycle.ts";
 
 // A start that is slower than this shows the page, so that the person sees that something happens.
 const slowMs = 6_000;
@@ -78,9 +78,14 @@ function stateOf(context: CliContext, result: StartResult): LaunchState {
   return { kind: "port_taken", port: result.port, fixed: readConfig(context.env).portSource === "env" };
 }
 
-// The person chose another address, as in the tray: the next free port, kept from now on.
+// The person chose another address, as in the tray: the next free port, kept from now on. The page can
+// be old: when Agent Hub can start by now, its address stays.
 async function useNextPort(context: CliContext): Promise<StartResult> {
   const config = readConfig(context.env);
+  if (isPortFree(config.port) || (await runsHere(context, config))) {
+    clearStartProblem(agenthubPaths(config.home).startProblemFile);
+    return startAgentHub(context, config);
+  }
   const port = config.portSource === "env" ? null : nextFreePort(config.port + 1);
   if (port === null) return { kind: "failed" };
   const paths = agenthubPaths(config.home);

@@ -24,7 +24,7 @@ test("a taken port offers another address first, then another try", () => {
   const html = launchHtml({ kind: "port_taken", port: 7460, fixed: false }, "en");
   expect(html).toContain("Another program on this computer uses the address of Agent Hub.");
   expect(html.indexOf("Use another address")).toBeLessThan(html.indexOf(">Try again<"));
-  expect(html).not.toContain("refresh");
+  expect(html).not.toContain("http-equiv");
 });
 
 test("a port that the settings fix offers only another try", () => {

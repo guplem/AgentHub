@@ -65,3 +65,36 @@ button:focus-visible,
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+/* One pass takes as long as the page stays before it asks again (`refreshSeconds`). */
+.progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+}
+
+.progress::before {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: pass 2s ease-in-out infinite;
+}
+
+@keyframes pass {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress::before {
+    animation: none;
+  }
+}

@@ -39,16 +39,24 @@ function isOurs(status: DesktopStatus, paths: AgentHubPaths, context: CliContext
   return runningInstancePid(paths.lockFile, context.system) === status.pid;
 }
 
+// True when the Agent Hub of this home answers on its port.
+export async function runsHere(context: CliContext, config: AppConfig): Promise<boolean> {
+  const status = await readLocalStatus(config.port);
+  return status !== null && isOurs(status, agenthubPaths(config.home), context);
+}
+
 // Waits until the server answers on the port of the stored settings, a start problem appears, or
 // nothing is left that could start it.
 async function waitForStart(
   context: CliContext,
   since: number,
   isNew: (status: DesktopStatus) => boolean,
-  wakeParked = false,
+  // Something ran before this start, and it may be parked or on its way out after a Quit.
+  ranBefore = false,
 ): Promise<StartResult> {
   const deadline = Date.now() + startWaitMs;
   let woken = false;
+  let launched = !ranBefore;
   while (Date.now() < deadline) {
     // The port can change while the supervisor waits, so read it again each time.
     const config = readConfig(context.env);
@@ -61,11 +69,15 @@ async function waitForStart(
       return { kind: "port_taken", port: problem.port };
     // A supervisor that parks after a taken port gets one restart request, also when it parks only
     // now: the request must not depend on who is faster.
-    if (wakeParked && !woken && isParked(paths.supervisorRequests) && !heldNow(paths.lockFile, context)) {
+    if (ranBefore && !woken && isParked(paths.supervisorRequests) && !heldNow(paths.lockFile, context)) {
       woken = true;
       await sendSupervisorRequest(paths.supervisorRequests, "restart");
     }
     const gone = !supervisorRuns(paths, context) && !heldNow(paths.lockFile, context);
+    if (gone && !launched) {
+      launched = true;
+      await launchSupervisor(context).catch(() => false);
+    }
     if (gone && Date.now() - since > launchGraceMs) return { kind: "failed" };
     await context.system.sleep(pollMs);
   }
@@ -91,12 +103,12 @@ export async function startAgentHub(context: CliContext, config: AppConfig): Pro
   const since = Date.now() - 1_000;
   // A server that is still starting must not restart: only a parked supervisor gets a request, which
   // waitForStart sends.
-  const supervised = supervisorRuns(paths, context);
-  if (!supervised && !heldNow(paths.lockFile, context)) {
+  const ranBefore = supervisorRuns(paths, context) || heldNow(paths.lockFile, context);
+  if (!ranBefore) {
     const launched = await launchSupervisor(context).catch(() => false);
     if (!launched) return { kind: "failed" };
   }
-  return waitForStart(context, since, () => true, supervised);
+  return waitForStart(context, since, () => true, ranBefore);
 }
 
 // Stops Agent Hub and its supervisor, also while the supervisor waits after a crash, and waits

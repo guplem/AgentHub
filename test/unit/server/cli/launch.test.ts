@@ -131,6 +131,31 @@ test("a taken port shows why, and one button moves Agent Hub to another address"
   }
 });
 
+test("the button of an old page keeps the address when the other program is gone", async () => {
+  const blocker = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("") });
+  const launching = go(context());
+  const tab = await openedTab();
+  await textOf(tab, "Another program on this computer uses the address");
+  await blocker.stop(true);
+  await fetch(`${tab}port`, { method: "POST" });
+  await textOf(tab, "Agent Hub is ready");
+  await launching;
+  expect(readStoredPort(portFile())).toBe(port);
+});
+
+test("a click right after Quit starts Agent Hub once the old one is gone", async () => {
+  // The supervisor of before still holds its lock for a moment.
+  const lock = join(home, "state", "supervisor.lock");
+  const { pid, bootId } = realSystem();
+  writeFileSync(lock, `${String(pid)}\n${bootId ?? ""}\nheartbeat\n`);
+  setTimeout(() => {
+    rmSync(lock);
+  }, 700);
+  expect(await go(context())).toBe(0);
+  expect(starts).toBe(1);
+  expect(opened).toEqual([`http://127.0.0.1:${String(port)}`]);
+});
+
 test("the Agent Hub of another person on the same port is a taken port, and stays untouched", async () => {
   const asked: string[] = [];
   const theirs = Bun.serve({

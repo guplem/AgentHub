@@ -50,7 +50,7 @@ export function launchHtml(state: LaunchState, language: Language): string {
     starting: () => ({
       title: t("startingTitle"),
       head: `<meta http-equiv="refresh" content="${String(refreshSeconds)}">`,
-      body: `<p>${t("startingText")}</p>`,
+      body: `<p>${t("startingText")}</p><div class="progress"></div>`,
     }),
     // Not a redirect answer: after a form, the policy of the page would stop one to another address.
     ready: () => {
@@ -135,6 +135,7 @@ export function serveLaunchPage(options: {
   return {
     url: `http://127.0.0.1:${String(server.port)}${base}`,
     finished: finished.promise,
-    stop: () => server.stop(),
+    // Browsers keep a connection open, so a gentle stop would wait for them.
+    stop: () => server.stop(true),
   };
 }

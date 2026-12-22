@@ -80,13 +80,16 @@ function execWord(word: string): string {
 // for Agent Hub in another place than the service (`systemdUnit`).
 const passedOn = ["XDG_CONFIG_HOME", "AGENTHUB_PORT"] as const;
 
+// The end of the line. A repair looks only at this: a run with other settings must not change them.
+const runLine = (self: readonly string[]): string => `${[...self.map(execWord), "launch"].join(" ")}\n`;
+
 function execLine(self: readonly string[], env: Env): string {
   const settings = passedOn.flatMap((name) => {
     const value = env[name];
     return set(value) ? [execWord(`${name}=${value}`)] : [];
   });
   const start = settings.length === 0 ? [] : ["env", ...settings];
-  return `Exec=${[...start, ...self.map(execWord), "launch"].join(" ")}\n`;
+  return `Exec=${[...start, runLine(self)].join(" ")}`;
 }
 
 export function desktopEntry(self: readonly string[], icon: string, env: Env): string {
@@ -143,7 +146,7 @@ export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
     const content = readFileSync(file);
     return windows
       ? content.includes(Buffer.from(hidden.arguments, "utf16le"))
-      : content.includes(execLine(system.self, env));
+      : content.includes(runLine(system.self));
   };
 
   const makeOnWindows = async (file: string | null): Promise<string> => {
