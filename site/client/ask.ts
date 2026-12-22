@@ -1,0 +1,20 @@
+// The question of the app, to try: an answer shows what follows, and it can be asked again.
+export function startAsk(): void {
+  const card = document.querySelector<HTMLElement>("[data-ask]");
+  const question = document.querySelector<HTMLElement>('[data-ask-part="question"]');
+  const done = document.querySelector<HTMLElement>('[data-ask-part="done"]');
+  if (card === null || question === null || done === null) return;
+  card.addEventListener("click", (event) => {
+    const answer = (event.target as Element).closest<HTMLElement>("[data-answer]")?.dataset["answer"];
+    if (answer === undefined) return;
+    const again = answer === "again";
+    question.hidden = !again;
+    done.hidden = again;
+    for (const said of done.querySelectorAll<HTMLElement>("[data-said]"))
+      said.hidden = said.dataset["said"] !== answer;
+    // The pressed button is gone, so the keyboard goes on from the button that took its place.
+    card
+      .querySelector<HTMLElement>(again ? '[data-answer="yes"]' : '[data-answer="again"]')
+      ?.focus({ preventScroll: true });
+  });
+}

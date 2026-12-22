@@ -1,0 +1,161 @@
+/* The tokens come from the app (src/web/app/styles/tokens.css). The site adds its own scale. */
+:root {
+  --page: 1160px;
+  --gap: clamp(20px, 5vw, 40px);
+  --paper: #fffdf8;
+  --frame: #1f2a28;
+  --ink: #1f2a28;
+  --ink-soft: #5b6763;
+  --glide: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --frame: #46564f;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2 {
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(38px, 5.4vw, 64px);
+}
+
+h2 {
+  font-size: clamp(31px, 4.2vw, 48px);
+}
+
+h3,
+h4 {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+section {
+  max-width: calc(var(--page) + 2 * var(--gap));
+  margin: 0 auto;
+  padding: clamp(44px, 6vw, 80px) var(--gap);
+}
+
+.lead {
+  max-width: 36em;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: clamp(18px, 1.7vw, 21px);
+}
+
+.small {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  top: -80px;
+  left: 16px;
+  z-index: 20;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* The root page and the page for an unknown address. */
+.gate main {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+
+.gate__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

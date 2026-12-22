@@ -11,7 +11,7 @@
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check --log-level warn .",
-    "arch": "depcruise src --config .dependency-cruiser.cjs",
+    "arch": "depcruise src site --config .dependency-cruiser.cjs",
     "deadcode": "knip",
     "commits": "bun scripts/check-commits.ts",
     "size": "bun scripts/check-file-size.ts",
@@ -24,7 +24,11 @@
     "e2e": "playwright test --trace off",
     "capture": "bun scripts/capture.ts",
     "readme-image": "bun scripts/readme-image.ts",
-    "build": "bun scripts/build.ts"
+    "build": "bun scripts/build.ts",
+    "site": "bun site/build.ts",
+    "site:serve": "bun site/serve.ts",
+    "site:share": "bun site/make-share.ts",
+    "site:links": "bun site/check-outside.ts"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.354",

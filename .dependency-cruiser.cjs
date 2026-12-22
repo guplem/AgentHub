@@ -80,6 +80,26 @@ module.exports = {
       to: { path: "^src/web/features/index\\.ts$" },
     },
     {
+      name: "the-app-never-imports-the-site",
+      severity: "error",
+      from: { path: "^src/" },
+      to: { path: "^site/" },
+    },
+    {
+      // The site may use the languages, the fonts and the tokens of the app, and nothing that runs in it.
+      name: "the-site-uses-only-the-languages-of-the-app",
+      severity: "error",
+      from: { path: "^site/" },
+      to: { path: "^src/", pathNot: "^src/web/app/i18n/(define|language)\\.ts$" },
+    },
+    {
+      // The build uses React. The script that a visitor loads never does.
+      name: "the-site-script-stays-small",
+      severity: "error",
+      from: { path: "^site/client/" },
+      to: { path: "^site/(?!client/)|^src/|node_modules" },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},

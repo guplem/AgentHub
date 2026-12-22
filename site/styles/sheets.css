@@ -1,0 +1,197 @@
+/* What each example leaves behind. */
+.week {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto repeat(3, 50px);
+  gap: 6px;
+  text-align: center;
+}
+
+.week b {
+  color: var(--ink-soft);
+  font-weight: 850;
+}
+
+.week span {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+@media (max-width: 899px) {
+  .week {
+    gap: 4px;
+    margin: 0 -12px;
+  }
+
+  .week span {
+    padding: 0;
+    font-size: 11px;
+  }
+}
+
+.moves {
+  display: grid;
+  gap: 8px;
+}
+
+.moves div {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 18px;
+}
+
+.moves strong {
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.moves svg {
+  width: 58px;
+  height: 58px;
+  border-radius: 12px;
+  background: #d3f0ec;
+  fill: none;
+  stroke: #0f766e;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moves p {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.recipe {
+  font-size: 16px;
+}
+
+.recipe svg {
+  float: right;
+  width: 128px;
+  margin: -34px -6px 6px 12px;
+}
+
+.recipe__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.recipe__facts span {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fde7d1;
+  color: #9a4a0b;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.recipe b {
+  display: block;
+  margin-top: 14px;
+  font-weight: 850;
+}
+
+.ticks li {
+  position: relative;
+  padding: 4px 0 4px 32px;
+}
+
+.ticks li::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid #b9b3a3;
+  border-radius: 6px;
+}
+
+.ticks--days li {
+  padding: 10px 0 10px 38px;
+  border-bottom: 1.5px solid #ebe6d8;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.ticks--days li::before {
+  top: 24px;
+}
+
+.ticks--days b {
+  display: block;
+  color: #a3245f;
+  font-size: 14px;
+  font-weight: 850;
+}
+
+.lifts__bars {
+  display: flex;
+  align-items: end;
+  gap: 18px;
+  height: 166px;
+}
+
+.lifts__bars div {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  justify-items: center;
+  font-size: 14px;
+}
+
+.lifts__bars i {
+  width: 100%;
+  border-radius: 10px 10px 4px 4px;
+  background: #a9ddbf;
+}
+
+.lifts__bars div:last-child i {
+  background: #1b6b3a;
+}
+
+.lifts strong {
+  display: block;
+  margin-top: 14px;
+  color: #1b6b3a;
+  font-size: 18px;
+  font-weight: 850;
+}
+
+.invoice p {
+  margin-bottom: 18px;
+  font-size: 20px;
+  font-weight: 850;
+}
+
+.invoice dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 16px;
+}
+
+.invoice dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice .invoice__total {
+  padding-top: 12px;
+  border-top: 2px solid #ddd7c8;
+  color: #5a36b8;
+  font-size: 22px;
+  font-weight: 850;
+}
