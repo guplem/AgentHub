@@ -3,6 +3,8 @@
   "entry": [
     "test/unit/server/engine/*/fake-*.ts",
     "scripts/*.ts",
+    "site/*.ts",
+    "site/client/main.ts",
     "src/web/main.tsx",
     "src/shared/*.ts",
     "src/server/http/router.ts",
@@ -16,6 +18,6 @@
     "src/shared/engine-*.ts",
     "src/web/features/*/index.tsx"
   ],
-  "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "scripts/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "scripts/**/*.ts", "site/**/*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true
 }

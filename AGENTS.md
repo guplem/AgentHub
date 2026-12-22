@@ -25,6 +25,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 - `src/shared/agent-colors.ts` the agent colours. `docs/design/` the Cercano mockup.
 - `assets/icon/` the app icon source and the Windows `.ico`. `bun run icons` makes the raster files from the SVG.
 - `src/server/main.ts` is the binary entry.
+- `site/` the public website, apart from the app.
 - `test/unit/` mirrors `src` and `scripts`. `test/repo/` checks the repository itself. `test/e2e/` holds the demo server, the Playwright specs (`*.e2e.ts`) and the named screens (`screens/`).
 
 ## Server
@@ -304,6 +305,18 @@ Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<nam
 - It builds `agenthub-linux-x64`, `agenthub-linux-arm64` (on an arm runner) and `agenthub-windows-x64.exe` (on Windows, for the icon), smoke-tests each (`scripts/smoke-binary.ts`), writes `SHA256SUMS` with a `# version` line, signs it (`SHA256SUMS.sig`, Ed25519), and publishes a draft that it then marks as the latest release. `scripts/release-guard.ts` stops a stale run from publishing an older build. Run the workflow by hand (Actions, Release) to retry on the tip of `main`.
 - Keep the asset names, `SHA256SUMS` and the key stable (`src/server/platform/release-files.ts`, `release-key.ts`): installed copies update from them. Changing one is a breaking change.
 - The signing key is the secret `AGENTHUB_RELEASE_SIGNING_KEY`; its public half is in `src/server/platform/release-key.ts`. Without both, the release builds and checks the binaries, then stops with a notice and stays green. `bun scripts/new-release-key.ts` prints a new pair and the owner's steps.
+
+## Website
+
+- `site/` is the public page, <https://triunitystudios.com/AgentHub/>, for people who arrive from a link. `site/config.ts` holds the address, the links and the install lines. The first address picks the language of the browser; the pages are at `en/`, `es/` and `ca/`, and a visit stores nothing.
+- React only draws the page when the site is built (`site/page/`). The browser gets plain HTML and one small script of ours (`site/client/`), which only adds: with no script and with reduced motion the page is whole and still. Move only `transform` and `opacity`, and put it in `styles/motion.css`.
+- The texts are in `site/texts/<language>/`, with the same keys in each (`site/texts/index.ts`). The page is a promise in public: check each fact in the app before you write it, never invent a user, a number or a review, and change the page when the app changes what it says there.
+- The styles use the tokens of the app; the build turns its dark block into a media query (`lib/theme-css.ts`). The pictures of the steps are those of `docs/install/pictures/`, with their words and colours replaced (`lib/pictures.ts`): a changed word there fails the build until the list there changes too.
+- Every link inside is relative, because the site lives under a path. The content policy of each page forbids any request to another site: no fonts, statistics or pictures from outside.
+- The build asks GitHub for the latest release. With none, the page says that the first version comes soon and shows no install line. Any failure but "not found" stops the build, so the page that is live stays.
+- `.github/workflows/site.yml` publishes it when the site changes on `main` and after each Release run. It is not in `check`. With GitHub Pages off, it ends with a notice.
+- `bun run site` builds it into `dist/site` (`--release none` or `--release 1.2.3` picks the state). `bun run site:serve` shows both states. `bun run site:share` makes the pictures for shared links again: run it when the first screen changes. `bun run site:links` asks the outside links. Its specs are in `test/e2e/site.e2e.ts` and `test/unit/site/`.
+- Use `docs(site)`, `test(site)` or `ci(site)` in the commit titles: the site is not part of the program, so it releases nothing.
 
 ## Commands
 

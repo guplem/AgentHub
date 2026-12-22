@@ -1,0 +1,178 @@
+/* Six folders with real tabs. The open folder has the colour of its tab. */
+.folders {
+  margin-top: 36px;
+}
+
+.folders__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 34px;
+}
+
+.tab {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 10px 14px 12px;
+  border-radius: 20px 20px 0 0;
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-decoration: none;
+}
+
+.tab svg {
+  flex: none;
+}
+
+.folders__stack {
+  display: grid;
+  gap: 32px;
+}
+
+.folder {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 32px 56px;
+  align-items: start;
+  align-content: start;
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 32px;
+  background: var(--tint);
+}
+
+.folder__chat {
+  display: grid;
+  overflow-wrap: anywhere;
+  gap: 12px;
+}
+
+.folder__chat h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--tint-ink);
+}
+
+.folder__chat .avatar {
+  background: var(--surface);
+}
+
+.folder__leaves {
+  container-type: inline-size;
+}
+
+.folder__label {
+  margin-bottom: 14px;
+  color: var(--tint-ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+/* A drawing: its letters keep their size on the paper. */
+.folder__sheet .paper {
+  font-size: 18px;
+  min-height: 268px;
+  padding: 20px 24px 24px;
+  transform: rotate(1.5deg);
+}
+
+.paper__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* What it remembers: a sticky note on the corner of the paper. */
+.note {
+  position: relative;
+  width: min(88%, 330px);
+  margin: -18px 0 0 -14px;
+  padding: 14px 18px;
+  border-radius: 4px 4px 18px;
+  background: #fbf0c4;
+  box-shadow: 0 6px 16px rgb(31 42 40 / 18%);
+  color: #4a3a08;
+  font-size: 1rem;
+  line-height: 1.35;
+  transform: rotate(-2deg);
+}
+
+.note b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 850;
+}
+
+.examples__own {
+  margin-top: 28px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 899px) {
+  .folders__tabs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.2rem), 1fr));
+    gap: 8px;
+    padding: 0 0 14px;
+  }
+
+  .tab {
+    justify-content: flex-start;
+    min-height: 54px;
+    border-radius: 16px;
+  }
+
+  .folder {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0 calc(var(--gap) * -0.5);
+    padding: 24px 18px 30px;
+    border-radius: 28px;
+  }
+}
+
+@media (max-width: 379px) {
+  .folders__tabs {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr));
+  }
+
+  .tab {
+    gap: 6px;
+    padding-inline: 8px 4px;
+    font-size: 0.8438rem;
+  }
+
+  .tab svg {
+    width: 16px;
+  }
+}
+
+/* The six tabs just fit in one row, without their icons. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .folders__tabs {
+    gap: 2px;
+  }
+
+  .tab svg {
+    display: none;
+  }
+
+  .tab {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 0.9rem;
+  }
+}

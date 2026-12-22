@@ -1,0 +1,193 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { languages, type Language } from "../../src/web/app/i18n/define.ts";
+import { texts } from "../../site/texts/index.ts";
+import { sitePort } from "./site-port.ts";
+
+// The public website, served under a path as GitHub Pages does.
+const root = `http://127.0.0.1:${String(sitePort)}`;
+const states = { soon: `${root}/AgentHub/`, ready: `${root}/released/AgentHub/` };
+
+const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
+const phone = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
+const devices = {
+  // As narrow as a small phone, and as a computer at 400% zoom. In the dark theme.
+  phone: {
+    viewport: { width: 320, height: 720 },
+    userAgent: phone,
+    hasTouch: true,
+    colorScheme: "dark" as const,
+  },
+  computer: { viewport: { width: 1280, height: 800 }, userAgent: windows },
+};
+
+// Opens a page that tells of every problem: an error, a refused request, a request to another site.
+async function open(
+  browser: Browser,
+  address: string,
+  options: Parameters<Browser["newPage"]>[0],
+): Promise<{ readonly page: Page; readonly problems: string[] }> {
+  const page = await browser.newPage(options);
+  const problems: string[] = [];
+  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("request", (request) => request.url().startsWith(root) || problems.push(request.url()));
+  page.on("response", (response) => response.status() >= 400 && problems.push(response.url()));
+  await page.goto(address);
+  return { page, problems };
+}
+
+for (const language of languages)
+  for (const [device, options] of Object.entries(devices))
+    test(`the site opens in "${language}" on a ${device}`, async ({ browser }) => {
+      const { page, problems } = await open(browser, `${states.ready}${language}/`, options);
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(texts[language].heroTitle);
+      await expect(page.locator("html")).toHaveAttribute("lang", language);
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      await expect(page.getByRole("contentinfo")).toBeInViewport();
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(extra).toBeLessThanOrEqual(0);
+      expect(problems).toEqual([]);
+      await page.close();
+    });
+
+const firstVisits: readonly (readonly [string, Language])[] = [
+  ["es-MX", "es"],
+  ["ca-ES", "ca"],
+  ["de-DE", "en"],
+];
+for (const [locale, language] of firstVisits)
+  test(`a first visit from a browser in ${locale} opens "${language}"`, async ({ browser }) => {
+    const { page, problems } = await open(browser, states.soon, { locale });
+    await page.waitForURL(`**/${language}/`);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+test("the language switch leads to the same page in another language, and stays there", async ({ page }) => {
+  await page.goto(`${states.soon}en/`);
+  await page.getByRole("link", { name: "Català" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(texts.ca.heroTitle);
+});
+
+test("a visitor picks an example, with the mouse and with the keys", async ({ page }) => {
+  await page.goto(`${states.soon}en/`);
+  await expect(page.locator("#example-teacher")).toBeVisible();
+  await page.getByRole("tab", { name: texts.en.invoicesTab }).click();
+  await expect(page.locator("#example-invoices")).toBeVisible();
+  await expect(page.locator("#example-teacher")).toBeHidden();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#example-assistant")).toBeVisible();
+});
+
+for (const language of languages)
+  test(`every tab of the examples in "${language}" shows its whole name at any width`, async ({ page }) => {
+    await page.goto(`${states.soon}${language}/`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const width of [320, 390, 480, 640, 768, 860, 900, 1100]) {
+      await page.setViewportSize({ width, height: 800 });
+      const cut = await page
+        .locator(".tab")
+        .evaluateAll((tabs) => tabs.filter((tab) => tab.scrollWidth > tab.clientWidth).map((tab) => tab.id));
+      expect({ width, cut }).toEqual({ width, cut: [] });
+    }
+  });
+
+test("a computer with Windows gets its line, and copies it", async ({ browser }) => {
+  const { page } = await open(browser, `${states.ready}en/`, {
+    ...devices.computer,
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const steps = page.locator("#windows");
+  await expect(steps).toBeVisible();
+  await expect(page.locator("#linux")).toBeHidden();
+  await steps.getByRole("button", { name: texts.en.copyLine }).click();
+  await expect(steps.getByRole("button", { name: texts.en.copied })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^irm https:.*install\.ps1 \| iex$/,
+  );
+  await page.getByRole("tab", { name: "Mac" }).click();
+  await expect(page.getByRole("heading", { name: texts.en.macTitle })).toBeVisible();
+  await page.close();
+});
+
+test("a phone gets no line, but a way to send the page", async ({ browser }) => {
+  const { page } = await open(browser, `${states.ready}en/`, {
+    ...devices.phone,
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  await expect(page.getByRole("heading", { name: texts.en.phoneHereTitle })).toBeVisible();
+  for (const line of await page.locator("[data-line]").all()) await expect(line).toBeHidden();
+  await page.getByRole("button", { name: texts.en.copyLink }).click();
+  await expect(page.getByRole("button", { name: texts.en.linkCopied })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(states.ready);
+  await page.close();
+});
+
+test("before the first release, the page says so and shows no line", async ({ browser }) => {
+  const { page } = await open(browser, `${states.soon}en/`, devices.computer);
+  await expect(page.getByRole("heading", { name: texts.en.soonTitle })).toBeVisible();
+  await expect(page.locator("[data-line]")).toHaveCount(0);
+  await page.close();
+});
+
+test("the question of the app can be tried", async ({ page }) => {
+  await page.goto(`${states.soon}en/`);
+  await page.getByRole("button", { name: texts.en.askYes, exact: true }).click();
+  await expect(page.getByText(texts.en.askYesDone)).toBeVisible();
+  await page.getByRole("button", { name: texts.en.askAgain }).click();
+  await expect(page.getByRole("button", { name: texts.en.askNo })).toBeVisible();
+});
+
+test("the first scene plays to its end, and plays again", async ({ page }) => {
+  await page.goto(`${states.soon}en/`);
+  await page.getByRole("button", { name: texts.en.scenePause }).click();
+  await expect(page.locator(".scene__paper")).toHaveCSS("opacity", "1");
+  await page.getByRole("button", { name: texts.en.sceneAgain }).click();
+  await expect(page.getByRole("button", { name: texts.en.scenePause })).toBeVisible();
+  await expect(page.locator(".scene .file")).toHaveCSS("opacity", "1", { timeout: 15_000 });
+});
+
+for (const [name, options] of Object.entries({
+  "with no script": { javaScriptEnabled: false },
+  "with reduced motion": { reducedMotion: "reduce" as const },
+}))
+  test(`the page is whole and still ${name}`, async ({ browser }) => {
+    const { page } = await open(browser, `${states.ready}en/`, { ...devices.computer, ...options });
+    await expect(page.locator(".scene__paper")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".scene .bubble").last()).toHaveCSS("opacity", "1");
+    await expect(page.locator(".away__notice")).toHaveCSS("opacity", "1");
+    await expect(page.locator("#windows code").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: texts.en.scenePause })).toBeHidden();
+    if (!("javaScriptEnabled" in options)) return page.close();
+    await expect(page.locator("#example-invoices")).toBeVisible();
+    await expect(page.locator("#linux code").first()).toBeVisible();
+    // A button that needs the script does not show.
+    for (const button of await page.getByRole("button").all()) await expect(button).toBeHidden();
+    await page.close();
+  });
+
+test("the page is whole when its script does not arrive", async ({ page }) => {
+  await page.route("**/assets/site-*.js", (route) => route.abort());
+  await page.goto(`${states.ready}en/`);
+  const tops = await page
+    .locator(".folder")
+    .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(6);
+  await expect(page.locator("#linux code").first()).toBeVisible();
+});
+
+test("a browser that refuses the clipboard gets the line selected", async ({ browser }) => {
+  const { page } = await open(browser, "about:blank", devices.computer);
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.goto(`${states.ready}en/`);
+  await page.locator("#windows").getByRole("button", { name: texts.en.copyLine }).click();
+  await expect(page.getByRole("button", { name: texts.en.copyFailed })).toBeVisible();
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain("install.ps1 | iex");
+  await page.close();
+});
+
+test("an unknown address leads back", async ({ page }) => {
+  const answer = await page.goto(`${states.soon}nowhere/at/all`);
+  expect(answer?.status()).toBe(404);
+  await expect(page.getByText(texts.es.lostTitle)).toBeVisible();
+});

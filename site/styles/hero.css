@@ -1,0 +1,72 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  gap: 32px 56px;
+  align-items: center;
+  padding-top: clamp(24px, 4vw, 56px);
+  padding-bottom: clamp(48px, 7vw, 96px);
+}
+
+/* The second half of the promise, with a marker behind it, as on a note. */
+.hero__strong {
+  --marker: var(--agent-yellow-bg);
+
+  color: var(--accent);
+  background: linear-gradient(var(--marker), var(--marker)) 0 88% / 100% 34% no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.hero__line {
+  display: block;
+}
+
+.hero__lead {
+  max-width: 32em;
+  margin-top: 24px;
+  font-size: clamp(1.125rem, 1.7vw, 1.3125rem);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.hero__note {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero__strong {
+    --marker: var(--accent-soft);
+  }
+}
+
+@media (max-width: 899px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 64px;
+  }
+
+  .hero__lead {
+    margin-top: 18px;
+  }
+
+  .hero__actions {
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .hero__actions .button {
+    padding: 8px 15px;
+    font-size: 1.0625rem;
+  }
+
+  .hero__actions svg {
+    display: none;
+  }
+}

@@ -2,6 +2,8 @@
 
 Agent Hub lets a person with no technical background manage their own AI agents, from the computer or from the phone.
 
+**[See what it does and install it on the website](https://triunitystudios.com/AgentHub/)**, in English, Español and Català.
+
 ![Agent Hub on a computer and on two phones: a chat with an agent that helps a teacher, the list of agents, and the panel of a gym agent](docs/images/hero.webp)
 
 An agent is a folder on your computer. The folder holds what the agent is (`AGENTS.md`), what it remembers (`memory/`), what it knows how to do (`skills/`) and what it has made (`exports/`). Agent Hub runs on that computer, shows your agents in a web page, and lets you chat with each one from any device.

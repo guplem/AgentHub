@@ -36,6 +36,7 @@ const root = join(import.meta.dir, "..", "..");
 const catalogues = [
   ...new Bun.Glob("src/**/*messages.ts").scanSync({ cwd: root }),
   ...new Bun.Glob("src/server/cli/messages/*.ts").scanSync({ cwd: root }),
+  "site/texts/index.ts",
 ].sort();
 
 const wrong = (language: Language, text: string): string[] =>

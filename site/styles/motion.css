@@ -1,0 +1,238 @@
+/*
+ * Everything that needs the script or moves. The page is whole without this file: with no script and
+ * with reduced motion, all parts show at once. Only opacity and transform move.
+ */
+
+/* The tabs of the examples and of the systems. All folders share one place, so the page never jumps. */
+.has-tabs .folders__stack {
+  gap: 0;
+}
+
+.has-tabs .folder {
+  grid-area: 1 / 1;
+}
+
+.has-tabs .folder.is-away {
+  visibility: hidden;
+}
+
+.has-tabs .install__sheet.is-away {
+  display: none;
+}
+
+.has-tabs .install__sheet + .install__sheet {
+  margin-top: 0;
+}
+
+@media (min-width: 900px) {
+  .has-tabs .tab {
+    transform: translateY(8px);
+    transition: transform 0.25s var(--glide);
+  }
+
+  .has-tabs .tab:hover {
+    transform: translateY(3px);
+  }
+
+  .has-tabs .tab[aria-selected="true"] {
+    transform: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .has-tabs .tab[aria-selected="true"] {
+    background: var(--tint-ink);
+    color: var(--surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The scene. A part waits a little lower, and comes up into its place. */
+  .scene.is-ready [data-at] {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .scene.is-ready .scene__paper {
+    transform: translate(22%, -42%) rotate(5deg) scale(0.55);
+  }
+
+  .scene.is-ready [data-at].is-in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.35s ease-out,
+      transform 0.6s var(--glide);
+  }
+
+  .scene.is-ready .scene__paper.is-in {
+    transform: rotate(-4deg);
+    transition:
+      opacity 0.25s ease-out,
+      transform 0.95s var(--glide);
+  }
+
+  .scene.is-playing .typing {
+    display: flex;
+  }
+
+  .typing.is-in i {
+    animation: dot 1s ease-in-out infinite;
+  }
+
+  .typing i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .typing i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+
+  /* The open folder: the talk comes line by line, and then the paper and the note land. */
+  .has-tabs .folder.is-shown .bubble {
+    animation: rise 0.45s var(--glide) backwards;
+  }
+
+  .has-tabs .folder.is-shown .bubble:nth-of-type(2) {
+    animation-delay: 0.18s;
+  }
+
+  .has-tabs .folder.is-shown .bubble:nth-of-type(3) {
+    animation-delay: 0.36s;
+  }
+
+  .has-tabs .folder.is-shown .bubble:nth-of-type(4) {
+    animation-delay: 0.54s;
+  }
+
+  .has-tabs .folder.is-shown .paper {
+    animation: land 0.7s var(--glide) 0.3s backwards;
+  }
+
+  .has-tabs .folder.is-shown .note {
+    animation: stick 0.5s var(--glide) 0.75s backwards;
+  }
+
+  /* The drawing of the agent: the slips come out of the folder. */
+  .anatomy [data-drawn] {
+    transition:
+      transform 0.7s var(--glide),
+      opacity 0.35s ease-out;
+  }
+
+  .anatomy.is-waiting .slip {
+    transform: translateY(130px);
+  }
+
+  .anatomy.is-waiting .slip--skills {
+    transition-delay: 0.1s;
+  }
+
+  .anatomy.is-waiting .anatomy__brain {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.8);
+  }
+
+  .slip.is-lit {
+    transform: translateY(-26px) rotate(0deg);
+  }
+
+  .anatomy__brain.is-lit {
+    transform: scale(1.1);
+  }
+
+  .slip.is-dim,
+  .anatomy__brain.is-dim {
+    opacity: 0.55;
+  }
+
+  .anatomy__link i {
+    animation: dot 1.8s ease-in-out 4;
+  }
+
+  .away:not(.is-waiting) .home__dots circle {
+    animation: dot 1.4s ease-in-out 4;
+  }
+
+  .anatomy__link i:nth-child(2),
+  .away:not(.is-waiting) .home__dots circle:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .anatomy__link i:nth-child(3),
+  .away:not(.is-waiting) .home__dots circle:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  .away:not(.is-waiting) .home__dots circle:nth-child(4) {
+    animation-delay: 0.6s;
+  }
+
+  /* The phone: the dots travel, and then the notice arrives. */
+
+  .away__notice {
+    transition:
+      transform 0.6s var(--glide) 1.1s,
+      opacity 0.3s ease-out 1.1s;
+  }
+
+  .away.is-waiting .away__notice {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+
+  .ask__card [data-ask-part] {
+    animation: rise 0.4s var(--glide);
+  }
+
+  .button.is-done svg {
+    animation: pop 0.4s var(--glide);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: translateY(60px) rotate(-5deg);
+    }
+  }
+
+  @keyframes stick {
+    from {
+      opacity: 0;
+      transform: rotate(5deg) scale(1.25);
+    }
+  }
+
+  @keyframes dot {
+    40% {
+      opacity: 0.35;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes pop {
+    40% {
+      transform: scale(1.35);
+    }
+  }
+}
