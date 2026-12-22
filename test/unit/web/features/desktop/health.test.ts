@@ -17,11 +17,15 @@ const ids = (...args: Parameters<typeof computerProblems>): string[] =>
 
 test("nothing is broken before the answers come, nor when all is well", () => {
   expect(ids(undefined, undefined, now)).toEqual([]);
-  expect(ids({ keepAwake: false, keepAwakeAvailable: false }, updates, now)).toEqual([]);
+  expect(
+    ids({ keepAwake: false, keepAwakeAvailable: false, startsWithComputer: null }, updates, now),
+  ).toEqual([]);
 });
 
 test("a computer that cannot stay awake, and updates that fail for a day, need the person", () => {
-  expect(ids({ keepAwake: true, keepAwakeAvailable: false }, updates, now)).toEqual(["desktop.awake"]);
+  expect(ids({ keepAwake: true, keepAwakeAvailable: false, startsWithComputer: null }, updates, now)).toEqual(
+    ["desktop.awake"],
+  );
   const failing = { ...updates, failingSince: "2026-12-20T09:00:00.000Z" };
   expect(ids(undefined, failing, now)).toEqual(["desktop.updates"]);
   // A new try does not hide it. With automatic updates off, nothing tries any more.

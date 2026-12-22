@@ -22,7 +22,7 @@ export { EngineNeeds } from "./EngineNeeds.tsx";
 export { EnginePicker, type EnginePickerProps } from "./EnginePicker.tsx";
 export { EngineSetup, type EngineSetupProps } from "./EngineSetup.tsx";
 export { EnginesSummary } from "./EnginesSummary.tsx";
-export { enginePath } from "./health.ts";
+export { enginePath, engineProducts, isReady } from "./health.ts";
 export { InstallPart } from "./InstallPart.tsx";
 export { LoginPart } from "./LoginPart.tsx";
 

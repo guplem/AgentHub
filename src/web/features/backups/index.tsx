@@ -11,12 +11,10 @@ import { messages } from "./messages.ts";
 import { RestoreAgent } from "./RestoreAgent.tsx";
 import { restoreMessages } from "./restore-messages.ts";
 
-// Pieces that settings and the setup wizard embed. The wizard does not exist yet, so `@public`
-// keeps knip from calling them unused.
+// Pieces that settings and the first-run setup embed.
 export { BackupsSummary } from "./BackupsSettings.tsx";
-/** @public */
 export { BackupsSetup } from "./BackupsSettings.tsx";
-/** @public */
+export { useBackups } from "./data.ts";
 export { RestoreAgent } from "./RestoreAgent.tsx";
 
 function BackupsPage({ rest }: PageProps): ReactNode {

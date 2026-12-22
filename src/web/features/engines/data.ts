@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import {
@@ -32,12 +32,15 @@ export function useEngines(): Engines {
   const [version, setVersion] = useState(0);
   // After the connection comes back, events may be missing: load the list again.
   const connected = useConnected();
+  // What came while the list was on its way: it is newer than the list.
+  const news = useRef<EngineInfo[]>([]);
   useEffect(() => {
     let current = true;
+    news.current = [];
     api.get("/api/engines", EngineList).then(
       (loaded) => {
         if (!current) return;
-        setList(sorted(loaded.engines));
+        setList(sorted(news.current.reduce<EngineInfo[]>(withEngine, loaded.engines)));
         setDefault(loaded.default);
         setFailed(false);
       },
@@ -50,6 +53,7 @@ export function useEngines(): Engines {
     };
   }, [version, connected]);
   useEvent(engineChanged, (info) => {
+    news.current = withEngine(news.current, info);
     setList((old) => (old === null ? old : sorted(withEngine(old, info))));
   });
   useEvent(defaultEngineChanged, (data) => {

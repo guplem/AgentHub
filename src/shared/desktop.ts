@@ -29,8 +29,13 @@ export const DesktopSettingsView = DesktopSettings.extend({
   // False where Agent Hub cannot keep the computer awake, such as Linux with no systemd, or when
   // the helper stopped by itself, such as a PowerShell that the computer blocks.
   keepAwakeAvailable: z.boolean(),
+  // Whether Agent Hub starts when the person signs in to the computer. Null where it cannot.
+  startsWithComputer: z.boolean().nullable(),
 });
 export type DesktopSettingsView = z.infer<typeof DesktopSettingsView>;
 
-export const DesktopSettingsChange = z.object({ keepAwake: z.boolean().optional() });
+export const DesktopSettingsChange = z.object({
+  keepAwake: z.boolean().optional(),
+  startsWithComputer: z.boolean().optional(),
+});
 export type DesktopSettingsChange = z.infer<typeof DesktopSettingsChange>;

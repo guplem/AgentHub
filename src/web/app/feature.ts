@@ -82,6 +82,7 @@ interface AgentOnlyFeature {
   readonly path?: undefined;
   readonly paths?: undefined;
   readonly Page?: undefined;
+  readonly focus?: undefined;
   readonly Gate?: undefined;
   readonly Overlay?: undefined;
   readonly nav?: undefined;
@@ -97,6 +98,8 @@ interface PageFeature {
   // Wraps the whole app, outside the event stream, such as the pairing screen that stands in for
   // the app until the device may use it. Gates nest in the order of the feature ids.
   readonly Gate?: ComponentType<{ readonly children: ReactNode }>;
+  // The page fills the screen with no menu, such as the first-run setup.
+  readonly focus?: boolean;
   // Always shown above the page, such as a prompt that any page may need.
   readonly Overlay?: ComponentType;
   // A hook that gives what is broken in this feature. It runs once for the whole app.
