@@ -24,6 +24,8 @@ export interface AgentTab {
   readonly icon: IconName;
   // Tabs sort by it. The first tab opens with the agent. The files tab has 30.
   readonly order: number;
+  // Shows the tab only for some agents, by what their folder holds. Without it, every agent has the tab.
+  readonly shows?: (layout: AgentLayout) => boolean;
   readonly Panel: ComponentType<AgentViewProps>;
 }
 

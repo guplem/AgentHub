@@ -28,3 +28,10 @@ export function keepDraft(place: string, draft: Draft, storage: DraftStorage = l
     // The browser gives no storage: the text lives until the page closes.
   }
 }
+
+// Puts a prepared text in the draft of a place. What the person wrote there stays, before it.
+export function addToDraft(place: string, text: string, storage: DraftStorage = localStorage): void {
+  const draft = readDraft(place, storage);
+  if (draft.text.includes(text)) return;
+  keepDraft(place, { ...draft, text: draft.text.trim() === "" ? text : `${draft.text}\n\n${text}` }, storage);
+}

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { AgentLayout } from "../../../../../src/shared/agents.ts";
 import type { AgentTab } from "../../../../../src/web/app/feature.ts";
 import { matchRoute } from "../../../../../src/web/app/routes.ts";
 import { agentTabs } from "../../../../../src/web/features/agents/AgentPage.tsx";
@@ -12,16 +13,30 @@ const tab = (id: string, order: number): AgentTab => ({
   Panel: () => null,
 });
 
+const layout = (panel: boolean): AgentLayout => ({
+  instructions: "agents",
+  memory: null,
+  exports: false,
+  panel,
+  skills: [],
+  warnings: [],
+});
+
 test("the tabs of other features join the files tab in their order, without kept or repeated ids", () => {
-  const tabs = agentTabs([
-    tab("panel", 10),
-    tab("chat", 20),
-    tab("settings", 5),
-    tab("files", 1),
-    tab("chat", 40),
-  ]);
+  const tabs = agentTabs(
+    [tab("panel", 10), tab("chat", 20), tab("settings", 5), tab("files", 1), tab("chat", 40)],
+    layout(false),
+  );
   expect(tabs.map((item) => item.id)).toEqual(["panel", "chat", "files"]);
-  expect(agentTabs([]).map((item) => item.id)).toEqual(["files"]);
+  expect(agentTabs([], layout(false)).map((item) => item.id)).toEqual(["files"]);
+});
+
+test("a tab that only some agents have shows for them alone", () => {
+  const panel = { ...tab("panel", 5), shows: (found: AgentLayout) => found.panel };
+  const ids = (has: boolean): string[] =>
+    agentTabs([tab("chat", 10), panel], layout(has)).map(({ id }) => id);
+  expect(ids(true)).toEqual(["panel", "chat", "files"]);
+  expect(ids(false)).toEqual(["chat", "files"]);
 });
 
 test("a feature that only adds a tab owns no address", () => {

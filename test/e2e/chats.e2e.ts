@@ -7,6 +7,7 @@ const agent = "Knot bracelets";
 async function openAgent(page: Page, name = agent): Promise<void> {
   await page.goto("/");
   await page.getByRole("button", { name: new RegExp(`^(New messages )?${name}`) }).click();
+  await page.getByRole("tab", { name: "Chat" }).click();
   await expect(page.getByRole("button", { name: "New chat" })).toBeVisible();
 }
 async function startChat(page: Page, text: string): Promise<void> {

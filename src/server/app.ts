@@ -76,6 +76,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     store: (name, schema, initial) => jsonStore(paths.stateFile(name), schema, initial),
     allowHost: extraHosts.allow,
     checkAccess: access.add,
+    revokedOf: access.revokedOf,
     activity: createActivity(),
     requestExit: (reason) => {
       options.onExitRequest?.(reason);
@@ -95,9 +96,11 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
       started.push(feature);
     }
     const routes: Route[] = features.flatMap((feature) => feature.routes?.(services) ?? []);
+    const tokenPages = features.flatMap((feature) => feature.tokenPages?.(services) ?? []);
     server = startHttpServer({
       port: config.port,
       routes,
+      tokenPages,
       bus: services.bus,
       allowedHosts: (port) => [...localHosts(port), ...extraHosts.hosts()],
       checkAccess: access.run,
