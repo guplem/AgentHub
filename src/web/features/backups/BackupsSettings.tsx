@@ -85,8 +85,8 @@ export function HomeNow({ view }: { readonly view: BackupsView }): ReactNode {
   const tBackups = useT(messages);
   return (
     <div>
-      <FolderWay path={home.path} />
       <p>{t(homeKey(home), { program: programName(home.online, tBackups("otherProgram")) })}</p>
+      <FolderWay path={home.path} />
       <p className="page__note">{t("changeText")}</p>
     </div>
   );

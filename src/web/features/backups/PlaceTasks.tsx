@@ -43,7 +43,7 @@ export function usePlaceWords(
             ? t("place-fine")
             : again && key === "computer-ok"
               ? t("onlineDays")
-              : t(key, values)
+              : t(again && key === "place-offline" ? "place-offline-never" : key, values)
           : tGitHub(words, values),
     };
   };
@@ -58,11 +58,14 @@ export function PlaceFix({
   place,
   onChange,
   onSignIn,
+  main = false,
 }: {
   readonly place: BackupPlace;
   readonly onChange: OnChange;
   // Starts the sign-in, whose code shows under the places.
   readonly onSignIn: () => void;
+  // True where it is the first thing to do.
+  readonly main?: boolean;
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
@@ -110,7 +113,13 @@ export function PlaceFix({
   const label = startAgain ? t("startAgain") : full ? t("freed") : t("retry");
   return (
     <>
-      <Button size="sm" icon="refresh" busy={busy} onClick={() => void send()}>
+      <Button
+        size="sm"
+        variant={main ? "primary" : "secondary"}
+        icon="refresh"
+        busy={busy}
+        onClick={() => void send()}
+      >
         {busy ? t("looking") : label}
       </Button>
       {still && (

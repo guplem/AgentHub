@@ -9,7 +9,7 @@ import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
 import { PlaceMark } from "./PlaceMark.tsx";
 import { needsSignIn, PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
-import { lastShown, needsFirstPlace } from "./state.ts";
+import { lastShown, needsFirstPlace, troubleOf } from "./state.ts";
 import { useGitHub, type GitHubLogin } from "./use-github.ts";
 
 interface PartProps {
@@ -21,6 +21,7 @@ function PlaceRow({
   place,
   onChange,
   onRemove,
+  fixedAbove,
   onSignIn,
   shown,
 }: {
@@ -28,6 +29,8 @@ function PlaceRow({
   readonly shown: string | null;
   readonly place: BackupPlace;
   readonly onChange: (view: BackupsView) => void;
+  // The top card has the button for this place already.
+  readonly fixedAbove: boolean;
   readonly onRemove: () => void;
   readonly onSignIn: () => void;
 }): ReactNode {
@@ -61,7 +64,7 @@ function PlaceRow({
             <Icon name="external-link" size={16} />
           </a>
         )}
-        {place.problem !== null && (
+        {place.problem !== null && !fixedAbove && (
           <div>
             <PlaceFix place={place} onChange={onChange} onSignIn={onSignIn} />
           </div>
@@ -98,6 +101,7 @@ export function BackupPlaces({
   const github = login ?? own;
   const tasks = usePlaceTasks(onChange);
   const ago = useAgo();
+  const trouble = troubleOf(view);
   return (
     <div className="stack">
       {view.places.length > 0 && (
@@ -108,6 +112,7 @@ export function BackupPlaces({
               place={place}
               onChange={onChange}
               onSignIn={github.connect}
+              fixedAbove={more && trouble?.kind === "place" && trouble.place.id === place.id}
               shown={more ? lastShown(view, ago) : null}
               onRemove={() => {
                 tasks.remove(place);

@@ -70,7 +70,8 @@ test("a full disk says what to do at the top, with the buttons for it", async ({
   try {
     const card = page.locator(".backups-state");
     await expect(card).toContainText("There is no space left on Backup disk");
-    await expect(card.getByRole("button", { name: "I freed some space" })).toBeVisible();
+    // Once, in the top card, and not again beside the place.
+    await expect(page.getByRole("button", { name: "I freed some space" })).toHaveCount(1);
     await card.getByRole("button", { name: "I freed some space" }).click();
     await expect(card.getByText("There is still not enough space.", { exact: false })).toBeVisible();
     await card.getByRole("button", { name: "Choose another place" }).click();
