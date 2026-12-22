@@ -52,8 +52,9 @@ function afterCreate(agent: Agent, purpose: string): string {
   const language = languages.includes(shown) ? shown : "en";
   const wish = purpose.trim();
   const lines = [
-    ...(wish === "" ? [] : [translate(messages, language, "finishAgentPurpose", { purpose: wish })]),
+    // The chat takes its name from the first sentence.
     translate(messages, language, "finishAgent"),
+    ...(wish === "" ? [] : [translate(messages, language, "finishAgentPurpose", { purpose: wish })]),
   ];
   keepDraft(newChatDraft(agent.id), { text: lines.join("\n\n"), files: [] });
   return chatPath(agent.id, "new");

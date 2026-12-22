@@ -7,6 +7,7 @@ import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
 import { emptyDraft, keepDraft, readDraft, type Draft } from "./drafts.ts";
 import { messages } from "./messages.ts";
+import { useToastsAbove } from "./toasts-above.ts";
 import { fileName, skillLabel } from "./view.ts";
 
 export interface Outgoing extends Draft {
@@ -82,6 +83,8 @@ export function Composer({
   useEffect(() => {
     if (autoFocus && hasKeyboard()) box.current?.focus();
   }, [autoFocus]);
+  const place = useRef<HTMLDivElement>(null);
+  useToastsAbove(place);
   // The box grows with its text, up to the limit of the style sheet.
   useLayoutEffect(() => {
     const element = box.current;
@@ -131,6 +134,7 @@ export function Composer({
 
   return (
     <div
+      ref={place}
       className="chats-composer"
       onDragOver={(event) => {
         event.preventDefault();

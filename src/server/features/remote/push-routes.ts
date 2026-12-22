@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { PushEndpointBody, PushNotice, PushSubscriptionBody, type PushInfo } from "../../../shared/remote.ts";
+import {
+  InViewBody,
+  PushEndpointBody,
+  PushNotice,
+  PushSubscriptionBody,
+  type PushInfo,
+} from "../../../shared/remote.ts";
 import { get, post, put, type Route } from "../../http/router.ts";
 import { deviceIdOf } from "./pairing.ts";
 import type { WebPush } from "./push.ts";
@@ -40,6 +46,9 @@ export function pushRoutes(pushOf: () => WebPush): Route[] {
     }),
     post("/api/remote/push/remove", PushEndpointBody, async ({ body }) => {
       await pushOf().unsubscribe(body.endpoint);
+    }),
+    post("/api/remote/push/in-view", InViewBody, ({ body }) => {
+      pushOf().inView(body);
     }),
     // A test notice to the device that asks, with texts in its own language.
     post("/api/remote/push/test", TestBody, async ({ body }) => {

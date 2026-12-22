@@ -5,6 +5,7 @@ import type { Chat } from "../../../shared/chats.ts";
 import { useConnected } from "../../app/events.tsx";
 import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { useSomebodyThere } from "../../app/somebody-there.ts";
 import { useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, EmptyState, Icon, Spinner, useToast } from "../../app/ui/index.ts";
 import { Composer, type Outgoing } from "./Composer.tsx";
@@ -263,25 +264,17 @@ function Spoken({ chat }: { readonly chat: Chat | undefined }): ReactNode {
   );
 }
 
-// Marks the news of a chat as seen while the person looks at it.
+// Marks the news of a chat as seen while the person looks at it. A page that stays open with nobody
+// there marks nothing, so the notification finds the person on another device.
 function useSeen(chat: Chat | undefined): void {
-  const [visible, setVisible] = useState(() => document.visibilityState === "visible");
+  const there = useSomebodyThere();
   const connected = useConnected();
-  useEffect(() => {
-    const look = (): void => {
-      setVisible(document.visibilityState === "visible");
-    };
-    document.addEventListener("visibilitychange", look);
-    return () => {
-      document.removeEventListener("visibilitychange", look);
-    };
-  }, []);
   const id = chat?.id;
   const news = chat?.news ?? 0;
   const fresh = chat !== undefined && chat.news > chat.seen;
   useEffect(() => {
-    if (id !== undefined && fresh && visible && connected) chatActions.seen(id, news).catch(() => undefined);
-  }, [id, news, fresh, visible, connected]);
+    if (id !== undefined && fresh && there && connected) chatActions.seen(id, news).catch(() => undefined);
+  }, [id, news, fresh, there, connected]);
 }
 
 // One conversation.
