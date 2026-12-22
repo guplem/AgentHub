@@ -284,6 +284,7 @@ The help pages (`src/web/features/help/`) each answer one question. `src/web/app
 
 - A feature reports its problems with the optional `useHealth` hook of its `WebFeature`. It returns a list of `HealthProblem` (`src/web/app/feature.ts`): what happened, what to do, the label of one button and the page that guides the fix. Return the same list while nothing changes.
 - Say an error in plain words first: what happened, and the simplest thing to do. Put a command, or the program's own words, behind one line (`Disclosure` of the kit).
+- When something did not load, say what to do with `useNoAnswer()` (`src/web/app/no-answer.ts`). On another device it says to check that the computer is on; on the computer itself, that Agent Hub does not answer.
 - Report only what the person must fix. A part that they never set up, or a disk that is away for a day, is no problem.
 - `useProblems()` (`src/web/app/health.tsx`) gives every problem. The settings entry of the navigation shows a red mark (`nav.useAlert`), and `/settings` lists each problem and marks its area. The card of the area does not tell the problem again.
 - Remote access is `broken` (`RemoteStatus`) only when it worked before and has been away for 5 minutes. The `remote.access` store remembers that it worked; `POST /api/remote/forget` clears it.

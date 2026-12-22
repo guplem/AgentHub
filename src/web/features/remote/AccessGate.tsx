@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AccessInfo } from "../../../shared/remote.ts";
 import { api, onApiRefusal } from "../../app/api.ts";
+import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { Button, EmptyState, Spinner } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 import { PairingScreen } from "./PairingScreen.tsx";
@@ -12,6 +14,8 @@ type Gate = "checking" | "open" | "pairing" | "unreachable";
 // other device sees the pairing screen instead.
 export function AccessGate({ children }: { readonly children: ReactNode }): ReactNode {
   const t = useT(messages);
+  const here = isLocalPage(location.hostname);
+  const noAnswer = useNoAnswer();
   const [gate, setGate] = useState<Gate>("checking");
   const [removed, setRemoved] = useState(false);
   const check = useCallback(() => {
@@ -67,7 +71,8 @@ export function AccessGate({ children }: { readonly children: ReactNode }): Reac
       ) : (
         <EmptyState
           icon="wifi-off"
-          title={t("checkFailed")}
+          title={t(here ? "checkFailedHere" : "checkFailed")}
+          {...(here ? { text: noAnswer } : {})}
           actions={
             <Button
               variant="primary"
