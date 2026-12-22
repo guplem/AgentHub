@@ -35,7 +35,8 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     expect(code).toBe(0);
     expect(out).toContain(texts.ca["ready"]!);
     expect(out).not.toContain(texts.ca["opens"]!.split("\n")[0]!);
-    expect(out).toContain(texts.ca["macBackground"]!.split("\n")[0]!);
+    for (const key of ["macOpen", "macBackground", "macFolders"])
+      expect(out).toContain(texts.ca[key]!.split("\n")[0]!);
     expect(release.asked()).toContain("agenthub-macos-arm64");
   });
 

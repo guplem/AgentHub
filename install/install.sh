@@ -71,7 +71,9 @@ text() {
     en.diskFullDo) msg='Empty the recycle bin, or delete something big. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.noBuild) msg='Agent Hub needs 64-bit Linux with an Intel, AMD or ARM processor, and this computer has another one.' ;;
     en.oldMac) msg='Agent Hub needs macOS 13 or newer, and this Mac has an older one.' ;;
-    en.macBackground) msg='Your Mac may say that agenthub can run in the background.\nThat is right: it is Agent Hub.' ;;
+    en.macOpen) msg='To open it another day, press Command and Space, type Agent Hub and press Return.' ;;
+    en.macBackground) msg='Your Mac may say that it added agenthub in the background.\nThat is Agent Hub: leave it on.' ;;
+    en.macFolders) msg='Your Mac may also ask if agenthub can open your folders.\nPress Allow: your agents live there.' ;;
     en.diskFullMac) msg='Empty the Trash, or delete something big. Then copy the line from the web page, paste it here and press Return.' ;;
     en.notStarted) msg='Agent Hub is installed, but it did not start.' ;;
     en.notStartedDo) msg='Restart the computer. Then copy the line from the web page, paste it here and press Enter.' ;;
@@ -120,7 +122,9 @@ text() {
     es.diskFullDo) msg='Vacía la papelera o borra algo grande. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.noBuild) msg='Agent Hub necesita Linux de 64 bits con un procesador Intel, AMD o ARM, y este ordenador tiene otro.' ;;
     es.oldMac) msg='Agent Hub necesita macOS 13 o más nuevo, y este Mac tiene uno anterior.' ;;
-    es.macBackground) msg='Puede que tu Mac avise de que agenthub puede funcionar en segundo plano.\nEs correcto: es Agent Hub.' ;;
+    es.macOpen) msg='Para abrirlo otro día, pulsa Comando y Espacio, escribe Agent Hub y pulsa Intro.' ;;
+    es.macBackground) msg='Puede que tu Mac avise de que ha añadido agenthub en segundo plano.\nEs Agent Hub: déjalo activado.' ;;
+    es.macFolders) msg='También puede preguntar si agenthub puede abrir tus carpetas.\nPulsa Permitir: ahí viven tus agentes.' ;;
     es.diskFullMac) msg='Vacía la papelera o borra algo grande. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.notStarted) msg='Agent Hub está instalado, pero no ha arrancado.' ;;
     es.notStartedDo) msg='Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
@@ -169,7 +173,9 @@ text() {
     ca.diskFullDo) msg='Buida la paperera o esborra alguna cosa grossa. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.noBuild) msg='Agent Hub necessita Linux de 64 bits amb un processador Intel, AMD o ARM, i aquest ordinador en té un altre.' ;;
     ca.oldMac) msg="Agent Hub necessita macOS 13 o més nou, i aquest Mac en té un d'anterior." ;;
-    ca.macBackground) msg='Potser el teu Mac avisa que agenthub pot funcionar en segon pla.\nÉs correcte: és Agent Hub.' ;;
+    ca.macOpen) msg='Per obrir-lo un altre dia, prem Ordre i Espai, escriu Agent Hub i prem Retorn.' ;;
+    ca.macBackground) msg="Potser el teu Mac avisa que ha afegit agenthub en segon pla.\nÉs Agent Hub: deixa'l activat." ;;
+    ca.macFolders) msg='També pot preguntar si agenthub pot obrir les teves carpetes.\nPrem Permet: allà viuen els teus agents.' ;;
     ca.diskFullMac) msg='Buida la paperera o esborra alguna cosa grossa. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.notStarted) msg="Agent Hub està instal·lat, però no s'ha engegat." ;;
     ca.notStartedDo) msg="Reinicia l'ordinador. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn." ;;
@@ -548,7 +554,12 @@ ending() {
   fi
   printf '\n'
   words "$(text "$1")"
-  if [ "$mac" = "1" ] && [ "$1" = "next" ]; then words "$(text macBackground)"; fi
+  if [ "$mac" = "1" ]; then
+    words "$(text macOpen)"
+    printf '\n'
+    [ "$1" != "next" ] || words "$(text macBackground)"
+    words "$(text macFolders)"
+  fi
   # Linux can stop the programs of a person who signs out.
   case "$(loginctl show-user "$(id -un)" --property=Linger 2>/dev/null || true)" in
     *=no) words "$(text noLinger)" ;;
