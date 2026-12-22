@@ -1,0 +1,33 @@
+.folder-way summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: break-word;
+  cursor: pointer;
+  list-style: none;
+}
+
+.folder-way summary > span {
+  min-width: 0;
+}
+
+.folder-way summary::-webkit-details-marker {
+  display: none;
+}
+
+.folder-way summary svg {
+  flex: none;
+}
+
+.folder-way[open] summary svg {
+  transform: rotate(90deg);
+}
+
+.folder-way__full {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: break-word;
+}

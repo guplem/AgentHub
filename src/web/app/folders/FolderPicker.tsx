@@ -3,6 +3,7 @@ import { FolderListing, type FolderPlace } from "../../../shared/folders.ts";
 import { api } from "../api.ts";
 import { useT } from "../i18n/index.ts";
 import { Button, Icon, Spinner, TextField, type IconName } from "../ui/index.ts";
+import { FolderWay } from "./FolderWay.tsx";
 import { messages } from "./messages.ts";
 import {
   errorKey,
@@ -125,6 +126,11 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
 
   const place = selectedPlace(listing.places, listing.path);
   const placeLabel = (item: FolderPlace): string => (item.kind === "drive" ? item.name : t(item.kind));
+  // A known folder has the name of its place, in the person's language, as Windows shows it.
+  const nameOf = (folder: { readonly name: string; readonly path: string }): string => {
+    const known = selectedPlace(listing.places, folder.path);
+    return known === null ? folder.name : placeLabel(known);
+  };
   return (
     <div className="folder-picker">
       <ul className="folder-picker__places" aria-label={t("places")}>
@@ -146,8 +152,8 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
       </ul>
       <section className="folder-picker__current" aria-label={t("current")}>
         <div className="folder-picker__where">
-          <h3 className="folder-picker__name">{listing.name}</h3>
-          <p className="folder-picker__path">{listing.path}</p>
+          <h3 className="folder-picker__name">{nameOf(listing)}</h3>
+          <FolderWay path={listing.path} />
         </div>
         {listing.parent !== null && (
           <Button
@@ -169,19 +175,19 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
       {listing.folders.length === 0 ? (
         <p className="folder-picker__empty">{t("noFolders")}</p>
       ) : (
-        <ul className="folder-picker__list" aria-label={t("folders", { name: listing.name })}>
+        <ul className="folder-picker__list" aria-label={t("folders", { name: nameOf(listing) })}>
           {listing.folders.map((folder) => (
             <li key={folder.path}>
               <button
                 type="button"
                 className="folder-picker__row"
-                aria-label={t("open", { name: folder.name })}
+                aria-label={t("open", { name: nameOf(folder) })}
                 onClick={() => {
                   open(folder.path);
                 }}
               >
                 <Icon name="folder" />
-                <span className="folder-picker__row-name">{folder.name}</span>
+                <span className="folder-picker__row-name">{nameOf(folder)}</span>
               </button>
             </li>
           ))}

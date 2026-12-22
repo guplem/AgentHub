@@ -2,6 +2,7 @@ import { defineMessages } from "../i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    fullPath: "Show the whole path",
     title: "Choose a folder",
     places: "Places",
     home: "Home",
@@ -27,6 +28,7 @@ export const messages = defineMessages({
     "error-other": "Something went wrong. Check your connection and try again.",
   },
   es: {
+    fullPath: "Ver la ruta completa",
     title: "Elige una carpeta",
     places: "Lugares",
     home: "Inicio",
@@ -52,6 +54,7 @@ export const messages = defineMessages({
     "error-other": "Algo ha fallado. Comprueba la conexión y vuelve a probar.",
   },
   ca: {
+    fullPath: "Veure la ruta completa",
     title: "Tria una carpeta",
     places: "Llocs",
     home: "Inici",

@@ -7,6 +7,7 @@ import {
 } from "../../../shared/backups.ts";
 import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
+import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { AgentAvatar, Button, Card, EmptyState, Icon, Spinner, type IconName } from "../../app/ui/index.ts";
@@ -73,6 +74,7 @@ export function WhereStep({
 }): ReactNode {
   const t = useT(restoreMessages);
   const tGitHub = useT(githubMessages);
+  const way = useFolderWay();
   const [picking, setPicking] = useState(false);
   const github = useGitHub();
   const [joining, setJoining] = useState(false);
@@ -105,7 +107,7 @@ export function WhereStep({
             key={place.id}
             icon={mark("drive")}
             title={folderName(place.path)}
-            note={place.path}
+            note={way(place.path)}
             onClick={() => {
               onPick({ kind: "folder", path: place.path });
             }}

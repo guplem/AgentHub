@@ -3,6 +3,7 @@ import { restoreChanged, RestoreStatus, type RestoreBody } from "../../../shared
 import { streamReset } from "../../../shared/events.ts";
 import { api } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
+import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
@@ -77,7 +78,7 @@ function Outcome({
       {status.safetyCopy !== null && (
         <div>
           <p>{done ? t("doneSafety") : t("safetyThere")}</p>
-          <p className="backups-place__path">{status.safetyCopy}</p>
+          <FolderWay path={status.safetyCopy} />
         </div>
       )}
       {status.leftOut && <p className="page__note">{t("leftOut")}</p>}
