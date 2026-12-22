@@ -76,6 +76,7 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     store: (name, schema, initial) => jsonStore(paths.stateFile(name), schema, initial),
     allowHost: extraHosts.allow,
     checkAccess: access.add,
+    revokedOf: access.revokedOf,
     activity: createActivity(),
     requestExit: (reason) => {
       options.onExitRequest?.(reason);

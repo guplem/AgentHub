@@ -1,4 +1,5 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createSocket, type Socket } from "node:dgram";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
@@ -71,6 +72,7 @@ test("a button of the panel opens a new chat with its text, not sent", async ({ 
 test.describe("a panel that means harm", () => {
   const seen: string[] = [];
   let outside: Server;
+  let udp: Socket;
   let port = 0;
   let agent: DemoAgent | null = null;
 
@@ -83,13 +85,16 @@ test.describe("a panel that means harm", () => {
     await new Promise<void>((resolve) => outside.listen(0, "127.0.0.1", resolve));
     const address = outside.address();
     port = typeof address === "object" && address !== null ? address.port : 0;
+    udp = createSocket("udp4", () => seen.push("udp"));
+    await new Promise<void>((resolve) => udp.bind(port, "127.0.0.1", resolve));
   });
   test.afterAll(() => {
     outside.close();
+    udp.close();
     if (agent !== null) rmSync(agent.folder, { recursive: true, force: true });
   });
 
-  async function openPanel(page: Page, script: string): Promise<void> {
+  async function openPanel(page: Page, script: string, data = "[]"): Promise<void> {
     await page.goto("/");
     if (agent === null) {
       const { folder } = await agentNamed(page, "Gym routines");
@@ -98,6 +103,7 @@ test.describe("a panel that means harm", () => {
       const added = await page.request.post("/api/agents/add", { data: { folder: mine, name: "Harm" } });
       agent = (await added.json()) as DemoAgent;
     }
+    writeFileSync(join(agent.folder, "memory", "list.json"), data);
     writeFileSync(
       join(agent.folder, "index.html"),
       `<!doctype html><ul id="out"></ul><button>Tap</button><script>
@@ -144,6 +150,27 @@ test.describe("a panel that means harm", () => {
     expect(seen).toEqual([]);
   });
 
+  test("gets no WebRTC, also not from a frame inside it", async ({ page }) => {
+    const call = `const c = new RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.1:" + PORT }] });
+      c.createDataChannel("x"); c.createOffer().then((o) => c.setLocalDescription(o));`;
+    await openPanel(
+      page,
+      `(async () => {
+        const call = ${JSON.stringify(call)}.replace("PORT", new URL(outside).port);
+        await attempt("webrtc", () => { if (window.RTCPeerConnection === undefined) throw 0; return "there"; });
+        const inner = document.createElement("iframe");
+        inner.srcdoc = "<script>" + call + "</" + "script>";
+        document.body.append(inner);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        say("frames", document.querySelectorAll("iframe").length);
+      })();`,
+    );
+    const lines = page.frameLocator('iframe[title="Panel of Harm"]').getByRole("listitem");
+    await expect(lines.last()).toHaveText("frames: 0");
+    await expect(lines.first()).toHaveText("webrtc: refused");
+    expect(seen).toEqual([]);
+  });
+
   test("cannot move its own frame to another site, nor open a chat without a tap", async ({ page }) => {
     await openPanel(
       page,
@@ -174,5 +201,45 @@ test.describe("a panel that means harm", () => {
       return height() === before;
     });
     expect((await frame.boundingBox())?.height ?? 0).toBeLessThan(1_500);
+  });
+
+  test("grows with its content, also after many changes", async ({ page }) => {
+    await openPanel(
+      page,
+      `const box = document.createElement("div"); document.body.append(box);
+       (async () => { for (const height of [700, 900, 1300, 2000]) { box.style.height = height + "px"; await new Promise((resolve) => setTimeout(resolve, 120)); } say("ready", "yes"); })();`,
+    );
+    await expect(page.frameLocator('iframe[title="Panel of Harm"]').getByText("ready: yes")).toBeVisible();
+    await expect
+      .poll(async () => (await page.locator("iframe").boundingBox())?.height ?? 0)
+      .toBeGreaterThan(2_000);
+  });
+
+  test("a panel whose code fails says so, and the agent can fix it", async ({ page }) => {
+    await openPanel(page, `undefinedThing();`);
+    await expect(page.getByText("Something in this panel does not work.")).toBeVisible();
+    await page.getByRole("button", { name: "Ask the agent to fix it" }).click();
+    const box = page.getByRole("textbox", { name: "Write to your agent" });
+    await expect(box).toHaveValue(/undefinedThing is not defined/);
+    await box.fill("");
+  });
+
+  test("new data keeps the place where the person reads", async ({ page }) => {
+    await openPanel(
+      page,
+      `document.body.append(document.createElement("div"));
+       fetch("memory/list.json").then((answer) => answer.json()).then((data) => { document.querySelector("div").style.height = "2500px"; say("data", data.length); });`,
+      "[1]",
+    );
+    const frame = page.locator('iframe[title="Panel of Harm"]');
+    await expect(frame.contentFrame().getByText("data: 1")).toBeVisible();
+    await expect.poll(async () => (await frame.boundingBox())?.height ?? 0).toBeGreaterThan(2_400);
+    await page.evaluate(() => {
+      scrollTo(0, 1_500);
+    });
+    writeFileSync(join(agent?.folder ?? "", "memory", "list.json"), "[1, 2]");
+    await expect(frame.last().contentFrame().getByText("data: 2")).toBeVisible();
+    await expect(frame).toHaveCount(1);
+    expect(await page.evaluate(() => scrollY)).toBe(1_500);
   });
 });

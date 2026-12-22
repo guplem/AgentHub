@@ -32,9 +32,11 @@ export const panelErrors = ["no-panel", "panel-ended"] as const;
 export const panelsChanged = defineEvent("panels.changed", z.object({ agentId: z.string() }));
 
 // What a panel may tell the page around it, with `parent.postMessage`. "chat": open a new chat with
-// this text, not sent. "height": how tall the content is, sent by Agent Hub's own script in the panel.
+// this text, not sent. Agent Hub's own script in the panel sends the others: "height" is how tall the
+// content is, and "problem" says that the code of the panel failed.
 export const PanelMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("agenthub.chat"), text: z.string().max(10_000) }),
   z.object({ type: z.literal("agenthub.height"), height: z.number().nonnegative() }),
+  z.object({ type: z.literal("agenthub.problem"), detail: z.string().max(1_000) }),
 ]);
 export type PanelMessage = z.infer<typeof PanelMessage>;

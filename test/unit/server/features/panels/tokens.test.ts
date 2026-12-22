@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { markOf, panelReads } from "../../../../../src/server/features/panels/reads.ts";
 import { panelLifeMs, panelTokens } from "../../../../../src/server/features/panels/tokens.ts";
 
-const fields = { agentId: "a", theme: "light", reads: panelReads() } as const;
+const fields = { agentId: "a", theme: "light", reads: panelReads(), revoked: () => false } as const;
 
 test("a token ends by itself unless the page renews it, and no two are the same", () => {
   let now = 0;

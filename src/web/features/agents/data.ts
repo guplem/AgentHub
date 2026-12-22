@@ -95,12 +95,14 @@ export function useAgentDetail(id: string): DetailState {
     else setAgent(entry.agent);
   });
   // The agent may have made a panel or a skill in the turn that just ended.
-  const working = useRef(false);
+  const busy = useRef(new Map<string, boolean>());
   useEvent(chatListed, (chat) => {
     if (chat.agentId !== id) return;
-    const before = working.current;
-    working.current = chat.state === "working" || chat.state === "needs-you";
-    if (before && !working.current) reload();
+    const now = chat.state === "working" || chat.state === "needs-you";
+    // The page may have opened in the middle of a turn, so a chat that it hears first counts too.
+    const before = busy.current.get(chat.id) ?? true;
+    busy.current.set(chat.id, now);
+    if (before && !now) reload();
   });
   useEventStream((envelope) => {
     if (envelope.type === streamReset.type) reload();

@@ -44,6 +44,6 @@ const most = 12_000;
 export function readPanelMessage(data: unknown): PanelMessage | null {
   const parsed = PanelMessage.safeParse(data);
   if (!parsed.success) return null;
-  if (parsed.data.type === "agenthub.chat") return parsed.data;
+  if (parsed.data.type !== "agenthub.height") return parsed.data;
   return { ...parsed.data, height: Math.min(most, Math.max(least, Math.ceil(parsed.data.height))) };
 }

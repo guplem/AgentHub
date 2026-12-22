@@ -30,6 +30,9 @@ export interface Services {
   // Adds a check that every `/api` request and the event socket must pass, after the Host/Origin
   // guard. The first refusal wins. Returns the undo. The `remote` feature trusts devices with it.
   readonly checkAccess: (check: AccessCheck) => () => void;
+  // For a request that passed the checks: whether the device that sent it lost its access since then,
+  // such as one that the person removed. Ask it before each answer of something that lives longer.
+  readonly revokedOf: (request: Request) => () => boolean;
   // What Agent Hub is busy with. Mark a running turn as "working" and a question for the person as
   // "needs_you"; the tray shows it, and an update waits until `activity.isIdle()`.
   readonly activity: Activity;

@@ -123,7 +123,10 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - It reads the files of its folder through `inside.ts`, but no hidden file or folder (`find.ts`). It writes nothing.
 - `agent-hub/theme.css` (`theme.ts`, `panel.css`) gives it the page's own tokens, `--agent-bg` and `--agent-ink`. A new agent's `AGENTS.md` names its classes (`texts.ts`): keep both in step.
 - The server looks each second at the files that an open panel read, and `panels.changed` makes the page load it again.
-- The page hears two messages (`PanelMessage`): `agenthub.height`, from the script that Agent Hub adds, and `agenthub.chat`, which opens a new chat with an unsent text, only after a tap in the panel.
+- The token ends when the person removes the device that opened it: `services.revokedOf(request)` tells that for anything that outlives its request.
+- Agent Hub adds one script as the first code of the panel (`panel-script.ts`). It tells the height and a failure of the panel's code, and takes WebRTC and inner frames away, because no policy stops WebRTC in Chromium. A page that tries hard may still get around the script, so a panel is never a safe place for code from a stranger.
+- The page hears three messages (`PanelMessage`): `agenthub.height` and `agenthub.problem` from that script, and `agenthub.chat`, which opens a new chat with an unsent text, only after a tap in the panel. Within 5 seconds of a tap elsewhere in Agent Hub, the panel must also hold the focus.
+- A changed panel loads behind the one that shows, and takes its place once it is quiet (`use-settle.ts`), so the page does not jump. The waiting frame is transparent, not hidden: a browser does not draw a hidden frame.
 - To open a chat with a prepared text from another feature, call `prepareChat(agentId, text)` of the chats feature and go to the address that it gives.
 
 ## Chats

@@ -12,6 +12,8 @@ export interface OpenPanel {
   readonly theme: PanelTheme;
   // What the panel read, to know when it shows old data.
   readonly reads: PanelReads;
+  // True once the device that opened it may not use Agent Hub any more.
+  readonly revoked: () => boolean;
 }
 
 export interface PanelTokens {

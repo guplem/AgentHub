@@ -53,7 +53,9 @@ test("a panel opens under a random address, sandboxed, with no way out", async (
   const page = await fetch(app.url + panel.path);
   expect(page.status).toBe(200);
   expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
-  expect(await page.text()).toStartWith("<!doctype html><h1>Hola, què tal</h1>");
+  expect(await page.text()).toBe(
+    `<!doctype html><script src="${panel.path}agent-hub/panel.js"></script><h1>Hola, què tal</h1>`,
+  );
   const policy = page.headers.get("content-security-policy") ?? "";
   const rules = new Map(policy.split("; ").map((rule) => [rule.split(" ")[0], rule.split(" ").slice(1)]));
   expect(rules.get("sandbox")).toEqual(["allow-scripts"]);
@@ -139,6 +141,25 @@ test.each([
   expect(text).not.toContain("hidden");
   expect(text).not.toContain("outside");
   expect(text).not.toContain(home);
+});
+
+test("only a web page runs code: a picture that opens in the frame runs none", async () => {
+  await writeFile(join(folder, "drawing.svg"), "<svg xmlns='http://www.w3.org/2000/svg'><script/></svg>");
+  const { path } = await open();
+  for (const name of ["drawing.svg", "memory/progress.json", "agent-hub/theme.css", "none.html"])
+    expect((await fetch(`${app.url}${path}${name}`)).headers.get("content-security-policy")).toBe(
+      "default-src 'none'; sandbox",
+    );
+});
+
+test("the panel of a device that the person removed ends at once", async () => {
+  let removed = false;
+  const undo = app.services.checkAccess(() => ({ allowed: true, revoked: () => removed }));
+  const { path } = await open();
+  expect((await fetch(app.url + path)).status).toBe(200);
+  removed = true;
+  expect((await fetch(app.url + path)).status).toBe(404);
+  undo();
 });
 
 test("the theme follows the mode and the agent's colour", async () => {

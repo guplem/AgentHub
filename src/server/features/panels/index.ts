@@ -74,12 +74,22 @@ export const feature: ServerFeature = {
   routes: (services) => {
     const tokens = tokensOf(services);
     return [
-      post("/api/agents/:id/panel", OpenPanelBody, async ({ params, body }): Promise<PanelAddress> => {
-        const agent = await agentsOf(services).mustGet(params.id);
-        if ((await panelFile(agent.folder, "index.html")) === null) throw new HttpError(404, panelErrors[0]);
-        const { token } = tokens.open({ agentId: agent.id, theme: body.theme, reads: panelReads() });
-        return { token, path: `${panelPrefix}${token}/`, lifeMs: panelLifeMs };
-      }),
+      post(
+        "/api/agents/:id/panel",
+        OpenPanelBody,
+        async ({ params, body, request }): Promise<PanelAddress> => {
+          const agent = await agentsOf(services).mustGet(params.id);
+          if ((await panelFile(agent.folder, "index.html")) === null)
+            throw new HttpError(404, panelErrors[0]);
+          const { token } = tokens.open({
+            agentId: agent.id,
+            theme: body.theme,
+            reads: panelReads(),
+            revoked: services.revokedOf(request),
+          });
+          return { token, path: `${panelPrefix}${token}/`, lifeMs: panelLifeMs };
+        },
+      ),
       post("/api/panels/renew", PanelTokenBody, ({ body }): void => {
         if (!tokens.renew(body.token)) throw new HttpError(404, panelErrors[1]);
       }),
