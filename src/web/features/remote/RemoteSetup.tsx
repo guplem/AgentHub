@@ -3,6 +3,7 @@ import type { RemoteStatus } from "../../../shared/remote.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon, Spinner, Steps } from "../../app/ui/index.ts";
 import { connectMessages } from "./connect-messages.ts";
+import { messages } from "./messages.ts";
 import { phoneStepNumber, setupTotal, stepNumber } from "./setup-steps.ts";
 import type { RemoteStatusApi } from "./use-remote-status.ts";
 
@@ -64,6 +65,7 @@ export function PhoneSteps({ status }: { readonly status: RemoteStatus }): React
 // when Tailscale changes. The setup wizard and settings embed it; it shows nothing once ready.
 export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): ReactNode {
   const t = useT(connectMessages);
+  const tBase = useT(messages);
   const status = remote.status;
   if (status === undefined) return <Spinner />;
   const step = status.step;
@@ -78,6 +80,14 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
   return (
     <Card>
       <div className="stack remote-setup">
+        {status.broken && (
+          <div className="remote-broken" role="note">
+            <p>{tBase("brokenText")}</p>
+            <Button size="sm" variant="ghost" onClick={remote.forget}>
+              {tBase("brokenForget")}
+            </Button>
+          </div>
+        )}
         <Steps current={stepNumber(step)} total={setupTotal} title={t("onComputer")} />
         <span className="remote-pairing__icon">
           <Icon name="laptop" size={32} />

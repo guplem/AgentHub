@@ -3,6 +3,7 @@ import { text } from "../../app/i18n/index.ts";
 import { AccessGate } from "./AccessGate.tsx";
 import { connectMessages } from "./connect-messages.ts";
 import { ConnectPage } from "./ConnectPage.tsx";
+import { useRemoteHealth } from "./health.ts";
 import { RemoteOverlay } from "./RemoteOverlay.tsx";
 import "./remote.css";
 
@@ -23,5 +24,6 @@ export const feature: WebFeature = {
   Page: ConnectPage,
   Gate: AccessGate,
   Overlay: RemoteOverlay,
+  useHealth: useRemoteHealth,
   nav: { label: text(connectMessages, "nav"), icon: "smartphone", order: 50 },
 };

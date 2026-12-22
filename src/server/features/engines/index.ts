@@ -74,6 +74,13 @@ export async function defaultEngine(services: Services): Promise<EngineName | nu
   return (await settingsOf(services).read()).default;
 }
 
+// Asks the programs again, so the pages show a login that a chat found ended. Never throws.
+export async function recheckEngines(services: Services): Promise<void> {
+  await setupOf(services)
+    .recheck()
+    .catch(() => undefined);
+}
+
 export const feature: ServerFeature = {
   name: "engines",
   routes: (services) => {

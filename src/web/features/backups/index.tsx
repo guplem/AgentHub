@@ -5,6 +5,7 @@ import { Link } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
 import "./backups.css";
 import { BackupsSettings } from "./BackupsSettings.tsx";
+import { useBackupHealth } from "./data.ts";
 import { messages } from "./messages.ts";
 import { RestoreAgent } from "./RestoreAgent.tsx";
 import { restoreMessages } from "./restore-messages.ts";
@@ -16,8 +17,6 @@ export { BackupsSummary } from "./BackupsSettings.tsx";
 export { BackupsSetup } from "./BackupsSettings.tsx";
 /** @public */
 export { RestoreAgent } from "./RestoreAgent.tsx";
-/** @public */
-export { useBackupHealth, type BackupHealth } from "./data.ts";
 
 function BackupsPage({ rest }: PageProps): ReactNode {
   const t = useT(messages);
@@ -40,4 +39,5 @@ export const feature: WebFeature = {
   id: "backups",
   path: "/settings/backups",
   Page: BackupsPage,
+  useHealth: useBackupHealth,
 };

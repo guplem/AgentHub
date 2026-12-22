@@ -76,6 +76,21 @@ a {
   font-size: var(--text-lg);
 }
 
+.page__back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: 44px;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page__back:hover {
+  color: var(--accent);
+}
+
 .page__note {
   color: var(--muted);
   font-size: var(--text-sm);

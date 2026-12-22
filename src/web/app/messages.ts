@@ -14,6 +14,7 @@ export const messages = defineMessages({
     notFoundText: "The address may be old. Go back to your agents.",
     notFoundAction: "Go to my agents",
     navCount: "{count} new",
+    navAlert: "Something needs your attention",
   },
   es: {
     unreachableTitle: "No se puede llegar a tu ordenador",
@@ -28,6 +29,7 @@ export const messages = defineMessages({
     notFoundText: "Puede que la dirección sea antigua. Vuelve a tus agentes.",
     notFoundAction: "Ir a mis agentes",
     navCount: "{count} nuevos",
+    navAlert: "Algo necesita tu atención",
   },
   ca: {
     unreachableTitle: "No es pot arribar al teu ordinador",
@@ -42,5 +44,6 @@ export const messages = defineMessages({
     notFoundText: "Potser l'adreça és antiga. Torna als teus agents.",
     notFoundAction: "Ves als meus agents",
     navCount: "{count} nous",
+    navAlert: "Hi ha una cosa que necessita la teva atenció",
   },
 });

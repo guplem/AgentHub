@@ -1,0 +1,26 @@
+import type { Page } from "@playwright/test";
+import type { Screen } from "../screen.ts";
+
+const demo = (page: Page, scene: string): Promise<unknown> =>
+  page.request.post(new URL("/api/backups/demo", page.url()).toString(), { data: { scene } });
+
+export const screens: readonly Screen[] = [
+  {
+    // A full backup disk, and updates that fail since long ago.
+    name: "settings-attention",
+    path: "/settings",
+    fullPage: true,
+    prepare: async (page: Page): Promise<void> => {
+      await demo(page, "full");
+      await page.route("**/api/updates/status", async (route) => {
+        const answer = (await (await route.fetch()).json()) as Record<string, unknown>;
+        await route.fulfill({ json: { ...answer, failingSince: "2026-01-10T09:00:00.000Z" } });
+      });
+      await page.reload();
+      await page.locator(".settings-problem").nth(1).waitFor();
+    },
+    after: async (page: Page): Promise<void> => {
+      await demo(page, "real");
+    },
+  },
+];

@@ -8,6 +8,6 @@ const connected = async (page: Page): Promise<void> => {
 
 export const screens: readonly Screen[] = [
   { name: "home", path: "/", prepare: connected },
-  { name: "settings", path: "/settings", prepare: connected },
+  { name: "settings", path: "/settings", fullPage: true, prepare: connected },
   { name: "not-found", path: "/nowhere", prepare: connected },
 ];

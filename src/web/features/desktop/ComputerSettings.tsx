@@ -3,6 +3,7 @@ import { DesktopSettingsView } from "../../../shared/desktop.ts";
 import { api, useApi } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Toggle, useToast } from "../../app/ui/index.ts";
+import { computerChanged } from "./health.ts";
 import { isThisComputer } from "./this-computer.ts";
 import { messages } from "./messages.ts";
 import { UpdatesSettings } from "./UpdatesSettings.tsx";
@@ -22,6 +23,7 @@ export function ComputerSettings({ heading = true }: { readonly heading?: boolea
       () => {
         setSaving(false);
         loaded.reload();
+        computerChanged();
       },
       () => {
         setSaving(false);
@@ -51,7 +53,7 @@ export function ComputerSettings({ heading = true }: { readonly heading?: boolea
           />
         )}
         {settings !== undefined && !settings.keepAwakeAvailable && (
-          <p className="page__note">{t("keepAwakeMissing")}</p>
+          <p className="page__note">{settings.keepAwake ? t("keepAwakeStopped") : t("keepAwakeMissing")}</p>
         )}
         <UpdatesSettings here={here} />
         {settings !== undefined && !here && <p className="page__note">{t("onlyHere")}</p>}

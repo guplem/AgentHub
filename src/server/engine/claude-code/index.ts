@@ -8,6 +8,7 @@ import type { Env } from "../../config.ts";
 import type { EnginePort } from "../../../shared/engine-port.ts";
 import { runCommand, type RunCommand } from "../../platform/command.ts";
 import { startTerminal, type TerminalStarter } from "../../platform/terminal.ts";
+import { createLoginMemory } from "../login-memory.ts";
 import type { EngineAdapter } from "../registry.ts";
 import { startConsoleLogin } from "./login.ts";
 import { detectClaude, installClaude, locateClaude } from "./program.ts";
@@ -27,17 +28,21 @@ export interface ClaudeCodeDependencies {
 export function createClaudeCodeEngine(deps: ClaudeCodeDependencies): EnginePort {
   const detect = (): ReturnType<typeof detectClaude> =>
     detectClaude({ program: deps.locate(), run: deps.run, environment: deps.environment });
+  // A key that Anthropic took back still looks like a login to the program.
+  const memory = createLoginMemory();
   return {
     name: "claude-code",
     runTurn: (request) =>
-      runClaudeTurn(request, {
-        program: deps.locate(),
-        query: deps.query,
-        platform: deps.platform,
-        environment: deps.environment,
-      }),
+      memory.turn(
+        runClaudeTurn(request, {
+          program: deps.locate(),
+          query: deps.query,
+          platform: deps.platform,
+          environment: deps.environment,
+        }),
+      ),
     setup: {
-      detect,
+      detect: async () => memory.status(await detect()),
       install: async (progress) => {
         progress({ phase: "downloading", percent: null });
         await installClaude({ platform: deps.platform, run: deps.run, environment: deps.environment });
@@ -52,7 +57,7 @@ export function createClaudeCodeEngine(deps: ClaudeCodeDependencies): EnginePort
             environment: deps.environment,
             loggedIn: async () => (await detect()).loggedIn,
           },
-          show,
+          memory.login(show),
           signal,
         ),
       logout: async () => {

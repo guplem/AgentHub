@@ -88,3 +88,44 @@ test("a change is told once, and a sign-in asks Tailscale for a link", async () 
     link: "https://login.tailscale.com/a/example",
   });
 });
+
+test("an address that worked before and stays away is broken, until it works or the person gives it up", async () => {
+  const fake = fakeTailscale("ready");
+  let now = 0;
+  const saved: boolean[] = [];
+  const make = (wasReady: boolean): RemoteWatcher =>
+    new RemoteWatcher({
+      client: fake,
+      port: 7460,
+      allowHost: () => () => undefined,
+      onChange: () => undefined,
+      memory: { wasReady, save: (value) => void saved.push(value) },
+      now: () => now,
+      awayMs: 1000,
+    });
+  const watcher = make(false);
+  expect((await watcher.refresh()).broken).toBe(false);
+  expect(saved).toEqual([true]);
+  fake.set("stopped");
+  expect((await watcher.refresh()).broken).toBe(false);
+  now = 1000;
+  expect((await watcher.refresh()).broken).toBe(true);
+  fake.set("ready");
+  expect((await watcher.refresh()).broken).toBe(false);
+
+  // After a restart it still knows that it worked.
+  fake.set("stopped");
+  const next = make(true);
+  await next.refresh();
+  now = 2000;
+  expect((await next.refresh()).broken).toBe(true);
+  expect(next.forget().broken).toBe(false);
+  now = 9000;
+  expect((await next.refresh()).broken).toBe(false);
+  expect(saved.at(-1)).toBe(false);
+});
+
+test("a setup that never worked is not broken", async () => {
+  const { watcher } = setup();
+  expect((await watcher.refresh()).broken).toBe(false);
+});

@@ -202,7 +202,13 @@ function Conversation({
         <div ref={content} className="chats-scroll__content">
           {chat === undefined && unsent.length === 0 && <Spinner />}
           {views.map((view) => (
-            <Turn key={view.turn.id} chatId={chat?.id ?? ""} agent={agent} view={view} />
+            <Turn
+              key={view.turn.id}
+              chatId={chat?.id ?? ""}
+              agent={agent}
+              engine={chat?.engine ?? null}
+              view={view}
+            />
           ))}
           {chat?.queue.map((message) => (
             <Bubble

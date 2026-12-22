@@ -25,6 +25,7 @@ function NavItem({
       <span className="shell__nav-icon">
         <Icon name={nav.icon} />
         {nav.useCount !== undefined && <NavCount useCount={nav.useCount} />}
+        {nav.useAlert !== undefined && <NavAlert useAlert={nav.useAlert} />}
       </span>
       <span>{label}</span>
     </Link>
@@ -39,6 +40,17 @@ function NavCount({ useCount }: { readonly useCount: () => number }): ReactNode 
   return (
     <span className="shell__nav-count" role="img" aria-label={t("navCount", { count })}>
       {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+// A red mark on a navigation item: something behind it needs the person.
+function NavAlert({ useAlert }: { readonly useAlert: () => boolean }): ReactNode {
+  const t = useT(messages);
+  if (!useAlert()) return null;
+  return (
+    <span className="shell__nav-alert" role="img" aria-label={t("navAlert")}>
+      <span aria-hidden="true">!</span>
     </span>
   );
 }
