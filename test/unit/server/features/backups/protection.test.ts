@@ -51,6 +51,7 @@ for (const [name, at] of Object.entries(systems)) {
       path,
       disk,
       ownRemote: false,
+      linksOut: false,
       ...more,
     });
     const folder = (path: string, disk: string): PlaceSpot => ({ kind: "folder", path, disk });
@@ -118,6 +119,15 @@ for (const [name, at] of Object.entries(systems)) {
       expect(protectionOf(own, facts()).by).toBe("own-copy");
       expect(protectionOf(own, facts(github))).toMatchObject({ by: "own-copy", chatsHere: true });
       expect(protectionOf(own, facts(folder(at.disk, "usb")))).toMatchObject({ by: "copied" });
+    });
+
+    test("an agent with a link out of the cloud folder needs a full copy", () => {
+      const linked = agent(at.inDrive, "main", { linksOut: true });
+      const same = folder(at.drive, "main");
+      expect(roleOf(linked, same, facts(same))).toBe("whole");
+      expect(roleOf(linked, computer, facts())).toBe("whole");
+      expect(protectionOf(linked, facts(same)).by).toBe("copied");
+      expect(protectionOf(linked, facts()).by).toBe("same-disk");
     });
 
     test("with its copies off, only the place of the folder counts", () => {

@@ -2,6 +2,7 @@
 // a backup that goes away in the middle changes nothing. What an agent held before is kept in a
 // safety copy, and put back when the restore cannot end.
 import { copyFile, mkdir, readdir, rename, rmdir } from "node:fs/promises";
+import { homedir, hostname } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
@@ -46,7 +47,9 @@ const idle: RestoreStatus = {
 const Replacing = z.object({ agentId: z.string(), name: z.string(), safetyCopy: z.string() }).nullable();
 type Replacing = z.infer<typeof Replacing>;
 
-const stagePrefix = ".agent-hub-restore-";
+// With a mark of this computer: another one that shares a cloud folder must not take its folders away.
+const mark = Bun.hash(`${hostname()}\0${homedir()}`).toString(36);
+export const stagePrefix = `.agent-hub-restore-${mark}-`;
 
 interface Job {
   readonly source: CopySource;

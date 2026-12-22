@@ -1,7 +1,7 @@
 // Agents that live in a folder that a cloud program keeps online.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { dayOf } from "../../../../../src/server/features/backups/place.ts";
 import { feature as chats } from "../../../../../src/server/features/chats/index.ts";
@@ -135,6 +135,41 @@ test("a cloud folder that empties itself keeps the copies on this computer", asy
   expect(await readdir(local("history", "Clase"))).toHaveLength(1);
 });
 
+test("the daily copies are there for a restore after the cloud folder and the agent are gone", async () => {
+  const agent = await inCloud("Clase", { "AGENTS.md": "one" });
+  await hub.until(safe);
+  await rm(cloud, { recursive: true });
+  await hub.call("POST", "/api/backups/now", {});
+  const gone = await hub.until((now) => now.agents[0]?.problem === "missing");
+  expect(gone.places.map((place) => place.kind)).toEqual(["computer"]);
+  await hub.call("DELETE", `/api/agents/${agent.id}`);
+  const after = await hub.until((now) => now.agents.length === 0);
+  expect(after.places.map((place) => place.kind)).toEqual(["computer"]);
+});
+
+test("what a link brings from outside the cloud folder is copied whole", async () => {
+  const outside = join(root, "Fotos");
+  await put(outside, { "a.txt": "photo" });
+  const folder = join(cloud, "Agents", "Clase");
+  await put(folder, { "AGENTS.md": "one" });
+  await symlink(outside, join(folder, "fotos"), "junction");
+  await hub.call("POST", "/api/agents/add", { folder });
+  await hub.addPlace(cloud);
+  const view = await hub.until(safe);
+  expect(view.agents[0]?.protection.by).toBe("copied");
+  expect(await read(join(cloud, "Agent Hub Backup", "Clase"))).toMatchObject({ "fotos/a.txt": "photo" });
+});
+
+test("the chats come back to the place when somebody removes them there", async () => {
+  await inCloud("Clase", { "AGENTS.md": "one" });
+  await hub.addPlace(cloud);
+  await hub.until(safe);
+  const kept = join(cloud, "Agent Hub Backup", ".agent-hub", "lives-here");
+  await rm(kept, { recursive: true });
+  await hub.call("PATCH", "/api/backups", { historyDays: 7 });
+  await hub.until(async () => (await readdir(kept).catch(() => [])).length > 0);
+});
+
 test("a computer that does not answer for a moment changes nothing", async () => {
   await inCloud("Clase", { "AGENTS.md": "one" });
   await hub.addPlace(cloud);
@@ -170,4 +205,14 @@ test("tells at once what a folder means for an agent in it", async () => {
   await hub.call("PATCH", "/api/backups", { enabled: false });
   expect((await about(plain)).protection.by).toBe("own-copy");
   expect((await hub.call("GET", "/api/backups/about?path=x")).status).toBe(400);
+});
+
+test("the app stops at once while the computer still thinks", async () => {
+  await hub.app.stop();
+  const never = Promise.withResolvers<never>();
+  hub = await startHub(root, {}, [chats], { synced: () => never.promise });
+  const before = Date.now();
+  await hub.app.stop();
+  expect(Date.now() - before).toBeLessThan(1_000);
+  await start();
 });

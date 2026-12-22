@@ -2,7 +2,7 @@ import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import type { ChatArchive } from "../chats/index.ts";
 import { withChats } from "./chats.ts";
-import { copyChats, scanChats } from "./residents.ts";
+import { copyChats, hasResident, scanChats } from "./residents.ts";
 import { copyLive, dayOf, dropOldDays, keepHistory, openPlace, ownFolder, rootOf } from "./place.ts";
 import { AgentFailure, PlaceFailure } from "./problems.ts";
 import { fingerprint, realOf, scanFolder, within, type Scan } from "./scan.ts";
@@ -101,7 +101,7 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       if (options.chatsOnly(agent.id)) {
         const scan = await scanChats(options.chats(), agent.id);
         const mark = `chats\0${fingerprint(scan)}\0${aboutOf(agent)}\0${real}`;
-        if (done.get(agent.id) === mark) {
+        if (done.get(agent.id) === mark && (await hasResident(options.path, agent.id))) {
           onCurrent([]);
           return;
         }

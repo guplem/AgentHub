@@ -383,6 +383,8 @@ test("a restore from GitHub waits and goes on, and says when there is no interne
   };
   const folder = await restoreFromGitHub(null);
   expect(await read(folder)).toEqual(await read(agent.folder));
+  // The restored agent goes to GitHub too, and that makes the known list old.
+  await hub.until((view) => view.agents.length === 2 && safe(view));
   // The list of agents is known before the connection goes.
   await hub.call("POST", "/api/backups/restore/find", { kind: "github" });
   github.fetch = (url, init) =>

@@ -1,0 +1,196 @@
+import { defineMessages } from "../../app/i18n/index.ts";
+
+// The choice of a safe place, in the setup and in the settings.
+export const safeMessages = defineMessages({
+  en: {
+    question: "Where should your agents live?",
+    text: "If this computer breaks, everything that is only here is lost. Choose a safe place now, and new agents go there.",
+    cloud: "In {program}",
+    cloudText: "{program} keeps this folder online. The best choice for most people.",
+    other: "In another place",
+    otherText: "Another disk, a network folder, or any folder that you choose.",
+    pick: "Choose a folder",
+    looking: "Looking at the folder",
+    lookFailed: "The folder could not be read. Try again, or choose another one.",
+    retry: "Try again",
+    back: "Back",
+    saveFailed: "That did not work. Try again.",
+
+    askTitle: "Does a program keep “{name}” online?",
+    askText:
+      "Some programs send a folder to the internet, such as iCloud or Nextcloud. Then you see its files on your other devices too.",
+    askYes: "Yes, it is online",
+    askNo: "No, or I do not know",
+
+    onlineTitle: "Keep your agents in “{name}”?",
+    onlineText:
+      "{program} keeps this folder online, so new agents there are safe. Agent Hub also keeps daily copies of them on this computer.",
+    onlineStay: "The agents that you have now stay where they are, and Agent Hub copies them here.",
+    keepHere: "Keep my agents here",
+    onlyCopies: "Only keep copies here",
+
+    diskTitle: "Keep copies on “{name}”?",
+    diskText:
+      "Your agents stay on this computer. Agent Hub copies each change there, and keeps daily copies too.",
+    keepCopies: "Keep copies here",
+    liveThere: "Keep my agents on that disk",
+
+    onlyTitle: "Then that disk has the only copy",
+    onlyText: "If “{name}” breaks or gets lost, you lose the agents that live there.",
+    onlyCopiesInstead: "Keep copies there instead",
+    onlyAnyway: "Keep my agents there anyway",
+
+    sameTitle: "This folder is on the same disk",
+    sameText:
+      "Copies here help when you delete something by mistake. If the disk breaks, you lose your agents and the copies.",
+    chooseOther: "Choose another place",
+    sameAnyway: "Keep copies here anyway",
+
+    foundOne: "There is an agent here already",
+    foundMany: "There are {count} agents here already",
+    foundText: "They come from another computer, or from before. You can use them here with their chats.",
+    useOne: "Use it",
+    useMany: "Use them",
+    notNow: "Not now",
+    copiesOne: "There is a backup of an agent here",
+    copiesMany: "There is a backup of {count} agents here",
+    copiesText: "You can restore them now, one by one, or later in Settings.",
+    restore: "Restore an agent",
+    restoreDone: "Continue",
+
+    homeTitle: "Where your agents live",
+    homeOnline: "New agents go here. {program} keeps this folder online.",
+    homeHere: "New agents go here. The folder is only on this computer, so they need a backup place.",
+    homeDisk: "New agents go here, on another disk. They need a backup place too.",
+    change: "Change",
+    changeText: "The agents that you have now stay where they are.",
+  },
+  es: {
+    question: "¿Dónde quieres que vivan tus agentes?",
+    text: "Si este ordenador se estropea, pierdes todo lo que solo está aquí. Elige ahora un lugar seguro y los agentes nuevos irán ahí.",
+    cloud: "En {program}",
+    cloudText: "{program} guarda esta carpeta en internet. Es la mejor opción para casi todo el mundo.",
+    other: "En otro lugar",
+    otherText: "Otro disco, una carpeta de red o cualquier carpeta que elijas.",
+    pick: "Elegir una carpeta",
+    looking: "Mirando la carpeta",
+    lookFailed: "No se ha podido leer la carpeta. Vuelve a intentarlo o elige otra.",
+    retry: "Volver a intentar",
+    back: "Atrás",
+    saveFailed: "No ha funcionado. Vuelve a intentarlo.",
+
+    askTitle: "¿Algún programa guarda «{name}» en internet?",
+    askText:
+      "Hay programas que envían una carpeta a internet, como iCloud o Nextcloud. Entonces también ves sus archivos en tus otros dispositivos.",
+    askYes: "Sí, está en internet",
+    askNo: "No, o no lo sé",
+
+    onlineTitle: "¿Guardar tus agentes en «{name}»?",
+    onlineText:
+      "{program} guarda esta carpeta en internet, así que los agentes nuevos estarán a salvo ahí. Agent Hub guarda además copias diarias en este ordenador.",
+    onlineStay: "Los agentes que ya tienes se quedan donde están, y Agent Hub los copia aquí.",
+    keepHere: "Guardar mis agentes aquí",
+    onlyCopies: "Guardar aquí solo las copias",
+
+    diskTitle: "¿Guardar copias en «{name}»?",
+    diskText:
+      "Tus agentes se quedan en este ordenador. Agent Hub copia ahí cada cambio y guarda también copias diarias.",
+    keepCopies: "Guardar copias aquí",
+    liveThere: "Guardar mis agentes en ese disco",
+
+    onlyTitle: "Entonces solo estarán en ese disco",
+    onlyText: "Si «{name}» se estropea o se pierde, pierdes los agentes que viven ahí.",
+    onlyCopiesInstead: "Mejor guardar ahí solo copias",
+    onlyAnyway: "Guardar mis agentes ahí de todos modos",
+
+    sameTitle: "Esta carpeta está en el mismo disco",
+    sameText:
+      "Una copia aquí te ayuda si borras algo por error. Si el disco se estropea, pierdes los agentes y las copias.",
+    chooseOther: "Elegir otro lugar",
+    sameAnyway: "Guardar copias aquí de todos modos",
+
+    foundOne: "Aquí ya hay un agente",
+    foundMany: "Aquí ya hay {count} agentes",
+    foundText: "Vienen de otro ordenador o de antes. Puedes usarlos aquí, con sus chats.",
+    useOne: "Usarlo",
+    useMany: "Usarlos",
+    notNow: "Ahora no",
+    copiesOne: "Aquí hay una copia de seguridad de un agente",
+    copiesMany: "Aquí hay una copia de seguridad de {count} agentes",
+    copiesText: "Puedes recuperarlos ahora, uno a uno, o más tarde en Ajustes.",
+    restore: "Recuperar un agente",
+    restoreDone: "Continuar",
+
+    homeTitle: "Dónde viven tus agentes",
+    homeOnline: "Los agentes nuevos van aquí. {program} guarda esta carpeta en internet.",
+    homeHere:
+      "Los agentes nuevos van aquí. La carpeta solo está en este ordenador, así que necesitan un lugar de copia.",
+    homeDisk: "Los agentes nuevos van aquí, en otro disco. También necesitan un lugar de copia.",
+    change: "Cambiar",
+    changeText: "Los agentes que ya tienes se quedan donde están.",
+  },
+  ca: {
+    question: "On vols que visquin els teus agents?",
+    text: "Si aquest ordinador s'espatlla, perds tot el que només és aquí. Tria ara un lloc segur i els agents nous hi aniran.",
+    cloud: "A {program}",
+    cloudText: "{program} desa aquesta carpeta a internet. És la millor opció per a gairebé tothom.",
+    other: "En un altre lloc",
+    otherText: "Un altre disc, una carpeta de xarxa o qualsevol carpeta que triïs.",
+    pick: "Tria una carpeta",
+    looking: "S'està mirant la carpeta",
+    lookFailed: "No s'ha pogut llegir la carpeta. Torna-ho a provar o tria'n una altra.",
+    retry: "Torna-ho a provar",
+    back: "Enrere",
+    saveFailed: "No ha funcionat. Torna-ho a provar.",
+
+    askTitle: "Hi ha algun programa que desi «{name}» a internet?",
+    askText:
+      "Hi ha programes que envien una carpeta a internet, com iCloud o Nextcloud. Llavors també en veus els fitxers als teus altres dispositius.",
+    askYes: "Sí, és a internet",
+    askNo: "No, o no ho sé",
+
+    onlineTitle: "Vols desar els teus agents a «{name}»?",
+    onlineText:
+      "{program} desa aquesta carpeta a internet, així que els agents nous hi estaran protegits. Agent Hub també en desa còpies diàries en aquest ordinador.",
+    onlineStay: "Els agents que ja tens es queden on són, i Agent Hub els copia aquí.",
+    keepHere: "Desa els meus agents aquí",
+    onlyCopies: "Desa-hi només les còpies",
+
+    diskTitle: "Vols desar còpies a «{name}»?",
+    diskText:
+      "Els teus agents es queden en aquest ordinador. Agent Hub hi copia cada canvi i també hi desa còpies diàries.",
+    keepCopies: "Desa còpies aquí",
+    liveThere: "Desa els meus agents en aquell disc",
+
+    onlyTitle: "Llavors només seran en aquell disc",
+    onlyText: "Si «{name}» s'espatlla o es perd, perds els agents que hi viuen.",
+    onlyCopiesInstead: "Desa-hi només còpies",
+    onlyAnyway: "Desa-hi els meus agents igualment",
+
+    sameTitle: "Aquesta carpeta és al mateix disc",
+    sameText:
+      "Una còpia aquí t'ajuda si esborres alguna cosa per error. Si el disc s'espatlla, perds els agents i les còpies.",
+    chooseOther: "Tria un altre lloc",
+    sameAnyway: "Desa còpies aquí igualment",
+
+    foundOne: "Aquí ja hi ha un agent",
+    foundMany: "Aquí ja hi ha {count} agents",
+    foundText: "Vénen d'un altre ordinador o d'abans. Els pots fer servir aquí, amb els seus xats.",
+    useOne: "Fes-lo servir",
+    useMany: "Fes-los servir",
+    notNow: "Ara no",
+    copiesOne: "Aquí hi ha una còpia de seguretat d'un agent",
+    copiesMany: "Aquí hi ha una còpia de seguretat de {count} agents",
+    copiesText: "Els pots recuperar ara, un per un, o més tard a Configuració.",
+    restore: "Recupera un agent",
+    restoreDone: "Continua",
+
+    homeTitle: "On viuen els teus agents",
+    homeOnline: "Els agents nous van aquí. {program} desa aquesta carpeta a internet.",
+    homeHere:
+      "Els agents nous van aquí. La carpeta només és en aquest ordinador, així que necessiten un lloc de còpia.",
+    homeDisk: "Els agents nous van aquí, en un altre disc. També necessiten un lloc de còpia.",
+    change: "Canvia",
+    changeText: "Els agents que ja tens es queden on són.",
+  },
+});

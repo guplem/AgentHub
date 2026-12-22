@@ -4,7 +4,8 @@ import { defineEvent } from "./events.ts";
 
 // The first-run setup: five parts, one after another. The server keeps the progress, so another
 // device goes on with it. Only the AI is required.
-export const setupParts = ["ai", "agent", "phone", "backups", "computer"] as const;
+// The safe place comes before the first agent, because it decides where new agents live.
+export const setupParts = ["ai", "backups", "agent", "phone", "computer"] as const;
 export const SetupPart = z.enum(setupParts);
 export type SetupPart = z.infer<typeof SetupPart>;
 

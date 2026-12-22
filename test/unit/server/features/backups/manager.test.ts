@@ -142,6 +142,10 @@ test("refuses a place whose backup holds an agent, that is inside one, is there 
   expect(await add(hub.place)).toBe("already-added");
   // The backup folder itself means the place around it.
   expect(await add(hub.backup)).toBe("already-added");
+  // Inside the backup, the outer copy would take the inner one for old files.
+  await hub.until(safe);
+  expect(await add(join(hub.backup, "Clase"))).toBe("inside-backup");
+  expect(await add(hub.app.services.paths.state)).toBe("inside-backup");
   expect((await hub.view()).places).toHaveLength(1);
 });
 

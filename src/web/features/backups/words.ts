@@ -22,6 +22,10 @@ export function agoText(iso: string, now: number, language: string, justNow: str
   return words.format(-Math.floor(hours / 24), "day");
 }
 
+// True once the person picked a place. The daily copies on this computer come by themselves.
+export const hasPicked = (view: BackupsView): boolean =>
+  view.places.some((place) => place.kind !== "computer");
+
 // The name of a folder, as a person knows it: its last part, or the drive.
 export function folderName(path: string): string {
   return (
@@ -157,6 +161,7 @@ const errors: readonly BackupError[] = [
   "holds-agent",
   "inside-agent",
   "cannot-write",
+  "inside-backup",
   "busy",
 ];
 

@@ -65,3 +65,26 @@ test("a phone that the computer does not allow is told so", async ({ browser }) 
     await computer.close();
   }
 });
+
+test("a request that comes while the first list is on its way still shows", async ({ page, request }) => {
+  const held = Promise.withResolvers<undefined>();
+  let first = true;
+  await page.route("**/api/remote/pairing", async (route) => {
+    if (!first) return route.fallback();
+    first = false;
+    const old = await route.fetch();
+    await held.promise;
+    return route.fulfill({ response: old });
+  });
+  await page.goto("/");
+  await expect(page.locator('.shell__connection[data-connected="true"]')).toBeVisible();
+  await expect.poll(() => first).toBe(false);
+  await request.post("/api/remote/pairing", { headers: throughTailscale, data: {} });
+  const prompt = page.getByRole("dialog", { name: "A new device wants to connect" });
+  await expect(prompt).toBeVisible();
+  const answered = page.waitForResponse("**/api/remote/pairing");
+  held.resolve(undefined);
+  await answered;
+  await page.waitForLoadState("networkidle");
+  await expect(prompt).toBeVisible();
+});

@@ -6,6 +6,7 @@ import { BackupChoices } from "./Agents.tsx";
 import { useBackups, type Backups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { BackupPlaces } from "./Places.tsx";
+import { hasPicked } from "./words.ts";
 import { StateCard, StateLine } from "./StateCard.tsx";
 
 function Loading({ backups }: { readonly backups: Backups }): ReactNode {
@@ -36,7 +37,7 @@ export function BackupsSettings(): ReactNode {
       <Card>
         <div className="stack">
           <h2 className="page__heading">{t("places")}</h2>
-          {view.places.length === 0 && <p>{t("explain")}</p>}
+          {!hasPicked(view) && <p>{t("explain")}</p>}
           <BackupPlaces view={view} onChange={backups.set} />
         </div>
       </Card>
@@ -68,7 +69,7 @@ export function BackupsSetup(): ReactNode {
   if (view === undefined) return <Loading backups={backups} />;
   return (
     <div className="stack">
-      {view.places.length === 0 && <p>{t("explain")}</p>}
+      {!hasPicked(view) && <p>{t("explain")}</p>}
       <BackupPlaces view={view} onChange={backups.set} />
     </div>
   );

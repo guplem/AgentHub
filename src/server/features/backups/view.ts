@@ -25,6 +25,8 @@ export interface PlaceFacts {
   readonly online: SyncProgram | null;
   // What it takes of each agent.
   readonly role: (agentId: string) => Role;
+  // True when a broken disk of the agent does not take this place along.
+  readonly elsewhere: (agentId: string) => boolean;
 }
 
 export interface BackupFacts {
@@ -58,11 +60,17 @@ function agentView(
   const whole = places.filter((place) => place.role(agent.id) === "whole");
   const results = whole.map((place) => place.results.get(agent.id)).filter((result) => result !== undefined);
   const problems = results.map((result) => result.problem).filter((problem) => problem !== null);
-  // A file counts only when no place has it.
-  const copied = results.filter((result) => result.problem === null);
+  // A file counts only when no place has it. A place on the agent's own disk does not count beside a
+  // better one, unless a cloud program keeps the file online anyway.
+  const away = protection.by === "online" ? [] : whole.filter((place) => place.elsewhere(agent.id));
+  const copied = (away.length > 0 ? away : whole)
+    .map((place) => place.results.get(agent.id))
+    .filter((result) => result?.problem === null);
   const skipped = new Map<string, SkippedFile>();
   for (const file of copied[0]?.skipped ?? []) {
-    const everywhere = copied.every((result) => result.skipped.some((other) => other.path === file.path));
+    const everywhere = copied.every(
+      (result) => result?.skipped.some((other) => other.path === file.path) === true,
+    );
     if (everywhere) skipped.set(file.path, file);
   }
   return {
@@ -118,13 +126,14 @@ function stateOf(
 export function backupsView(facts: BackupFacts): BackupsView {
   const ids = new Set(facts.agents.filter((agent) => agent.backup).map((agent) => agent.id));
   const wanted = [...ids];
-  const kept =
-    facts.enabled &&
-    facts.places.some((place) => place.kind === "computer" && wanted.some((id) => place.role(id) !== "none"));
+  // The daily copies here stay in sight as long as there are some: a restore needs them most when the
+  // cloud folder, or the agent, is gone.
+  const kept = (place: PlaceFacts): boolean =>
+    Object.keys(place.copies).length > 0 || (facts.enabled && wanted.some((id) => place.role(id) !== "none"));
   // The places that the person picked come first.
   const shown = [
     ...facts.places.filter((place) => place.kind !== "computer"),
-    ...facts.places.filter((place) => kept && place.kind === "computer"),
+    ...facts.places.filter((place) => place.kind === "computer" && kept(place)),
   ];
   const places = shown.map((place): BackupPlace => ({
     id: place.id,
@@ -134,7 +143,11 @@ export function backupsView(facts: BackupFacts): BackupsView {
     problem: place.problem,
     copying: place.copying,
     waiting: place.waiting,
-    lastCopyAt: newest(Object.entries(place.copies).map(([id, at]) => (ids.has(id) ? at : undefined))),
+    lastCopyAt: newest(
+      Object.entries(place.copies).map(([id, at]) =>
+        (ids.has(id) && place.role(id) === "whole") || place.kind === "computer" ? at : undefined,
+      ),
+    ),
     online: place.online,
     home: wanted.length > 0 && wanted.every((id) => place.role(id) === "chats"),
   }));

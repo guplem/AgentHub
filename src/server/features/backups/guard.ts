@@ -3,8 +3,10 @@ import { resolve } from "node:path";
 import type { Agent } from "../../../shared/agents.ts";
 import type { AgentsHome, FolderAbout, Protection, SyncProgram } from "../../../shared/protection.ts";
 import { hasOwnRemote } from "./github/own-remote.ts";
+import { hasLinkOut } from "./links.ts";
 import {
   holds,
+  isElsewhere,
   protectionOf,
   roleOf,
   syncedRootOf,
@@ -53,7 +55,12 @@ interface Known {
   readonly places: readonly GuardPlace[];
   readonly agents: ReadonlyMap<
     string,
-    { readonly roles: ReadonlyMap<string, Role>; readonly protection: Protection }
+    {
+      readonly roles: ReadonlyMap<string, Role>;
+      // The places that a broken disk of the agent does not take along.
+      readonly elsewhere: ReadonlySet<string>;
+      readonly protection: Protection;
+    }
   >;
 }
 
@@ -96,11 +103,14 @@ export class Guard {
     );
     const known = await Promise.all(
       agents.map(async (agent) => {
-        const spot = await this.#agentSpot(agent.folder);
+        const spot = await this.#agentSpot(agent.folder, synced);
         const around = { windows, synced, places: spots.map((place) => place.spot) };
         const roles = new Map(spots.map((place) => [place.id, roleOf(spot, place.spot, around)]));
         const counted = enabled && agent.backup ? around : { ...around, places: [] };
-        return [agent.id, { roles, protection: protectionOf(spot, counted) }] as const;
+        const elsewhere = new Set(
+          spots.filter((place) => isElsewhere(spot, place.spot, around)).map((place) => place.id),
+        );
+        return [agent.id, { roles, elsewhere, protection: protectionOf(spot, counted) }] as const;
       }),
     );
     const { program, sameDisk } = await this.#spotAt(home, synced);
@@ -146,6 +156,10 @@ export class Guard {
     return this.#known.agents.get(agentId)?.roles.get(placeId) ?? "none";
   }
 
+  isElsewhere(placeId: string, agentId: string): boolean {
+    return this.#known.agents.get(agentId)?.elsewhere.has(placeId) === true;
+  }
+
   // The program that keeps a place online.
   online(placeId: string): SyncProgram | null {
     const spot = this.#known.places.find((place) => place.id === placeId)?.spot;
@@ -159,7 +173,7 @@ export class Guard {
 
   // What a folder would mean for an agent in it, with the places of the last look.
   async about(folder: string, enabled: boolean): Promise<FolderAbout> {
-    const spot = await this.#agentSpot(folder);
+    const spot = await this.#agentSpot(folder, this.#known.synced);
     const places = enabled ? this.#known.places.map((place) => place.spot) : [];
     const around = { windows, synced: this.#known.synced, places };
     const copies = places.flatMap((place) =>
@@ -172,10 +186,15 @@ export class Guard {
     return { protection: protectionOf(spot, around), copies, enabled };
   }
 
-  async #agentSpot(folder: string): Promise<AgentSpot> {
+  async #agentSpot(folder: string, synced: readonly SyncedRoot[]): Promise<AgentSpot> {
     const path = await realOrGiven(folder);
-    const [disk, ownRemote] = await Promise.all([this.#diskOf(path), hasOwnRemote(path).catch(() => false)]);
-    return { path, disk, ownRemote };
+    const root = syncedRootOf(path, synced, windows);
+    const [disk, ownRemote, linksOut] = await Promise.all([
+      this.#diskOf(path),
+      hasOwnRemote(path).catch(() => false),
+      root === null ? false : hasLinkOut(path, root.path),
+    ]);
+    return { path, disk, ownRemote, linksOut };
   }
 
   async #spotOf(place: StoredPlace): Promise<PlaceSpot> {

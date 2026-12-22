@@ -18,7 +18,7 @@ import { agentsOf, samePath } from "../agents/index.ts";
 import { chatArchive } from "../chats/index.ts";
 import { readChats } from "./chats.ts";
 import { backupError } from "./errors.ts";
-import { realOrGiven } from "./guard.ts";
+import { realOrGiven, type Guard } from "./guard.ts";
 import type { BackupManager } from "./manager.ts";
 import { aroundBackup } from "./new-place.ts";
 import { residentsIn, type FoundResident } from "./residents.ts";
@@ -62,13 +62,24 @@ export class HomeOfAgents {
     this.#manager = manager;
   }
 
+  async #guard(): Promise<Guard> {
+    await this.#manager.known();
+    return this.#manager.guard;
+  }
+
   async choices(): Promise<CloudChoices> {
-    return (await this.#manager.clouds()).map(({ program, path }) => ({ program, path }));
+    const found: CloudChoices = [];
+    for (const { program, path } of (await this.#guard()).clouds) {
+      // The first folder of a Google Drive is the person's own one. The others belong to a team.
+      const other = program === "google-drive" && found.some((each) => each.program === program);
+      if (!other && (await isFolder(path))) found.push({ program, path });
+    }
+    return found;
   }
 
   async look(given: string): Promise<FolderLook> {
     const path = await this.#folder(given);
-    const { program, root, sameDisk } = await this.#manager.spotOf(path);
+    const { program, root, sameDisk } = await (await this.#guard()).spotAt(path);
     const living = await this.#living(path, root);
     const names = new Set(living.map((agent) => agent.name.toLowerCase()));
     const mine = await agentsOf(this.#services).list();
@@ -94,10 +105,10 @@ export class HomeOfAgents {
     for (const agent of await agentsOf(this.#services).list())
       if (within(await realOrGiven(agent.folder), real)) throw backupError("inside-agent");
     if (online !== undefined) await this.#manager.say(path, online);
-    const { program, root } = await this.#manager.spotOf(path);
+    const { program, root } = await (await this.#guard()).spotAt(path);
     const home = homeIn(path, root);
     await mustTakeFiles(home);
-    if (program !== null && !this.#manager.hasPlaceIn(root ?? path)) await this.#manager.addPlace(path);
+    if (program !== null && !this.#manager.guard.hasPlaceIn(root ?? path)) await this.#manager.addPlace(path);
     await agentsOf(this.#services).setHome(home);
     await this.#manager.refresh();
     return this.#manager.view();
@@ -106,7 +117,7 @@ export class HomeOfAgents {
   // Adds agents that live in the folder already, with the chats that another computer left there.
   async use({ path: given, folders }: UseBody): Promise<Agent[]> {
     const path = await this.#folder(given);
-    const living = await this.#living(path, (await this.#manager.spotOf(path)).root);
+    const living = await this.#living(path, (await (await this.#guard()).spotAt(path)).root);
     const wanted = folders.map((folder) => living.find((agent) => samePath(agent.folder, folder)));
     const found = wanted.filter((agent) => agent !== undefined);
     if (found.length < wanted.length) throw backupError("not-found");

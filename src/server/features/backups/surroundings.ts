@@ -1,6 +1,7 @@
 // Asks this computer which folders a cloud program keeps online, and which disk holds a path.
 import { join } from "node:path";
-import { cloudFolders } from "../../platform/cloud-folders.ts";
+import { z } from "zod";
+import { cloudPrograms, linuxClouds, windowsClouds, type CloudReport } from "../../platform/cloud-folders.ts";
 import { linuxDiskOf } from "../../platform/mounts.ts";
 import { readWindowsFacts, windowsDiskOf, type WindowsFacts } from "../../platform/windows-facts.ts";
 import type { Services } from "../../services.ts";
@@ -10,6 +11,29 @@ import { holds, type SyncedRoot } from "./protection.ts";
 // A cloud drive with no connection can hang.
 const answerMs = 25_000;
 const freshMs = 60_000;
+// A program that did not run for a week does not keep anything online.
+const rememberMs = 7 * 24 * 60 * 60_000;
+
+// The folders of each program when Agent Hub last saw it run. At a sign-in the program often starts
+// after Agent Hub, and its agents must not look unprotected until then.
+export const CloudMemory = z.partialRecord(
+  z.enum(cloudPrograms),
+  z.object({ paths: z.array(z.string()), seenAt: z.string() }),
+);
+export type CloudMemory = z.infer<typeof CloudMemory>;
+
+export function remember(memory: CloudMemory, report: CloudReport, now: Date): CloudMemory {
+  const next: CloudMemory = {};
+  for (const program of cloudPrograms) {
+    const paths = report[program];
+    const last = memory[program];
+    if (paths !== null) {
+      if (paths.length > 0) next[program] = { paths: [...paths], seenAt: now.toISOString() };
+    } else if (last !== undefined && now.getTime() - Date.parse(last.seenAt) < rememberMs)
+      next[program] = last;
+  }
+  return next;
+}
 
 async function inTime<T>(work: Promise<T>): Promise<T> {
   const late = Promise.withResolvers<never>();
@@ -44,7 +68,19 @@ function realSurroundings(services: Services): Surroundings {
   const facts = remembered((): Promise<WindowsFacts | null> =>
     process.platform === "win32" ? readWindowsFacts() : Promise.resolve(null),
   );
-  const synced = remembered(async () => inTime(cloudFolders(services.env, await facts()).then(realRoots)));
+  const store = services.store("backups.clouds", CloudMemory, (): CloudMemory => ({}));
+  const report = async (): Promise<CloudReport> => {
+    const known = await facts();
+    return known === null ? linuxClouds() : windowsClouds(services.env, known);
+  };
+  const unknown: CloudReport = { "google-drive": null, onedrive: null, dropbox: null };
+  const synced = remembered(async () => {
+    const now = await inTime(report()).catch(() => unknown);
+    const memory = await store.update((last) => remember(last, now, services.now()));
+    return realRoots(
+      cloudPrograms.flatMap((program) => (memory[program]?.paths ?? []).map((path) => ({ program, path }))),
+    );
+  });
   return {
     synced,
     diskOf: async (path) => {

@@ -56,8 +56,13 @@ async function diskBehind(device: string): Promise<string> {
 }
 
 // Which disk holds a real path. Null when nothing tells.
-export async function linuxDiskOf(path: string): Promise<string | null> {
+export async function linuxDiskOf(path: string, steps = 4): Promise<string | null> {
   const mount = mountOf(path, await mountsOf());
   if (mount === null) return null;
-  return mount.source.startsWith("/dev/") ? diskBehind(mount.source) : `${mount.type}:${mount.source}`;
+  const { type, source } = mount;
+  if (source.startsWith("/dev/")) return diskBehind(source);
+  // An encrypted folder shows what another folder holds.
+  if (source.startsWith("/") && steps > 0) return linuxDiskOf(source, steps - 1);
+  // The parts of one ZFS pool are on the same disks.
+  return `${type}:${type === "zfs" ? (source.split("/")[0] ?? source) : source}`;
 }

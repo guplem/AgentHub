@@ -1,17 +1,24 @@
 // Finds the folders that Google Drive, OneDrive and Dropbox keep online, from what each program says in
-// its own settings. A folder counts only when it is there. Reads only, and gives nothing on any doubt.
+// its own settings. Settings stay behind after a program is gone, so they count only while the program
+// runs. Reads only.
 import { Database } from "bun:sqlite";
-import { copyFile, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { access, copyFile, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { z } from "zod";
 import { mountsOf, type Mount } from "./mounts.ts";
 import type { WindowsFacts } from "./windows-facts.ts";
 
+export const cloudPrograms = ["google-drive", "onedrive", "dropbox"] as const;
+export type CloudProgram = (typeof cloudPrograms)[number];
+
 export interface CloudFolder {
-  readonly program: "google-drive" | "onedrive" | "dropbox";
+  readonly program: CloudProgram;
   readonly path: string;
 }
+
+// The folders of each program. Null when nobody can tell now, such as before the program has started.
+export type CloudReport = Readonly<Record<CloudProgram, readonly string[] | null>>;
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -25,9 +32,9 @@ const json = (text: string): unknown => {
 
 // Dropbox writes one entry for each account: {"personal": {"path": "..."}, "business": {...}}.
 export function dropboxPaths(text: string): string[] {
-  const parsed = z.record(z.string(), z.unknown()).safeParse(json(text));
-  if (!parsed.success) return [];
-  return Object.values(parsed.data).flatMap((account) => {
+  // A file that is written right now is broken for a moment: the error says that nobody can tell.
+  const parsed = z.record(z.string(), z.unknown()).parse(json(text));
+  return Object.values(parsed).flatMap((account) => {
     const found = z.object({ path: z.string().min(1) }).safeParse(account);
     return found.success ? [found.data.path] : [];
   });
@@ -59,6 +66,10 @@ export function driveMounts(preferences: string): string[] {
 // beside it belong to a team or to another computer.
 const myDrive = new Set(["my drive", "mi unidad", "la meva unitat", "el meu drive"]);
 
+// True for the top of a real Google Drive. Another disk can have its letter by now.
+export const isDrive = (names: readonly string[]): boolean =>
+  names.some((name) => name === ".shortcut-targets-by-id" || myDrive.has(name.toLowerCase()));
+
 // The folders of a Google Drive, the person's own one first.
 export function driveFolders(names: readonly string[]): string[] {
   const own = (name: string): number => (myDrive.has(name.toLowerCase()) ? 0 : 1);
@@ -77,26 +88,36 @@ export function mountedClouds(mounts: readonly Mount[]): CloudFolder[] {
   });
 }
 
-const text = (path: string): Promise<string | null> => readFile(path, "utf8").catch(() => null);
-
-async function isFolder(path: string): Promise<boolean> {
-  return (await stat(path).catch(() => null))?.isDirectory() === true;
+// The text of a settings file. Undefined when there is none. Any other error is an error.
+async function text(path: string): Promise<string | undefined> {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
 }
 
 const DriveRoot = z.object({ path: z.string().min(1) });
 
-// The folders of this computer that Google Drive keeps in step (its "mirror" way). Its list is a
-// database in use, so this reads a copy of it.
+// Where Google Drive keeps the whole "My Drive" as a folder of this computer (its "mirror" way). Its
+// other rows can be folders whose photos alone go online, so they do not count. The list is a database
+// in use, so this reads a copy of it.
 export async function mirroredDrives(database: string): Promise<string[]> {
   const work = await mkdtemp(join(tmpdir(), "agenthub-drive-"));
   try {
     const copy = join(work, "roots.db");
-    await copyFile(database, copy);
+    try {
+      await copyFile(database, copy);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
     await copyFile(`${database}-wal`, `${copy}-wal`).catch(() => undefined);
     const opened = new Database(copy);
     try {
       return opened
-        .query("SELECT last_seen_absolute_path AS path FROM roots")
+        .query("SELECT last_seen_absolute_path AS path FROM roots WHERE is_my_drive = 1")
         .all()
         .flatMap((row) => {
           const found = DriveRoot.safeParse(row);
@@ -105,62 +126,80 @@ export async function mirroredDrives(database: string): Promise<string[]> {
     } finally {
       opened.close();
     }
-  } catch {
-    return [];
   } finally {
     await rm(work, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
-async function windowsClouds(env: Env, facts: WindowsFacts): Promise<CloudFolder[]> {
-  const oneDrive = facts.oneDrive.map((path): CloudFolder => ({ program: "onedrive", path }));
-  const infos = [env["APPDATA"], env["LOCALAPPDATA"]].filter((folder) => folder !== undefined);
-  const dropbox = await Promise.all(
-    infos.map(async (folder) => dropboxPaths((await text(join(folder, "Dropbox", "info.json"))) ?? "")),
-  );
-  const local = env["LOCALAPPDATA"];
-  const mirrored =
-    local === undefined
-      ? []
-      : await mirroredDrives(join(local, "Google", "DriveFS", "root_preference_sqlite.db"));
-  const streamed = await Promise.all(
-    facts.driveFs.flatMap(driveMounts).map(async (mount) => {
-      const names = await readdir(mount).catch(() => []);
-      return driveFolders(names).map((name) => join(mount, name));
+async function streamedDrives(facts: WindowsFacts): Promise<string[]> {
+  const found: string[] = [];
+  for (const mount of facts.driveFs.flatMap(driveMounts)) {
+    // Throws while the drive is not there yet: nobody can tell then.
+    const names = await readdir(mount);
+    if (isDrive(names)) found.push(...driveFolders(names).map((name) => join(mount, name)));
+  }
+  return found;
+}
+
+// The folders of a program that runs. A program with no folder in its settings has none, also while it
+// does not run.
+async function ask(runs: boolean, folders: () => Promise<string[]>): Promise<string[] | null> {
+  try {
+    const found = [...new Set(await folders())];
+    return found.length === 0 || runs ? found : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function windowsClouds(env: Env, facts: WindowsFacts): Promise<CloudReport> {
+  const runs = (name: string): boolean => facts.running.some((each) => each.toLowerCase() === name);
+  const roaming = env["APPDATA"] ?? "";
+  const local = env["LOCALAPPDATA"] ?? "";
+  return {
+    "google-drive": await ask(runs("googledrivefs"), async () => [
+      ...(await streamedDrives(facts)),
+      ...(await mirroredDrives(join(local, "Google", "DriveFS", "root_preference_sqlite.db"))),
+    ]),
+    onedrive: await ask(runs("onedrive"), () => Promise.resolve([...facts.oneDrive])),
+    dropbox: await ask(runs("dropbox"), async () => {
+      const files = [roaming, local].map((folder) => text(join(folder, "Dropbox", "info.json")));
+      return (await Promise.all(files)).flatMap((each) => (each === undefined ? [] : dropboxPaths(each)));
     }),
+  };
+}
+
+const runningOnLinux = async (): Promise<string[]> => {
+  const names = (await readdir("/proc")).filter((name) => /^\d+$/.test(name));
+  const found = await Promise.all(
+    names.map((name) => readFile(`/proc/${name}/comm`, "utf8").catch(() => "")),
   );
-  return [
-    ...[...streamed.flat(), ...mirrored].map((path): CloudFolder => ({ program: "google-drive", path })),
-    ...oneDrive,
-    ...dropbox.flat().map((path): CloudFolder => ({ program: "dropbox", path })),
-  ];
-}
+  return found.map((name) => name.trim());
+};
 
-async function linuxClouds(home: string): Promise<CloudFolder[]> {
-  const dropbox = dropboxPaths((await text(join(home, ".dropbox", "info.json"))) ?? "");
-  // The settings file is optional. What the program knows after its first sign-in is not.
-  const settings = join(home, ".config", "onedrive");
-  const signedIn = (await stat(join(settings, "refresh_token")).catch(() => null)) !== null;
-  const oneDrive = signedIn ? [oneDriveSyncDir((await text(join(settings, "config"))) ?? "", home)] : [];
-  return [
-    ...mountedClouds(await mountsOf()),
-    ...oneDrive.map((path): CloudFolder => ({ program: "onedrive", path })),
-    ...dropbox.map((path): CloudFolder => ({ program: "dropbox", path })),
-  ];
-}
-
-// `facts` is null on Linux. Each folder comes once.
-export async function cloudFolders(
-  env: Env,
-  facts: WindowsFacts | null,
+export async function linuxClouds(
   home: string = homedir(),
-): Promise<CloudFolder[]> {
-  const found = facts === null ? await linuxClouds(home) : await windowsClouds(env, facts);
-  const there = await Promise.all(found.map((each) => isFolder(each.path)));
-  const seen = new Set<string>();
-  return found.filter((each, index) => {
-    if (there[index] !== true || seen.has(each.path)) return false;
-    seen.add(each.path);
-    return true;
+  running: () => Promise<readonly string[]> = runningOnLinux,
+): Promise<CloudReport> {
+  const names = await running().catch((): readonly string[] => []);
+  const mounted = mountedClouds(await mountsOf());
+  const mounts = (program: CloudProgram): string[] =>
+    mounted.filter((each) => each.program === program).map((each) => each.path);
+  const settings = join(home, ".config", "onedrive");
+  const oneDrive = await ask(names.includes("onedrive"), async () => {
+    // The settings file is optional. What the program keeps after a sign-in is not.
+    const signedIn = await access(join(settings, "refresh_token")).then(
+      () => true,
+      () => false,
+    );
+    return signedIn ? [oneDriveSyncDir((await text(join(settings, "config"))) ?? "", home)] : [];
   });
+  return {
+    // Something that is mounted runs.
+    "google-drive": mounts("google-drive"),
+    onedrive: mounts("onedrive").length > 0 ? [...mounts("onedrive"), ...(oneDrive ?? [])] : oneDrive,
+    dropbox: await ask(names.includes("dropbox"), async () =>
+      dropboxPaths((await text(join(home, ".dropbox", "info.json"))) ?? "{}"),
+    ),
+  };
 }

@@ -35,6 +35,7 @@ function place(
     results: new Map(),
     online: null,
     role: () => "whole",
+    elsewhere: () => true,
     ...more,
   };
 }
@@ -83,4 +84,32 @@ test("a file that no place takes needs the person, and one that another place ha
   expect(state(place(null, 0, without("too-big")))).toBe("problem");
   expect(state(place(null, 0, without("too-big")), place(null, 0, whole))).toBe("safe");
   expect(state(place(null, 0, without("busy")))).toBe("safe");
+});
+
+test("a copy on the agent's own disk does not hide what the better place has not", () => {
+  const results = (skipped: readonly { path: string; reason: "too-big" }[]): Partial<PlaceFacts> => ({
+    results: new Map([["1", { problem: null, skipped }]]),
+  });
+  const near = place(null, 0, { ...results([]), elsewhere: () => false });
+  const github = place(null, 0, { ...results([{ path: "film.mp4", reason: "too-big" }]), kind: "github" });
+  expect(view([near, github]).state).toBe("problem");
+  expect(view([near, github]).agents[0]?.skipped).toHaveLength(1);
+  // A cloud program keeps the film online.
+  const online: Protection = { by: "online", program: "onedrive", chatsHere: false };
+  expect(view([near, github], online).state).toBe("safe");
+});
+
+test("the daily copies on this computer stay in sight while there are some", () => {
+  const here = place(null, 3, { kind: "computer", role: () => "none" });
+  const none: Protection = { by: "none", program: null, chatsHere: true };
+  expect(view([here], none).places).toHaveLength(1);
+  expect(view([here], none, []).places[0]?.lastCopyAt).not.toBeNull();
+  expect(view([{ ...here, copies: {} }], none).places).toEqual([]);
+});
+
+test("the chats alone are no copy of an agent", () => {
+  const chats = place(null, 0, { role: () => "chats", online: "onedrive" });
+  const seen = view([chats], { by: "online", program: "onedrive", chatsHere: false });
+  expect(seen.places[0]).toMatchObject({ home: true, lastCopyAt: null });
+  expect(seen.agents[0]?.lastCopyAt).toBeNull();
 });

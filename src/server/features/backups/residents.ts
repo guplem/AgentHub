@@ -32,6 +32,9 @@ const nothing: Scan = { files: new Map(), folders: new Set(), unread: [], away: 
 export const scanChats = (archive: ChatArchive | null, agentId: string): Promise<Scan> =>
   withChats(nothing, archive, agentId);
 
+export const hasResident = async (place: string, agentId: string): Promise<boolean> =>
+  (await stat(fullPath(`${join(folderOf(place), agentId)}.json`)).catch(() => null)) !== null;
+
 // Brings the chats of an agent in step. Writes only what changed: the cloud program sends each write.
 export async function copyChats(
   place: string,
