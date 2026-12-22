@@ -42,7 +42,7 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await expect(page.getByText("Setup bracelets is here")).toBeVisible();
   await press(page, "Continue");
 
-  await title(page, "Use it on your other devices");
+  await title(page, "Use it on other devices");
   await press(page, "Set up my phone");
   await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
   await fake(page, "needs_login");
@@ -93,7 +93,7 @@ test("what is left for later shows on the map, and another visit goes on at the 
   await other.close();
 
   await map.getByRole("button", { name: /Other devices/ }).click();
-  await title(page, "Use it on your other devices");
+  await title(page, "Use it on other devices");
 });
 
 test("a failed install says what to do, and the retry goes on", async ({ page }) => {
@@ -138,7 +138,7 @@ test("on a phone the ideas wait behind one line, only where they help", async ({
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
-  await title(page, "Use it on your other devices");
+  await title(page, "Use it on other devices");
   await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeHidden();
 });
 

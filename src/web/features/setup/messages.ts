@@ -50,7 +50,7 @@ export const messages = defineMessages({
     agentGotText: "At the end of the setup, you open your first chat with it.",
 
     phone: "Other devices",
-    phoneTitle: "Use it on your other devices",
+    phoneTitle: "Use it on other devices",
     phoneText:
       "Talk to your agents from your phone or another computer, anywhere, while this computer does the work. Have your phone at hand. It takes about ten minutes.",
     phoneStart: "Set up my phone",
@@ -131,7 +131,7 @@ export const messages = defineMessages({
     agentGotText: "Al final de la preparación abrirás tu primer chat con él.",
 
     phone: "Otros dispositivos",
-    phoneTitle: "Úsalo en tus otros dispositivos",
+    phoneTitle: "Úsalo en otros dispositivos",
     phoneText:
       "Habla con tus agentes desde el móvil o desde otro ordenador, estés donde estés, mientras este ordenador hace el trabajo. Ten el móvil a mano. Son unos diez minutos.",
     phoneStart: "Preparar mi móvil",
@@ -211,7 +211,7 @@ export const messages = defineMessages({
     agentGotText: "Al final de la preparació obriràs el teu primer xat amb ell.",
 
     phone: "Altres dispositius",
-    phoneTitle: "Fes-lo servir als teus altres dispositius",
+    phoneTitle: "Fes-lo servir en altres dispositius",
     phoneText:
       "Parla amb els teus agents des del mòbil o des d'un altre ordinador, siguis on siguis, mentre aquest ordinador fa la feina. Tingues el mòbil a mà. Són uns deu minuts.",
     phoneStart: "Prepara el meu mòbil",

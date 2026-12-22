@@ -63,9 +63,9 @@ export const messages = defineMessages({
     keepAwakeMissing:
       "Agent Hub no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador.",
     onlyHere: "Puedes cambiarlo en el ordenador donde funciona Agent Hub.",
-    loadFailed: "Estos ajustes no se han cargado. Comprueba la conexión e vuelve a intentarlo.",
+    loadFailed: "Estos ajustes no se han cargado. Comprueba la conexión y vuelve a intentarlo.",
     retry: "Volver a intentar",
-    saveFailed: "No se ha guardado el cambio. Comprueba la conexión e vuelve a intentarlo.",
+    saveFailed: "No se ha guardado el cambio. Comprueba la conexión y vuelve a intentarlo.",
     updates: "Actualizaciones",
     version: "Versión {version}",
     autoUpdate: "Actualizar automáticamente",
@@ -82,14 +82,14 @@ export const messages = defineMessages({
     upToDate: "Es la versión más nueva.",
     failing:
       "Agent Hub no se actualiza desde el día {when}. Lo sigue intentando solo. Si pasa una semana así, instálalo otra vez, igual que la primera. Tus agentes y tus ajustes se quedan.",
-    updateFailed: "La actualización no ha empezado. Comprueba la conexión e inténtalo de nuevo.",
+    updateFailed: "La actualización no ha empezado. Comprueba la conexión y vuelve a intentarlo.",
     development: "Esta copia funciona desde el código fuente, así que no se actualiza sola.",
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
     failingByHand:
       "L'actualització no funciona des del dia {when}. Comprova la connexió a internet i prem Actualitza ara.",
-    autostart: "Engega'l amb l'ordinador",
+    autostart: "Engega Agent Hub amb l'ordinador",
     autostartText: "Agent Hub s'engega sol quan encens l'ordinador, sense obrir cap finestra.",
     keepAwakeStopped:
       "Agent Hub ja no pot evitar que aquest ordinador s'adormi. Desactiva la suspensió a la configuració de l'ordinador. Després desactiva l'interruptor de dalt.",
