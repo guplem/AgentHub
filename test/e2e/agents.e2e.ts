@@ -9,7 +9,6 @@ async function openAgent(page: Page, name: string): Promise<void> {
   await page.goto("/");
   await tile(page, name).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  // An agent opens on its chats.
   await page.getByRole("tab", { name: "Files" }).click();
 }
 
@@ -97,7 +96,7 @@ test("the settings change the name, the trust, and remove the agent", async ({ p
   await page.getByRole("link", { name: "Agent settings" }).click();
   await page.getByLabel("Name").fill("E2E renamed");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Saved")).toBeVisible();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
   const colour = page.getByRole("radio", { name: "Purple", exact: true });
   const picture = page.getByRole("radio", { name: "Sport", exact: true });
