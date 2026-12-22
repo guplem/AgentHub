@@ -13,7 +13,7 @@ export const examples = {
   teacherAnswer1:
     "Fet. Les fraccions passen a divendres a primera hora, que és quan tenen el cap fresc. L'estona de lectura passa a dilluns.",
   teacherAsk2: "Perfecte. Passa-m'ho per imprimir.",
-  teacherAnswer2: "Aquí el tens, en una sola pàgina.",
+  teacherAnswer2: "Aquí ho tens, en una sola pàgina.",
   teacherRemembers: "Divendres a última hora no fas mates.",
   teacherFile: "Pla de la setmana",
   teacherDays: "Dl Dt Dc Dj Dv",

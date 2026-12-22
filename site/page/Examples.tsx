@@ -63,7 +63,7 @@ function Folder({ id }: { readonly id: ExampleId }): ReactNode {
   const { icon: Icon, color } = looks[id];
   const Sheet = sheets[id];
   return (
-    <article className={`folder tint-${color}`} id={`example-${id}`}>
+    <div className={`folder tint-${color}`} id={`example-${id}`}>
       <div className="folder__chat">
         <h3>
           <span className="avatar">
@@ -98,6 +98,6 @@ function Folder({ id }: { readonly id: ExampleId }): ReactNode {
           {t(keyOf(id, "Remembers"))}
         </p>
       </div>
-    </article>
+    </div>
   );
 }

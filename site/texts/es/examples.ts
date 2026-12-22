@@ -25,7 +25,8 @@ export const examples = {
 
   physioTab: "Fisioterapeuta",
   physioName: "Hojas de ejercicios",
-  physioAsk1: "Una hoja para hacer en casa: puente, flexión en la pared y elevación de talones. 3 veces 10.",
+  physioAsk1:
+    "Una hoja para hacer en casa: puente, flexión en la pared y elevación de talones. 3 series de 10.",
   physioAnswer1: "Hecho, con tus dibujos y letra grande. Al final he puesto tu frase de siempre.",
   physioAsk2: "Pon el puente al final.",
   physioAnswer2: "Cambiado. Tú eliges los ejercicios y yo hago el papeleo.",

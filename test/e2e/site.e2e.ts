@@ -79,6 +79,18 @@ test("a visitor picks an example, with the mouse and with the keys", async ({ pa
   await expect(page.locator("#example-assistant")).toBeVisible();
 });
 
+for (const language of languages)
+  test(`every tab of the examples in "${language}" shows its whole name at any width`, async ({ page }) => {
+    await page.goto(`${states.soon}${language}/`);
+    for (const width of [320, 390, 480, 640, 768, 860, 900, 1100]) {
+      await page.setViewportSize({ width, height: 800 });
+      const cut = await page
+        .locator(".tab")
+        .evaluateAll((tabs) => tabs.filter((tab) => tab.scrollWidth > tab.clientWidth).map((tab) => tab.id));
+      expect({ width, cut }).toEqual({ width, cut: [] });
+    }
+  });
+
 test("a computer with Windows gets its line, and copies it", async ({ browser }) => {
   const { page } = await open(browser, `${states.ready}en/`, {
     ...devices.computer,

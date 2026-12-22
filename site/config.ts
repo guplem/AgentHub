@@ -13,7 +13,7 @@ const tutorial = {
 
 export const links = {
   repository,
-  issues: `${repository}/issues/new`,
+  issues: `${repository}/issues`,
   maker: "https://triunitystudios.com/",
   license: `${repository}/blob/main/LICENSE`,
   installGuide: (language: Language): string => `${repository}/blob/main/docs/install/${language}.md`,

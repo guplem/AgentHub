@@ -71,7 +71,7 @@ export const facts = {
   q5: "I si no m'agrada?",
   a5: "El treus amb una línia. Les teves carpetes es queden on són, i també s'obren amb els programes de les empreses d'IA.",
   q6: "L'he d'actualitzar?",
-  a6: "No. S'actualitza sol quan cap agent està treballant. Ho pots desactivar.",
+  a6: "No. S'actualitza sol quan cap agent no està treballant. Ho pots desactivar.",
   q7: "Què sap de mi aquesta pàgina?",
   a7: "No comptem res. Aquesta pàgina no té galetes ni carrega res d'altres webs. Està allotjada a GitHub, que, com qualsevol web, pot veure des de quina connexió s'obre.",
 

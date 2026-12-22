@@ -37,6 +37,7 @@ function Head({
   title,
   script,
   assets,
+  noScriptTo,
 }: {
   readonly language: Language;
   // The way from the page to the folder of the site: "../" or "".
@@ -45,6 +46,8 @@ function Head({
   readonly title: string;
   readonly script?: string;
   readonly assets: Assets;
+  // Where a browser with no script goes.
+  readonly noScriptTo?: string;
 }): ReactNode {
   const { metaDescription, shareAlt } = texts[language];
   const share = `${siteAddress}share-${language}.png`;
@@ -87,6 +90,11 @@ function Head({
         dangerouslySetInnerHTML={{ __html: `${fontFace(`${up}assets/${assets.font.name}`)}${assets.css}` }}
       />
       {script !== undefined && <script dangerouslySetInnerHTML={{ __html: script }} />}
+      {noScriptTo !== undefined && (
+        <noscript>
+          <meta httpEquiv="refresh" content={`0;url=${noScriptTo}`} />
+        </noscript>
+      )}
     </head>
   );
 }
@@ -136,11 +144,16 @@ function LanguageLinks({ to }: { readonly to: (language: Language) => string }):
 export function renderRootPage(assets: Assets): string {
   return html(
     <html lang="en">
-      <Head language="en" up="" path="" title={texts.en.metaTitle} script={pickScript} assets={assets} />
+      <Head
+        language="en"
+        up=""
+        path=""
+        title={texts.en.metaTitle}
+        script={pickScript}
+        assets={assets}
+        noScriptTo="en/"
+      />
       <body className="gate">
-        <noscript>
-          <meta httpEquiv="refresh" content="0;url=en/" />
-        </noscript>
         <main>
           <Logo size={72} />
           <h1>Agent Hub</h1>
