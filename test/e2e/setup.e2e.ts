@@ -445,7 +445,7 @@ test("a folder on the same disk says so, and another disk warns before it holds 
 test("settings run the setup again", async ({ page }) => {
   await endSetup(page);
   await page.goto("/settings");
-  await press(page, "Run the setup again");
+  await page.locator('[data-area="setup"]').click();
   // No first words: this person has a helper already.
   await title(page, "Which AI do you want to use?");
 });

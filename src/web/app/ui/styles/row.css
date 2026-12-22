@@ -40,8 +40,8 @@
   flex: none;
   width: var(--target);
   height: var(--target);
-  max-width: 40px;
-  max-height: 40px;
+  max-width: 36px;
+  max-height: 36px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
