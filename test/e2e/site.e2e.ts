@@ -82,6 +82,7 @@ test("a visitor picks an example, with the mouse and with the keys", async ({ pa
 for (const language of languages)
   test(`every tab of the examples in "${language}" shows its whole name at any width`, async ({ page }) => {
     await page.goto(`${states.soon}${language}/`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const width of [320, 390, 480, 640, 768, 860, 900, 1100]) {
       await page.setViewportSize({ width, height: 800 });
       const cut = await page

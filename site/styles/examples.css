@@ -151,8 +151,12 @@
 
   .tab {
     gap: 6px;
-    padding-inline: 10px 6px;
+    padding-inline: 8px 4px;
     font-size: 0.8438rem;
+  }
+
+  .tab svg {
+    width: 16px;
   }
 }
 
