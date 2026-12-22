@@ -28,11 +28,13 @@ import { PlaceFailure, Stopped } from "./problems.ts";
 import {
   checkParent,
   idle,
+  keepLeftOut,
   exists,
   freeFolder,
   problemOf,
   removeFolder,
   RestoreFailure,
+  safetyName,
 } from "./restore-files.ts";
 import { fullPath, scanFolder } from "./scan.ts";
 import type { Turns } from "./turns.ts";
@@ -51,6 +53,7 @@ interface Job {
   readonly copy: FoundAgent;
   readonly day: string | null;
   readonly signal: AbortSignal;
+  readonly language: RestoreBody["language"];
 }
 
 export class Restorer {
@@ -136,7 +139,13 @@ export class Restorer {
       undoMark.run = this.#services.activity.mark("working");
       this.#cancel = new AbortController();
       this.#set({ ...idle, state: "running", name: copy.name, canCancel: true });
-      const job: Job = { source, copy, day: body.day, signal: this.#cancel.signal };
+      const job: Job = {
+        source,
+        copy,
+        day: body.day,
+        signal: this.#cancel.signal,
+        language: body.language,
+      };
       const parent = body.to.kind === "new" ? body.to.parent : "";
       void this.#turns
         .run(() =>
@@ -242,7 +251,7 @@ export class Restorer {
             await copyFile(fullPath(agent.folder, path), fullPath(stage, path));
           }
         }
-        await this.#replace(stage, agent, parent);
+        await this.#replace(stage, agent, job.language);
       }
       await chats?.show(agent);
     } catch (error) {
@@ -267,28 +276,18 @@ export class Restorer {
       if (moved) await rename(fullPath(aside), fullPath(agent.folder)).catch(() => undefined);
       throw error;
     }
-    if (moved) await this.#keepLeftOut(aside, agent.folder);
+    if (moved) await keepLeftOut(aside, agent.folder);
     this.#manager.halfRestored = null;
     await this.#replacing.write(null);
   }
 
-  // Brings back what a backup leaves out, such as `.git`, to the top of the folder.
-  async #keepLeftOut(from: string, to: string): Promise<void> {
-    for (const name of await readdir(fullPath(from)).catch(() => [])) {
-      if (!(await exists(join(to, name)))) {
-        await rename(fullPath(join(from, name)), fullPath(join(to, name))).catch(() => undefined);
-      }
-    }
-    await removeFolder(from);
-  }
-
   // Keeps a safety copy, then replaces the files. All or nothing: a file that cannot be replaced
   // brings everything back.
-  async #replace(stage: string, agent: Agent, parent: string): Promise<void> {
+  async #replace(stage: string, agent: Agent, language: Job["language"]): Promise<void> {
     const work = `${stage} work`;
     const safetyCopy = await freeFolder(
-      parent,
-      `${basename(agent.folder)} (before ${dayOf(this.#services.now())})`,
+      dirname(agent.folder),
+      safetyName(basename(agent.folder), dayOf(this.#services.now()), language),
     );
     const kept = await mirror(agent.folder, safetyCopy, await scanFolder(agent.folder), { work }).catch(
       async (error: unknown) => {

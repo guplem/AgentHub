@@ -41,10 +41,43 @@ export function matchingAgent(found: FoundAgent, agents: readonly Agent[]): Agen
   return named.length === 1 ? (named[0] ?? null) : null;
 }
 
-export function restoreBody(choices: RestoreChoices, to: RestoreBody["to"]): RestoreBody | null {
+// The agents of the list that have no copy in a backup.
+export function missingFrom<A extends Pick<Agent, "id" | "name">>(
+  found: readonly FoundAgent[],
+  agents: readonly A[],
+): A[] {
+  const known = new Set(agents.map((agent) => agent.id));
+  const ids = new Set(found.map((copy) => copy.agentId));
+  // A copy of an agent that is no longer in the list may be of one that was added again.
+  const loose = new Set(
+    found
+      .filter((copy) => copy.agentId === null || !known.has(copy.agentId))
+      .map((copy) => copy.name.toLowerCase()),
+  );
+  return agents.filter((agent) => !ids.has(agent.id) && !loose.has(agent.name.toLowerCase()));
+}
+
+const plainName = (name: string): string => name.trim().toLowerCase();
+
+// The names that more than one agent has, in lower case.
+export function repeatedNames(agents: readonly { readonly name: string }[]): ReadonlySet<string> {
+  const names = agents.map((agent) => plainName(agent.name));
+  return new Set(names.filter((name, index) => names.indexOf(name) !== index));
+}
+export const isRepeated = (names: ReadonlySet<string>, name: string): boolean => names.has(plainName(name));
+
+// The days to offer. One that holds the same as the newest copy says nothing new.
+export const earlierDays = (agent: FoundAgent): readonly string[] =>
+  agent.copiedAt === null ? agent.days : agent.days.filter((day) => day !== agent.sameAsNewest);
+
+export function restoreBody(
+  choices: RestoreChoices,
+  to: RestoreBody["to"],
+  language: RestoreBody["language"],
+): RestoreBody | null {
   const { source, agent, day } = choices;
   if (source === null || agent === null || day === undefined) return null;
-  return { source, key: agent.key, day, to };
+  return { source, key: agent.key, day, to, language };
 }
 
 // A day such as "2026-12-21" in words: "yesterday", "Monday 14 December".

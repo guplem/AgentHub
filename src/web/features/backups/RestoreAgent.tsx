@@ -16,15 +16,8 @@ import { Button, Card, Icon, Progress, Spinner, Steps } from "../../app/ui/index
 import { agentPath } from "../agents/index.tsx";
 import { useAgo, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
-import {
-  dayText,
-  goBack,
-  noChoices,
-  restoreBody,
-  stepCount,
-  stepOf,
-  type RestoreChoices,
-} from "./restore-flow.ts";
+import { dayText, noChoices, restoreBody, stepCount, stepOf } from "./restore-flow.ts";
+import { useRestoreHistory } from "./restore-history.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { AgentStep, CopyStep, LoadFailed, WhereStep } from "./RestoreSteps.tsx";
 import { ToStep } from "./RestoreTo.tsx";
@@ -157,7 +150,7 @@ export function RestoreAgent({
   // How many news came. An answer that is older than the last one says nothing new.
   const news = useRef(0);
   const steps = useRef<HTMLDivElement>(null);
-  const [choices, setChoices] = useState<RestoreChoices>({ ...noChoices, source: from });
+  const { choices, answer, back, reset, close } = useRestoreHistory({ ...noChoices, source: from });
   const [error, setError] = useState<string | null>(null);
   const { step, number } = stepOf(choices);
   // The button that was pressed is gone in the next step, so the keyboard goes to the new question.
@@ -187,19 +180,20 @@ export function RestoreAgent({
     if (envelope.type === streamReset.type) load();
   });
   const start = async (to: RestoreBody["to"]): Promise<void> => {
-    const body = restoreBody(choices, to);
+    const body = restoreBody(choices, to, language);
     if (body === null) return;
     setError(null);
     const before = news.current;
     try {
       const value = await api.post("/api/backups/restore", body, RestoreStatus);
+      close();
       if (news.current === before) setStatus(value);
     } catch (failure) {
       setError(tBackups(errorKey(failure)));
     }
   };
   const again = (fresh: boolean): void => {
-    if (fresh) setChoices(noChoices);
+    if (fresh) reset(noChoices);
     api.delete("/api/backups/restore", RestoreStatus).then(setStatus, load);
   };
   if (status === null) return failed ? <LoadFailed onRetry={load} /> : <Spinner />;
@@ -213,15 +207,17 @@ export function RestoreAgent({
   const words = { today: t("today"), yesterday: t("yesterday") };
   const copiedAt = agent?.copiedAt ?? null;
   const newest = copiedAt === null ? "" : ago(copiedAt);
-  const when = typeof day === "string" ? dayText(day, new Date(), language, words) : newest;
+  const past = typeof day === "string" ? dayText(day, new Date(), language, words) : null;
+  const when = past ?? newest;
+  const title = t(stepTitles[step], { name: agent?.name ?? "", copy: past ?? t("newestShort") });
   return (
-    <div className="stack" ref={steps} tabIndex={-1} role="group" aria-label={t(stepTitles[step])}>
-      <Steps current={number} total={stepCount} title={t(stepTitles[step])} />
+    <div className="stack" ref={steps} tabIndex={-1} role="group" aria-label={title}>
+      <Steps current={number} total={stepCount} title={title} />
       {step === "where" && (
         <WhereStep
           view={view}
           onPick={(picked) => {
-            setChoices({ ...noChoices, source: picked });
+            answer({ ...noChoices, source: picked });
           }}
         />
       )}
@@ -229,18 +225,17 @@ export function RestoreAgent({
         <AgentStep
           source={source}
           onPick={(picked) => {
-            setChoices({ ...choices, agent: picked });
+            answer({ ...choices, agent: picked });
           }}
-          onBack={() => {
-            setChoices(noChoices);
-          }}
+          view={view}
+          onBack={back}
         />
       )}
       {step === "copy" && agent !== null && (
         <CopyStep
           agent={agent}
           onPick={(picked) => {
-            setChoices({ ...choices, day: picked });
+            answer({ ...choices, day: picked });
           }}
         />
       )}
@@ -254,7 +249,7 @@ export function RestoreAgent({
             icon="chevron-left"
             onClick={() => {
               setError(null);
-              setChoices(goBack(choices));
+              back();
             }}
           >
             {t("goBack")}

@@ -6,6 +6,7 @@ import { FoundBackup, RestoreStatus, type FoundAgent } from "../../../../../src/
 import { rootOf } from "../../../../../src/server/features/backups/place.ts";
 import { zipFolder } from "../../../../../src/server/features/backups/zip.ts";
 import { put, read, tempFolder } from "./disk.ts";
+import { safetyName } from "../../../../../src/server/features/backups/restore-files.ts";
 import { stagePrefix } from "../../../../../src/server/features/backups/restore.ts";
 import { startHub, type Hub } from "./hub.ts";
 
@@ -119,6 +120,25 @@ test("a restore over an agent brings the old files back and keeps what it replac
   expect((await readdir(dirname(agent.folder))).filter((name) => name.startsWith("."))).toEqual([]);
   // The live copy follows.
   await hub.until(async () => (await read(join(hub.backup, "Clase de 3º")))["memory/año.md"] === "one");
+});
+
+test("a day that holds the same as the newest copy says so, and an earlier copy of today does not", async () => {
+  const agent = await backedUp();
+  const [first] = await find();
+  expect(first?.sameAsNewest).toBe(first!.days[0]);
+  await put(agent.folder, { "extra.md": "x" });
+  await hub.until(async () => (await read(join(hub.backup, "Clase de 3º")))["extra.md"] === "x");
+  await hub.until((view) => view.state === "safe");
+  const [later] = await find();
+  expect(later?.days).toEqual(first!.days);
+  expect(later?.sameAsNewest).toBeNull();
+});
+
+test("the folder with what an agent had before speaks the person's language", () => {
+  const day = "2026-12-22";
+  expect(safetyName("Clase", day, "en")).toBe("Clase (before 2026-12-22)");
+  expect(safetyName("Clase", day, "es")).toBe("Clase (antes del 2026-12-22)");
+  expect(safetyName("Clase", day, "ca")).toBe("Clase (abans del 2026-12-22)");
 });
 
 test("an agent whose folder is gone comes back in its place", async () => {

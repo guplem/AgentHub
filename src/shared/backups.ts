@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AgentColor } from "./agent-colors.ts";
-import { AgentIcon } from "./agents.ts";
+import { AgentIcon, agentLanguages } from "./agents.ts";
 import { defineEvent } from "./events.ts";
 import { AgentsHome, Protection, SyncProgram } from "./protection.ts";
 
@@ -172,6 +172,8 @@ export const FoundAgent = z.object({
   copiedAt: z.string().nullable(),
   // The days with a daily copy, newest first, such as "2026-12-21".
   days: z.array(z.string()),
+  // The day of `days` whose copy holds the same as the newest one. Null when each day differs from it.
+  sameAsNewest: z.string().nullable(),
 });
 export type FoundAgent = z.infer<typeof FoundAgent>;
 
@@ -192,6 +194,8 @@ export const RestoreBody = z.object({
     // In place of what an agent holds now. A safety copy of that is made first.
     z.object({ kind: z.literal("over"), agentId: z.string().min(1) }),
   ]),
+  // The language of the page, for the name of the safety copy's folder.
+  language: z.enum(agentLanguages).default("en"),
 });
 export type RestoreBody = z.infer<typeof RestoreBody>;
 

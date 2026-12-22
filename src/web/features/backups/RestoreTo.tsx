@@ -6,7 +6,7 @@ import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { FolderWay, useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Button, Dialog, Spinner } from "../../app/ui/index.ts";
-import { matchingAgent } from "./restore-flow.ts";
+import { isRepeated, matchingAgent, repeatedNames } from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { LoadFailed, mark, Option } from "./RestoreSteps.tsx";
 
@@ -47,13 +47,15 @@ export function ToStep({
     agent,
     agents.data.map((entry) => entry.agent),
   );
+  const twins = repeatedNames(agents.data.map((entry) => entry.agent));
+  const overText = same === null ? "" : t("overText", { name: same.name });
   return (
     <div className="backups-options">
       {same !== null && (
         <Option
           icon={<AgentAvatar color={same.color} icon={same.icon} />}
           title={t("over", { name: same.name })}
-          note={t("overText", { name: same.name })}
+          note={isRepeated(twins, same.name) ? `${way(same.folder)}. ${overText}` : overText}
           onClick={() => {
             setAsking(same);
           }}
