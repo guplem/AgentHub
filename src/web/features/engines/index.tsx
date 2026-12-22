@@ -90,7 +90,11 @@ function EnginesPage({ rest }: PageProps): ReactNode {
       {engine === undefined ? (
         <List engines={engines} />
       ) : (
-        <EngineSetup engine={engine} defaultEngine={engines.defaultEngine} logo={false} />
+        <EngineSetup
+          engine={engine}
+          defaultEngine={engineInUse(engines.list, engines.defaultEngine)}
+          logo={false}
+        />
       )}
     </section>
   );

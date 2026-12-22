@@ -48,7 +48,8 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
       .validate(engine.name)
       .catch((): ValidateResult => ({ ok: false, problem: "failed", detail: "" }));
     if (!here.current) return;
-    if (guided && answer.ok) await choose();
+    // Also the one that the agents use only because it was ready first: another AI then never takes over.
+    if (answer.ok && (guided || defaultEngine === engine.name)) await choose();
     setResult(answer);
   };
   // One check per visit, also when React mounts twice.
