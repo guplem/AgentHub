@@ -208,7 +208,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 ### The first-run setup
 
-- `src/shared/setup.ts` holds the progress and `changeSetup`, the only place that says which part comes next. The server feature `setup` keeps it, so another device goes on with it (`GET` and `POST /api/setup`, `setup.changed`). Only the AI cannot be left for later. A copy that has an agent and a default AI counts as finished.
+- `src/shared/setup.ts` holds the progress and `changeSetup`, the only place that says which part comes next. The server feature `setup` keeps it, so another device goes on with it (`GET` and `POST /api/setup`, `setup.changed`). An open page keeps its own place, so a step on another device never closes a form. Only the AI cannot be left for later. A copy that has an agent and a default AI counts as finished.
 - The web feature (`src/web/features/setup/`) shows it at `/setup`. Its overlay opens it on a visit that starts at `/`, until it is finished. A `WebFeature` with `focus: true` shows its page with no menu.
 - Each part embeds the pieces of another feature: `EnginePicker` and `EngineSetup`, `CreateAgent`, `AddFolder` and `RestoreAgent` (`onCreated`, `onAdded` and `onRestored` say what comes next), `RemoteSetup`, `BackupsSetup` and `ComputerSettings`. Change a step in its own feature, so settings and the setup stay the same.
 - The demo has been set up. A spec or a capture starts it again with `startSetup` and ends it with `endSetup` (`test/e2e/setup-demo.ts`).
