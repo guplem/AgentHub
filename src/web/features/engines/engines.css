@@ -109,3 +109,74 @@
   flex-shrink: 0;
   margin-top: 0.2em;
 }
+
+/* The AI of one agent: one row per choice. */
+.engine-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.engine-rows__legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 700;
+}
+
+.engine-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.engine-row:has(.engine-row__input:checked) {
+  border-color: transparent;
+  background: var(--accent-soft);
+}
+
+.engine-row:has(.engine-row__input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.engine-row__choice {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: flex-start;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.engine-row__input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.engine-row__words {
+  display: flex;
+  flex-direction: column;
+}
+
+.engine-row__name {
+  font-weight: 700;
+}
+
+.engine-row__setup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}

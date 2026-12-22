@@ -149,6 +149,7 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
       )}
       {step.step === "open-url" && (
         <div className="stack">
+          {engine.name === "codex" && step.code !== null && <p>{t("codexCodeFirst")}</p>}
           {/* Where to open it comes first: a page that only this computer can finish is no use on a phone. */}
           <p>{step.where === "this-computer" ? t("thisComputer") : t("anyDevice")}</p>
           <a

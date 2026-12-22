@@ -3,6 +3,14 @@ import { defineMessages } from "../../app/i18n/index.ts";
 export const messages = defineMessages({
   en: {
     healthNone: "No AI is ready for your agents",
+    agentAi: "AI that runs it",
+    agentSame: "The same as all my agents",
+    agentSameNow: "Now it is {name}.",
+    agentSameNone: "You have not set one up yet.",
+    prepare: "Set it up",
+    prepareName: "Set up {name}",
+    codexCodeFirst:
+      "First allow it once: in ChatGPT, open Settings, then Security, and turn on signing in with a device code. Then open the page below.",
     healthNoneText: "An agent needs an AI program to think and to answer you.",
     healthNoneFix: "Set up the AI",
     healthLogin: "{name} asks you to log in again",
@@ -85,6 +93,14 @@ export const messages = defineMessages({
   },
   es: {
     healthNone: "No hay ninguna IA lista para tus agentes",
+    agentAi: "IA que lo hace funcionar",
+    agentSame: "La misma que todos mis agentes",
+    agentSameNow: "Ahora es {name}.",
+    agentSameNone: "Todavía no has preparado ninguna.",
+    prepare: "Prepararlo",
+    prepareName: "Preparar {name}",
+    codexCodeFirst:
+      "Antes tienes que permitirlo una vez: en ChatGPT, abre Configuración, después Seguridad, y activa el inicio de sesión con código de dispositivo. Luego abre la página de abajo.",
     healthNoneText: "Un agente necesita un programa de IA para pensar y responderte.",
     healthNoneFix: "Preparar la IA",
     healthLogin: "{name} te pide que inicies sesión otra vez",
@@ -168,6 +184,14 @@ export const messages = defineMessages({
   },
   ca: {
     healthNone: "No hi ha cap IA a punt per als teus agents",
+    agentAi: "IA que el fa funcionar",
+    agentSame: "La mateixa que tots els meus agents",
+    agentSameNow: "Ara és {name}.",
+    agentSameNone: "Encara no n'has preparat cap.",
+    prepare: "Preparar-lo",
+    prepareName: "Preparar {name}",
+    codexCodeFirst:
+      "Abans ho has de permetre una vegada: a ChatGPT, obre Configuració, després Seguretat, i activa l'inici de sessió amb codi de dispositiu. Després obre la pàgina de sota.",
     healthNoneText: "Un agent necessita un programa d'IA per pensar i respondre't.",
     healthNoneFix: "Preparar la IA",
     healthLogin: "{name} et demana que tornis a iniciar sessió",
