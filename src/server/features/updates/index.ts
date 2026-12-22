@@ -125,6 +125,10 @@ export function createUpdatesFeature(options: UpdatesOptions = {}): ServerFeatur
         requireThisComputer(request);
         return updaterOf(services).startUpdateNow();
       }),
+      post("/api/updates/check", z.unknown(), ({ request }) => {
+        requireThisComputer(request);
+        return updaterOf(services).startCheckNow();
+      }),
       patch("/api/updates/settings", UpdatesSettingsChange, async ({ body, request }) => {
         requireThisComputer(request);
         await settings(services).update((current) => ({

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AgentColor } from "./agent-colors.ts";
-import { AgentIcon } from "./agents.ts";
+import { AgentIcon, agentLanguages } from "./agents.ts";
 import { defineEvent } from "./events.ts";
 import { AgentsHome, Protection, SyncProgram } from "./protection.ts";
 
@@ -51,6 +51,8 @@ export const BackupPlace = z.object({
   copying: z.object({ agent: z.string(), done: z.number().int(), total: z.number().int() }).nullable(),
   // True while some agent waits for its copy here.
   waiting: z.boolean(),
+  // It works now, or looks whether it can. An old problem stays until that ends.
+  trying: z.boolean(),
   // When this place last had a full and current copy of an agent.
   lastCopyAt: z.string().nullable(),
   // When this place last had the chats of an agent whose files are in the same cloud.
@@ -59,6 +61,10 @@ export const BackupPlace = z.object({
   online: SyncProgram.nullable(),
   // True when every agent here lives in the same cloud, so this place keeps only their chats.
   home: z.boolean(),
+  // The person must do something about its problem. A disk that is away for a day needs nothing.
+  needsPerson: z.boolean(),
+  // Every agent that is copied has a current copy here, away from its own disk.
+  complete: z.boolean(),
 });
 export type BackupPlace = z.infer<typeof BackupPlace>;
 
@@ -172,6 +178,8 @@ export const FoundAgent = z.object({
   copiedAt: z.string().nullable(),
   // The days with a daily copy, newest first, such as "2026-12-21".
   days: z.array(z.string()),
+  // The day of `days` whose copy holds the same as the newest one. Null when each day differs from it.
+  sameAsNewest: z.string().nullable(),
 });
 export type FoundAgent = z.infer<typeof FoundAgent>;
 
@@ -192,6 +200,8 @@ export const RestoreBody = z.object({
     // In place of what an agent holds now. A safety copy of that is made first.
     z.object({ kind: z.literal("over"), agentId: z.string().min(1) }),
   ]),
+  // The language of the page, for the name of the safety copy's folder.
+  language: z.enum(agentLanguages).default("en"),
 });
 export type RestoreBody = z.infer<typeof RestoreBody>;
 

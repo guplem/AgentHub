@@ -64,7 +64,7 @@ const current = (ids: readonly string[]): Promise<unknown> =>
   });
 
 async function restore(
-  body: Omit<RestoreBody, "source" | "day">,
+  body: Pick<RestoreBody, "key" | "to">,
   source: unknown = null,
 ): Promise<RestoreStatus> {
   const from = source ?? { kind: "folder", path: hub.place };

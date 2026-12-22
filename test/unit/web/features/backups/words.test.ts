@@ -44,10 +44,13 @@ function place(change: Partial<BackupPlace> = {}): BackupPlace {
     problem: null,
     copying: null,
     waiting: false,
+    trying: false,
     lastCopyAt: "2026-12-21T11:00:00.000Z",
     lastChatsAt: null,
     online: null,
     home: false,
+    needsPerson: false,
+    complete: false,
     ...change,
   };
 }

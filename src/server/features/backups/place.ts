@@ -29,6 +29,8 @@ export const CopyRecord = z.object({
   copiedAt: z.string().nullable(),
   // When the newest daily copy was made.
   historyAt: z.string().nullable(),
+  // True while the live copy changes. It stays when a copy broke off: then the live copy is a mix.
+  changing: z.boolean().optional(),
 });
 export type CopyRecord = z.infer<typeof CopyRecord>;
 
@@ -226,9 +228,11 @@ export async function copyLive(
       engine: agent.engine,
     };
     const record: CopyRecord = { copiedAt: null, historyAt: null, ...before, ...about };
+    let saved = before;
     const save = async (next: CopyRecord): Promise<void> => {
-      if (JSON.stringify(next) !== JSON.stringify(before)) {
+      if (JSON.stringify(next) !== JSON.stringify(saved)) {
         await writeFileAtomic(fullPath(recordFile(root, folder)), `${JSON.stringify(next, null, 2)}\n`);
+        saved = next;
       }
     };
     // The record comes first, so a first copy that breaks off keeps its folder.
@@ -236,9 +240,12 @@ export async function copyLive(
     const result = await mirror(agent.folder, liveFolder(root, folder), want, {
       ...options,
       work: workFolder(root, agent.id),
+      onChange: () => save({ ...record, changing: true }),
     });
     const changed = result.copied > 0 || result.removed > 0 || record.copiedAt === null;
-    if (changed) await save({ ...record, copiedAt: now.toISOString() });
+    const { changing, ...whole } = record;
+    const copiedAt = changed || changing === true ? now.toISOString() : record.copiedAt;
+    await save({ ...whole, copiedAt });
     return { ...result, folder };
   } catch (error) {
     if (error instanceof Stopped || error instanceof AgentFailure) throw error;

@@ -71,8 +71,9 @@ export const RemoteStatus = z.object({
   account: z.string().nullable(),
   // What Tailscale said when a step failed, as a detail under a plain text.
   problem: z.string().nullable(),
-  // A known cause with its own help: on Linux, Tailscale lets only its operator change it.
-  hint: z.enum(["operator"]).nullable(),
+  // A refused permission, with its own help. "operator": on Linux, Tailscale lets only its operator
+  // change it. "account": elsewhere, another account of the computer holds Tailscale.
+  hint: z.enum(["operator", "account"]).nullable(),
   // Agent Hub asks Tailscale for a sign-in link now.
   busy: z.boolean(),
   // Remote access worked before, and has been away for some minutes. A setup that was never finished

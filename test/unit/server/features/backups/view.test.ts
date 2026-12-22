@@ -31,6 +31,7 @@ function place(
     problem,
     copying: null,
     waiting: false,
+    trying: false,
     copies: at === null ? {} : { "1": at.toISOString() },
     chats: {},
     results: new Map(),
@@ -148,4 +149,46 @@ test("an agent that is online shows the time of the copy on this computer", () =
 test("a newer copy on the agent's own disk does not hide that the better one is old", () => {
   const seen = view([place(null, 0, { elsewhere: () => false }), place("offline", 5)]);
   expect(seen.agents[0]?.lastCopyAt).toBe("2026-12-16T12:00:00.000Z");
+});
+
+test("a place is complete only with a current copy of every agent on another disk", () => {
+  const agents = [agent, { ...agent, id: "2" }, { ...agent, id: "3", backup: false }];
+  const at = now.toISOString();
+  const good = { problem: null, skipped: [] };
+  const results: PlaceFacts["results"] = new Map([
+    ["1", good],
+    ["2", good],
+  ]);
+  const complete = (
+    more: Partial<PlaceFacts>,
+    copies: Record<string, string> = { "1": at, "2": at },
+  ): boolean => view([place(null, 0, { copies, results, ...more })], copied, agents).places[0]!.complete;
+  expect(complete({})).toBe(true);
+  expect(complete({}, { "1": at })).toBe(false);
+  expect(complete({ elsewhere: (id) => id === "1" })).toBe(false);
+  expect(complete({ waiting: true })).toBe(false);
+  expect(complete({ problem: "offline" })).toBe(false);
+  const result = (problem: "empty" | null, reason?: "secret" | "busy"): Partial<PlaceFacts> => ({
+    results: new Map([
+      ...results,
+      ["1", { problem, skipped: reason === undefined ? [] : [{ path: "a", reason }] }],
+    ]),
+  });
+  expect(complete(result(null))).toBe(true);
+  expect(complete(result("empty"))).toBe(false);
+  // Nobody looked yet, such as right after a start.
+  expect(complete({ results: new Map() })).toBe(false);
+  // The full disk may be the only place with that file.
+  expect(complete(result(null, "secret"))).toBe(false);
+});
+
+test("a place says itself whether it needs the person", () => {
+  const needs = (problem: PlaceProblem | null, days: number): boolean =>
+    view([place(problem, days)]).places[0]!.needsPerson;
+  expect([needs(null, 0), needs("offline", 1), needs("offline", 20), needs("full", 0)]).toEqual([
+    false,
+    false,
+    true,
+    true,
+  ]);
 });

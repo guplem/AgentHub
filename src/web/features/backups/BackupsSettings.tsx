@@ -37,7 +37,7 @@ export function BackupsSettings(): ReactNode {
   if (view === undefined) return <Loading backups={backups} />;
   return (
     <>
-      <StateCard view={view} />
+      <StateCard view={view} onChange={backups.set} />
       <HomeCard view={view} />
       <Card>
         <div className="stack">

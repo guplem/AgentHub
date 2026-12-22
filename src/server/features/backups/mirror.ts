@@ -18,6 +18,8 @@ export interface MirrorOptions {
   readonly all?: boolean;
   // Copies one file. A test makes it fail.
   readonly copy?: (from: string, to: string) => Promise<void>;
+  // Runs before the first change to a file that `target` has or gets. Nothing changes when it fails.
+  readonly onChange?: () => Promise<void>;
   // Removes one file that is gone from the source. A test makes it fail.
   readonly remove?: (path: string) => Promise<void>;
 }
@@ -255,6 +257,12 @@ export async function mirror(
     await mkdir(fullPath(target), { recursive: true });
     const have = await scanTarget(target);
 
+    const changed = [...want.files]
+      .filter(([path, file]) => options.all === true || !sameFile(file, have.files.get(path)))
+      .sort(([a], [b]) => (a < b ? -1 : 1));
+    if (changed.length > 0 || [...have.files.keys()].some((path) => !want.files.has(path)))
+      await options.onChange?.();
+
     // A file where a folder must go, or the other way round.
     for (const path of want.folders) {
       if (have.files.has(path)) await removeAny(fullPath(target, path));
@@ -262,9 +270,6 @@ export async function mirror(
         if (!nameCodes.has(codeOf(error))) throw error;
       });
     }
-    const changed = [...want.files]
-      .filter(([path, file]) => options.all === true || !sameFile(file, have.files.get(path)))
-      .sort(([a], [b]) => (a < b ? -1 : 1));
     let copied = 0;
     let done = 0;
     let removed = 0;

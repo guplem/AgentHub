@@ -32,5 +32,14 @@ export const screens: readonly Screen[] = [
   { name: "connect-install", path: "/connect", prepare: stage("missing") },
   { name: "connect-sign-in", path: "/connect", prepare: stage("needs_login"), after: resetTailscale },
   { name: "connect-failed", path: "/connect", prepare: stage("refused"), after: resetTailscale },
+  {
+    name: "connect-not-found",
+    path: "/connect",
+    prepare: async (page: Page): Promise<void> => {
+      await stage("missing")(page);
+      await page.locator(".remote-actions button").click();
+      await page.locator(".remote-look").waitFor();
+    },
+  },
   { name: "connect-ready", path: "/connect", prepare: stage("ready"), after: resetTailscale },
 ];

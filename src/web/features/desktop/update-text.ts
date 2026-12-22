@@ -13,6 +13,7 @@ export type UpdateLine =
   | "restarting"
   | "restartNeeded"
   | "failing"
+  | "available"
   | "upToDate"
   | null;
 
@@ -29,7 +30,25 @@ export function updateLine(status: UpdatesStatus, now: number): UpdateLine {
   if (status.phase === "waiting") return "waiting";
   if (status.phase === "restarting") return "restarting";
   if (status.phase === "restart_needed") return "restartNeeded";
+  // With automatic updates off, the person can install it: that comes before any older failure.
+  if (status.available && !status.auto) return "available";
   if (failsForLong(status, now)) return "failing";
+  if (status.available) return "available";
   if (status.latest !== null && status.latest === status.current) return "upToDate";
   return null;
+}
+
+// The answer to "Check for updates". `before` is the last check when the person pressed it. Null when
+// the line of the updates tells it already, such as a version that installs now, or one that is ready.
+// `installs`: the press installs a new version, so a failure to install is its answer.
+export function checkOutcome(
+  status: UpdatesStatus,
+  before: string | null,
+  installs = true,
+): "looking" | "newest" | "failed" | "installFailed" | null {
+  if (status.phase !== "idle" && status.phase !== "checking") return null;
+  if (status.phase === "checking" || status.lastCheckAt === before) return "looking";
+  if (status.failedAt === "check") return "failed";
+  if (status.failedAt === "install") return installs ? "installFailed" : null;
+  return status.available ? null : "newest";
 }
