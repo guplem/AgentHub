@@ -1,4 +1,4 @@
-/* The first-run setup. On a phone: the map as a row, the part, then the ideas. */
+/* The first-run setup. On a phone: the map as a row, the part, then one line that opens the ideas. */
 .setup {
   display: flex;
   flex-direction: column;
@@ -29,7 +29,6 @@
 }
 
 /* A quiet button starts where the text starts. */
-.setup__leave,
 .setup-start.ui-button--ghost {
   margin-left: calc(-1 * var(--space-3));
 }
@@ -53,23 +52,28 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-1);
-  max-width: 420px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.setup-map__list > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .setup-map__part {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 48px;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
   min-height: 48px;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
   background: none;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -102,13 +106,35 @@
   color: var(--accent-ink);
 }
 
-/* On a phone the names are only for a screen reader: the title below names the part. */
 .setup-map__words {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  font-size: clamp(10.5px, 3vw, var(--text-xs));
+  line-height: 1.25;
+}
+
+.setup-map__short {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.setup-map__part[aria-current="step"] .setup-map__short {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+/* A phone has room for the short names, and for the state only where the person must see it. */
+.setup-map__name,
+.setup-map__state {
+  display: none;
+}
+
+.setup-map__part[data-state="skipped"] .setup-map__state {
+  display: block;
+  color: var(--muted);
+  font-style: italic;
 }
 
 /* The choices of a step. */
@@ -164,7 +190,7 @@
   justify-content: center;
 }
 
-/* The example agents. */
+/* The example agents: a plain list, not a set of cards. */
 .setup-ideas {
   display: flex;
   flex-direction: column;
@@ -172,20 +198,58 @@
 }
 
 .setup-ideas__title {
+  display: none;
   font-size: var(--text-lg);
 }
 
+.setup-ideas__line {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.setup-ideas__line[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
 .setup-ideas__list {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-ideas__list[data-open="false"] {
+  display: none;
+}
+
+.setup-ideas__idea {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-3);
 }
 
-.setup-ideas .ui-agent-tile {
-  min-height: 0;
+.setup-ideas__idea > span:last-child {
+  display: flex;
+  flex-direction: column;
 }
 
-.setup-ideas .ui-agent-tile__status {
-  font-size: var(--text-sm);
+/* On a phone the ideas stay out of the way once the person does something. */
+@media (max-width: 899.98px) {
+  .setup-ideas[data-phone="no"],
+  .setup:has(.setup-back) .setup-ideas {
+    display: none;
+  }
 }
 
 /* The ideas of "Create an agent" stay above the form, because the setup has its own side column. */
@@ -222,9 +286,9 @@
   }
 
   .setup-map__part {
-    justify-content: flex-start;
+    flex-direction: row;
     gap: var(--space-3);
-    width: 100%;
+    text-align: left;
     padding: var(--space-2) var(--space-3);
   }
 
@@ -238,21 +302,32 @@
   }
 
   .setup-map__words {
-    position: static;
+    align-items: flex-start;
+    font-size: var(--text-base);
+  }
+
+  .setup-map__short {
+    display: none;
+  }
+
+  .setup-ideas__title,
+  .setup-ideas__list[data-open="false"] {
     display: flex;
-    flex-direction: column;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
+  }
+
+  .setup-ideas__line {
+    display: none;
   }
 
   .setup-map__name {
+    display: block;
     font-weight: 700;
     line-height: 1.2;
   }
 
-  .setup-map__state {
+  .setup-map__state,
+  .setup-map__part[data-state="skipped"] .setup-map__state {
+    display: block;
     color: var(--muted);
     font-size: var(--text-sm);
   }

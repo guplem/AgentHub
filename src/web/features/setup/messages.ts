@@ -3,7 +3,14 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The first-run setup. The example agents are in `ideas-messages.ts`.
 export const messages = defineMessages({
   en: {
-    leave: "Leave (what you did is saved)",
+    backupsMore: "Add another place",
+    computerShort: "Computer",
+    backupsShort: "Backups",
+    phoneShort: "Devices",
+    agentShort: "Agent",
+    aiShort: "AI",
+    countStep: "Part {number} of {total} · Step {step} of {steps}",
+    leave: "Leave and finish later",
     map: "Parts of the setup",
     count: "Part {number} of {total}",
     numbered: "{number}. {name}",
@@ -31,9 +38,9 @@ export const messages = defineMessages({
     agentText: "An agent helps you with one job. How do you want to start?",
     agentCreate: "Create a new one",
     agentCreateText: "You say what it is for. It takes two minutes.",
-    agentAdd: "Use a folder that I already have",
+    agentAdd: "Add a folder I already have",
     agentAddText: "For an agent that you made before, on this computer.",
-    agentRestore: "Bring one back from a backup",
+    agentRestore: "Restore an agent from a backup",
     agentRestoreText: "For example, when you change computers.",
     agentHere: "You already have {count} agents here",
     agentHereOne: "You already have an agent here",
@@ -42,10 +49,10 @@ export const messages = defineMessages({
     agentGotTitle: "{name} is here",
     agentGotText: "At the end of the setup, you open your first chat with it.",
 
-    phone: "On your phone",
-    phoneTitle: "Use it from your phone",
+    phone: "Other devices",
+    phoneTitle: "Use it on your other devices",
     phoneText:
-      "Talk to your agents from anywhere, while the computer at home does the work. You need about ten minutes and your phone.",
+      "Talk to your agents from your phone or another computer, anywhere, while this computer does the work. Have your phone at hand. It takes about ten minutes.",
     phoneStart: "Set up my phone",
     phoneIntro:
       "Agent Hub uses Tailscale, a free app that links your phone and this computer privately. Only your own devices can get in.",
@@ -53,9 +60,9 @@ export const messages = defineMessages({
     phoneAwayTitle: "You are already on another device",
     phoneAwayText: "Agent Hub works away from the computer. There is nothing more to do here.",
 
-    backups: "Safe copies",
-    backupsTitle: "Keep your agents safe",
-    backupsGot: "Done. Agent Hub copies your agents by itself from now on.",
+    backups: "Backups",
+    backupsTitle: "Backups keep your agents safe",
+    backupsGot: "From now on, Agent Hub makes the backups by itself.",
 
     computer: "This computer",
     computerTitle: "This computer",
@@ -77,7 +84,14 @@ export const messages = defineMessages({
     cardTitle: "Setup",
   },
   es: {
-    leave: "Salir (lo hecho se guarda)",
+    backupsMore: "Añadir otro sitio",
+    computerShort: "Ordenador",
+    backupsShort: "Copias",
+    phoneShort: "Dispositivos",
+    agentShort: "Agente",
+    aiShort: "IA",
+    countStep: "Parte {number} de {total} · Paso {step} de {steps}",
+    leave: "Salir y terminar después",
     map: "Partes de la preparación",
     count: "Parte {number} de {total}",
     numbered: "{number}. {name}",
@@ -105,9 +119,9 @@ export const messages = defineMessages({
     agentText: "Un agente te ayuda con una tarea. ¿Cómo quieres empezar?",
     agentCreate: "Crear uno nuevo",
     agentCreateText: "Dices para qué es. Son dos minutos.",
-    agentAdd: "Usar una carpeta que ya tengo",
+    agentAdd: "Añadir una carpeta que ya tengo",
     agentAddText: "Para un agente que ya hiciste antes, en este ordenador.",
-    agentRestore: "Recuperar uno de una copia de seguridad",
+    agentRestore: "Recuperar un agente de una copia de seguridad",
     agentRestoreText: "Por ejemplo, si cambias de ordenador.",
     agentHere: "Ya tienes {count} agentes aquí",
     agentHereOne: "Ya tienes un agente aquí",
@@ -116,10 +130,10 @@ export const messages = defineMessages({
     agentGotTitle: "{name} ya está aquí",
     agentGotText: "Al final de la preparación abrirás tu primer chat con él.",
 
-    phone: "En el móvil",
-    phoneTitle: "Úsalo desde el móvil",
+    phone: "Otros dispositivos",
+    phoneTitle: "Úsalo en tus otros dispositivos",
     phoneText:
-      "Habla con tus agentes desde cualquier sitio mientras el ordenador de casa hace el trabajo. Necesitas unos diez minutos y tu móvil.",
+      "Habla con tus agentes desde el móvil o desde otro ordenador, estés donde estés, mientras este ordenador hace el trabajo. Ten el móvil a mano. Son unos diez minutos.",
     phoneStart: "Preparar mi móvil",
     phoneIntro:
       "Agent Hub usa Tailscale, una app gratuita que une tu móvil con este ordenador de forma privada. Solo entran tus dispositivos.",
@@ -128,8 +142,8 @@ export const messages = defineMessages({
     phoneAwayText: "Ya puedes usar Agent Hub lejos del ordenador. Aquí no hay que hacer nada más.",
 
     backups: "Copias de seguridad",
-    backupsTitle: "Pon tus agentes a salvo",
-    backupsGot: "Hecho. A partir de ahora, Agent Hub copia tus agentes sin que hagas nada.",
+    backupsTitle: "Copias de seguridad de tus agentes",
+    backupsGot: "A partir de ahora, Agent Hub hace las copias de seguridad sin que tengas que hacer nada.",
 
     computer: "Este ordenador",
     computerTitle: "Este ordenador",
@@ -151,7 +165,14 @@ export const messages = defineMessages({
     cardTitle: "Preparación",
   },
   ca: {
-    leave: "Sortir (el que has fet es desa)",
+    backupsMore: "Afegir un altre lloc",
+    computerShort: "Ordinador",
+    backupsShort: "Còpies",
+    phoneShort: "Dispositius",
+    agentShort: "Agent",
+    aiShort: "IA",
+    countStep: "Part {number} de {total} · Pas {step} de {steps}",
+    leave: "Sortir i acabar després",
     map: "Parts de la preparació",
     count: "Part {number} de {total}",
     numbered: "{number}. {name}",
@@ -178,9 +199,9 @@ export const messages = defineMessages({
     agentText: "Un agent t'ajuda amb una feina. Com vols començar?",
     agentCreate: "Crear-ne un de nou",
     agentCreateText: "Dius per a què serveix. Són dos minuts.",
-    agentAdd: "Fer servir una carpeta que ja tinc",
+    agentAdd: "Afegir una carpeta que ja tinc",
     agentAddText: "Per a un agent que ja vas fer abans, en aquest ordinador.",
-    agentRestore: "Recuperar-ne un d'una còpia de seguretat",
+    agentRestore: "Recuperar un agent d'una còpia de seguretat",
     agentRestoreText: "Per exemple, si canvies d'ordinador.",
     agentHere: "Ja tens {count} agents aquí",
     agentHereOne: "Ja tens un agent aquí",
@@ -189,10 +210,10 @@ export const messages = defineMessages({
     agentGotTitle: "{name} ja és aquí",
     agentGotText: "Al final de la preparació obriràs el teu primer xat amb ell.",
 
-    phone: "Al mòbil",
-    phoneTitle: "Fes-lo servir des del mòbil",
+    phone: "Altres dispositius",
+    phoneTitle: "Fes-lo servir als teus altres dispositius",
     phoneText:
-      "Parla amb els teus agents des de qualsevol lloc mentre l'ordinador de casa fa la feina. Necessites uns deu minuts i el teu mòbil.",
+      "Parla amb els teus agents des del mòbil o des d'un altre ordinador, siguis on siguis, mentre aquest ordinador fa la feina. Tingues el mòbil a mà. Són uns deu minuts.",
     phoneStart: "Preparar el meu mòbil",
     phoneIntro:
       "Agent Hub fa servir Tailscale, una app gratuïta que uneix el teu mòbil amb aquest ordinador de manera privada. Només hi entren els teus dispositius.",
@@ -201,8 +222,8 @@ export const messages = defineMessages({
     phoneAwayText: "Ja pots fer servir Agent Hub lluny de l'ordinador. Aquí no cal fer res més.",
 
     backups: "Còpies de seguretat",
-    backupsTitle: "Posa els teus agents fora de perill",
-    backupsGot: "Fet. A partir d'ara, Agent Hub copia els teus agents sense que facis res.",
+    backupsTitle: "Còpies de seguretat dels teus agents",
+    backupsGot: "A partir d'ara, Agent Hub fa les còpies de seguretat sense que hagis de fer res.",
 
     computer: "Aquest ordinador",
     computerTitle: "Aquest ordinador",

@@ -33,17 +33,11 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
   if (picked !== undefined)
     return (
       <div className="stack">
-        <EngineSetup
-          engine={picked}
-          defaultEngine={defaultEngine}
-          onReady={() => {
-            settle("done");
-          }}
-        />
         <Button
           variant="ghost"
           icon="chevron-left"
-          className="setup-start"
+          size="sm"
+          className="setup-start setup-back"
           onClick={() => {
             setChoosing(true);
             pick(null);
@@ -51,6 +45,13 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
         >
           {t("aiOther")}
         </Button>
+        <EngineSetup
+          engine={picked}
+          defaultEngine={defaultEngine}
+          onReady={() => {
+            settle("done");
+          }}
+        />
       </div>
     );
   if (!choosing && inUse !== undefined && isReady(inUse))

@@ -6,7 +6,6 @@ import { messages } from "./messages.ts";
 
 const stateKeys = { done: "stateDone", skipped: "stateSkipped", todo: "stateTodo" } as const;
 
-// Icons, because the steps inside a part have the numbers.
 const icons: Readonly<Record<SetupPart, IconName>> = {
   ai: "brain",
   agent: "bot",
@@ -15,8 +14,8 @@ const icons: Readonly<Record<SetupPart, IconName>> = {
   computer: "laptop",
 };
 
-// Where the person is and what is left: the five parts, each a button. A row on a phone, a list on a
-// wide screen.
+// Where the person is and what is left: the five parts, each a button. A row with short names on a
+// phone, a list on a wide screen.
 export function SetupMap({
   state,
   current,
@@ -37,6 +36,7 @@ export function SetupMap({
               <button
                 type="button"
                 className="setup-map__part"
+                aria-label={`${t("numbered", { number: index + 1, name: t(part) })}: ${t(stateKeys[progress])}`}
                 data-state={progress}
                 {...(current === part ? { "aria-current": "step" as const } : {})}
                 onClick={() => {
@@ -47,6 +47,7 @@ export function SetupMap({
                   <Icon name={progress === "done" ? "check" : icons[part]} size={20} />
                 </span>
                 <span className="setup-map__words">
+                  <span className="setup-map__short">{t(`${part}Short`)}</span>
                   <span className="setup-map__name">
                     {t("numbered", { number: index + 1, name: t(part) })}
                   </span>
