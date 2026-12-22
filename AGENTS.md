@@ -63,6 +63,29 @@ Create `src/server/cli/commands/<name>.ts` that exports `command: Command`, and 
 - **Code that starts a process or touches a path must work on Windows and Linux.** Windows is the main system of the users.
 - **Never capture or commit a person's real data.** Use example data.
 
+## Words of the app
+
+Each thing has one name in each language. A title may be a friendly sentence, but the noun stays the same. `test/repo/glossary.test.ts` fails on a name of the last column.
+
+| Thing | English | Spanish | Catalan | Never |
+|---|---|---|---|---|
+| The brain of the agents | the AI | la IA | la IA | AI program, programa de IA, programa d'IA |
+| To enter an account | sign in, sign-in page | iniciar sesión | iniciar sessió | log in, login, iniciar la sessió |
+| A phone or computer that opens Agent Hub | other device, other devices | otro dispositivo, otros dispositivos | un altre dispositiu, altres dispositius | your devices |
+| The copy in another place | backup | copia de seguridad | còpia de seguretat | safe copy |
+| Where a backup goes | place | lugar | lloc | sitio |
+| To get an agent from a backup | restore | recuperar | recuperar | bring back, restaurar |
+| To use an agent that has a folder | add a folder I already have | añadir una carpeta que ya tengo | afegir una carpeta que ja tinc | use a folder |
+| What an agent knows how to do | skill | habilidad | habilitat | |
+| What an agent has made | results, "Made for you" | resultados, "Hecho para ti" | resultats, "Fet per a tu" | |
+| The settings page | Settings | Ajustes | Configuració | |
+| The button after a failure | Try again | Volver a intentar | Torna-ho a provar | Reintentar, Volver a probar |
+
+- Say "phone" (móvil, mòbil) only for something that happens on a phone. The place in the app is "Other devices".
+- Spanish says "tú", European Spanish: ordenador, móvil, archivo. Its buttons use the infinitive (Guardar, Abrir).
+- Catalan says "tu", central Catalan: ordinador, mòbil, fitxer. Its buttons use the imperative, as Catalan programs do (Desa, Obre, Cancel·la).
+- Write each language as a person would say it. Never translate word by word.
+
 ## Writing
 
 Write docs, issues, pull requests and commit messages in English, in short sentences with common words. Lead with the answer. Explain a term on first use. Do not use em dashes.
