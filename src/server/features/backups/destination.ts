@@ -1,5 +1,7 @@
 import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
+import type { ChatArchive } from "../chats/index.ts";
+import { withChats } from "./chats.ts";
 import { copyLive, dayOf, dropOldDays, keepHistory, openPlace, ownFolder, rootOf } from "./place.ts";
 import { AgentFailure, PlaceFailure } from "./problems.ts";
 import { fingerprint, realOf, scanFolder, within, type Scan } from "./scan.ts";
@@ -32,6 +34,8 @@ export interface FolderDestinationOptions {
   readonly hadCopies: () => boolean;
   // Folders that never go to a backup, such as Agent Hub's own data.
   readonly exclude: readonly string[];
+  // The chats of the agents, asked at each copy. Null while they do not run.
+  readonly chats: () => ChatArchive | null;
 }
 
 // Copying a slow or lost network folder can hang for long. After this time it counts as away.
@@ -88,14 +92,15 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       });
       const realRoot = await realOf(root).catch(() => root);
       if (within(realRoot, real) || within(real, realRoot)) throw new AgentFailure("inside-place");
-      const scan = await readAgent(agent, options.exclude);
+      const read = await readAgent(agent, options.exclude);
       const own = await ownFolder(options.path, agent.id);
-      if (scan.files.size === 0) {
+      if (read.files.size === 0) {
         if (own !== null) throw new AgentFailure("empty");
         // A new agent with nothing in it yet.
         onCurrent([]);
         return;
       }
+      const scan = await withChats(read, options.chats(), agent.id);
       const now = options.now();
       const about = [agent.name, agent.color, agent.icon, agent.engine ?? ""].join("\0");
       const mark = `${fingerprint(scan)}\0${about}\0${dayOf(now)}\0${String(options.historyDays())}`;

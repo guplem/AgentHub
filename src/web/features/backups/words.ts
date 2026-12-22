@@ -1,5 +1,11 @@
 // Turns the state of the backups into the words and marks that the page shows.
-import type { BackupError, BackupPlace, BackupState, BackupsView } from "../../../shared/backups.ts";
+import {
+  chatsFolder,
+  type BackupError,
+  type BackupPlace,
+  type BackupState,
+  type BackupsView,
+} from "../../../shared/backups.ts";
 import type { IconName } from "../../app/ui/index.ts";
 
 // "2 minutes ago", "yesterday", in the person's language.
@@ -23,6 +29,10 @@ export function folderName(path: string): string {
       .at(-1) ?? path
   );
 }
+
+// The name of a file for the person. A chat has only a technical one.
+export const fileLabel = (path: string, chat: string): string =>
+  path.startsWith(`${chatsFolder}/`) ? chat : path;
 
 export type Tone = "good" | "calm" | "bad";
 

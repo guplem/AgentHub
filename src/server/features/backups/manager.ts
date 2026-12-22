@@ -153,6 +153,11 @@ export class BackupManager {
     this.#say();
   }
 
+  // A chat changed. Null: one was removed, and it does not say of which agent.
+  chatChanged(agentId: string | null): void {
+    for (const id of this.#ids()) if (agentId === null || agentId === id) this.#watch.touch(id);
+  }
+
   // Shows a scripted state on top of the real one. Only the demo uses it.
   show(scene: DemoScene): BackupsView {
     this.#scene = scene;

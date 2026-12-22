@@ -24,6 +24,8 @@ import type { JsonStore } from "../../state/store.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { approvalGate, defaultEngine, recheckEngines } from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
+import type { ChatArchive } from "./archive.ts";
+import { CopyFiles } from "./copies.ts";
 import type { ChatLimits } from "./deps.ts";
 import { demoChats } from "./demo.ts";
 import { chatError } from "./errors.ts";
@@ -43,6 +45,7 @@ const limits: ChatLimits = {
 
 interface Running {
   readonly chats: ChatManager;
+  readonly copies: CopyFiles;
   readonly undo: () => void;
 }
 const running = new WeakMap<Services, Running>();
@@ -51,6 +54,44 @@ function chatsOf(services: Services): ChatManager {
   const found = running.get(services);
   if (found === undefined) throw new Error("The chats feature has not started.");
   return found.chats;
+}
+
+export type { ChatArchive, ChatsTarget, HeldChats } from "./archive.ts";
+
+// The chats for a backup and a restore. Null while the chats do not run.
+export function chatArchive(services: Services): ChatArchive | null {
+  const found = running.get(services);
+  if (found === undefined) return null;
+  const { chats, copies } = found;
+  return {
+    copies: async (agentId) => ({
+      files: await copies.of(
+        (await chats.list()).chats
+          .filter((chat) => chat.agentId === agentId)
+          .map(({ id, state }) => ({
+            id,
+            path: services.paths.stateFile(`chats/${id}`),
+            working: state === "working" || state === "needs-you",
+          })),
+      ),
+      deleted: new Set((await deletedOf(services).read()).ids),
+    }),
+    hold: (chatsOfBackup, target) => chats.hold(chatsOfBackup, target),
+  };
+}
+
+const Deleted = z.object({ ids: z.array(z.string()) });
+const mostDeleted = 5_000;
+// The chats that the person deleted, the newest last.
+const deletedOf = (services: Services): JsonStore<z.infer<typeof Deleted>> =>
+  services.store("chats.deleted", Deleted, () => ({ ids: [] }));
+
+const waiting = new WeakMap<Services, Set<() => void>>();
+
+// Calls `listener` once the chats run, for a feature that starts before them.
+export function onChatsStart(services: Services, listener: () => void): void {
+  if (running.has(services)) listener();
+  else waiting.set(services, (waiting.get(services) ?? new Set()).add(listener));
 }
 
 const isFolder = (path: string): Promise<boolean> =>
@@ -80,7 +121,7 @@ function environmentOf(services: Services): Record<string, string> {
 const fileOf = (services: Services, id: string): JsonStore<Chat | null> =>
   services.store(`chats/${id}`, Chat.nullable(), () => null);
 
-function createChats(services: Services): ChatManager {
+function createChats(services: Services, copies: CopyFiles): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
   const gate = approvalGate(services);
@@ -96,7 +137,13 @@ function createChats(services: Services): ChatManager {
           .filter((id) => ClientId.safeParse(id).success);
       },
       open: (id) => fileOf(services, id),
-      remove: (id) => rm(services.paths.stateFile(`chats/${id}`), { force: true }),
+      remove: async (id) => {
+        await copies.remove(id);
+        await rm(services.paths.stateFile(`chats/${id}`), { force: true });
+      },
+    },
+    deleted: async (id) => {
+      await deletedOf(services).update(({ ids }) => ({ ids: [...ids, id].slice(-mostDeleted) }));
     },
     agents: () => agents.list(),
     sameFolder: samePath,
@@ -155,12 +202,15 @@ export const feature: ServerFeature = {
       await fileOf(services, chat.id).write(chat);
   },
   start: (services) => {
-    const chats = createChats(services);
+    const copies = new CopyFiles(join(services.paths.state, "chat-copies"));
+    const chats = createChats(services, copies);
     const undo = services.bus.subscribe((envelope) => {
       const changed = readEvent(agentsChanged, envelope);
       if (changed !== null) void chats.agentsChanged(changed.agents.map((entry) => entry.agent));
     });
-    running.set(services, { chats, undo });
+    running.set(services, { chats, copies, undo });
+    for (const listener of waiting.get(services) ?? []) listener();
+    waiting.delete(services);
   },
   stop: async (services) => {
     const found = running.get(services);

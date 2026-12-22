@@ -19,7 +19,15 @@ export interface Scan {
   // Links to something that is not there now, such as a folder on a disk that is not connected.
   // What they held before stays in the copy too.
   readonly away: readonly string[];
+  // Files that a copy takes from another place on this computer: their real paths, by path in the copy.
+  readonly elsewhere?: ReadonlyMap<string, string>;
+  // Of those, the ones that may leave the copy.
+  readonly dropped?: ReadonlySet<string>;
 }
+
+// Where the file of a scan of `root` really is.
+export const sourceOf = (root: string, scan: Scan, path: string): string =>
+  scan.elsewhere?.get(path) ?? fullPath(root, path);
 
 // The path of a file inside `root`. On Windows the long form, which has no limit of 260 characters.
 export function fullPath(root: string, path = ""): string {
