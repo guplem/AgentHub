@@ -40,7 +40,7 @@ export const install = {
     "The window greets you, and a bar shows how much is left. You only have to wait, with the window open.",
   mac4: "Go on in your browser",
   mac4Text:
-    "Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent. Another day, press Command and the space bar, and type Agent Hub.",
+    "Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent. Another day, press Command and the space bar, type Agent Hub and press Return.",
   copy: "Copy",
   copyLine: "Copy the line",
   copied: "Copied",

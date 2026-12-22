@@ -164,7 +164,7 @@ When you read "Agent Hub is ready!", your browser opens Agent Hub. The setup con
 
 - Your Mac may say that it added `agenthub` in the background. That is Agent Hub. Leave it on, so that it starts when you sign in.
 - Your Mac may ask if `agenthub` can open a folder, such as Documents. Press Allow: your agents live there.
-- Did you press Don't Allow? Open System Settings, then Privacy & Security, then Files and Folders. Find `agenthub` and turn the folder on.
+- Did you press Don't Allow? Open System Settings, then Privacy & Security, then Files & Folders. Find `agenthub` and turn the folder on.
 
 ### When something fails on your Mac
 
@@ -182,7 +182,7 @@ The install stops with calm words, and says what to do. Your agents and your cha
 | Agent Hub is installed, but it did not start. | Restart the computer. Then copy the line from the web page, paste it here and press Enter. |
 | Agent Hub is installed, but another program uses its address. | Close that program, or write this here: ~/.local/bin/agenthub port next |
 | Something unexpected happened. | Copy the line from the web page again, paste it here and press Enter. |
-| The newest version of Agent Hub has no file for Mac yet. It is not your computer. | Try again tomorrow: copy the line from the web page, paste it here and press Return. |
+| The newest version of Agent Hub has no file for Mac yet. It is not your computer. | Try again in a few days: copy the line from the web page, paste it here and press Return. |
 | Agent Hub needs macOS 13 or newer, and this Mac has an older one. | Update macOS, if your Mac offers it: System Settings, General, Software Update. If not, this Mac cannot run Agent Hub. |
 
 On a Mac, the key Enter is called Return.
@@ -216,7 +216,7 @@ The menu:
 - **Restart**: stops Agent Hub and starts it again.
 - **Quit Agent Hub**: stops Agent Hub. It starts again when you sign in to your Mac.
 
-A laptop sleeps when you close its lid, and then your agents wait. To use them from your phone, leave the lid open.
+A laptop sleeps when you close its lid, and then your agents wait. To use them from your phone, turn on "Keep this computer awake" in Agent Hub, in Settings, "This computer". Then leave the lid open.
 
 ### Uninstall it from your Mac
 

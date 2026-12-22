@@ -41,7 +41,7 @@ export const install = {
     "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra.",
   mac4: "Continua al navegador",
   mac4Text:
-    "Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent. Un altre dia, prem Ordre i la barra d'espai, i escriu Agent Hub.",
+    "Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent. Un altre dia, prem Ordre i la barra d'espai, escriu Agent Hub i prem Retorn.",
   copy: "Copia",
   copyLine: "Copia la línia",
   copied: "Copiat",

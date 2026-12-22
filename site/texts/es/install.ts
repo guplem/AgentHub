@@ -40,7 +40,7 @@ export const install = {
     "La ventana te saluda y una barra te muestra cuánto falta. Solo tienes que esperar, sin cerrar la ventana.",
   mac4: "Sigue en el navegador",
   mac4Text:
-    "Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente. Otro día, pulsa Comando y la barra espaciadora, y escribe Agent Hub.",
+    "Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente. Otro día, pulsa Comando y la barra espaciadora, escribe Agent Hub y pulsa Intro.",
   copy: "Copiar",
   copyLine: "Copiar la línea",
   copied: "Copiado",

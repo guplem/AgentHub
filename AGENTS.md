@@ -31,7 +31,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 ## Server
 
 - The server listens only on `127.0.0.1`, port 7460 (`AGENTHUB_PORT`). Every `/api` request and the event socket pass the Host/Origin guard (`src/server/http/guard.ts`). Add a host only through `services.allowHost("name:port")`, as the Host header names it. The page and its scripts are served to any host, because Bun serves the bundle before any code of ours runs; they hold no data, so keep every piece of data behind `/api`.
-- The data home is `AGENTHUB_HOME`, else `%APPDATA%\AgentHub` on Windows and `~/.config/agenthub` on Linux. Read paths from `services.paths`, never build them by hand.
+- The data home is `AGENTHUB_HOME`, else `%APPDATA%\AgentHub` on Windows and `~/.config/agenthub` on Linux and macOS. Read paths from `services.paths`, never build them by hand.
 - Store data with `services.store(name, schema, initial)`. It writes atomically and runs updates one after another. Name the store after your feature.
 - Features start in the order of their names. Never rely on another feature having started.
 

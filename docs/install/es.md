@@ -182,7 +182,7 @@ La instalación se para con palabras tranquilas y dice qué hacer. Tus agentes y
 | Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
 | Agent Hub está instalado, pero otro programa usa su dirección. | Cierra ese programa, o escribe esto aquí: ~/.local/bin/agenthub port next |
 | Ha pasado algo inesperado. | Copia otra vez la línea de la página web, pégala aquí y pulsa Intro. |
-| La última versión de Agent Hub todavía no tiene archivo para Mac. No es cosa de tu ordenador. | Vuelve a probar mañana: copia la línea de la página web, pégala aquí y pulsa Intro. |
+| La última versión de Agent Hub todavía no tiene archivo para Mac. No es cosa de tu ordenador. | Vuelve a intentarlo dentro de unos días: copia la línea de la página web, pégala aquí y pulsa Intro. |
 | Agent Hub necesita macOS 13 o más nuevo, y este Mac tiene uno anterior. | Actualiza macOS, si tu Mac te lo ofrece: Ajustes del Sistema, General, Actualización de software. Si no, este Mac no puede usar Agent Hub. |
 
 Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «Si pides ayuda», a alguien que sepa de ordenadores.
@@ -214,7 +214,7 @@ El menú:
 - **Reiniciar**: detiene Agent Hub y lo arranca otra vez.
 - **Cerrar Agent Hub**: detiene Agent Hub. Vuelve a arrancar cuando inicies sesión en tu Mac.
 
-Un portátil se duerme cuando cierras la tapa, y entonces tus agentes esperan. Para usarlos desde el móvil, deja la tapa abierta.
+Un portátil se duerme cuando cierras la tapa, y entonces tus agentes esperan. Para usarlos desde el móvil, activa «Mantener este ordenador despierto» en Agent Hub, en Ajustes, «Este ordenador». Luego deja la tapa abierta.
 
 ### Desinstalarlo de tu Mac
 
