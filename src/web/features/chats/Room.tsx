@@ -10,7 +10,7 @@ import { AgentAvatar, Button, EmptyState, Icon, useToast } from "../../app/ui/in
 import { Composer } from "./Composer.tsx";
 import { Conversation } from "./Conversation.tsx";
 import { chatActions, dropMessages, sendFromBox, useChat, useOutbox } from "./data.ts";
-import { drafts, newChatDraft, type Draft } from "./drafts.ts";
+import { drafts, newChatDraft, useDraft, type Draft } from "./drafts.ts";
 import { RoomHeader } from "./Header.tsx";
 import { messages } from "./messages.ts";
 import { chatPath } from "./paths.ts";
@@ -133,6 +133,8 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
   const last = chat?.turns.at(-1);
   const running = last?.state === "running";
   const ask = chat === undefined ? null : waitingAsk(chat);
+  // Nothing waits for the person: no question, no problem, no message on its way.
+  const calm = ask === null && last?.state !== "failed" && chat?.queue.length === 0 && unsent.length === 0;
   // A text answers the question that waits. Anything else is a message.
   const say = (message: Draft): void => {
     const askId = answeredBy(ask, message);
@@ -188,6 +190,7 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
         draftKey={id}
         running={running}
         answers={ask?.t === "questions" && ask.questions.length === 1}
+        showSkills={calm}
         autoFocus
         onSend={say}
         onStop={() => {
@@ -206,14 +209,21 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
   const { navigate } = useRouter();
   const room = useKeyboardRoom();
   const hasSkills = (layout?.skills.length ?? 0) > 0;
+  const { prepared } = useDraft(newChatDraft(agent.id));
   return (
     <div ref={room} className="chats-room">
       <RoomHeader agentId={agent.id} chat={null} />
       <Offline />
       <div className="chats-hello">
         <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
-        <h3 className="chats-hello__title">{t("helloTitle")}</h3>
-        <p>{t(hasSkills ? "helloText" : "helloPlain", { name: agent.name })}</p>
+        <h3 className="chats-hello__title">
+          {prepared === "first" ? t("firstTitle", { name: agent.name }) : t("helloTitle")}
+        </h3>
+        <p>
+          {prepared === null
+            ? t(hasSkills ? "helloText" : "helloPlain", { name: agent.name })
+            : t(prepared === "first" ? "firstText" : "preparedText")}
+        </p>
       </div>
       <Composer
         agent={agent}
@@ -221,6 +231,7 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
         draftKey={newChatDraft(agent.id)}
         running={false}
         answers={false}
+        showSkills
         autoFocus
         onSend={(message) => {
           const id = crypto.randomUUID();

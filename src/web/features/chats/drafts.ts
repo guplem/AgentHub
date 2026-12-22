@@ -9,18 +9,22 @@ export const Draft = z.object({
   text: z.string(),
   files: z.array(z.string()),
   skill: ChatSkill.nullable().default(null),
+  // Agent Hub or a panel wrote the text for the person: "first" for the one that finishes a new agent.
+  prepared: z.enum(["first", "ready"]).nullable().default(null),
 });
 export type Draft = z.infer<typeof Draft>;
 
-export const emptyDraft: Draft = { text: "", files: [], skill: null };
+export const emptyDraft: Draft = { text: "", files: [], skill: null, prepared: null };
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export const isEmptyDraft = (draft: Draft): boolean =>
   draft.text.trim() === "" && draft.files.length === 0 && draft.skill === null;
 
+type Addition = Omit<Draft, "prepared"> & Partial<Pick<Draft, "prepared">>;
+
 // A text that goes back to the box, such as a message that the person took back, goes after what they
 // wrote there meanwhile.
-export function joinDrafts(before: Draft, added: Draft): Draft {
+export function joinDrafts(before: Draft, added: Addition): Draft {
   // The box holds one skill. A second one stays as words.
   if (before.skill !== null && added.skill !== null && before.skill.path !== added.skill.path) {
     const words = [skillLabel(added.skill.name), added.text].filter((each) => each !== "").join("\n\n");
@@ -32,6 +36,8 @@ export function joinDrafts(before: Draft, added: Draft): Draft {
     text: known ? before.text : before.text.trim() === "" ? added.text : `${before.text}\n\n${added.text}`,
     files: [...new Set([...before.files, ...added.files])],
     skill: before.skill ?? added.skill,
+    // Only a text that stands alone is ready to go out as it is.
+    prepared: isEmptyDraft(before) ? (added.prepared ?? null) : before.prepared,
   };
 }
 
@@ -79,7 +85,7 @@ export class Drafts {
     for (const listener of this.listeners.get(place) ?? []) listener();
   }
 
-  add(place: string, added: Draft): void {
+  add(place: string, added: Addition): void {
     this.keep(place, joinDrafts(this.read(place), added));
   }
 

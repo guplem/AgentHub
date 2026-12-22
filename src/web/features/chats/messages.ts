@@ -3,6 +3,9 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of the chats.
 export const messages = defineMessages({
   en: {
+    firstTitle: "{name} is ready",
+    firstText: "Your first message is written. Press the arrow to send it.",
+    preparedText: "Your message is written. Press the arrow to send it.",
     otherAi: "Choose another AI",
     takeBack: "Do not send",
     sendNow: "Send now",
@@ -120,6 +123,9 @@ export const messages = defineMessages({
     finishAgentPurpose: "This is what I want you to help me with: {purpose}",
   },
   es: {
+    firstTitle: "Ya puedes usar {name}",
+    firstText: "Tu primer mensaje ya está escrito. Pulsa la flecha para enviarlo.",
+    preparedText: "Tu mensaje ya está escrito. Pulsa la flecha para enviarlo.",
     otherAi: "Elegir otra IA",
     takeBack: "No enviar",
     sendNow: "Enviar ahora",
@@ -239,6 +245,9 @@ export const messages = defineMessages({
     finishAgentPurpose: "Quiero que me ayudes con esto: {purpose}",
   },
   ca: {
+    firstTitle: "{name} ja està a punt",
+    firstText: "El teu primer missatge ja està escrit. Prem la fletxa per enviar-lo.",
+    preparedText: "El teu missatge ja està escrit. Prem la fletxa per enviar-lo.",
     otherAi: "Tria una altra IA",
     takeBack: "No l'enviïs",
     sendNow: "Envia'l ara",

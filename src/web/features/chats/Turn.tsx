@@ -9,7 +9,7 @@ import { markdownText } from "../../app/markdown-text.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, CopyButton, Icon, Markdown, useToast } from "../../app/ui/index.ts";
 import type { EngineName } from "../../../shared/engine-port.ts";
-import { agentAiPath, fileIcon, filePath } from "../agents/index.tsx";
+import { agentAiPath, fileIcon, filePath, plainName } from "../agents/index.tsx";
 import { enginePath } from "../engines/index.tsx";
 import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
@@ -26,13 +26,14 @@ type Key = keyof (typeof messages)["en"];
 export function FileChip({ agent, path }: { readonly agent: Agent; readonly path: string }): ReactNode {
   const t = useT(messages);
   const { pathname } = useRouter();
-  const name = fileName(path);
+  const file = fileName(path);
+  const name = plainName(file);
   return (
     <Link to={filePath(agent, path)} from={pathname} className="chats-file" aria-label={t("made", { name })}>
-      {fileTypeOf(name) === "image" ? (
+      {fileTypeOf(file) === "image" ? (
         <img className="chats-file__picture" src={fileUrl(agent.id, path)} alt="" loading="lazy" />
       ) : (
-        <Icon name={fileIcon(name)} />
+        <Icon name={fileIcon(file)} />
       )}
       <span className="chats-file__name">{name}</span>
     </Link>

@@ -208,6 +208,14 @@
   gap: var(--space-2);
 }
 
+/* On a phone the answers stand one under the other, all as wide as the card. */
+@media (max-width: 599px) {
+  .chats-card__actions--stack {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .chats-card__always {
   padding: 0 var(--space-3);
 }
