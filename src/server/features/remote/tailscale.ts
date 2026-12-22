@@ -19,7 +19,7 @@ export type TailscaleState =
   | { readonly kind: "running"; readonly facts: TailscaleFacts };
 
 // A cause that the page explains with its own text.
-export type TailscaleHint = "operator";
+export type TailscaleHint = "operator" | "account";
 
 export interface PublishResult {
   readonly ok: boolean;
@@ -66,8 +66,10 @@ export function findTailscale(input: {
 }
 
 // On Linux, a Tailscale that runs as root refuses a normal user until that user is its operator.
-function hintOf(text: string): TailscaleHint | null {
-  return /access denied|--operator/i.test(text) ? "operator" : null;
+// Elsewhere, it serves only the account of the computer that uses it.
+function hintOf(text: string, platform: NodeJS.Platform): TailscaleHint | null {
+  if (!/access denied|--operator/i.test(text)) return null;
+  return platform === "linux" ? "operator" : "account";
 }
 
 function firstLine(text: string): string {
@@ -133,7 +135,11 @@ export function tailnetAddress(hostName: string, port: number): string {
   return port === 443 ? `https://${hostName}` : `https://${hostName}:${String(port)}`;
 }
 
-export function realTailscale(run: RunCommand, program: () => string): TailscaleClient {
+export function realTailscale(
+  run: RunCommand,
+  program: () => string,
+  platform: NodeJS.Platform = process.platform,
+): TailscaleClient {
   const output = async (
     args: readonly string[],
     ms = timeoutMs,
@@ -166,7 +172,7 @@ export function realTailscale(run: RunCommand, program: () => string): Tailscale
         ok: false,
         link,
         problem: link === null ? firstLine(result.text) : null,
-        hint: hintOf(result.text),
+        hint: hintOf(result.text, platform),
       };
     },
     signIn: async () => {
@@ -177,7 +183,7 @@ export function realTailscale(run: RunCommand, program: () => string): Tailscale
       );
       const link = loginLinkPattern.exec(result.text)?.[0] ?? null;
       if (link !== null || result.code === 0) return { link, problem: null, hint: null };
-      return { link: null, problem: firstLine(result.text), hint: hintOf(result.text) };
+      return { link: null, problem: firstLine(result.text), hint: hintOf(result.text, platform) };
     },
   };
 }

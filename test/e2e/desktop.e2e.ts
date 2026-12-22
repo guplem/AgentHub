@@ -19,6 +19,6 @@ test("the person sees the version, and checks for a new one with one tap", async
     "aria-checked",
     "true",
   );
-  await page.getByRole("button", { name: "Update now" }).click();
-  await expect(page.getByText("This is the newest version.")).toBeVisible();
+  await page.getByRole("button", { name: "Check for updates" }).click();
+  await expect(page.getByText("You have the newest version.")).toBeVisible();
 });

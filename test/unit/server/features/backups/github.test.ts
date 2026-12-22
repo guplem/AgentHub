@@ -290,6 +290,7 @@ test("a new computer finds the agents on GitHub and brings one back, also from a
   const [found] = FoundBackup.parse(await answer.json()).agents;
   expect(found).toMatchObject({ key: "Clase", name: "Clase", agentId: agent.id });
   expect(found?.days).toHaveLength(2);
+  expect(found?.sameAsNewest).toBe(found!.days[0]);
 
   const newest = await restoreFromGitHub(null);
   expect((await read(newest))["memory/año.md"]).toBe("dos");

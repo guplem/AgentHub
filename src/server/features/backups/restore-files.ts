@@ -1,7 +1,7 @@
 // The small steps of a restore on the disk, and what a failure of one means for the person.
-import { rm, stat } from "node:fs/promises";
+import { readdir, rename, rm, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import type { RestoreProblem, RestoreStatus } from "../../../shared/backups.ts";
+import type { RestoreBody, RestoreProblem, RestoreStatus } from "../../../shared/backups.ts";
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { AgentFailure, codeOf, PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
@@ -33,12 +33,33 @@ export const exists = async (path: string): Promise<boolean> =>
 export const removeFolder = (path: string): Promise<void> =>
   rm(fullPath(path), { recursive: true, force: true }).catch(() => undefined);
 
+const safetyWords: Readonly<Record<RestoreBody["language"], (day: string) => string>> = {
+  en: (day) => `before ${day}`,
+  es: (day) => `antes del ${day}`,
+  ca: (day) => `abans del ${day}`,
+};
+
+// The folder beside the agent that keeps what a restore replaces, in the person's language. Nothing
+// looks for such a folder by its name, so the names of earlier versions stay good.
+export const safetyName = (folder: string, day: string, language: RestoreBody["language"]): string =>
+  `${folder} (${safetyWords[language](day)})`;
+
 // `parent/name`, or `parent/name (2)` and so on when that is taken.
 export async function freeFolder(parent: string, name: string): Promise<string> {
   for (let count = 1; ; count += 1) {
     const folder = join(parent, count === 1 ? name : `${name} (${count})`);
     if (!(await exists(folder))) return folder;
   }
+}
+
+// Brings back what a backup leaves out, such as `.git`, to the top of the folder.
+export async function keepLeftOut(from: string, to: string): Promise<void> {
+  for (const name of await readdir(fullPath(from)).catch(() => [])) {
+    if (!(await exists(join(to, name)))) {
+      await rename(fullPath(join(from, name)), fullPath(join(to, name))).catch(() => undefined);
+    }
+  }
+  await removeFolder(from);
 }
 
 export function problemOf(error: unknown): RestoreProblem {

@@ -9,6 +9,8 @@ const updates: UpdatesStatus = {
   auto: true,
   phase: "idle",
   latest: null,
+  available: false,
+  failedAt: null,
   lastCheckAt: null,
   failingSince: null,
 };

@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
-import type { RemoteStatus } from "../../../shared/remote.ts";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { RemoteStatus, RemoteStep } from "../../../shared/remote.ts";
 import { useT } from "../../app/i18n/index.ts";
 import {
   Button,
@@ -17,6 +17,8 @@ import { phoneStepNumber, setupTotal, stepNumber } from "./setup-steps.ts";
 import type { RemoteStatusApi } from "./use-remote-status.ts";
 
 const downloadPage = "https://tailscale.com/download";
+type SetupStep = Exclude<RemoteStep, "ready">;
+
 // A command, the same in every language.
 const operatorCommand = "sudo tailscale set --operator=$USER";
 
@@ -29,26 +31,66 @@ function LinkButton({ href, children }: { readonly href: string; readonly childr
   );
 }
 
-// The help for one failure, behind one line each: the exact step on Linux, and what Tailscale said.
-function Problem({ status }: { readonly status: RemoteStatus }): ReactNode {
+function Detail({ status }: { readonly status: RemoteStatus }): ReactNode {
+  const t = useT(connectMessages);
+  if (status.problem === null) return null;
+  return (
+    <Disclosure label={t("failedDetail")}>
+      <p className="page__note">{status.problem}</p>
+    </Disclosure>
+  );
+}
+
+// Tailscale refuses Agent Hub: how to give the permission comes first. The line for the Terminal
+// shows only where Agent Hub runs on Linux.
+function Permission({ hint }: { readonly hint: "operator" | "account" }): ReactNode {
   const t = useT(connectMessages);
   return (
     <>
-      {status.hint === "operator" && (
-        <Disclosure label={t("operatorLabel")}>
-          <p>{t("operatorText")}</p>
-          <code className="remote-command">{operatorCommand}</code>
-          <div>
-            <CopyButton text={operatorCommand} size="sm" />
-          </div>
-        </Disclosure>
-      )}
-      {status.problem !== null && (
-        <Disclosure label={t("failedDetail")}>
-          <p className="page__note">{status.problem}</p>
-        </Disclosure>
+      <p>{t(hint === "operator" ? "permissionWhy" : "accountWhy")}</p>
+      {hint === "operator" ? (
+        <ol className="remote-steps">
+          <li>{t("operatorOpen")}</li>
+          <li>
+            {t("operatorPaste")}
+            <span className="remote-command">
+              <code>{operatorCommand}</code>
+              <CopyButton text={operatorCommand} size="sm" />
+            </span>
+          </li>
+          <li>{t("operatorPassword")}</li>
+        </ol>
+      ) : (
+        <ol className="remote-steps">
+          <li>{t("accountOpen")}</li>
+          <li>{t("accountOut")}</li>
+          <li>{t("accountIn")}</li>
+        </ol>
       )}
     </>
+  );
+}
+
+// What came of the last press: nothing new, and what to do then.
+function LookResult({
+  remote,
+  step,
+}: {
+  readonly remote: RemoteStatusApi;
+  readonly step: SetupStep;
+}): ReactNode {
+  const t = useT(connectMessages);
+  const shown = useRef<HTMLParagraphElement>(null);
+  // On a small screen it comes below the edge, and the press would seem to do nothing.
+  useEffect(() => {
+    shown.current?.scrollIntoView({ block: "nearest" });
+  }, [remote.look]);
+  if (remote.look !== "same" && remote.look !== "failed") return null;
+  return (
+    <p className="remote-look" role="status" ref={shown}>
+      <Icon name="info" size={20} />
+      {t(remote.look === "failed" ? "lookFailed" : `same-${remote.status?.hint === null ? step : "failed"}`)}
+    </p>
   );
 }
 
@@ -84,6 +126,14 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
   if (status === undefined) return <Spinner />;
   const step = status.step;
   if (step === "ready") return null;
+  const looking = remote.look === "looking";
+  // A press that asks Tailscale again.
+  const again = (label: string, primary = false): ReactNode => (
+    <Button variant={primary ? "primary" : "secondary"} busy={looking} onClick={remote.check}>
+      {looking ? t("looking") : label}
+    </Button>
+  );
+  const { hint } = status;
   const titles = {
     install: t("installTitle"),
     start: t("startTitle"),
@@ -103,33 +153,31 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
           </div>
         )}
         <Steps current={stepNumber(step)} total={setupTotal} />
-        <StepTitle>{titles[step]}</StepTitle>
+        <StepTitle>
+          {hint === null ? titles[step] : t(hint === "operator" ? "permissionTitle" : "accountTitle")}
+        </StepTitle>
         {step === "install" && (
           <>
             <p>{t("installText")}</p>
             <div className="remote-actions">
               <LinkButton href={downloadPage}>{t("installOpen")}</LinkButton>
-              <Button onClick={remote.check}>{t("installDone")}</Button>
+              {again(t("installDone"))}
             </div>
           </>
         )}
         {step === "start" && (
           <>
             <p>{t("startText")}</p>
-            <div className="remote-actions">
-              <Button variant="primary" onClick={remote.check}>
-                {t("startDone")}
-              </Button>
-            </div>
+            <div className="remote-actions">{again(t("startDone"), true)}</div>
           </>
         )}
-        {step === "sign_in" && (
+        {step === "sign_in" && hint === null && (
           <>
             <p>{t("signInText")}</p>
-            {(status.problem !== null || status.hint !== null) && (
+            {status.problem !== null && (
               <div className="stack" role="alert">
-                <p>{t(status.hint === "operator" ? "operatorWhy" : "signInFailed")}</p>
-                <Problem status={status} />
+                <p>{t("signInFailed")}</p>
+                <Detail status={status} />
               </div>
             )}
             <div className="remote-actions">
@@ -140,7 +188,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
               ) : (
                 <LinkButton href={status.link}>{t("signInOpen")}</LinkButton>
               )}
-              <Button onClick={remote.check}>{t("signInDone")}</Button>
+              {again(t("signInDone"))}
             </div>
           </>
         )}
@@ -149,22 +197,34 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
             <p>{t("httpsText")}</p>
             <div className="remote-actions">
               {status.link !== null && <LinkButton href={status.link}>{t("httpsOpen")}</LinkButton>}
-              <Button onClick={remote.check}>{t("httpsDone")}</Button>
+              {again(t("httpsDone"))}
             </div>
           </>
         )}
-        {step === "failed" && (
-          <div className="stack" role="alert">
-            <p>{t(status.hint === "operator" ? "operatorWhy" : "failedText")}</p>
+        {hint !== null && (
+          <>
+            <Permission hint={hint} />
             <div className="remote-actions">
-              <Button variant="primary" onClick={remote.check}>
-                {t("retry")}
-              </Button>
+              {step === "sign_in" ? (
+                <Button variant="primary" busy={status.busy} onClick={remote.signIn}>
+                  {t("permissionDone")}
+                </Button>
+              ) : (
+                again(t("permissionDone"), true)
+              )}
             </div>
-            <Problem status={status} />
+          </>
+        )}
+        {step === "failed" && hint === null && (
+          <div className="stack" role="alert">
+            <p>{t("failedText")}</p>
+            <div className="remote-actions">{again(t("retry"), true)}</div>
           </div>
         )}
-        {step !== "failed" && (
+        <LookResult remote={remote} step={step} />
+        {hint !== null && <p className="page__note">{t("permissionHelp")}</p>}
+        {(hint !== null || step === "failed") && <Detail status={status} />}
+        {step !== "failed" && hint === null && remote.look === "idle" && (
           <p className="remote-busy" role="status">
             <Spinner decorative />
             {t("live")}

@@ -15,18 +15,21 @@ const mostPages = 10;
 const atOnce = 4;
 
 export function githubSource(remote: Remote): CopySource {
-  // The commit at the end of each day, by agent folder.
-  const daysOf = async (folder: string): Promise<Map<string, string>> => {
+  // The commit at the end of each day, by agent folder. `whole` is false while a save in parts has not
+  // ended: then the files of now are not those of any day.
+  const daysOf = async (folder: string): Promise<{ days: Map<string, string>; whole: boolean }> => {
     const days = new Map<string, string>();
+    let whole: boolean | null = null;
     for (let page = 1; page <= mostPages && days.size < mostDays; page += 1) {
       const commits = await remote.api.commitsOf(remote.repo, folder, page);
       for (const { sha, at, message } of commits) {
+        whole ??= !message.endsWith(partMark);
         const day = dayOf(new Date(at));
         if (!message.endsWith(partMark) && !days.has(day) && days.size < mostDays) days.set(day, sha);
       }
       if (commits.length < 100) break;
     }
-    return days;
+    return { days, whole: whole === true };
   };
   // A long restore meets GitHub's limits and small holes in the connection. It waits and goes on with
   // the same file.
@@ -50,7 +53,8 @@ export function githubSource(remote: Remote): CopySource {
       const known = await remote.now();
       const found: FoundAgent[] = [];
       for (const { folder, record } of await remote.copies(known)) {
-        const days = await daysOf(folder);
+        const saved = await daysOf(folder);
+        const days = [...saved.days.keys()];
         found.push({
           key: folder,
           agentId: record?.id ?? null,
@@ -58,7 +62,9 @@ export function githubSource(remote: Remote): CopySource {
           color: record?.color ?? "blue",
           icon: record?.icon ?? "bot",
           copiedAt: record?.copiedAt ?? null,
-          days: [...days.keys()],
+          days,
+          // The last save of a day is its copy, so the newest day is the newest copy.
+          sameAsNewest: saved.whole ? (days[0] ?? null) : null,
         });
       }
       return found.sort((a, b) => a.name.localeCompare(b.name));
@@ -66,7 +72,7 @@ export function githubSource(remote: Remote): CopySource {
     fetch: async (key, day, target, options) => {
       let known: Known = await remote.now();
       if (day !== null) {
-        const commit = (await daysOf(key)).get(day);
+        const commit = (await daysOf(key)).days.get(day);
         if (commit === undefined) throw new Error("That day has no copy.");
         known = await remote.at(commit);
       }

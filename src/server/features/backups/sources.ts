@@ -61,6 +61,11 @@ export async function folderSource(path: string): Promise<CopySource | null> {
       const found = await Promise.all(
         (await findCopies(root)).map(async ({ folder, record }): Promise<FoundAgent> => {
           const changed = await stat(fullPath(liveFolder(root, folder))).catch(() => null);
+          const days = await historyDays(root, folder);
+          const copiedAt = record?.copiedAt ?? null;
+          // The daily copy is the first one of its day. Later changes that day are only in the live copy.
+          const still =
+            record?.changing !== true && copiedAt !== null && copiedAt <= (record?.historyAt ?? "");
           return {
             key: folder,
             agentId: record?.id ?? null,
@@ -68,7 +73,8 @@ export async function folderSource(path: string): Promise<CopySource | null> {
             color: record?.color ?? "blue",
             icon: record?.icon ?? "bot",
             copiedAt: record === null ? (changed?.mtime.toISOString() ?? null) : record.copiedAt,
-            days: await historyDays(root, folder),
+            days,
+            sameAsNewest: still ? (days[0] ?? null) : null,
           };
         }),
       );
