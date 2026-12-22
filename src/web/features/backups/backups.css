@@ -215,9 +215,18 @@
   gap: var(--space-3);
 }
 
-/* A narrow phone leaves little room beside the picture: the words of a button stay on one line. */
+/* A narrow phone leaves little room beside the picture. The words stay on one line: the button may
+   reach below the bin, which stands at the top. */
 .backups-place__text .ui-button--sm {
+  max-width: none;
   padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+
+@media (max-width: 379px) {
+  .backups-place__text .ui-button--sm svg {
+    display: none;
+  }
 }
 
 /* The buttons of the state card. */
