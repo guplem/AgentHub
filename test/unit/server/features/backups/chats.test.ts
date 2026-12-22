@@ -44,7 +44,9 @@ const live = (): string => join(hub.backup, "Clase", ".agent-hub-chats");
 const copied = async (): Promise<string[]> => (await readdir(live()).catch(() => [])).sort();
 // The copy holds these chats as they are now.
 const current = (ids: readonly string[]): Promise<unknown> =>
-  hub.until(async () => {
+  hub.until(async (view) => {
+    // The files are there a moment before the copy counts as whole.
+    if (view.state !== "safe") return false;
     if (
       (await copied()).join() !==
       ids
