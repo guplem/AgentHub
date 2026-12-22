@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Progress } from "../../app/ui/index.ts";
+import { Button, Meanwhile, Progress, StepTitle } from "../../app/ui/index.ts";
 import { engineActions } from "./data.ts";
 import { engineKeys, installing } from "./flow.ts";
 import { messages } from "./messages.ts";
@@ -41,17 +41,24 @@ export function InstallPart({ engine }: { readonly engine: EngineInfo }): ReactN
         : t("checkingNow");
   return (
     <div className="stack">
-      <h2 className="page__heading">{t("installTitle", { name })}</h2>
+      <StepTitle>
+        {t(installing(engine) ? "installRuns" : state.phase === "failed" ? "installFailed" : "installTitle", {
+          name,
+        })}
+      </StepTitle>
       {installing(engine) ? (
-        <div className="stack" aria-live="polite">
-          <Progress
-            label={t("installProgress")}
-            {...(state.phase === "downloading" && state.percent !== null
-              ? { value: state.percent / 100 }
-              : {})}
-          />
-          <p className="page__note">{line}</p>
-        </div>
+        <>
+          <div className="stack" aria-live="polite">
+            <Progress
+              label={t("installProgress")}
+              {...(state.phase === "downloading" && state.percent !== null
+                ? { value: state.percent / 100 }
+                : {})}
+            />
+            <p className="page__note">{line}</p>
+          </div>
+          <Meanwhile />
+        </>
       ) : state.phase === "failed" ? (
         <Problem problem={state.problem ?? "failed"} detail={state.detail ?? ""} onRetry={start} />
       ) : (

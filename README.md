@@ -30,7 +30,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.s
 
 | | | |
 |---|---|---|
-| ![The setup, at the step where you choose your first agent](docs/images/setup.webp) | ![A chat where the agent asks to save a file outside its folder](docs/images/chat.webp) | ![The panel of an agent, with the next lessons of a class](docs/images/panel.webp) |
+| ![The setup, at the step where you choose what your first agent does](docs/images/setup.webp) | ![A chat where the agent asks to save a file outside its folder](docs/images/chat.webp) | ![The panel of an agent, with the next lessons of a class](docs/images/panel.webp) |
 | The setup guides you, one step at a time. | An agent asks before it acts outside its folder. | Each agent can have a panel with what matters now. |
 
 ## What it does

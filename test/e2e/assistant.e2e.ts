@@ -20,10 +20,10 @@ test("the suggested assistant is made in a few taps, and its first chat is ready
   await suggestion(page).click();
   await expect(page.getByRole("heading", { name: "What do you want to call it?" })).toBeVisible();
   await expect(page.getByLabel("Name")).toHaveValue("Personal assistant");
-  await expect(page.getByLabel("What should it help you with?")).toHaveCount(0);
+  await expect(page.getByText("Change what it helps you with")).toHaveCount(0);
   const name = newName();
   await page.getByLabel("Name").fill(name);
-  await press(page, "Next");
+  await page.getByText("Change its colour and picture").click();
   await expect(page.getByRole("radio", { name: "Sea green", exact: true })).toHaveAttribute(
     "aria-checked",
     "true",
@@ -47,10 +47,12 @@ test("the suggested assistant is made in a few taps, and its first chat is ready
 test("the person can leave the suggestion and make their own agent", async ({ page }) => {
   await page.goto("/agents/new");
   await suggestion(page).click();
-  await press(page, "Make a different one");
-  await expect(page.getByLabel("Name")).toHaveValue("");
-  await expect(page.getByLabel("What should it help you with?")).toBeVisible();
+  await press(page, "Back");
   await expect(suggestion(page)).toBeVisible();
+  await press(page, "Something else");
+  await page.getByLabel("In your own words").fill("Water the plants.");
+  await press(page, "Next");
+  await expect(page.getByLabel("Name")).toHaveValue("");
 });
 
 test("a button of the assistant's panel opens a chat with its words", async ({ page }) => {
@@ -94,7 +96,6 @@ test("the setup suggests the assistant, and its last screen opens the first talk
     await suggestion(page).click();
     const name = newName();
     await page.getByLabel("Name").fill(name);
-    await press(page, "Next");
     await press(page, "Next");
     await press(page, "Create the agent");
     await expect(page.getByText(`${name} is here`)).toBeVisible();

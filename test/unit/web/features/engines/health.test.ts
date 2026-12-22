@@ -24,9 +24,9 @@ test("the AI of all agents, and the one of a single agent, must be ready", () =>
     engine("pi", false, false),
   ];
   const problems = engineProblems(list, "claude-code", ["codex"]);
-  expect(problems.map(({ to, title }) => [to, title.key])).toEqual([
-    ["/settings/engines/claude-code", "healthLogin"],
-    ["/settings/engines/codex", "healthMissing"],
+  expect(problems.map(({ to, title, engine: about }) => [to, title.key, about])).toEqual([
+    ["/settings/engines/claude-code", "healthLogin", "claude-code"],
+    ["/settings/engines/codex", "healthMissing", "codex"],
   ]);
 });
 

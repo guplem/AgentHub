@@ -2,8 +2,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const githubMessages = defineMessages({
   en: {
-    title: "Also keep a copy on the internet",
-    what: "GitHub is a free website where people keep files. Agent Hub makes a private place there that only you can see.",
+    title: "Do you want a copy on GitHub?",
+    what: "It is optional. GitHub is a free website that keeps files, and only you see your copy.",
     notReady: "This is not ready in this version of Agent Hub. A backup place on a disk works today.",
     haveAccount: "I have a GitHub account",
     noAccount: "I do not have one",
@@ -45,8 +45,8 @@ export const githubMessages = defineMessages({
     restoreText: "Your private place on the internet",
   },
   es: {
-    title: "Guardar también una copia en internet",
-    what: "GitHub es una web gratuita donde la gente guarda archivos. Agent Hub crea ahí un lugar privado que solo ves tú.",
+    title: "¿Quieres una copia en GitHub?",
+    what: "Es opcional. GitHub es una web gratuita que guarda archivos, y tu copia solo la ves tú.",
     notReady:
       "Esto aún no está disponible en esta versión de Agent Hub. Por ahora, usa un disco como lugar de copia.",
     haveAccount: "Tengo cuenta de GitHub",
@@ -92,8 +92,8 @@ export const githubMessages = defineMessages({
     restoreText: "Tu lugar privado en internet",
   },
   ca: {
-    title: "Desa també una còpia a internet",
-    what: "GitHub és un web gratuït on la gent desa fitxers. Agent Hub hi crea un lloc privat que només veus tu.",
+    title: "Vols una còpia a GitHub?",
+    what: "És opcional. GitHub és un web gratuït que desa fitxers, i la teva còpia només la veus tu.",
     notReady: "Encara no està a punt en aquesta versió d'Agent Hub. De moment, desa la còpia en un disc.",
     haveAccount: "Tinc compte de GitHub",
     noAccount: "No tinc compte",

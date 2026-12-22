@@ -23,7 +23,6 @@ function control(platform: NodeJS.Platform, answer: (command: string) => number)
       platform,
       userHome: home,
       self: ["agenthub"],
-      sleep: () => new Promise(() => undefined),
       spawn: (command) => Promise.resolve(answer(command.join(" "))),
     },
     {},
@@ -68,3 +67,17 @@ test("with no user systemd it says that it cannot, and writes nothing", async ()
   expect((await autostart.turnOn()).saved).toBe(false);
   expect(existsSync(systemdUnitPath(home))).toBe(false);
 });
+
+// A timer that stays behind keeps the command alive, so each install took 30 seconds more.
+test("a command ends as soon as its step has answered", async () => {
+  const from = (file: string): string =>
+    JSON.stringify(join(import.meta.dir, "../../../../src/server", file));
+  const program = `
+    const { autostartControl } = await import(${from("platform/autostart-control.ts")});
+    const { realSystem } = await import(${from("platform/system.ts")});
+    await autostartControl({ ...realSystem(), spawn: () => Promise.resolve(0) }, {}).isOn();`;
+  const child = Bun.spawn([process.execPath, "-e", program], { stdout: "ignore", stderr: "inherit" });
+  const ended = await Promise.race([child.exited, Bun.sleep(8_000).then(() => "still waiting")]);
+  child.kill();
+  expect(ended).toBe(0);
+}, 20_000);

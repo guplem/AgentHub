@@ -9,14 +9,15 @@ export async function changeSetup(page: Page, change: object): Promise<void> {
   if (!answer.ok()) throw new Error(`/api/setup answered ${String(answer.status())}`);
 }
 
-// As after an install: no progress, and no AI on the computer.
-export async function startSetup(page: Page): Promise<void> {
+// As after an install: no progress, and no AI on the computer. `welcome` keeps the first words.
+export async function startSetup(page: Page, welcome = false): Promise<void> {
   await page.request.post(at(page, "/api/setup/fake-reset"), { data: { finished: false } });
   await page.request.put(at(page, "/api/engines/default"), { data: { engine: null } });
   for (const engine of ["claude-code", "codex", "antigravity", "pi"])
     await setEngine(page, engine, { installed: false, loggedIn: false });
   await page.request.post(at(page, "/api/remote/fake"), { data: { stage: "missing" } });
   await page.request.post(at(page, "/api/backups/demo"), { data: { scene: "empty" } });
+  if (!welcome) await changeSetup(page, { do: "begin" });
 }
 
 // The places of the demo, and where its agents live, before any spec changed them.

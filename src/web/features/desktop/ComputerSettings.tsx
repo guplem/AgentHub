@@ -3,7 +3,7 @@ import { DesktopSettingsView, type DesktopSettingsChange } from "../../../shared
 import { api, useApi } from "../../app/api.ts";
 import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, Toggle, useToast } from "../../app/ui/index.ts";
+import { Button, StepCard, Toggle, useToast } from "../../app/ui/index.ts";
 import { computerChanged } from "./health.ts";
 import { messages } from "./messages.ts";
 import { UpdatesSettings } from "./UpdatesSettings.tsx";
@@ -13,7 +13,10 @@ import { UpdatesSettings } from "./UpdatesSettings.tsx";
 export function ComputerSettings({
   heading = true,
   problems = true,
+  updates = true,
 }: {
+  // False where only the way the computer works is asked.
+  readonly updates?: boolean;
   readonly heading?: boolean;
   // False where the page around it tells the problems already.
   readonly problems?: boolean;
@@ -39,7 +42,7 @@ export function ComputerSettings({
     );
   };
   return (
-    <Card>
+    <StepCard>
       <div className="stack">
         {heading && <h2 className="page__heading">{t("title")}</h2>}
         {loaded.error !== null && settings === undefined && (
@@ -75,9 +78,9 @@ export function ComputerSettings({
         {settings !== undefined && !settings.keepAwakeAvailable && (
           <p className="page__note">{settings.keepAwake ? t("keepAwakeStopped") : t("keepAwakeMissing")}</p>
         )}
-        <UpdatesSettings here={here} problems={problems} />
+        {updates && <UpdatesSettings here={here} problems={problems} />}
         {settings !== undefined && !here && <p className="page__note">{t("onlyHere")}</p>}
       </div>
-    </Card>
+    </StepCard>
   );
 }

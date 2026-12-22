@@ -1,3 +1,4 @@
+import type { EngineName } from "../../shared/engine-port.ts";
 import type { ComponentType, ReactNode } from "react";
 import type { Agent, AgentLayout } from "../../shared/agents.ts";
 import type { TextRef, Values } from "./i18n/define.ts";
@@ -71,6 +72,8 @@ export interface HealthProblem {
   readonly id: string;
   // The area of the settings page that it belongs to.
   readonly area: "ai" | "devices" | "backups" | "computer";
+  // The AI that it is about, to show its logo.
+  readonly engine?: EngineName;
   readonly title: TextRef;
   readonly text: TextRef;
   // The placeholders of the title and the text.

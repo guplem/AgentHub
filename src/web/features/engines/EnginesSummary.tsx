@@ -3,6 +3,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Card, Icon } from "../../app/ui/index.ts";
 import { useEngines } from "./data.ts";
+import { EngineLogo } from "./EngineLogo.tsx";
 import { enginePath, engineProducts, isReady } from "./health.ts";
 import { messages } from "./messages.ts";
 
@@ -17,7 +18,10 @@ export function EnginesSummary(): ReactNode {
         <h2 className="page__heading">{t("title")}</h2>
         {list === null && failed && <p className="page__note">{t("loadFailed")}</p>}
         {list !== null && (
-          <p>{name === null ? t("summaryNone") : t("using", { name: engineProducts[name] })}</p>
+          <p className="engine-now">
+            {name !== null && <EngineLogo engine={name} size={40} />}
+            {name === null ? t("summaryNone") : t("using", { name: engineProducts[name] })}
+          </p>
         )}
         <Link to={enginePath()} className="ui-button ui-button--secondary ui-button--md">
           <Icon name="brain" size={20} />

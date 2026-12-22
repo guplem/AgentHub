@@ -6,6 +6,7 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { startTerminal } from "../src/server/platform/terminal.ts";
 import { checksumsText, sha256Hex } from "../src/server/platform/release-files.ts";
 
 class SmokeFailure extends Error {}
@@ -39,11 +40,46 @@ const env = {
 };
 
 // Runs the install script as a person does: `irm ... | iex` on Windows, `curl ... | sh` on Linux.
-function installScript(from: string): { code: number; out: string } {
+function installCommand(): string[] {
   const script = resolve("install", windows ? "install.ps1" : "install.sh");
-  if (!windows) return run(["sh", "-c", `sh < "${script}"`], { AGENTHUB_INSTALL_FROM: from });
-  const text = `iex ([System.IO.File]::ReadAllText('${script}'))`;
-  return run(["powershell.exe", "-NoProfile", "-Command", text], { AGENTHUB_INSTALL_FROM: from });
+  if (!windows) return ["sh", "-c", `sh < "${script}"`];
+  return ["powershell.exe", "-NoProfile", "-Command", `iex ([System.IO.File]::ReadAllText('${script}'))`];
+}
+
+// With its output in a pipe, the script prints plain lines: no colour codes and no line that moves.
+function installScript(from: string): { code: number; out: string } {
+  const result = run(installCommand(), { AGENTHUB_INSTALL_FROM: from });
+  if (result.out.includes("\u001b")) throw new SmokeFailure("the plain install printed terminal codes");
+  return result;
+}
+
+// The same in a real terminal, where a person sees the drawing.
+async function installInTerminal(from: string): Promise<void> {
+  console.log("$ the install script in a terminal");
+  const all: Record<string, string | undefined> = {
+    ...env,
+    AGENTHUB_INSTALL_FROM: from,
+    TERM: "xterm-256color",
+    LANG: "C.UTF-8",
+  };
+  const terminal = startTerminal(installCommand(), {
+    cwd: root,
+    environment: Object.fromEntries(
+      Object.entries(all).filter((entry): entry is [string, string] => entry[1] !== undefined),
+    ),
+    timeoutMs: 300_000,
+  });
+  const code = await terminal.exited;
+  const out = terminal.output();
+  console.log(out);
+  if (code !== 0) throw new SmokeFailure(`the install in a terminal ended with ${code}`);
+  expectIn(out, "\u2022", "the drawing of the install");
+  expectIn(out, "Agent Hub is ready!", "the end of the install");
+  expectIn(out, "http://127.0.0.1:", "the address at the end");
+  if (out.includes(join(installed, ".."))) throw new SmokeFailure("the install showed a folder path");
+  const shown = out.lastIndexOf("\u001b[?25h");
+  if (shown < 0 || shown < out.lastIndexOf("\u001b[?25l"))
+    throw new SmokeFailure("the install left the cursor hidden");
 }
 
 function run(command: string[], extra: Record<string, string> = {}): { code: number; out: string } {
@@ -114,7 +150,7 @@ async function smoke(): Promise<void> {
   }
   expectIn(status.out, "running at", "the status after the install");
   // A second run while Agent Hub runs: the update path of the install line.
-  expectIn(installScript(first).out, "[ok]", "the install while Agent Hub runs");
+  await installInTerminal(first);
   expectIn(run([installed, "status"]).out, "running at", "the status after a second install");
   expectIn(run([installed, "stop"]).out, "stopped", "the stop");
 

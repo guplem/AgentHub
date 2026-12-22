@@ -9,7 +9,7 @@
 set -eu
 
 lang="en"
-for value in "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
+for value in "${AGENTHUB_LANG:-}" "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
   if [ -n "$value" ]; then
     case "$value" in
       es*) lang="es" ;;
@@ -21,45 +21,45 @@ done
 
 text() {
   case "$lang.$1" in
-    en.title) msg='Agent Hub uninstall' ;;
+    en.title) msg='This removes Agent Hub. The folders of your agents always stay.' ;;
     en.askRemove) msg='Remove Agent Hub from this computer? (y/n)' ;;
     en.askData) msg='Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)' ;;
-    en.kept) msg='  Nothing was removed.' ;;
-    en.stopping) msg='  Stopping Agent Hub...' ;;
-    en.removing) msg='  Removing the Agent Hub program...' ;;
-    en.removedProgram) msg='  [ok] Agent Hub program removed.' ;;
-    en.removedData) msg='  [ok] Settings and chats deleted.' ;;
-    en.keptData) msg='  Your settings and chats stay.' ;;
+    en.kept) msg='Nothing was removed.' ;;
+    en.stopping) msg='Stopping Agent Hub...' ;;
+    en.removing) msg='Removing the Agent Hub program...' ;;
+    en.removedProgram) msg='Agent Hub program removed.' ;;
+    en.removedData) msg='Settings and chats deleted.' ;;
+    en.keptData) msg='Your settings and chats stay.' ;;
     en.done) msg='Agent Hub is removed.' ;;
     en.noTerminal) msg='The uninstall needs a terminal to ask its questions. Open a terminal and run the same line again.' ;;
     en.stopped) msg='The uninstall stopped: {0}' ;;
     en.incomplete) msg='Agent Hub could not be removed completely. Restart the computer, then run the same line again.' ;;
     en.dataHeld) msg='Some of your settings could not be deleted. Restart the computer, then run the same line again.' ;;
     en.again) msg='Run the same line again. If it stops again, see the uninstall guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md' ;;
-    es.title) msg='Desinstalación de Agent Hub' ;;
+    es.title) msg='Esto quita Agent Hub. Las carpetas de tus agentes se quedan siempre.' ;;
     es.askRemove) msg='¿Quitar Agent Hub de este ordenador? (s/n)' ;;
     es.askData) msg='¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)' ;;
-    es.kept) msg='  No se ha quitado nada.' ;;
-    es.stopping) msg='  Deteniendo Agent Hub...' ;;
-    es.removing) msg='  Quitando el programa de Agent Hub...' ;;
-    es.removedProgram) msg='  [ok] Programa de Agent Hub quitado.' ;;
-    es.removedData) msg='  [ok] Ajustes y chats borrados.' ;;
-    es.keptData) msg='  Tus ajustes y chats se quedan.' ;;
+    es.kept) msg='No se ha quitado nada.' ;;
+    es.stopping) msg='Deteniendo Agent Hub...' ;;
+    es.removing) msg='Quitando el programa de Agent Hub...' ;;
+    es.removedProgram) msg='Programa de Agent Hub quitado.' ;;
+    es.removedData) msg='Ajustes y chats borrados.' ;;
+    es.keptData) msg='Tus ajustes y chats se quedan.' ;;
     es.done) msg='Agent Hub se ha quitado.' ;;
     es.noTerminal) msg='La desinstalación necesita una terminal para hacer sus preguntas. Abre una terminal y vuelve a ejecutar la misma línea.' ;;
     es.stopped) msg='La desinstalación se ha detenido: {0}' ;;
     es.incomplete) msg='Agent Hub no se ha podido quitar del todo. Reinicia el ordenador y vuelve a ejecutar la misma línea.' ;;
     es.dataHeld) msg='No se han podido borrar algunos de tus ajustes. Reinicia el ordenador y vuelve a ejecutar la misma línea.' ;;
     es.again) msg='Vuelve a ejecutar la misma línea. Si se detiene otra vez, mira la guía: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md' ;;
-    ca.title) msg="Desinstal·lació d'Agent Hub" ;;
+    ca.title) msg='Això treu Agent Hub. Les carpetes dels teus agents es queden sempre.' ;;
     ca.askRemove) msg="Vols treure Agent Hub d'aquest ordinador? (s/n)" ;;
     ca.askData) msg="Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" ;;
-    ca.kept) msg="  No s'ha tret res." ;;
-    ca.stopping) msg="  S'està aturant Agent Hub..." ;;
-    ca.removing) msg="  S'està traient el programa d'Agent Hub..." ;;
-    ca.removedProgram) msg="  [ok] Programa d'Agent Hub tret." ;;
-    ca.removedData) msg='  [ok] Ajustos i xats esborrats.' ;;
-    ca.keptData) msg='  Els teus ajustos i xats es queden.' ;;
+    ca.kept) msg="No s'ha tret res." ;;
+    ca.stopping) msg="S'està aturant Agent Hub..." ;;
+    ca.removing) msg="S'està traient el programa d'Agent Hub..." ;;
+    ca.removedProgram) msg="Programa d'Agent Hub tret." ;;
+    ca.removedData) msg='Ajustos i xats esborrats.' ;;
+    ca.keptData) msg='Els teus ajustos i xats es queden.' ;;
     ca.done) msg="Agent Hub s'ha tret." ;;
     ca.noTerminal) msg="La desinstal·lació necessita un terminal per fer les seves preguntes. Obre un terminal i torna a executar la mateixa línia." ;;
     ca.stopped) msg="La desinstal·lació s'ha aturat: {0}" ;;
@@ -74,13 +74,46 @@ text() {
   esac
 }
 
+# Colours and drawings, as in install.sh. An output that is no terminal, or NO_COLOR, gets plain lines.
+escape="$(printf '\033')"
+off="" teal="" green="" amber="" white="" tick="[ok]" drawings=0
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != "dumb" ]; then
+  off="${escape}[0m" teal="${escape}[36m" green="${escape}[32m" amber="${escape}[33m" white="${escape}[1;37;46m"
+  case "${COLORTERM:-}" in
+    truecolor | 24bit)
+      teal="${escape}[38;2;18;165;148m" green="${escape}[38;2;46;168;106m" amber="${escape}[38;2;208;138;30m"
+      white="${escape}[1;38;2;255;255;255;48;2;18;165;148m"
+      ;;
+  esac
+  case "$TERM:${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+    linux:*) ;;
+    *:*[Uu][Tt][Ff]8* | *:*[Uu][Tt][Ff]-8*) drawings=1 tick=" ✓ " ;;
+  esac
+fi
+
+opening() {
+  printf '\n'
+  if [ "$drawings" = "1" ]; then
+    printf '   %s\n' "$teal▄▄▄▄▄▄▄▄▄$off"
+    printf '   %s   Agent Hub\n' "$white  • • •  $off"
+    printf '   %s\n' "$teal▀▀█▀▀▀▀▀▀$off"
+  else
+    printf '   %s\n' "${teal}Agent Hub$off"
+  fi
+  printf '\n   %s\n\n' "$(text title)"
+}
+
+# Prints a text with a margin, in the colour $2.
 say() {
-  text "$@"
+  printf '   %s%s%s\n' "${2:-}" "$(text "$1")" "$off"
+}
+
+tell_done() {
+  printf '   %s%s%s %s\n' "$green" "$tick" "$off" "$(text "$1")"
 }
 
 fail() {
-  text stopped "$1" >&2
-  text again >&2
+  printf '\n   %s%s%s\n   %s\n' "$amber" "$(text stopped "$1")" "$off" "$(text again)" >&2
   exit 1
 }
 
@@ -96,8 +129,7 @@ confirm() {
     [ "$2" = "first" ]
     return
   fi
-  text "$1" >&2
-  printf '  > ' >&2
+  printf '   %s ' "$(text "$1")" >&2
   answer=""
   IFS= read -r answer </dev/tty || true
   case "$answer" in
@@ -110,8 +142,7 @@ main() {
   if [ "${AGENTHUB_UNINSTALL_YES:-}" != "1" ] && ! (exec </dev/tty) 2>/dev/null; then
     fail "$(text noTerminal)"
   fi
-  say ""
-  say title
+  opening
   if ! confirm askRemove first; then
     say kept
     return 0
@@ -134,22 +165,24 @@ main() {
     sleep 1
   done
   if [ -e "$target" ] || [ "$service_ok" != "1" ]; then
-    say ""
-    text incomplete >&2
+    printf '\n'
+    say incomplete "$amber" >&2
     return 1
   fi
-  say removedProgram
+  tell_done removedProgram
   if confirm askData second; then
     if ! rm -rf "$data_home" 2>/dev/null || [ -e "$data_home" ]; then
-      say ""
-      text dataHeld >&2
+      printf '\n'
+      say dataHeld "$amber" >&2
       return 1
     fi
-    say removedData
+    tell_done removedData
   else
     say keptData
   fi
-  say done
+  printf '\n'
+  say "done" "$green"
+  printf '\n'
 }
 
 main "$@"
