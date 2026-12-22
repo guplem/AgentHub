@@ -9,8 +9,8 @@ export async function handOver(
   system: Pick<System, "self" | "platform" | "spawn">,
   env: CliContext["env"],
 ): Promise<boolean> {
-  // launchd ties the entry to the program that it loaded, and can refuse another one in its place, also
-  // at a restart by itself. `start` loads the entry again. It runs in a session of its own, so the end of
+  // Other projects report that launchd can refuse a program that took the place of the one it loaded.
+  // `start` loads the entry again, so it does not matter. It runs in a session of its own, so the end of
   // this job does not take it along.
   if (env[launchdVariable] === "1")
     return (

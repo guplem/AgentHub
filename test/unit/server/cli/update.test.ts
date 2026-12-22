@@ -54,3 +54,55 @@ test("a copy run from the source says it does not update itself", async () => {
   const result = await cli(["update"], env(), { self: ["bun", "src/server/main.ts"] });
   expect(result.err).toContain("does not update itself");
 });
+
+// The server goes away to start the new version, in the middle of the questions about the update.
+test("an Agent Hub that goes away to start the new version is no failed update", async () => {
+  const given = env();
+  const port = Number(given["AGENTHUB_PORT"]);
+  let version = "1.2.3";
+  let away = false;
+  const updates = {
+    current: "1.2.3",
+    unavailable: null,
+    auto: true,
+    phase: "installing",
+    latest: "1.2.4",
+    available: true,
+    lastCheckAt: null,
+    failingSince: null,
+    failedAt: null,
+  };
+  const serve = (): Bun.Server<undefined> =>
+    Bun.serve({
+      hostname: "127.0.0.1",
+      port,
+      fetch: (request) => {
+        if (new URL(request.url).pathname.startsWith("/api/updates/")) return Response.json(updates);
+        return Response.json({
+          app: "agenthub",
+          version,
+          port,
+          activity: "idle",
+          supervised: true,
+          pid: 1,
+          startedAt: "2026-01-01T00:00:00Z",
+        });
+      },
+    });
+  let server = serve();
+  const sleep = async (): Promise<void> => {
+    if (away) {
+      version = "1.2.4";
+      server = serve();
+    } else await server.stop(true);
+    away = !away;
+  };
+  try {
+    const result = await cli(["update"], given, { sleep });
+    expect(result.err).toBe("");
+    expect(result.out).toContain("updated to 1.2.4");
+    expect(result.code).toBe(0);
+  } finally {
+    await server.stop(true);
+  }
+});

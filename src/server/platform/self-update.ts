@@ -50,6 +50,10 @@ export type VersionProbe = (path: string) => Promise<string | null>;
 const probeTimeoutMs = 60_000;
 
 export const systemVersionProbe: VersionProbe = async (path) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, probeTimeoutMs, null);
+  });
   try {
     const child = Bun.spawn([path, "version"], {
       stdin: "ignore",
@@ -57,7 +61,7 @@ export const systemVersionProbe: VersionProbe = async (path) => {
       stderr: "ignore",
       windowsHide: true,
     });
-    const ended = await Promise.race([child.exited, Bun.sleep(probeTimeoutMs).then(() => null)]);
+    const ended = await Promise.race([child.exited, late]);
     if (ended === null) {
       child.kill();
       // The file must be free again before it is removed.
@@ -68,6 +72,9 @@ export const systemVersionProbe: VersionProbe = async (path) => {
     return (await new Response(child.stdout).text()).trim();
   } catch {
     return null;
+  } finally {
+    // A timer that stays keeps Agent Hub from ending, and the new version waits for that end.
+    clearTimeout(timer);
   }
 };
 

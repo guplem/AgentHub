@@ -3,7 +3,7 @@ import { handOver } from "../../../../src/server/cli/hand-over.ts";
 import type { Spawner } from "../../../../src/server/platform/background.ts";
 import { realSystem } from "../../../../src/server/platform/system.ts";
 
-// launchd can refuse a program that took the place of the one it loaded, so the entry loads again.
+// `start` loads the entry of launchd again, for the new program.
 test("after an update on a Mac, `start` of the new program takes over, apart from launchd", async () => {
   const calls: Parameters<Spawner>[] = [];
   const spawn: Spawner = (...call) => {
