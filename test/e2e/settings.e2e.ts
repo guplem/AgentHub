@@ -11,8 +11,8 @@ test("all is well: a short list with the state of each area, and each leads to i
   await page.goto("/settings");
   await expect(row(page, "ai")).toContainText("Claude");
   await expect(row(page, "backups")).toContainText("Invoices is not copied");
-  await expect(row(page, "devices")).toContainText("2 devices, not connected now");
-  await expect(row(page, "computer")).toContainText("Starts with the computer");
+  await expect(row(page, "devices")).toContainText("2 devices, cannot connect now");
+  await expect(row(page, "computer")).toContainText("Agent Hub starts by itself");
   await expect(row(page, "look")).toContainText("Like my device");
   await expect(page.getByRole("img", { name: mark })).toHaveCount(0);
   for (const [area, title] of [
@@ -27,6 +27,33 @@ test("all is well: a short list with the state of each area, and each leads to i
     await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
     await page.goBack();
   }
+});
+
+test("the list asks the computer for each state once, and not again and again", async ({ page }) => {
+  let asked = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/remote/devices")) asked += 1;
+  });
+  await page.goto("/settings");
+  await expect(row(page, "devices")).toContainText("2 devices");
+  await row(page, "look").click();
+  await page.getByRole("link", { name: "Settings" }).first().click();
+  await expect(row(page, "devices")).toContainText("2 devices");
+  // Twice for two visits, and twice more at most where React mounts twice.
+  expect(asked).toBeLessThanOrEqual(4);
+});
+
+test("a state that did not load says so", async ({ page }) => {
+  await page.route("**/api/backups", (route) => route.abort());
+  await page.goto("/settings");
+  await expect(row(page, "backups")).toContainText("Did not load");
+});
+
+test("a lost phone can be removed, also while the other devices cannot connect", async ({ page }) => {
+  await page.goto("/settings");
+  await row(page, "devices").click();
+  await page.getByRole("link", { name: /^Connected devices/ }).click();
+  await expect(page.getByRole("button", { name: "Remove iPhone, Safari" })).toBeVisible();
 });
 
 test("the list fits a laptop, and nearly a phone", async ({ page }) => {
@@ -58,6 +85,7 @@ test("a login that ended shows a red mark, and one tap leads to that login", asy
     await expect(page.getByText("ChatGPT asks you to sign in again")).toBeVisible();
     await expect(page.locator(".settings-problem .engine-logo img")).toBeVisible();
     await expect(row(page, "ai").getByRole("img", { name: mark })).toBeVisible();
+    await expect(row(page, "ai")).toContainText("ChatGPT needs your attention");
     await expect(row(page, "backups").getByRole("img", { name: mark })).toHaveCount(0);
     await page.getByRole("link", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Sign in to ChatGPT" })).toBeVisible();

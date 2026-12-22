@@ -11,7 +11,7 @@ import { BackupPlaces } from "./Places.tsx";
 import { safeMessages } from "./safe-messages.ts";
 import { hasPicked, homeKey, programName } from "./words.ts";
 import type { GitHubLogin } from "./use-github.ts";
-import { headline, uncopied, type Headline } from "./state.ts";
+import { chatsOnlyHere, headline, uncopied, type Headline } from "./state.ts";
 import { StateCard } from "./StateCard.tsx";
 import { stateMessages } from "./state-messages.ts";
 
@@ -102,21 +102,31 @@ export function BackupsPlaces({ login }: { readonly login?: GitHubLogin }): Reac
 export function BackupsRow({ alert }: { readonly alert: boolean }): ReactNode {
   const t = useT(messages);
   const tState = useT(stateMessages);
-  const { view } = useBackups();
+  const { view, failed } = useBackups();
   const left = view === undefined ? [] : uncopied(view);
   const key = view === undefined ? null : headline(view);
   // One name fits in the line. More do not.
   const note =
     key === null
       ? null
-      : key === "state-all-but" && left.length > 1
-        ? tState("row-all-but-many", { count: left.length })
-        : tState(`row-${key.slice("state-".length) as RowState}`, {
-            name: left[0]?.name ?? "",
-            count: left.length,
-          });
+      : key === "state-safe" && view !== undefined && chatsOnlyHere(view)
+        ? tState("row-chats-here")
+        : key === "state-all-but" && left.length > 1
+          ? tState("row-all-but-many", { count: left.length })
+          : tState(`row-${key.slice("state-".length) as RowState}`, {
+              name: left[0]?.name ?? "",
+              count: left.length,
+            });
   return (
-    <Row area="backups" to="/settings/backups" icon="shield" title={t("title")} note={note} alert={alert} />
+    <Row
+      area="backups"
+      to="/settings/backups"
+      icon="shield"
+      title={t("title")}
+      note={note}
+      failed={failed}
+      alert={alert}
+    />
   );
 }
 type RowState = Headline extends `state-${infer Name}` ? Name : never;

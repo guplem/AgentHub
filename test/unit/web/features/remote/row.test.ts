@@ -6,6 +6,7 @@ test("the row of the other devices never says connected while the way to them is
   expect(devicesRowKey({ step: "ready", broken: false }, 1)).toBe("rowOne");
   expect(devicesRowKey({ step: "ready", broken: false }, 0)).toBe("rowReady");
   expect(devicesRowKey({ step: "start", broken: false }, 2)).toBe("rowAway");
+  expect(devicesRowKey({ step: "start", broken: false }, 1)).toBe("rowAwayOne");
   expect(devicesRowKey({ step: "start", broken: true }, 2)).toBe("rowBroken");
   expect(devicesRowKey({ step: "install", broken: false }, 0)).toBe("rowNone");
 });

@@ -17,7 +17,7 @@ test("the menu leads to the settings, and an unknown address says so", async ({ 
 });
 
 test("a chosen theme stays after a reload", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/look");
   await page.getByRole("radio", { name: "Dark" }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
@@ -35,7 +35,7 @@ test("the language follows the device, and a chosen one wins", async ({ browser 
   const page = await browser.newPage({ locale: "es-ES" });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mis agentes" })).toBeVisible();
-  await page.goto("/settings");
+  await page.goto("/settings/look");
   await page.getByRole("radio", { name: "Català" }).check();
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Els meus agents" })).toBeVisible();

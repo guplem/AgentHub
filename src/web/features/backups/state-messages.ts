@@ -3,9 +3,10 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The words of the state card: how the backups are, and what to do about it.
 export const stateMessages = defineMessages({
   en: {
+    "row-same-disk": "Lost if the disk breaks",
+    "row-chats-here": "Some chats are only here",
     "row-elsewhere": "Kept by another program",
     "row-none-on": "No agent is copied",
-    "row-same-disk": "On the same disk",
     "row-part": "Some agents have no backup",
     "row-off": "Off",
     "row-nothing": "No agent to copy yet",
@@ -63,9 +64,10 @@ export const stateMessages = defineMessages({
     "file-too-big": "{path} is too big for this place. Add another place, such as a bigger disk.",
   },
   es: {
+    "row-same-disk": "Si falla el disco, se pierden",
+    "row-chats-here": "Hay chats que solo están aquí",
     "row-elsewhere": "Las guarda otro programa",
     "row-none-on": "No se copia ningún agente",
-    "row-same-disk": "En el mismo disco",
     "row-part": "Hay agentes sin copia",
     "row-off": "Desactivadas",
     "row-nothing": "Aún no hay nada que copiar",
@@ -121,9 +123,10 @@ export const stateMessages = defineMessages({
     "file-too-big": "{path} es demasiado grande para este lugar. Añade otro, como un disco más grande.",
   },
   ca: {
+    "row-same-disk": "Si falla el disc, es perden",
+    "row-chats-here": "Hi ha xats que només són aquí",
     "row-elsewhere": "Les desa un altre programa",
     "row-none-on": "No es copia cap agent",
-    "row-same-disk": "Al mateix disc",
     "row-part": "Hi ha agents sense còpia",
     "row-off": "Desactivades",
     "row-nothing": "Encara no hi ha res per copiar",

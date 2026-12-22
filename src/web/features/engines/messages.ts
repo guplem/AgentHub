@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    rowBroken: "{name} needs your attention",
     rowNone: "Not chosen yet",
     openHere: "Sign in on the page that opens. Then come back here.",
     installFailed: "{name} is not installed yet",
@@ -37,7 +38,6 @@ export const messages = defineMessages({
     title: "AI",
     opensNewTab: "{label} (opens a new tab)",
     intro: "The AI is the brain of your agents. Pick the one that you want to use.",
-    choose: "Choose the AI",
     claudeName: "Claude",
     claudeNeed: "If you pay for Pro or Max.",
     claudeSubscription: "I already pay for Claude: Pro or Max",
@@ -106,6 +106,7 @@ export const messages = defineMessages({
     problemFailed: "Something went wrong. Try again.",
   },
   es: {
+    rowBroken: "{name} necesita tu atención",
     rowNone: "Aún sin elegir",
     openHere: "Inicia sesión en la página que se abre. Después vuelve aquí.",
     installFailed: "{name} todavía no está instalado",
@@ -141,7 +142,6 @@ export const messages = defineMessages({
     title: "IA",
     opensNewTab: "{label} (se abre en una pestaña nueva)",
     intro: "La IA es el cerebro de tus agentes. Elige la que quieras usar.",
-    choose: "Elige la IA",
     claudeName: "Claude",
     claudeNeed: "Si ya pagas el plan Pro o Max.",
     claudeSubscription: "Ya pago Claude: Pro o Max",
@@ -211,6 +211,7 @@ export const messages = defineMessages({
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
   ca: {
+    rowBroken: "{name} necessita la teva atenció",
     rowNone: "Encara sense triar",
     openHere: "Inicia sessió a la pàgina que s'obre. Després torna aquí.",
     installFailed: "{name} encara no està instal·lat",
@@ -246,7 +247,6 @@ export const messages = defineMessages({
     title: "IA",
     opensNewTab: "{label} (s'obre en una pestanya nova)",
     intro: "La IA és el cervell dels teus agents. Tria la que vulguis fer servir.",
-    choose: "Tria la IA",
     claudeName: "Claude",
     claudeNeed: "Si ja pagues el pla Pro o Max.",
     claudeSubscription: "Ja pago Claude: Pro o Max",

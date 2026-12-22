@@ -65,7 +65,7 @@ export function SetupRow(): ReactNode {
       area="setup"
       icon="refresh"
       title={t(again ? "cardAgain" : "cardOn")}
-      note={again ? null : t("cardOnText")}
+      note={t(again ? "cardAgainText" : "cardOnText")}
       onClick={() => void open()}
     />
   );

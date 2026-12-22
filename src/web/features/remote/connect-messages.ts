@@ -3,10 +3,11 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
+    rowAwayOne: "1 device, cannot connect now",
+    rowAway: "{count} devices, cannot connect now",
+    rowMany: "{count} devices added",
+    rowOne: "1 device added",
     rowBroken: "They cannot connect",
-    rowAway: "{count} devices, not connected now",
-    rowMany: "{count} connected",
-    rowOne: "1 connected",
     rowReady: "Ready for your phone",
     rowNone: "Not set up yet",
     accountWhy:
@@ -81,10 +82,11 @@ export const connectMessages = defineMessages({
     live: "This page moves on by itself when you finish a step.",
   },
   es: {
+    rowAwayOne: "1 dispositivo, ahora no puede conectarse",
+    rowAway: "{count} dispositivos, ahora no pueden conectarse",
+    rowMany: "{count} dispositivos añadidos",
+    rowOne: "1 dispositivo añadido",
     rowBroken: "No se pueden conectar",
-    rowAway: "{count} dispositivos, ahora sin conexión",
-    rowMany: "{count} conectados",
-    rowOne: "1 conectado",
     rowReady: "Listo para tu móvil",
     rowNone: "Aún sin configurar",
     accountWhy:
@@ -162,10 +164,11 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
+    rowAwayOne: "1 dispositiu, ara no es pot connectar",
+    rowAway: "{count} dispositius, ara no es poden connectar",
+    rowMany: "{count} dispositius afegits",
+    rowOne: "1 dispositiu afegit",
     rowBroken: "No es poden connectar",
-    rowAway: "{count} dispositius, ara sense connexió",
-    rowMany: "{count} connectats",
-    rowOne: "1 connectat",
     rowReady: "A punt per al teu mòbil",
     rowNone: "Encara sense configurar",
     accountWhy:

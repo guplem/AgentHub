@@ -4,6 +4,7 @@ import { PushInfo } from "../../../shared/remote.ts";
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
+import { Link } from "../../app/router.tsx";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
 import { keyBytes } from "./phone.ts";
 import { phoneMessages } from "./phone-messages.ts";
@@ -16,7 +17,12 @@ function sameKey(had: ArrayBuffer | null, wanted: Uint8Array): boolean {
 }
 
 // The switch for notifications on this device, with a plain word on the browser's question.
-export function NotificationsSwitch(): ReactNode {
+export function NotificationsSwitch({
+  steps = null,
+}: {
+  // The page with the steps to install the app, where they are not beside the switch.
+  readonly steps?: string | null;
+}): ReactNode {
   const t = useT(phoneMessages);
   const toast = useToast();
   const { language } = usePreferences();
@@ -24,7 +30,19 @@ export function NotificationsSwitch(): ReactNode {
   const on = known === true;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"blocked" | "failed" | null>(null);
-  if (support === "needs-install") return <p>{t("pushNeedsInstall")}</p>;
+  if (support === "needs-install")
+    return (
+      <div className="stack">
+        <p>{t("pushNeedsInstall")}</p>
+        {steps !== null && (
+          <div>
+            <Link to={steps} className="ui-button ui-button--primary ui-button--md">
+              <span className="ui-button__text">{t("pushSteps")}</span>
+            </Link>
+          </div>
+        )}
+      </div>
+    );
   if (support === "unsupported") return <p className="page__note">{t("pushUnsupported")}</p>;
 
   const turnOn = async (): Promise<void> => {

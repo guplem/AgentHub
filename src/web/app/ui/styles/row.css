@@ -38,8 +38,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: var(--target);
+  height: var(--target);
+  max-width: 40px;
+  max-height: 40px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
@@ -84,8 +86,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 1.4em;
+  height: 1.4em;
   border-radius: 50%;
   background: var(--danger);
   color: var(--danger-ink);

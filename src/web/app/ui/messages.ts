@@ -3,6 +3,7 @@ import { defineMessages } from "../i18n/define.ts";
 // The texts that the UI kit itself shows. Everything else comes from the feature that uses a component.
 export const messages = defineMessages({
   en: {
+    rowFailed: "Did not load",
     needsYou: "Something needs your attention",
     copied: "Copied",
     copy: "Copy",
@@ -16,6 +17,7 @@ export const messages = defineMessages({
     unread: "New messages",
   },
   es: {
+    rowFailed: "No se ha cargado",
     needsYou: "Algo necesita tu atención",
     copied: "Copiado",
     copy: "Copiar",
@@ -29,6 +31,7 @@ export const messages = defineMessages({
     unread: "Mensajes nuevos",
   },
   ca: {
+    rowFailed: "No s'ha carregat",
     needsYou: "Hi ha una cosa que necessita la teva atenció",
     copied: "Copiat",
     copy: "Copia",

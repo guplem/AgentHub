@@ -11,6 +11,8 @@ interface RowBase {
   readonly title: string;
   // How it is now, in a few words. Null while nobody knows.
   readonly note?: string | null;
+  // True when nobody could tell how it is.
+  readonly failed?: boolean;
   // A small red mark: it needs the person.
   readonly alert?: boolean;
   // Names the row for a test or a capture.
@@ -24,8 +26,18 @@ export type RowProps = RowBase &
   );
 
 // One line of a list that leads somewhere: what it is, how it is, and an arrow.
-export function Row({ icon, title, note, alert = false, area, to, onClick }: RowProps): ReactNode {
+export function Row({
+  icon,
+  title,
+  note,
+  failed = false,
+  alert = false,
+  area,
+  to,
+  onClick,
+}: RowProps): ReactNode {
   const t = useT(messages);
+  const shown = note ?? (failed ? t("rowFailed") : null);
   const inside = (
     <>
       {typeof icon === "string" ? (
@@ -37,7 +49,7 @@ export function Row({ icon, title, note, alert = false, area, to, onClick }: Row
       )}
       <span className="ui-row__text">
         <span className="ui-row__title">{title}</span>
-        {note !== undefined && note !== null && <span className="ui-row__note">{note}</span>}
+        {shown !== null && <span className="ui-row__note">{shown}</span>}
       </span>
       {alert && (
         <span className="ui-row__alert" role="img" aria-label={t("needsYou")}>

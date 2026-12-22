@@ -69,7 +69,7 @@ function SettingsPage({ rest }: PageProps): ReactNode {
     return (
       <Detail title={t("notifications")}>
         <Card>
-          <NotificationsSwitch />
+          <NotificationsSwitch steps="/connect" />
         </Card>
       </Detail>
     );

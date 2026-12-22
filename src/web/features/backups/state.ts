@@ -7,6 +7,10 @@ export const uncopied = (view: BackupsView): readonly BackupAgent[] =>
     (agent) => !agent.backup && agent.protection.by !== "online" && agent.protection.by !== "own-copy",
   );
 
+// True when an agent is safe, but the chats with it are only on this computer.
+export const chatsOnlyHere = (view: BackupsView): boolean =>
+  view.agents.some((agent) => agent.backup && agent.protection.chatsHere);
+
 // How many names fit in a title.
 const mostNames = 3;
 

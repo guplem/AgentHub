@@ -2,9 +2,12 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    rowAwake: "{start} · Always awake",
+    rowByHand: "Agent Hub does not start by itself",
+    rowStarts: "Agent Hub starts by itself",
+    rowNoUpdate: "Not updated for days",
+    rowUpdate: "A new version is ready",
     rowOther: "Sleep and updates",
-    rowByHand: "Does not start by itself",
-    rowStarts: "Starts with the computer",
     installFailed: "The new version could not be installed. Check the internet connection and try again.",
     check: "Check for updates",
     available: "Version {version} is ready to install.",
@@ -52,9 +55,12 @@ export const messages = defineMessages({
     noKey: "Updates are not ready yet.",
   },
   es: {
+    rowAwake: "{start} · Siempre despierto",
+    rowByHand: "Agent Hub no arranca solo",
+    rowStarts: "Agent Hub arranca solo",
+    rowNoUpdate: "Sin actualizar desde hace días",
+    rowUpdate: "Hay una versión nueva lista",
     rowOther: "Reposo y actualizaciones",
-    rowByHand: "No arranca solo",
-    rowStarts: "Arranca con el ordenador",
     installFailed:
       "No se ha podido instalar la versión nueva. Comprueba la conexión a internet y vuelve a intentarlo.",
     check: "Buscar actualizaciones",
@@ -105,9 +111,12 @@ export const messages = defineMessages({
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
+    rowAwake: "{start} · Sempre despert",
+    rowByHand: "Agent Hub no s'engega sol",
+    rowStarts: "Agent Hub s'engega sol",
+    rowNoUpdate: "Sense actualitzar des de fa dies",
+    rowUpdate: "Hi ha una versió nova a punt",
     rowOther: "Repòs i actualitzacions",
-    rowByHand: "No s'engega sol",
-    rowStarts: "S'engega amb l'ordinador",
     installFailed:
       "No s'ha pogut instal·lar la versió nova. Comprova la connexió a internet i torna-ho a provar.",
     check: "Cerca actualitzacions",
