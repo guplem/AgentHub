@@ -76,6 +76,7 @@ export function Fields(): ReactNode {
           <Toggle checked={on} onChange={setOn} label={t("toggleOn")} description={t("toggleOnText")} />
           <Toggle checked={off} onChange={setOff} label={t("toggleOff")} />
           <Toggle checked={false} onChange={setOff} label={t("toggleDisabled")} disabled />
+          <Toggle checked onChange={setOn} label={t("toggleDisabledOn")} disabled />
         </div>
       </Section>
     </>

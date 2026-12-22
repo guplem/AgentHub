@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { cx } from "./cx.ts";
+import { Icon } from "./Icon.tsx";
 
 export interface ToggleProps {
   readonly checked: boolean;
@@ -45,7 +46,9 @@ export function Toggle({
           onChange(!checked);
         }}
       >
-        <span className="ui-toggle__thumb" />
+        <span className="ui-toggle__thumb">
+          <Icon name={checked ? "check" : "close"} size={16} />
+        </span>
       </button>
     </div>
   );
