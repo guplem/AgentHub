@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { createUpdatesFeature } from "../../../../../src/server/features/updates/index.ts";
 import type { ExitReason } from "../../../../../src/server/services.ts";
-import { releasePublicKey } from "../../../../../src/server/platform/release-key.ts";
 import { UpdatesStatus } from "../../../../../src/shared/updates.ts";
 import { testPublicKey, writeRelease } from "../../platform/release-fixture.ts";
 
@@ -105,7 +104,7 @@ test("a release signed with another key never installs, and the failure is dated
   expect(exits).toEqual([]);
 });
 
-test("a development copy and a copy with no key say why they do not update", async () => {
+test("a development copy says why it does not update, and a released copy can", async () => {
   expect((await status((await start("1.2.3-dev")).url)).unavailable).toBe("development");
   await app?.stop();
   app = await startApp({
@@ -113,8 +112,7 @@ test("a development copy and a copy with no key say why they do not update", asy
     build: { version: "1.2.3", sha: "" },
     features: [createUpdatesFeature()],
   });
-  // Until the owner adds the release key, no copy trusts any release.
-  expect((await status(app.url)).unavailable).toBe(releasePublicKey === null ? "no_key" : null);
+  expect((await status(app.url)).unavailable).toBeNull();
 });
 
 test("the switch is on by default and stays off once turned off; only this computer changes it", async () => {

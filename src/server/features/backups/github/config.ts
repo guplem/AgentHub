@@ -1,9 +1,9 @@
 import type { Env } from "../../../config.ts";
 
 // The public client id of Agent Hub's own GitHub OAuth app, which must have the device flow on and
-// tokens that never expire. A client id is not a secret. THE OWNER MUST PUT IT HERE: until then, the
-// page says that GitHub is not ready. `AGENTHUB_GITHUB_CLIENT_ID` replaces it, to try one out.
-const clientIdOfTheApp = "PUT-THE-GITHUB-CLIENT-ID-HERE";
+// tokens that never expire. A client id is not a secret. `AGENTHUB_GITHUB_CLIENT_ID` replaces it, to
+// try another one; a value that starts with "PUT-" turns GitHub off.
+const clientIdOfTheApp = "Ov23liL6ZOdWPkX5p1DO";
 
 export function githubClientId(env: Env): string | null {
   const given = env["AGENTHUB_GITHUB_CLIENT_ID"];
