@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import {
@@ -19,6 +19,7 @@ import {
 } from "../../../../../src/server/features/backups/place.ts";
 import { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
 import { scanFolder } from "../../../../../src/server/features/backups/scan.ts";
+import { folderSource } from "../../../../../src/server/features/backups/sources.ts";
 import { unzipTo } from "../../../../../src/server/features/backups/zip.ts";
 import { put, read, tempFolder } from "./disk.ts";
 
@@ -167,4 +168,31 @@ test("a daily copy that cannot be made leaves the live copy good", async () => {
   await mkdir(join(rootOf(place), ".agent-hub", "copying", "1", "day.zip", "x"), { recursive: true });
   expect(await keepHistory(place, folder, at(20))).toBe(false);
   expect(await keepHistory(place, folder, at(20))).toBe(true);
+});
+
+test("a live copy that broke off in the middle does not pass for the copy of its day", async () => {
+  const one = agent("1", "Gym");
+  await put(one.folder, { "a.md": "old", "b.md": "old" });
+  await copy(one, at(21));
+  const same = async (): Promise<string | null> =>
+    (await (await folderSource(place))!.list())[0]!.sameAsNewest;
+  expect(await same()).toBe("2026-12-21");
+  // Nothing changed, so the record stays as it is.
+  await copy(one, at(21, 10));
+  expect(await same()).toBe("2026-12-21");
+  await put(one.folder, { "a.md": "newer", "b.md": "newer" });
+  let copies = 0;
+  const broken = copyLive(place, one, await scanFolder(one.folder), at(22), {
+    copy: async (from, to) => {
+      copies += 1;
+      if (copies > 1) throw Object.assign(new Error("full"), { code: "ENOSPC" });
+      await copyFile(from, to);
+    },
+  });
+  expect(await broken.catch((error: unknown) => error)).toBeInstanceOf(PlaceFailure);
+  expect(await same()).toBeNull();
+  await copy(one, at(22, 10));
+  expect(await same()).toBe("2026-12-22");
+  // A copy that broke off and then has nothing left to do is whole again.
+  expect((await findCopies(rootOf(place)))[0]?.record?.changing).toBeUndefined();
 });

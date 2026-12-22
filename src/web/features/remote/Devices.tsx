@@ -5,6 +5,7 @@ import { api, useApi } from "../../app/api.ts";
 import { useEvent } from "../../app/events.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
+import { Link } from "../../app/router.tsx";
 import { Button, Card, Dialog, Icon, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 
@@ -112,11 +113,21 @@ export function DevicesPage(): ReactNode {
   const t = useT(messages);
   return (
     <section className="page">
+      <Link to="/connect" className="page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("devicesBack")}
+      </Link>
       <h1 className="page__title">{t("devicesTitle")}</h1>
       <Card>
         <div className="stack">
           <p className="page__note">{t("devicesIntro")}</p>
           <DevicesList />
+          <div>
+            <Link to="/connect" className="ui-button ui-button--primary ui-button--md">
+              <Icon name="plus" size={20} />
+              <span className="ui-button__text">{t("devicesMore")}</span>
+            </Link>
+          </div>
         </div>
       </Card>
     </section>

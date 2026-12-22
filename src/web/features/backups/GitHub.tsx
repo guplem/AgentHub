@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BackupsView, GitHubStatus } from "../../../shared/backups.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, CopyButton, Icon, Spinner, StepTitle } from "../../app/ui/index.ts";
@@ -41,8 +41,13 @@ function Code({
 }): ReactNode {
   const t = useT(githubMessages);
   const code = status.code ?? "";
+  const shown = useRef<HTMLDivElement>(null);
+  // The button that asked for it may be at the top of the page.
+  useEffect(() => {
+    shown.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   return (
-    <div className="stack">
+    <div className="stack" ref={shown}>
       <Title main={main}>{t("codeTitle")}</Title>
       <p>{t("codeText")}</p>
       <p className="backups-code" translate="no">

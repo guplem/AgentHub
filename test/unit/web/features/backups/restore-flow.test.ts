@@ -3,9 +3,12 @@ import type { Agent } from "../../../../../src/shared/agents.ts";
 import type { FoundAgent } from "../../../../../src/shared/backups.ts";
 import {
   dayText,
+  earlierDays,
   goBack,
   matchingAgent,
+  missingFrom,
   noChoices,
+  repeatedNames,
   restoreBody,
   stepOf,
 } from "../../../../../src/web/features/backups/restore-flow.ts";
@@ -19,6 +22,7 @@ const found: FoundAgent = {
   icon: "bot",
   copiedAt: "2026-12-21T11:00:00.000Z",
   days: ["2026-12-20"],
+  sameAsNewest: null,
 };
 
 test("asks one question at a time, and goes back one at a time", () => {
@@ -34,12 +38,13 @@ test("asks one question at a time, and goes back one at a time", () => {
 
 test("a restore needs every choice", () => {
   const to = { kind: "over", agentId: "1" } as const;
-  expect(restoreBody({ source, agent: found, day: undefined }, to)).toBeNull();
-  expect(restoreBody({ source, agent: found, day: null }, to)).toEqual({
+  expect(restoreBody({ source, agent: found, day: undefined }, to, "es")).toBeNull();
+  expect(restoreBody({ source, agent: found, day: null }, to, "es")).toEqual({
     source,
     key: "Clase",
     day: null,
     to,
+    language: "es",
   });
 });
 
@@ -68,4 +73,35 @@ test("names a day as people do", () => {
   expect(dayText("2026-12-20", now, "en", words)).toBe("yesterday");
   expect(dayText("2026-12-14", now, "es", words)).toContain("14 de diciembre");
   expect(dayText("2025-12-14", now, "en", words)).toContain("2025");
+});
+
+test("a day that repeats the newest copy is left out, unless there is no newest copy", () => {
+  const days = ["2026-12-21", "2026-12-20"];
+  const same = { ...found, days, sameAsNewest: "2026-12-21" };
+  expect(earlierDays(same)).toEqual(["2026-12-20"]);
+  expect(earlierDays({ ...same, copiedAt: null })).toEqual(days);
+  expect(earlierDays({ ...found, days })).toEqual(days);
+});
+
+test("tells which agents have no copy in a backup, by their id or their name", () => {
+  const agents = [
+    { id: "1", name: "Renamed" },
+    { id: "3", name: "Invoices" },
+  ];
+  expect(missingFrom([found], agents).map((agent) => agent.id)).toEqual(["3"]);
+  expect(missingFrom([found], [{ id: "9", name: "clase" }])).toEqual([]);
+  // The copy belongs to another agent of the list, so the name alone says nothing.
+  expect(
+    missingFrom(
+      [found],
+      [
+        { id: "1", name: "Clase" },
+        { id: "2", name: "Clase" },
+      ],
+    ),
+  ).toHaveLength(1);
+});
+
+test("finds the names that more than one agent has", () => {
+  expect([...repeatedNames([{ name: "Clase" }, { name: "clase " }, { name: "Gym" }])]).toEqual(["clase"]);
 });

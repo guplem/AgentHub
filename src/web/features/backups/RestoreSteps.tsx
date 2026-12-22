@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   FoundBackup,
+  type BackupAgent,
   type BackupsView,
   type FoundAgent,
   type RestoreSource,
 } from "../../../shared/backups.ts";
-import { api } from "../../app/api.ts";
+import { AgentList } from "../../../shared/agents.ts";
+import { api, useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
@@ -16,7 +18,7 @@ import { useAgo } from "./data.ts";
 import { githubMessages } from "./github-messages.ts";
 import { GitHubConnect } from "./GitHub.tsx";
 import { useGitHub } from "./use-github.ts";
-import { dayText } from "./restore-flow.ts";
+import { dayText, earlierDays, isRepeated, missingFrom, repeatedNames } from "./restore-flow.ts";
 import { messages } from "./messages.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { folderName } from "./words.ts";
@@ -156,18 +158,29 @@ export function WhereStep({
   );
 }
 
+const missingKey = (missing: readonly BackupAgent[]): "offOne" | "offMany" | "missingOne" | "missingMany" => {
+  const off = missing.every((agent) => !agent.backup);
+  if (missing.length === 1) return off ? "offOne" : "missingOne";
+  return off ? "offMany" : "missingMany";
+};
+
 // Step 2: the agents in that backup.
 export function AgentStep({
   source,
+  view,
   onPick,
   onBack,
 }: {
   readonly source: RestoreSource;
+  readonly view: BackupsView | undefined;
   readonly onPick: (agent: FoundAgent) => void;
   readonly onBack: () => void;
 }): ReactNode {
   const t = useT(restoreMessages);
   const ago = useAgo();
+  const { language } = usePreferences();
+  const way = useFolderWay();
+  const agents = useApi("/api/agents", AgentList);
   const [found, setFound] = useState<readonly FoundAgent[] | "failed" | null>(null);
   const [version, setVersion] = useState(0);
   useEffect(() => {
@@ -219,24 +232,39 @@ export function AgentStep({
         }
       />
     );
-  const newest = (agent: FoundAgent): string | null =>
-    agent.copiedAt === null ? null : t("lastCopy", { when: ago(agent.copiedAt) });
+  const repeated = repeatedNames(found);
+  const noteOf = (agent: FoundAgent): string => {
+    const last = agent.copiedAt === null ? null : t("lastCopy", { when: ago(agent.copiedAt) });
+    if (!isRepeated(repeated, agent.name)) return last ?? "";
+    const here = agents.data?.find((entry) => entry.agent.id === agent.agentId)?.agent;
+    const where = here === undefined ? t("inBackupAs", { key: agent.key }) : way(here.folder);
+    return last === null ? where : `${where} · ${last}`;
+  };
+  const missing = missingFrom(found, view?.agents ?? []);
   return (
     <div className="backups-options">
       {found.map((agent) => {
-        const note = newest(agent);
+        const note = noteOf(agent);
         return (
           <Option
             key={agent.key}
             icon={<AgentAvatar color={agent.color} icon={agent.icon} />}
             title={agent.name}
-            {...(note === null ? {} : { note })}
+            {...(note === "" ? {} : { note })}
             onClick={() => {
               onPick(agent);
             }}
           />
         );
       })}
+      {missing.length > 0 && (
+        <p className="backups-missing">
+          <Icon name="info" size={20} />
+          {t(missingKey(missing), {
+            names: new Intl.ListFormat(language).format(missing.map((agent) => agent.name)),
+          })}
+        </p>
+      )}
     </div>
   );
 }
@@ -253,6 +281,7 @@ export function CopyStep({
   const { language } = usePreferences();
   const ago = useAgo();
   const words = { today: t("today"), yesterday: t("yesterday") };
+  const days = earlierDays(agent);
   return (
     <div className="backups-options">
       {agent.copiedAt !== null && (
@@ -265,8 +294,8 @@ export function CopyStep({
           }}
         />
       )}
-      {agent.days.length > 0 && <p className="page__note">{t("earlier")}</p>}
-      {agent.days.map((day) => (
+      {days.length > 0 && <p className="page__note">{t("earlier")}</p>}
+      {days.map((day) => (
         <Option
           key={day}
           icon={mark("calendar")}

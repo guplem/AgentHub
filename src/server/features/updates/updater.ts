@@ -38,6 +38,7 @@ export class Updater {
   private failingSince: Date | null = null;
   // The failures in a row, for the growing wait.
   private failures = 0;
+  private failedAt: UpdatesStatus["failedAt"] = null;
   private manual = false;
   private restartAsked = false;
   // True once a newer version waits for the agents to be idle.
@@ -54,8 +55,10 @@ export class Updater {
       auto: await this.options.auto(),
       phase: this.phase,
       latest: this.latest,
+      available: this.pending,
       lastCheckAt: this.lastCheckAt?.toISOString() ?? null,
       failingSince: this.failingSince?.toISOString() ?? null,
+      failedAt: this.failedAt,
     };
   }
 
@@ -90,9 +93,20 @@ export class Updater {
     return this.status();
   }
 
+  // "Check for updates": looks now. A new version installs by itself only when the person left
+  // automatic updates on; else the page offers it.
+  async checkNow(): Promise<UpdatesStatus> {
+    return this.updateNow(true, await this.options.auto());
+  }
+
+  async startCheckNow(): Promise<UpdatesStatus> {
+    void this.checkNow();
+    return this.status();
+  }
+
   // Checks now, and installs a newer version as soon as no agent is busy. `manual` is true when the
   // person asked. After an install that waits for a restart by hand, nothing more happens.
-  async updateNow(manual = true): Promise<UpdatesStatus> {
+  async updateNow(manual = true, install = true): Promise<UpdatesStatus> {
     // A click while an update waits for the agents makes it one the person asked for.
     if (manual && this.phase === "waiting") this.manual = true;
     if (this.options.unavailable !== null || this.phase !== "idle") return this.status();
@@ -103,14 +117,15 @@ export class Updater {
       this.latest = found.version;
       this.pending = found.newer;
       // With a version to install, only the install proves that updates work again.
-      if (!found.newer) this.succeeded();
+      // When none follows, a check that worked ends a failure to check.
+      if (!found.newer || (!install && this.failedAt === "check")) this.succeeded();
     } catch (error) {
       this.failed("check", error);
     } finally {
       this.lastCheckAt = this.options.now();
       this.phase = "idle";
     }
-    if (this.pending) {
+    if (this.pending && install) {
       if (this.options.isIdle()) await this.install();
       else this.phase = "waiting";
     }
@@ -145,10 +160,12 @@ export class Updater {
   private succeeded(): void {
     this.failures = 0;
     this.failingSince = null;
+    this.failedAt = null;
   }
 
   private failed(step: "check" | "install", error: unknown): void {
     this.failures += 1;
+    this.failedAt = step;
     this.failingSince ??= this.options.now();
     this.options.log(`The update ${step} failed: ${error instanceof Error ? error.message : String(error)}`);
   }
