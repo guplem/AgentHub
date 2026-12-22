@@ -8,6 +8,7 @@ import {
   checkRelease,
   installRelease,
   isUpdate,
+  newestFor,
 } from "../../../../src/server/platform/self-update.ts";
 import { otherPublicKey, testPublicKey, writeRelease } from "./release-fixture.ts";
 
@@ -143,7 +144,11 @@ test("the new files of earlier failed tries go, and a person's own files stay", 
 test("a release with no Mac files is no update for a Mac, and shows no error", () => {
   const checksums = new Map([["agenthub-linux-x64", "a"]]);
   expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(false);
+  // The person must not read that a version which this Mac does not have is the newest.
+  expect(newestFor({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe("1.0.0");
+  expect(newestFor({ version: "2.0.0", checksums }, "1.0.0", "linux", "x64")).toBe("2.0.0");
   checksums.set("agenthub-macos-arm64", "b");
+  expect(newestFor({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe("2.0.0");
   expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(true);
 });
 
