@@ -107,7 +107,7 @@ test("unsent text and files stay across a reload, and a message waits for the co
   await expect(page.getByRole("button", { name: "Remove photo of a knot.txt" })).toBeVisible();
   await context.setOffline(true);
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByText("It goes out when your computer answers.")).toBeVisible();
+  await expect(page.getByText("It goes out when Agent Hub answers.")).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText(reply)).toBeVisible();
   await page.getByRole("link", { name: "Open photo of a knot.txt" }).click();

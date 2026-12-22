@@ -112,7 +112,8 @@ export function FolderNote({ folder }: { readonly folder: string }): ReactNode {
           </div>
         )}
       </div>
-      {/* Outside the form that this note may sit in: the picker has a form of its own. */}
+      {/* Outside the form that this note may sit in: the picker has a form of its own. Inside the
+          shell, so in the first-run setup it has the sizes of the setup. */}
       {createPortal(
         <FolderPickerDialog
           open={picking}
@@ -126,7 +127,7 @@ export function FolderNote({ folder }: { readonly folder: string }): ReactNode {
             void change(api.post("/api/backups/places", { path }, BackupsView));
           }}
         />,
-        document.body,
+        document.querySelector(".shell") ?? document.body,
       )}
     </div>
   );

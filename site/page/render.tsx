@@ -104,7 +104,7 @@ const fontFace = (address: string): string =>
 
 export interface LanguagePage {
   readonly language: Language;
-  readonly release: string | null;
+  readonly release: string;
   readonly assets: Assets;
 }
 

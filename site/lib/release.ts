@@ -6,9 +6,9 @@ const needed = ["install.ps1", "install.sh", "uninstall.ps1", "uninstall.sh"];
 
 type Ask = (address: string, init: RequestInit) => Promise<Response>;
 
-// The version of the latest published release, or null when there is none yet. Only "not found"
-// means none: any other failure throws, so the build stops and the page that is live stays.
-export async function readRelease(ask: Ask = fetch): Promise<string | null> {
+// The version of the latest published release. Any failure throws, so the build stops and the page
+// that is live stays.
+export async function readRelease(ask: Ask = fetch): Promise<string> {
   const token = process.env["GH_TOKEN"];
   const answer = await ask(`https://api.github.com/repos/${repositoryName}/releases/latest`, {
     headers: {
@@ -16,7 +16,6 @@ export async function readRelease(ask: Ask = fetch): Promise<string | null> {
       ...(token === undefined || token === "" ? {} : { Authorization: `Bearer ${token}` }),
     },
   });
-  if (answer.status === 404) return null;
   if (!answer.ok) throw new Error(`GitHub answered ${String(answer.status)} for the latest release.`);
   const { tag_name: tag, assets } = release.parse(await answer.json());
   const missing = needed.filter((name) => !assets.some((asset) => asset.name === name));

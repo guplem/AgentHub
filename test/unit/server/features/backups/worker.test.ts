@@ -53,13 +53,20 @@ test("a place with a problem is trying until its look ends, although nothing is 
     retryMs: 60_000,
   });
   worker.mark(["clase"]);
-  while (worker.trying) await Bun.sleep(1);
+  const rest = async (): Promise<void> => {
+    while (worker.trying) await Bun.sleep(1);
+  };
+  await rest();
   expect(worker.problem).toBe("public");
   worker.mark(["clase"], true);
   await Bun.sleep(5);
-  expect([worker.trying, worker.copying, worker.problem]).toEqual([true, null, "public"]);
+  expect({ trying: worker.trying, copying: worker.copying, problem: worker.problem }).toEqual({
+    trying: true,
+    copying: null,
+    problem: "public",
+  });
   look.resolve(undefined);
-  while (worker.trying) await Bun.sleep(1);
+  await rest();
   expect(worker.problem).toBeNull();
   await worker.end();
 });

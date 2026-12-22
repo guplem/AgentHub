@@ -31,7 +31,7 @@ export function Questions(): ReactNode {
 }
 
 export function End(): ReactNode {
-  const { language, release, t } = useSite();
+  const { language, t } = useSite();
   return (
     <>
       <section className="more">
@@ -48,7 +48,7 @@ export function End(): ReactNode {
         <Logo size={64} />
         <h2>{t("endTitle")}</h2>
         <a className="button" href="#install">
-          {t(release === null ? "heroSoon" : "heroInstall")}
+          {t("heroInstall")}
         </a>
       </section>
     </>

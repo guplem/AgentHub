@@ -10,19 +10,20 @@ export type AvatarSize = 32 | 44 | 64;
 export interface AgentAvatarProps {
   readonly color: AgentColor;
   readonly icon: IconName;
+  // Without it, the place decides with `--ui-avatar-size` (44 px).
   readonly size?: AvatarSize;
   readonly className?: string;
 }
 
-export function AgentAvatar({ color, icon, size = 44, className }: AgentAvatarProps): ReactNode {
+export function AgentAvatar({ color, icon, size, className }: AgentAvatarProps): ReactNode {
   const style = {
-    "--ui-avatar-size": `${size}px`,
+    ...(size === undefined ? {} : { "--ui-avatar-size": `${String(size)}px` }),
     "--ui-agent-bg": `var(--agent-${color}-bg)`,
     "--ui-agent-ink": `var(--agent-${color}-ink)`,
   };
   return (
     <span className={cx("ui-avatar", className)} style={style as CSSProperties}>
-      <Icon name={icon} size={Math.round(size * 0.5)} />
+      <Icon name={icon} />
     </span>
   );
 }

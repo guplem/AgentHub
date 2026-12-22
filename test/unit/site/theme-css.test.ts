@@ -17,3 +17,11 @@ test("the dark tokens of the app apply when the system is dark, with no script",
 test("tokens of another shape stop the build", () => {
   expect(() => followSystemTheme(":root { --bg: red; }")).toThrow("dark");
 });
+
+test("the compact scale of the app stays out of the site", () => {
+  expect(tokens).toContain("(pointer: fine)");
+  const css = followSystemTheme(tokens);
+  expect(css).not.toContain("pointer");
+  expect(css).not.toContain("--control-height: 36px");
+  expect(css).toContain("--control-height: 48px");
+});

@@ -3,6 +3,7 @@ import { Agent, AgentList } from "../../../../shared/agents.ts";
 import { api } from "../../../app/api.ts";
 import { FolderPicker } from "../../../app/folders/FolderPicker.tsx";
 import { useT } from "../../../app/i18n/index.ts";
+import { useNoAnswer } from "../../../app/no-answer.ts";
 import { Link, useRouter } from "../../../app/router.tsx";
 import { Button, Icon, StepCard, useToast } from "../../../app/ui/index.ts";
 import { agentPath } from "../paths.ts";
@@ -20,6 +21,7 @@ export function AddFolder({
   readonly onBack?: () => void;
 }): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const toast = useToast();
   const [folder, setFolder] = useState<string | null>(null);
   // The picker reports the home folder when it opens. "Add" waits until the person goes somewhere.
@@ -40,7 +42,7 @@ export function AddFolder({
     } catch (failure) {
       setBusy(false);
       const key = errorKey(failure);
-      setError(t(key));
+      setError(t(key, { check: noAnswer }));
       if (key === "error-already-added") {
         const list = await api.get("/api/agents", AgentList).catch(() => []);
         const same = (path: string): string => path.replace(/[\\/]+$/, "").toLowerCase();

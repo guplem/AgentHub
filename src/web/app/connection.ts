@@ -3,6 +3,10 @@ export function isLocalPage(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }
 
+// What to check when Agent Hub did not answer. On the computer itself, the computer is on.
+export const noAnswerKey = (hostname: string): "noAnswerHere" | "noAnswerAway" =>
+  isLocalPage(hostname) ? "noAnswerHere" : "noAnswerAway";
+
 // What the top bar says about the connection. On the computer itself all is quiet, until Agent Hub
 // has not answered for a while or has gone away (`tried`).
 export function connectionWords(now: {

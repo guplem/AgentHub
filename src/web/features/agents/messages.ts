@@ -13,7 +13,7 @@ export const messages = defineMessages({
     emptyText: "An agent is a folder on your computer that knows how to help you with one job.",
     create: "Create an agent",
     add: "Add a folder I already have",
-    loadError: "Your agents did not load. Check that your computer is on, then try again.",
+    loadError: "Your agents did not load.",
     tryAgain: "Try again",
     statusUnread: "{count} unread",
     statusWorking: "Working…",
@@ -69,8 +69,7 @@ export const messages = defineMessages({
     emptyText: "Un agente es una carpeta de tu ordenador que sabe ayudarte con una tarea.",
     create: "Crear un agente",
     add: "Añadir una carpeta que ya tengo",
-    loadError:
-      "Tus agentes no se han cargado. Comprueba que tu ordenador está encendido y vuelve a intentarlo.",
+    loadError: "Tus agentes no se han cargado.",
     tryAgain: "Volver a intentar",
     statusUnread: "{count} sin leer",
     statusWorking: "Trabajando…",
@@ -127,8 +126,7 @@ export const messages = defineMessages({
     emptyText: "Un agent és una carpeta del teu ordinador que sap ajudar-te amb una feina.",
     create: "Crea un agent",
     add: "Afegeix una carpeta que ja tinc",
-    loadError:
-      "Els teus agents no s'han carregat. Comprova que l'ordinador està engegat i torna-ho a provar.",
+    loadError: "Els teus agents no s'han carregat.",
     tryAgain: "Torna-ho a provar",
     statusUnread: "{count} sense llegir",
     statusWorking: "Treballant…",

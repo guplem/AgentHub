@@ -4,6 +4,7 @@ export const messages = defineMessages({
   en: {
     devicesBack: "Other devices",
     devicesMore: "Connect another device",
+    checkFailedHere: "Agent Hub did not open",
     healthTitle: "Your phone cannot connect to this computer",
     healthText: "It worked before. One step is needed on the computer.",
     healthFix: "Fix it",
@@ -56,6 +57,7 @@ export const messages = defineMessages({
   es: {
     devicesBack: "Otros dispositivos",
     devicesMore: "Conectar otro dispositivo",
+    checkFailedHere: "Agent Hub no se ha abierto",
     healthTitle: "Tu móvil no se puede conectar a este ordenador",
     healthText: "Antes funcionaba. Falta un paso en el ordenador.",
     healthFix: "Arreglarlo",
@@ -110,6 +112,7 @@ export const messages = defineMessages({
   ca: {
     devicesBack: "Altres dispositius",
     devicesMore: "Connecta un altre dispositiu",
+    checkFailedHere: "Agent Hub no s'ha obert",
     healthTitle: "El teu mòbil no es pot connectar a aquest ordinador",
     healthText: "Abans funcionava. Falta un pas a l'ordinador.",
     healthFix: "Arregla-ho",

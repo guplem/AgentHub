@@ -7,8 +7,8 @@ import { readAssets } from "./assets.ts";
 export interface BuildOptions {
   // The folder to write. It is emptied first.
   readonly out: string;
-  // The version of the latest release, or null before the first one.
-  readonly release: string | null;
+  // The version of the latest release.
+  readonly release: string;
 }
 
 const root = join(import.meta.dir, "../..");

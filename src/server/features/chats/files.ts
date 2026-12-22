@@ -1,6 +1,7 @@
 // The files that go in and out of a chat, always inside the agent's folder.
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { memoryFolders, resultFolders } from "../../../shared/agents.ts";
 import { chatError } from "./errors.ts";
 
 const attachments = "attachments";
@@ -46,13 +47,13 @@ export async function saveAttachment(folder: string, name: string, content: Uint
 }
 
 // What the agent keeps for itself or got from the person: never shown as made for the person.
-const ownPlaces = new Set(["memory", "data", "skills", attachments, "agents.md", "claude.md"]);
+const ownPlaces = new Set<string>([...memoryFolders, "skills", attachments, "agents.md", "claude.md"]);
 const maxEntries = 5_000;
 const maxDepth = 8;
 const maxShown = 10;
 
 export interface FolderState {
-  // What was looked at. A folder with too many files shows only what is in `exports/`.
+  // What was looked at. A folder with too many files shows only its results.
   readonly scope: "all" | "exports" | "none";
   // Each file with a mark that changes when the file does.
   readonly files: ReadonlyMap<string, string>;
@@ -89,8 +90,13 @@ async function filesUnder(folder: string, start: string, most: number): Promise<
 export async function folderState(folder: string, most = maxEntries): Promise<FolderState> {
   const all = await filesUnder(folder, "", most);
   if (all !== null) return { scope: "all", files: all };
-  const exported = await filesUnder(folder, "exports", most);
-  return exported === null ? { scope: "none", files: new Map() } : { scope: "exports", files: exported };
+  const files = new Map<string, string>();
+  for (const results of resultFolders) {
+    const found = await filesUnder(folder, results, most);
+    if (found === null) return { scope: "none", files: new Map() };
+    for (const [path, mark] of found) files.set(path, mark);
+  }
+  return { scope: "exports", files };
 }
 
 // The files that are new or different since `before`.
