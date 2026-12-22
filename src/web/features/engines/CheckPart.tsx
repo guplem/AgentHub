@@ -23,14 +23,23 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
   const guided = onReady !== undefined;
   const [result, setResult] = useState<ValidateResult | "running" | null>(guided ? "running" : null);
   const [failed, setFailed] = useState(false);
-  const choose = async (): Promise<boolean> => {
+  // Agent Hub uses it now, also when the event that says so is late.
+  const [chosen, setChosen] = useState(false);
+  // False once the person went to another AI: the check of this one then changes nothing.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  const choose = async (): Promise<void> => {
     try {
       await engineActions.setDefault(engine.name);
       setFailed(false);
-      return true;
+      setChosen(true);
     } catch {
       setFailed(true);
-      return false;
     }
   };
   const run = async (): Promise<void> => {
@@ -38,6 +47,7 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
     const answer = await engineActions
       .validate(engine.name)
       .catch((): ValidateResult => ({ ok: false, problem: "failed", detail: "" }));
+    if (!here.current) return;
     if (guided && answer.ok) await choose();
     setResult(answer);
   };
@@ -49,7 +59,7 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
     void run();
   });
   const ok = result !== null && result !== "running" && result.ok;
-  const inUse = defaultEngine === engine.name;
+  const inUse = chosen || defaultEngine === engine.name;
   return (
     <div className="stack">
       <StepTitle>
