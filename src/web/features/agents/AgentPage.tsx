@@ -41,30 +41,29 @@ function Header({
   const features = useFeatures();
   const sides = features.flatMap((feature) => feature.agent?.side ?? []).sort((a, b) => a.order - b.order);
   const { agent, layout } = detail;
-  const folderName = agent.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? agent.folder;
   return (
     <aside className="agent-page__side">
-      {/* One way back: from the settings to the chat or the agent, and from the agent to the list. */}
-      <Link to={settings ? (from ?? agentPath(agent.id)) : "/"} className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {settings ? t(from === null ? "backToAgent" : "backToChat") : t("back")}
-      </Link>
       <div className="agent-page__who">
+        {/* One way back: from the settings to the chat or the agent, and from the agent to the list. A
+            phone shows the arrow alone. */}
+        <Link to={settings ? (from ?? agentPath(agent.id)) : "/"} className="agent-page__back">
+          <Icon name="chevron-left" size={18} />
+          <span className="agent-page__back-text">
+            {settings ? t(from === null ? "backToAgent" : "backToChat") : t("back")}
+          </span>
+        </Link>
         <AgentAvatar color={agent.color} icon={agent.icon} />
-        <div className="agent-page__names">
-          <h1 className="agent-page__name" title={agent.name}>
-            {agent.name}
-          </h1>
-          <p className="agent-page__folder">{t("folderLabel", { name: folderName })}</p>
-        </div>
+        <h1 className="agent-page__name" title={agent.name}>
+          {agent.name}
+        </h1>
         {!settings && (
           <Link
             to={agentPath(agent.id, "settings")}
-            className="agent-page__settings"
+            className="agent-page__settings press"
             aria-label={t("settingsLink")}
+            title={t("settingsLink")}
           >
             <Icon name="settings" />
-            <span className="agent-page__settings-text">{t("settingsLink")}</span>
           </Link>
         )}
       </div>

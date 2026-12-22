@@ -136,7 +136,7 @@ export const connectMessages = defineMessages({
     installTitle: "Instala Tailscale",
     installText:
       "Tailscale es una app gratuita que une tu móvil con este ordenador de forma privada. Descárgala e instálala.",
-    installOpen: "Abrir la página de descarga",
+    installOpen: "Ir a la descarga",
     installDone: "Ya lo he instalado",
     startTitle: "Abre Tailscale",
     startText:
@@ -145,7 +145,7 @@ export const connectMessages = defineMessages({
     signInTitle: "Inicia sesión en Tailscale",
     signInText:
       "Usa una cuenta que también tengas en el móvil, como la de Google o Apple. Después vuelve aquí.",
-    signInGetLink: "Obtener la página de inicio de sesión",
+    signInGetLink: "Obtener la página",
     signInOpen: "Iniciar sesión",
     signInDone: "Ya he iniciado sesión",
     signInFailed:
@@ -229,7 +229,7 @@ export const connectMessages = defineMessages({
     signInTitle: "Inicia sessió a Tailscale",
     signInText:
       "Fes servir un compte que també tinguis al mòbil, com el de Google o Apple. Després torna aquí.",
-    signInGetLink: "Demana la pàgina d'inici de sessió",
+    signInGetLink: "Demana la pàgina",
     signInOpen: "Inicia sessió",
     signInDone: "Ja he iniciat sessió",
     signInFailed:

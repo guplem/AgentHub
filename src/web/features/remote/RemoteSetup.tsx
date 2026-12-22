@@ -159,7 +159,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "install" && (
           <>
             <p>{t("installText")}</p>
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               <LinkButton href={downloadPage}>{t("installOpen")}</LinkButton>
               {again(t("installDone"))}
             </div>
@@ -168,7 +168,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "start" && (
           <>
             <p>{t("startText")}</p>
-            <div className="remote-actions">{again(t("startDone"), true)}</div>
+            <div className="actions remote-actions">{again(t("startDone"), true)}</div>
           </>
         )}
         {step === "sign_in" && hint === null && (
@@ -180,7 +180,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
                 <Detail status={status} />
               </div>
             )}
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               {status.link === null ? (
                 <Button variant="primary" busy={status.busy} onClick={remote.signIn}>
                   {t("signInGetLink")}
@@ -195,7 +195,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "https" && (
           <>
             <p>{t("httpsText")}</p>
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               {status.link !== null && <LinkButton href={status.link}>{t("httpsOpen")}</LinkButton>}
               {again(t("httpsDone"))}
             </div>
@@ -204,7 +204,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {hint !== null && (
           <>
             <Permission hint={hint} />
-            <div className="remote-actions">
+            <div className="actions remote-actions">
               {step === "sign_in" ? (
                 <Button variant="primary" busy={status.busy} onClick={remote.signIn}>
                   {t("permissionDone")}
@@ -218,7 +218,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {step === "failed" && hint === null && (
           <div className="stack" role="alert">
             <p>{t("failedText")}</p>
-            <div className="remote-actions">{again(t("retry"), true)}</div>
+            <div className="actions remote-actions">{again(t("retry"), true)}</div>
           </div>
         )}
         <LookResult remote={remote} step={step} />

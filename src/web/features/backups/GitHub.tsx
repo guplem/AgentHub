@@ -53,7 +53,7 @@ function Code({
       <p className="backups-code" translate="no">
         {code}
       </p>
-      <div className="backups-actions">
+      <div className="actions backups-actions">
         {status.link !== null && <OpenLink to={status.link} label={t("openGitHub")} />}
         <CopyButton text={code} />
       </div>
@@ -115,7 +115,7 @@ export function GitHubConnect({
           {head}
           <p className="backups-place__bad">{t("failedTitle")}</p>
           <p>{t(`problem-${status.problem ?? "failed"}`)}</p>
-          <div className="backups-actions">
+          <div className="actions backups-actions">
             <Button variant="primary" icon="refresh" onClick={connect}>
               {t("retry")}
             </Button>
@@ -134,7 +134,7 @@ export function GitHubConnect({
         <Title main={title !== undefined}>{t("makeTitle")}</Title>
         <p>{t("makeText")}</p>
         <OpenLink to={signUp} label={t("makeOpen")} />
-        <div className="backups-actions">
+        <div className="actions backups-actions">
           <Button
             icon="check"
             onClick={() => {
@@ -159,7 +159,7 @@ export function GitHubConnect({
     <div className="stack">
       {head}
       <p>{t("what")}</p>
-      <div className="backups-actions">
+      <div className="actions backups-actions">
         <Button variant="primary" className="backups-github-start" onClick={connect}>
           {t("haveAccount")}
         </Button>

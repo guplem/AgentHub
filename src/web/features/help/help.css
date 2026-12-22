@@ -20,10 +20,6 @@
   text-decoration: none;
 }
 
-.help-list__item:hover {
-  box-shadow: var(--shadow-raised);
-}
-
 .help-list__item > span:nth-child(2) {
   flex: 1;
 }
@@ -79,12 +75,6 @@
   color: var(--accent-soft-ink);
   font-size: var(--text-sm);
   font-weight: 800;
-}
-
-.help-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
 }
 
 /* A picture: round marks with a sign between them. */

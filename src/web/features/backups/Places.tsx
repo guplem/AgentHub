@@ -113,7 +113,7 @@ export function BackupPlaces({
       {tasks.error}
       {more && (
         <>
-          <div>
+          <div className="actions">
             <Button
               variant={first ? "primary" : "secondary"}
               icon="folder-plus"

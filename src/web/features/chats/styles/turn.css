@@ -144,10 +144,6 @@
   text-decoration: none;
 }
 
-.chats-file:hover {
-  background: var(--surface-soft);
-}
-
 .chats-file svg {
   flex: none;
   color: var(--agent-ink);
@@ -246,7 +242,7 @@
 
 .chats-question__option:has(input:checked) {
   border-color: var(--agent-ink);
-  background: color-mix(in srgb, var(--agent-ink) 10%, var(--surface));
+  background-color: color-mix(in srgb, var(--agent-ink) 10%, var(--surface));
 }
 
 .chats-question__option:has(input:focus-visible) {

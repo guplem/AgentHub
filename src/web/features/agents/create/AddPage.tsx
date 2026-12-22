@@ -77,7 +77,7 @@ export function AddFolder({
           <Icon name="chevron-right" size={18} />
         </Link>
       )}
-      <div className="agents-create__actions">
+      <div className="actions agents-create__actions">
         <Button
           variant="primary"
           icon="plus"

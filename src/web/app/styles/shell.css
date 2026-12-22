@@ -148,31 +148,53 @@
   font-weight: 700;
 }
 
+.shell__side {
+  display: contents;
+}
+
+/* The page of an agent starts with the agent's own line: a phone has no room for two headers. */
+@media (max-width: 899px) {
+  .shell--own-header .shell__top {
+    display: none;
+  }
+
+  .shell--own-header .shell__main {
+    padding-top: calc(var(--space-1) + env(safe-area-inset-top));
+  }
+}
+
 @media (min-width: 900px) {
   .shell {
     grid-template-columns: var(--nav-width) 1fr;
-    grid-template-rows: auto 1fr;
-    grid-template-areas: "top main" "nav main";
+    grid-template-rows: 1fr;
+    grid-template-areas: "side main";
+  }
+
+  .shell__side {
+    grid-area: side;
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow-y: auto;
+    background: var(--surface-soft);
+    border-right: 1px solid var(--border);
   }
 
   .shell__top {
     flex-direction: column;
     align-items: flex-start;
     padding: var(--space-6) var(--space-5) var(--space-4);
-    background: var(--surface-soft);
-    border-right: 1px solid var(--border);
   }
 
   .shell__nav {
-    position: sticky;
-    top: 0;
-    align-self: stretch;
+    position: static;
     flex-direction: column;
     gap: var(--space-1);
     padding: 0 var(--space-3) var(--space-5);
-    background: var(--surface-soft);
+    background: none;
     border-top: 0;
-    border-right: 1px solid var(--border);
   }
 
   .shell__nav-item {
@@ -180,15 +202,11 @@
     min-height: var(--nav-row);
     flex-direction: row;
     justify-content: flex-start;
-    gap: var(--space-3);
-    padding: 0 var(--space-3);
+    gap: 10px;
+    padding: 0 var(--space-2) 0 var(--space-3);
     border-radius: var(--radius);
     font-size: var(--text-base);
     text-align: left;
-  }
-
-  .shell__nav-item:hover {
-    background: var(--surface-sunken);
   }
 
   .shell__nav-item[aria-current="page"] {
@@ -217,12 +235,14 @@
     grid-template-areas: "top" "main";
   }
 
+  .shell--focus .shell__side {
+    display: contents;
+  }
+
   .shell--focus .shell__top {
     flex-direction: row;
     align-items: center;
     padding: var(--space-4) var(--space-8);
-    border-right: 0;
-    background: none;
   }
 
   .shell--focus .shell__main {
