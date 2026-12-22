@@ -5,6 +5,7 @@ import { targets } from "../../scripts/lib/build-args.ts";
 import {
   checksumsFileName,
   installScripts,
+  macosAssets,
   releaseAssets,
   signatureFileName,
 } from "../../src/server/platform/release-files.ts";
@@ -13,7 +14,7 @@ const root = join(import.meta.dir, "..", "..");
 const workflow = readFileSync(join(root, ".github/workflows/release.yml"), "utf8");
 
 test("the build targets make exactly the release assets", () => {
-  expect(Object.values(targets).sort()).toEqual([...releaseAssets].sort());
+  expect(Object.values(targets).sort()).toEqual([...releaseAssets, ...macosAssets].sort());
 });
 
 test("the release workflow builds and publishes every asset, the checksums and the signature", () => {
