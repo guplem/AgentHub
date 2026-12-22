@@ -12,6 +12,8 @@ export const releaseAssets = [
   "agenthub-linux-x64",
   "agenthub-windows-x64.exe",
 ] as const;
+// Apart from the others: a problem on macOS must never hold the other systems back.
+export const macosAssets = ["agenthub-macos-arm64", "agenthub-macos-x64"] as const;
 
 // The install and uninstall scripts, published beside the binaries. They come over HTTPS from the
 // release and check the binary against SHA256SUMS; the README and the guide link to them by name.
@@ -20,6 +22,7 @@ export const installScripts = ["install.ps1", "install.sh", "uninstall.ps1", "un
 export function assetNameFor(platform: NodeJS.Platform, arch: string): string | null {
   if (platform === "win32" && arch === "x64") return "agenthub-windows-x64.exe";
   if (platform === "linux" && (arch === "x64" || arch === "arm64")) return `agenthub-linux-${arch}`;
+  if (platform === "darwin" && (arch === "x64" || arch === "arm64")) return `agenthub-macos-${arch}`;
   return null;
 }
 

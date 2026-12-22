@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { generateKeyPairSync, sign } from "node:crypto";
 import {
   assetNameFor,
+  macosAssets,
   checksumsText,
   parseChecksums,
   releaseAssets,
@@ -13,7 +14,10 @@ test("the asset names stay stable for the updater", () => {
   expect(releaseAssets).toEqual(["agenthub-linux-arm64", "agenthub-linux-x64", "agenthub-windows-x64.exe"]);
   expect(assetNameFor("win32", "x64")).toBe("agenthub-windows-x64.exe");
   expect(assetNameFor("linux", "arm64")).toBe("agenthub-linux-arm64");
-  expect(assetNameFor("darwin", "arm64")).toBeNull();
+  expect(macosAssets).toEqual(["agenthub-macos-arm64", "agenthub-macos-x64"]);
+  expect(assetNameFor("darwin", "arm64")).toBe("agenthub-macos-arm64");
+  expect(assetNameFor("darwin", "x64")).toBe("agenthub-macos-x64");
+  expect(assetNameFor("freebsd", "x64")).toBeNull();
 });
 
 test("the checksums name their version, and read back", () => {
