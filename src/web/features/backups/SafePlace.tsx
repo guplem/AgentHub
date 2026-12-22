@@ -1,12 +1,11 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Agent } from "../../../shared/agents.ts";
 import { BackupsView } from "../../../shared/backups.ts";
-import { CloudChoices, FolderLook } from "../../../shared/protection.ts";
+import { CloudChoices, FolderLook, UsedAgents } from "../../../shared/protection.ts";
 import { api, useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { AgentAvatar, Button, Spinner } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Spinner, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 import { Question, type Choice } from "./Question.tsx";
 import { mark, Option } from "./RestoreSteps.tsx";
@@ -30,6 +29,7 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
   const t = useT(safeMessages);
   const tBackups = useT(messages);
   const way = useFolderWay();
+  const toast = useToast();
   const clouds = useApi("/api/backups/choices", CloudChoices);
   const [picking, setPicking] = useState(false);
   // The folder that the page looks at, and what it found.
@@ -90,7 +90,8 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
       if (look === null) return;
       const said = answer === undefined ? {} : { online: answer };
       try {
-        await api.post(`/api/backups/${to}`, { path: look.path, ...said }, BackupsView);
+        const copies = to === "places" ? { onlyCopies: true } : {};
+        await api.post(`/api/backups/${to}`, { path: look.path, ...said, ...copies }, BackupsView);
       } catch (failure) {
         // The place is there already, which is what the person wants.
         if (errorKey(failure) !== "error-already-added") throw failure;
@@ -106,9 +107,14 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
         <div className="stack">
           <RestoreAgent
             start={{ kind: "folder", path: look.path }}
-            onRestored={(id) => {
-              onAgent?.(id, "restored");
-            }}
+            {...(onAgent === undefined
+              ? {}
+              : {
+                  onRestored: (id: string) => {
+                    onAgent(id, "restored");
+                    goOn(new Set<Waiting>(["agents", "copies"]));
+                  },
+                })}
           />
           <div>
             <Button
@@ -136,8 +142,10 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
                 void run(async () => {
                   const folders = living.map((agent) => agent.folder);
                   const body = { path: look.path, folders };
-                  const [first] = await api.post("/api/backups/use", body, Agent.array());
+                  const used = await api.post("/api/backups/use", body, UsedAgents);
+                  const [first] = used.agents;
                   if (first !== undefined) onAgent?.(first.id, "added");
+                  if (used.chatsOnTheWay) toast.show("info", t("chatsOnTheWay"));
                   goOn(new Set<Waiting>(["agents"]));
                 });
               },
@@ -150,7 +158,7 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
             },
           ]}
         >
-          <p>{t("foundText")}</p>
+          <p>{t(living.length === 1 ? "foundTextOne" : "foundTextMany")}</p>
           <ul className="backups-found">
             {living.map((agent) => (
               <li key={agent.folder}>
@@ -182,7 +190,7 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
           },
         ]}
       >
-        <p>{t("copiesText")}</p>
+        <p>{t(copies === 1 ? "copiesTextOne" : "copiesTextMany")}</p>
       </Question>
     );
   }
@@ -232,9 +240,15 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
             {
               label: t("askNo"),
               run: () => {
-                setAnswer(false);
+                void run(async () => {
+                  // Taking back an earlier "yes" counts at once: agents there would look safe.
+                  if (look.online !== null)
+                    await api.post("/api/backups/not-online", { path: look.path }, BackupsView);
+                  setAnswer(false);
+                });
               },
             },
+            back,
           ]}
         >
           <p>{t("askText")}</p>
@@ -259,8 +273,8 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
       return (
         <Question
           {...asks}
-          title={t("onlineTitle", { name })}
-          choices={[live(t("keepHere"), true), copiesHere(t("onlyCopies")), back]}
+          title={t(hasAgents ? "onlineTitleNew" : "onlineTitle", { name })}
+          choices={[live(t(hasAgents ? "keepHereNew" : "keepHere"), true), copiesHere(t("onlyCopies")), back]}
         >
           <p>{t("onlineText", { program })}</p>
           {hasAgents && <p className="page__note">{t("onlineStay")}</p>}

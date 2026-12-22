@@ -5,6 +5,8 @@ export const messages = defineMessages({
   en: {
     backupsMore: "Add another place",
     backupsFirst: "Choose a backup place",
+    backupsClose: "Close this question",
+    backupsLater: "Leave the folder for later",
     computerShort: "Computer",
     backupsShort: "Backups",
     phoneShort: "Devices",
@@ -87,6 +89,8 @@ export const messages = defineMessages({
   es: {
     backupsMore: "Añadir otro lugar",
     backupsFirst: "Elegir un lugar de copia",
+    backupsClose: "Cerrar esta pregunta",
+    backupsLater: "Dejar la carpeta para más tarde",
     computerShort: "Ordenador",
     backupsShort: "Copias",
     phoneShort: "Dispositivos",
@@ -169,6 +173,8 @@ export const messages = defineMessages({
   ca: {
     backupsMore: "Afegeix un altre lloc",
     backupsFirst: "Tria un lloc de còpia",
+    backupsClose: "Tanca aquesta pregunta",
+    backupsLater: "Deixa la carpeta per a més tard",
     computerShort: "Ordinador",
     backupsShort: "Còpies",
     phoneShort: "Dispositius",

@@ -2,7 +2,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon, Spinner } from "../../app/ui/index.ts";
-import { BackupsState, GitHubSetup, hasPicked, SafePlace, useBackups } from "../backups/index.tsx";
+import {
+  BackupsPlaces,
+  BackupsState,
+  hasPicked,
+  SafePlace,
+  useBackups,
+  useGitHubSetup,
+} from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { isLocalPage, OpenOnDevice, PhoneSteps, RemoteSetup, useRemoteStatus } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
@@ -102,16 +109,23 @@ export function PhonePart({ settle }: PartProps): ReactNode {
 }
 
 // Part 2: a safe place, before the first agent, because it decides where new agents live. The page
-// keeps the questions open until the last answer, also when a place is there meanwhile.
+// keeps the questions open until the last answer, also when a place is there meanwhile. GitHub comes
+// after the folder, also for a person who left the folder for later.
 export function BackupsPart({ settle, act }: PartProps): ReactNode {
   const t = useT(messages);
   const { view } = useBackups();
+  const github = useGitHubSetup(view);
   const [asking, setAsking] = useState<boolean | null>(null);
-  const known = view === undefined ? null : hasPicked(view);
+  // The person answered, also with a folder that is no backup place.
+  const [chosen, setChosen] = useState(false);
+  const picked = view === undefined ? null : hasPicked(view);
   useEffect(() => {
-    if (known !== null) setAsking((before) => before ?? !known);
-  }, [known]);
+    if (picked !== null) setAsking((before) => before ?? !picked);
+  }, [picked]);
   if (view === undefined || asking === null) return <Spinner />;
+  const close = (): void => {
+    setAsking(false);
+  };
   if (asking)
     return (
       <div className="stack">
@@ -121,35 +135,49 @@ export function BackupsPart({ settle, act }: PartProps): ReactNode {
             act({ do: "agent", agent: { id, how, purpose: "" } });
           }}
           onDone={() => {
-            setAsking(false);
+            setChosen(true);
+            close();
           }}
         />
         <div className="setup-actions">
-          <Later settle={settle} />
+          {picked === true ? (
+            <Button onClick={close}>{t("backupsClose")}</Button>
+          ) : github === null ? (
+            <Later settle={settle} />
+          ) : (
+            <Button onClick={close}>{t("backupsLater")}</Button>
+          )}
         </div>
         <HelpLink topic="backups" />
       </div>
     );
+  const done = picked === true || chosen;
   return (
     <div className="stack">
       <Card>
         <div className="stack">
           <BackupsState view={view} />
-          {hasPicked(view) && view.state !== "problem" && <p>{t("backupsGot")}</p>}
+          {picked === true && view.state !== "problem" && <p>{t("backupsGot")}</p>}
           <div className="setup-actions">
-            <GoOn settle={settle} />
+            {done ? <GoOn settle={settle} /> : <Later settle={settle} />}
             <Button
               icon="plus"
               onClick={() => {
                 setAsking(true);
               }}
             >
-              {t(hasPicked(view) ? "backupsMore" : "backupsFirst")}
+              {t(picked === true ? "backupsMore" : "backupsFirst")}
             </Button>
           </div>
         </div>
       </Card>
-      <GitHubSetup view={view} />
+      {/* A backup that does not work shows its place, which says what to do. */}
+      {view.state === "problem" && (
+        <Card>
+          <BackupsPlaces />
+        </Card>
+      )}
+      {github}
       <HelpLink topic="backups" />
     </div>
   );

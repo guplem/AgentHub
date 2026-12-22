@@ -6,6 +6,12 @@ const title = (page: Page, name: string): Promise<void> =>
   expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 const press = (page: Page, name: string): Promise<void> =>
   page.getByRole("button", { name, exact: true }).click();
+const agentId = async (page: Page, name: string): Promise<string> => {
+  const list = (await (await page.request.get("/api/agents")).json()) as {
+    agent: { id: string; name: string };
+  }[];
+  return list.find((entry) => entry.agent.name === name)?.agent.id ?? "";
+};
 const fake = (page: Page, stage: string): Promise<unknown> =>
   page.request.post("/api/remote/fake", { data: { stage } });
 
@@ -33,8 +39,8 @@ test("a person goes from the install to the first chat", async ({ page }) => {
 
   await title(page, "A safe place for your agents");
   await page.getByRole("button", { name: /^In OneDrive/ }).click();
-  await expect(page.getByRole("heading", { name: "Keep your agents in “OneDrive”?" })).toBeVisible();
-  await press(page, "Keep my agents here");
+  await expect(page.getByRole("heading", { name: "Keep new agents in “OneDrive”?" })).toBeVisible();
+  await press(page, "Keep new agents here");
   await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
   await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
   await press(page, "Continue");
@@ -156,6 +162,10 @@ test("a place that is there leads with the way on, and more places wait behind a
   await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
   await press(page, "Add another place");
   await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
+  // The way back does not turn a backup that works into "for later".
+  await press(page, "Close this question");
+  await press(page, "Continue");
+  await expect(page.getByRole("button", { name: /Backups: Done/ })).toBeVisible();
 });
 
 test("the agents of another computer wait in the cloud folder, and the setup goes on with them", async ({
@@ -164,12 +174,60 @@ test("the agents of another computer wait in the cloud folder, and the setup goe
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
   await page.goto("/setup");
   await page.getByRole("button", { name: /^In Google Drive/ }).click();
-  await press(page, "Keep my agents here");
+  await press(page, "Keep new agents here");
   await expect(page.getByRole("heading", { name: "There is an agent here already" })).toBeVisible();
   await expect(page.getByText("Trip planner")).toBeVisible();
   await press(page, "Use it");
   await press(page, "Continue");
   await expect(page.getByText("Trip planner is here")).toBeVisible();
+});
+
+test("a person who leaves the folder for later still gets the offer of GitHub", async ({ page }) => {
+  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await page.goto("/setup");
+  await press(page, "Leave the folder for later");
+  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
+  await press(page, "Skip this part for now");
+  await expect(page.getByRole("button", { name: /Backups: For later/ })).toBeVisible();
+});
+
+test("the backup of an old computer leads to its restore, and the setup goes on with the agent", async ({
+  page,
+}) => {
+  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  // On a new computer, no agent of the backup is in the list.
+  const id = await agentId(page, "Knot bracelets");
+  const { agent } = (await (await page.request.get(`/api/agents/${id}`)).json()) as {
+    agent: { folder: string; color: string; icon: string };
+  };
+  expect((await page.request.delete(`/api/agents/${id}`)).ok()).toBe(true);
+  await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  await page.goto("/setup");
+  await press(page, "Add another place");
+  await page.getByRole("button", { name: /^In another place/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Open Backup disk", exact: true }).click();
+  await expect(dialog.getByRole("heading", { name: "Backup disk" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Choose this folder" }).click();
+  await press(page, "Keep copies here");
+  // The disk also keeps the copies of agents that other specs made.
+  await expect(page.getByRole("heading", { name: /^There is a backup of/ })).toBeVisible();
+  await press(page, "Restore an agent");
+  await page.getByRole("button", { name: "Knot bracelets" }).click();
+  await page.getByRole("button", { name: "The newest copy" }).click();
+  await page.getByRole("button", { name: "As a new agent" }).click();
+  await dialog.getByRole("button", { name: "Restore" }).click();
+  await press(page, "Continue");
+  await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
+  await press(page, "Continue");
+  await expect(page.getByText("Knot bracelets is here")).toBeVisible();
+  // Leaves the demo as it was.
+  await page.request.delete(`/api/agents/${await agentId(page, "Knot bracelets")}`);
+  const back = await page.request.post("/api/agents/add", {
+    data: { folder: agent.folder, name: "Knot bracelets", color: agent.color },
+  });
+  const added = (await back.json()) as { id: string };
+  await page.request.patch(`/api/agents/${added.id}`, { data: { icon: agent.icon } });
 });
 
 test("a folder on the same disk says so, and another disk warns before it holds the only copy", async ({
@@ -190,8 +248,10 @@ test("a folder on the same disk says so, and another disk warns before it holds 
   await expect(page.getByRole("heading", { name: "This folder is on the same disk" })).toBeVisible();
   await press(page, "Choose another place");
   await pick("Backup disk");
-  await press(page, "Keep my agents on that disk");
-  await expect(page.getByRole("heading", { name: "Then that disk has the only copy" })).toBeVisible();
+  await press(page, "Keep new agents there");
+  await expect(
+    page.getByRole("heading", { name: "Then new agents will have no copy anywhere else" }),
+  ).toBeVisible();
   await press(page, "Back");
   await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
 });

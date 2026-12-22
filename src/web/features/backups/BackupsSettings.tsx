@@ -89,6 +89,14 @@ function HomeCard({ view }: { readonly view: BackupsView }): ReactNode {
   );
 }
 
+// The places alone, with what each one needs, for a page that adds them in its own way.
+export function BackupsPlaces(): ReactNode {
+  const backups = useBackups();
+  const { view } = backups;
+  if (view === undefined) return <Loading backups={backups} />;
+  return <BackupPlaces view={view} onChange={backups.set} more={false} />;
+}
+
 // One card for the settings page: how the backups are, and the way to them.
 export function BackupsSummary(): ReactNode {
   const t = useT(messages);

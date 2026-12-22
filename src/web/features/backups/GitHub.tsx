@@ -160,10 +160,11 @@ export function GitHubOffer({
   );
 }
 
-// GitHub in the setup. Nothing while this version has no way to sign in, or once it is connected.
-export function GitHubSetup({ view }: { readonly view: BackupsView }): ReactNode {
+// The way to GitHub for the setup. Null while this version has no way to sign in, or once it is
+// connected.
+export function useGitHubSetup(view: BackupsView | undefined): ReactNode {
   const login = useGitHub();
-  if (login.status === undefined || login.status.state === "not-ready") return null;
+  if (view === undefined || login.status === undefined || login.status.state === "not-ready") return null;
   if (!offersGitHub(view, login.status)) return null;
   return (
     <Card>
