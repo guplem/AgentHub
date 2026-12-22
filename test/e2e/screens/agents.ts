@@ -45,6 +45,7 @@ export const screens: readonly Screen[] = [
   {
     name: "agent-settings",
     path: "/",
+    fullPage: true,
     prepare: async (page: Page): Promise<void> => {
       await classHelper(page);
       await page.getByRole("link", { name: "Agent settings" }).click();

@@ -14,6 +14,7 @@ import "./engines.css";
 
 // The engine screens. The setup wizard and the settings page embed these pieces: the cards to
 // choose an engine, and the numbered steps that install, log in and check one.
+export { AgentEngine } from "./AgentEngine.tsx";
 export { CheckPart } from "./CheckPart.tsx";
 export { useEngines, type Engines } from "./data.ts";
 export { EnginePicker, type EnginePickerProps } from "./EnginePicker.tsx";
