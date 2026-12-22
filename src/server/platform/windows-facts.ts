@@ -9,13 +9,13 @@ const Facts = z.object({
   oneDrive: z.array(z.string()).catch([]),
   // The settings of Google Drive, as its own text.
   driveFs: z.array(z.string()).catch([]),
+  // Which of the cloud programs run now.
+  running: z.array(z.string()).catch([]),
   // `type` is the number of Windows: 2 can be taken out, 3 is fixed, 4 is on the network. `disks` are
   // the names of the real disks behind it, when Windows tells.
   drives: z.array(z.object({ letter: z.string(), type: z.number(), disks: z.array(z.string()) })).catch([]),
 });
 export type WindowsFacts = z.infer<typeof Facts>;
-
-export const noFacts: WindowsFacts = { oneDrive: [], driveFs: [], drives: [] };
 
 // Pure ASCII. The output is UTF-8, so a name with an accent arrives whole.
 const script = `
@@ -23,22 +23,18 @@ $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $one = @(Get-ChildItem 'HKCU:\\Software\\Microsoft\\OneDrive\\Accounts' | ForEach-Object { $_.GetValue('UserFolder') } | Where-Object { $_ })
 $fs = @((Get-ItemProperty 'HKCU:\\Software\\Google\\DriveFS').PerAccountPreferences | Where-Object { $_ })
+$running = @(Get-Process -Name OneDrive, GoogleDriveFS, Dropbox | Select-Object -ExpandProperty Name -Unique)
 $links = @(Get-CimInstance Win32_LogicalDiskToPartition)
 $drives = @(Get-CimInstance Win32_LogicalDisk | ForEach-Object {
   $id = $_.DeviceID
   $disks = @($links | Where-Object { $_.Dependent.DeviceID -eq $id } | ForEach-Object { ($_.Antecedent.DeviceID -split ',')[0] })
   @{ letter = $id; type = [int]$_.DriveType; disks = $disks }
 })
-ConvertTo-Json -Depth 4 -Compress @{ oneDrive = $one; driveFs = $fs; drives = $drives }
+ConvertTo-Json -Depth 4 -Compress @{ running = $running; oneDrive = $one; driveFs = $fs; drives = $drives }
 `;
 
-export function parseFacts(text: string): WindowsFacts {
-  try {
-    return Facts.parse(JSON.parse(text.trim()));
-  } catch {
-    return noFacts;
-  }
-}
+// Throws on words that are no answer.
+export const parseFacts = (text: string): WindowsFacts => Facts.parse(JSON.parse(text.trim()));
 
 // Throws when PowerShell does not answer, so the caller can keep what it knew.
 export async function readWindowsFacts(run: RunCommand = runCommand): Promise<WindowsFacts> {
@@ -48,12 +44,18 @@ export async function readWindowsFacts(run: RunCommand = runCommand): Promise<Wi
   return parseFacts(stdout);
 }
 
-// Which disk holds a path. Two letters can be two parts of one disk. Null when nothing tells.
+const fixed = 3;
+
+// Which disk holds a path. Two letters can be two parts of one disk. When Windows does not tell the
+// disk of each fixed drive, all of them count as one: a copy must not look safer than it is.
 export function windowsDiskOf(path: string, facts: WindowsFacts): string | null {
   const { root } = win32.parse(path);
   if (root.startsWith("\\\\")) return `network:${root.toLowerCase()}`;
   const letter = root.slice(0, 2).toUpperCase();
   if (!/^[A-Z]:$/.test(letter)) return null;
   const drive = facts.drives.find((each) => each.letter.toUpperCase() === letter);
-  return drive?.disks[0] ?? letter;
+  if (drive === undefined) return null;
+  if (drive.type !== fixed) return drive.disks[0] ?? letter;
+  const known = facts.drives.every((each) => each.type !== fixed || each.disks.length > 0);
+  return known ? (drive.disks[0] ?? "fixed") : "fixed";
 }

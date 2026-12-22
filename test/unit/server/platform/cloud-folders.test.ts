@@ -4,20 +4,24 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  cloudFolders,
   driveFolders,
   driveMounts,
+  isDrive,
+  linuxClouds,
   dropboxPaths,
   mirroredDrives,
   mountedClouds,
   oneDriveSyncDir,
+  windowsClouds,
+  type CloudReport,
 } from "../../../../src/server/platform/cloud-folders.ts";
+import { remember } from "../../../../src/server/features/backups/surroundings.ts";
 import { mountOf, parseMounts } from "../../../../src/server/platform/mounts.ts";
 import {
-  noFacts,
   parseFacts,
   readWindowsFacts,
   windowsDiskOf,
+  type WindowsFacts,
 } from "../../../../src/server/platform/windows-facts.ts";
 
 let root = "";
@@ -26,15 +30,15 @@ beforeEach(async () => {
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-test("reads the folders of Dropbox, one for each account, and nothing from a broken file", () => {
+test("reads the folders of Dropbox, one for each account, and an error from a broken file", () => {
   const text = JSON.stringify({
     personal: { path: "C:\\Users\\Ana\\Dropbox", host: 1 },
     business: { path: "C:\\Users\\Ana\\Dropbox (Escola)" },
     odd: { host: 2 },
   });
   expect(dropboxPaths(text)).toEqual(["C:\\Users\\Ana\\Dropbox", "C:\\Users\\Ana\\Dropbox (Escola)"]);
-  expect(dropboxPaths("{")).toEqual([]);
-  expect(dropboxPaths("[]")).toEqual([]);
+  expect(dropboxPaths("{}")).toEqual([]);
+  expect(() => dropboxPaths("{")).toThrow();
 });
 
 test("reads the folder of the OneDrive program for Linux", () => {
@@ -57,18 +61,23 @@ test("reads where Google Drive shows its files: a letter or a folder", () => {
 test("the person's own Google Drive comes first, and hidden folders stay out", () => {
   const names = [".shortcut-targets-by-id", "$RECYCLE.BIN", "Compartidas", "Mi unidad"];
   expect(driveFolders(names)).toEqual(["Mi unidad", "Compartidas"]);
+  expect(isDrive(names)).toBe(true);
+  // A USB stick that has the letter now.
+  expect(isDrive(["Fotos", "System Volume Information"])).toBe(false);
 });
 
 test("reads the mirrored folders from a copy of Google Drive's list", async () => {
   const file = join(root, "root_preference_sqlite.db");
   const database = new Database(file);
-  database.run("CREATE TABLE roots (root_id INTEGER, last_seen_absolute_path TEXT)");
-  database.run("INSERT INTO roots VALUES (1, ?), (2, NULL)", ["\\\\?\\C:\\Users\\Ana\\Mi unidad"]);
+  database.run("CREATE TABLE roots (is_my_drive INTEGER, last_seen_absolute_path TEXT)");
+  database.run("INSERT INTO roots VALUES (1, ?), (1, NULL), (0, 'C:\\Fotos')", [
+    "\\\\?\\C:\\Users\\Ana\\Mi unidad",
+  ]);
   database.close();
   expect(await mirroredDrives(file)).toEqual(["C:\\Users\\Ana\\Mi unidad"]);
   expect(await mirroredDrives(join(root, "none.db"))).toEqual([]);
   await writeFile(join(root, "bad.db"), "not a database");
-  expect(await mirroredDrives(join(root, "bad.db"))).toEqual([]);
+  expect(mirroredDrives(join(root, "bad.db"))).rejects.toThrow();
 });
 
 const mountinfo = [
@@ -107,35 +116,81 @@ test("Windows: two letters of one disk are one disk, and a network folder is ano
   expect(disk("E:\\")).not.toBe(disk("C:\\"));
   expect(disk("Z:\\Ana")).toBe("Z:");
   expect(disk("\\\\NAS\\ana\\x")).toBe("network:\\\\nas\\ana\\");
-  expect(windowsDiskOf("D:\\x", noFacts)).toBe("D:");
-  expect(parseFacts("nonsense")).toEqual(noFacts);
+  // Windows does not tell the disk of D:, so it may be the one of C:.
+  const bare = parseFacts(
+    JSON.stringify({
+      drives: [
+        { letter: "C:", type: 3, disks: ["Disk #0"] },
+        { letter: "D:", type: 3, disks: [] },
+        { letter: "E:", type: 2, disks: [] },
+      ],
+    }),
+  );
+  expect(windowsDiskOf("D:\\x", bare)).toBe(windowsDiskOf("C:\\x", bare));
+  expect(windowsDiskOf("E:\\x", bare)).toBe("E:");
+  expect(windowsDiskOf("Q:\\x", bare)).toBeNull();
+  expect(() => parseFacts("nonsense")).toThrow();
 });
 
-test("a folder counts only when it is there, and once", async () => {
-  const cloud = join(root, "OneDrive");
-  await mkdir(cloud);
+const windows = (change: Partial<WindowsFacts>): WindowsFacts => ({
+  oneDrive: [],
+  driveFs: [],
+  drives: [],
+  running: ["OneDrive", "GoogleDriveFS", "Dropbox"],
+  ...change,
+});
+
+test("a program counts while it runs, and nobody can tell before it starts", async () => {
   const env = { APPDATA: join(root, "a"), LOCALAPPDATA: join(root, "b") };
-  for (const folder of ["a", "b"]) {
-    await mkdir(join(root, folder, "Dropbox"), { recursive: true });
-    await writeFile(
-      join(root, folder, "Dropbox", "info.json"),
-      JSON.stringify({ personal: { path: join(root, "a") }, business: { path: join(root, "gone") } }),
-    );
-  }
-  expect(await cloudFolders(env, { ...noFacts, oneDrive: [cloud, join(root, "old")] })).toEqual([
-    { program: "onedrive", path: cloud },
-    { program: "dropbox", path: join(root, "a") },
-  ]);
+  await mkdir(join(root, "a", "Dropbox"), { recursive: true });
+  const info = join(root, "a", "Dropbox", "info.json");
+  await writeFile(info, JSON.stringify({ personal: { path: "C:\\Dropbox" } }));
+  const none = { "google-drive": [], onedrive: [], dropbox: ["C:\\Dropbox"] };
+  expect(await windowsClouds(env, windows({}))).toEqual(none);
+  const later = windows({ running: [], oneDrive: ["C:\\OneDrive"] });
+  expect(await windowsClouds(env, later)).toEqual({ "google-drive": [], onedrive: null, dropbox: null });
+  await writeFile(info, "{ half");
+  expect((await windowsClouds(env, windows({}))).dropbox).toBeNull();
 });
 
-test.if(process.platform === "linux")("on Linux, OneDrive counts only after a sign-in", async () => {
-  await mkdir(join(root, "OneDrive"));
-  await mkdir(join(root, ".config", "onedrive"), { recursive: true });
-  const mine = async (): Promise<string[]> =>
-    (await cloudFolders({}, null, root)).map((each) => each.path).filter((path) => path.startsWith(root));
-  expect(await mine()).toEqual([]);
-  await writeFile(join(root, ".config", "onedrive", "refresh_token"), "x");
-  expect(await mine()).toEqual([join(root, "OneDrive")]);
+test("a Google Drive that is not there yet is unknown, and another disk with its letter is none", async () => {
+  const mount = join(root, "G");
+  const settings = { per_account_preferences: [{ key: "1", value: { mount_point_path: mount } }] };
+  const facts = windows({ driveFs: [JSON.stringify(settings)] });
+  const drive = async (): Promise<unknown> => (await windowsClouds({}, facts))["google-drive"];
+  expect(await drive()).toBeNull();
+  await mkdir(join(mount, "Fotos"), { recursive: true });
+  expect(await drive()).toEqual([]);
+  await mkdir(join(mount, "La meva unitat"));
+  expect(await drive()).toEqual([join(mount, "La meva unitat"), join(mount, "Fotos")]);
+});
+
+test.if(process.platform === "linux")(
+  "on Linux, OneDrive counts after a sign-in, while it runs",
+  async () => {
+    await mkdir(join(root, ".config", "onedrive"), { recursive: true });
+    const mine = async (...running: string[]): Promise<unknown> =>
+      (await linuxClouds(root, () => Promise.resolve(running))).onedrive;
+    expect(await mine("onedrive")).toEqual([]);
+    await writeFile(join(root, ".config", "onedrive", "refresh_token"), "x");
+    expect(await mine("onedrive")).toEqual([join(root, "OneDrive")]);
+    expect(await mine("bash")).toBeNull();
+  },
+);
+
+test("remembers a program that is not there for a while, but not for ever", () => {
+  const at = (day: number): Date => new Date(Date.UTC(2026, 11, day));
+  const report = (onedrive: readonly string[] | null): CloudReport => ({
+    "google-drive": [],
+    onedrive,
+    dropbox: [],
+  });
+  const seen = remember({}, report(["/OneDrive"]), at(1));
+  expect(seen).toEqual({ onedrive: { paths: ["/OneDrive"], seenAt: at(1).toISOString() } });
+  expect(remember(seen, report(null), at(5))).toEqual(seen);
+  expect(remember(seen, report(null), at(9))).toEqual({});
+  // The person signed out.
+  expect(remember(seen, report([]), at(2))).toEqual({});
 });
 
 test.if(process.platform === "win32")(
