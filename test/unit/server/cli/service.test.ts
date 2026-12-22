@@ -94,6 +94,23 @@ test("on a Mac, install writes the LaunchAgent and launchd starts Agent Hub", as
   expect(commands.at(-1)).toMatch(/^launchctl bootout gui\/\d+\/com\.triunitystudios\.agenthub$/);
 });
 
+test("on a slow Mac, a start that takes its time is never thrown away", async () => {
+  const { commands, system } = fakeSystem("darwin");
+  // The first load only starts slowly: nothing holds a lock yet, and the wait asks again.
+  let loads = 0;
+  const spawn: System["spawn"] = (command, options) => {
+    if (command[1] === "bootstrap" && (loads += 1) === 1) {
+      commands.push(command.join(" "));
+      return Promise.resolve(0);
+    }
+    if (command[1] === "kickstart") return Promise.resolve(1);
+    return system.spawn!(command, options);
+  };
+  const result = await cli(["service", "install"], env(), { ...system, spawn });
+  expect(result.out).toContain("running at");
+  expect(commands.filter((line) => line.startsWith("launchctl bootout"))).toHaveLength(1);
+});
+
 test("on a Mac where launchd does not answer, Agent Hub still starts", async () => {
   const { commands, system } = fakeSystem("darwin", (command) => (command[0] === "launchctl" ? 1 : 0));
   const result = await cli(["service", "install"], env(), system);

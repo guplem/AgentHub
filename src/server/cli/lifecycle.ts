@@ -84,8 +84,9 @@ async function waitForStart(
       launchedAt === null ||
       ((hasUnit(context) || hasAgent(context)) && Date.now() - launchedAt > unitRelaunchMs);
     if (gone && again) {
+      const first = launchedAt === null;
+      await launchSupervisor(context, first).catch(() => false);
       launchedAt = Date.now();
-      await launchSupervisor(context).catch(() => false);
     }
     if (gone && Date.now() - since > launchGraceMs) return { kind: "failed" };
     await context.system.sleep(pollMs);
@@ -102,7 +103,8 @@ function hasAgent({ system }: CliContext): boolean {
 }
 
 // With a systemd unit or a LaunchAgent, the system starts the supervisor, so that it keeps track of it.
-async function launchSupervisor(context: CliContext): Promise<boolean> {
+// `fresh`: the first launch of this start. A later one must not end a supervisor that is only slow.
+async function launchSupervisor(context: CliContext, fresh: boolean): Promise<boolean> {
   const { system, env } = context;
   if (hasUnit(context)) {
     const command = ["systemctl", "--user", "start", systemdUnitName];
@@ -112,7 +114,8 @@ async function launchSupervisor(context: CliContext): Promise<boolean> {
     // Nothing runs now. launchd forgets what it holds from before, so that a changed entry counts. It
     // needs a moment for that, and refuses the entry meanwhile.
     const { unload, load, start } = launchctlCommands(system.userHome);
-    await system.spawn(unload, { detached: false, env });
+    if (fresh) await system.spawn(unload, { detached: false, env });
+    else if ((await system.spawn(start, { detached: false, env })) === 0) return true;
     for (let attempt = 0; attempt < loadAttempts; attempt += 1) {
       if ((await system.spawn(load, { detached: false, env })) === 0) return true;
       await system.sleep(pollMs);
@@ -137,7 +140,7 @@ export async function startAgentHub(context: CliContext, config: AppConfig): Pro
   // waitForStart sends.
   const ranBefore = supervisorRuns(paths, context) || heldNow(paths.lockFile, context);
   if (!ranBefore) {
-    const launched = await launchSupervisor(context).catch(() => false);
+    const launched = await launchSupervisor(context, true).catch(() => false);
     if (!launched) return { kind: "failed" };
   }
   return waitForStart(context, since, () => true, ranBefore);
