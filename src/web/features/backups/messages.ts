@@ -70,6 +70,7 @@ export const messages = defineMessages({
     agentOnlineCopied: "{program} keeps it online. Last copy on this computer: {when}",
     agentChatsHere:
       "Your chats with it are only on this computer. To copy them too, add a place on another disk or online.",
+    agentSameDiskOnly: "Copied, but on the same disk",
     agentSameDisk: "Copied, but on the same disk. Last copy: {when}",
     agentNone: "No backup yet",
     "folder-online": "{program} already keeps this folder online.",
@@ -170,6 +171,7 @@ export const messages = defineMessages({
     agentOnlineCopied: "{program} lo guarda en internet. Última copia en este ordenador: {when}",
     agentChatsHere:
       "Tus chats con este agente solo están en este ordenador. Para copiarlos también, añade un lugar en otro disco o en internet.",
+    agentSameDiskOnly: "Copiado, pero en el mismo disco",
     agentSameDisk: "Copiado, pero en el mismo disco. Última copia: {when}",
     agentNone: "Aún sin copia de seguridad",
     "folder-online": "{program} ya guarda esta carpeta en internet.",
@@ -271,6 +273,7 @@ export const messages = defineMessages({
     agentOnlineCopied: "{program} el desa a internet. Última còpia en aquest ordinador: {when}",
     agentChatsHere:
       "Els teus xats amb aquest agent només són en aquest ordinador. Per copiar-los també, afegeix un lloc en un altre disc o a internet.",
+    agentSameDiskOnly: "Copiat, però al mateix disc",
     agentSameDisk: "Copiat, però al mateix disc. Última còpia: {when}",
     agentNone: "Encara sense còpia de seguretat",
     "folder-online": "{program} ja desa aquesta carpeta a internet.",

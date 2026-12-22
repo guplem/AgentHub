@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { BackupPlace, BackupsView } from "../../../shared/backups.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
@@ -102,8 +102,19 @@ export function BackupPlaces({
   const tasks = usePlaceTasks(onChange);
   const ago = useAgo();
   const trouble = troubleOf(view);
+  // After a cancel, a sign-in that started from the top card takes all its steps away. The focus then
+  // stays at the places.
+  const root = useRef<HTMLDivElement>(null);
+  const signIn = github.status?.state;
+  const before = useRef(signIn);
+  useEffect(() => {
+    const ended = before.current === "code" || before.current === "failed";
+    before.current = signIn;
+    if (more && ended && signIn === "idle" && document.activeElement === document.body)
+      root.current?.focus({ preventScroll: true });
+  }, [signIn, more]);
   return (
-    <div className="stack">
+    <div ref={root} tabIndex={-1} className="stack">
       {view.places.length > 0 && (
         <ul className="backups-places">
           {view.places.map((place) => (

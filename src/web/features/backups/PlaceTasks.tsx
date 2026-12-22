@@ -44,7 +44,7 @@ export function usePlaceWords(
             : again && key === "computer-ok"
               ? t("onlineDays")
               : t(again && key === "place-offline" ? "place-offline-never" : key, values)
-          : tGitHub(words, values),
+          : tGitHub(again && words === "place-offline" ? "place-offline-never" : words, values),
     };
   };
 }

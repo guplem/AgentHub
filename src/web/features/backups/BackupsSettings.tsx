@@ -10,7 +10,7 @@ import { BackupPlaces } from "./Places.tsx";
 import { safeMessages } from "./safe-messages.ts";
 import { homeKey, programName } from "./words.ts";
 import type { GitHubLogin } from "./use-github.ts";
-import { chatsOnlyHere, headline, uncopied, type Headline } from "./state.ts";
+import { chatsOnlyHere, headline, needsFirstPlace, uncopied, type Headline } from "./state.ts";
 import { StateCard } from "./StateCard.tsx";
 import { stateMessages } from "./state-messages.ts";
 
@@ -44,12 +44,14 @@ export function BackupsSettings(): ReactNode {
       {/* With no place yet, only the first card matters, and the way to an old backup. */}
       {view.state !== "no-place" && (
         <>
-          <Card>
-            <div className="stack">
-              <h2 className="page__heading">{t("places")}</h2>
-              <BackupPlaces view={view} onChange={backups.set} />
-            </div>
-          </Card>
+          {(view.places.length > 0 || !needsFirstPlace(view)) && (
+            <Card>
+              <div className="stack">
+                <h2 className="page__heading">{t("places")}</h2>
+                <BackupPlaces view={view} onChange={backups.set} />
+              </div>
+            </Card>
+          )}
           <Card>
             <div className="stack">
               <h2 className="page__heading">{t("agents")}</h2>
