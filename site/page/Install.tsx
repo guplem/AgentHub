@@ -76,10 +76,7 @@ function Ready({ version }: { readonly version: string }): ReactNode {
         </div>
         <Steps system="windows" />
         <Steps system="linux" />
-        <div className="install__sheet" id="mac">
-          <h3>{t("macTitle")}</h3>
-          <p>{t("macText")}</p>
-        </div>
+        <Steps system="mac" />
       </div>
       <p className="small install__version">{t("version", { version })}</p>
     </>
@@ -103,21 +100,36 @@ const steps: Readonly<
     { name: "linux2", text: "linux2Text" },
     { name: "linux3", text: "linux3Text" },
   ],
+  mac: [
+    { name: "mac1", text: "mac1Text", picture: "spotlight" },
+    { name: "mac2", text: "mac2Text", picture: "terminal-paste" },
+    { name: "mac3", text: "mac3Text", picture: "terminal-working" },
+    { name: "mac4", text: "mac4Text", picture: "browser" },
+  ],
 };
+
+const needs = { windows: "needsText", linux: "linuxNeedsText", mac: "macNeedsText" } as const;
 
 function Steps({ system }: { readonly system: InstallSystem }): ReactNode {
   const { language, t } = useSite();
   const lines = installLines[system];
   return (
     <div className="install__sheet" id={system}>
-      <h3 className="hidden">{t(system)}</h3>
+      {system === "mac" ? (
+        <div className="install__testing">
+          <h3>{t("macTitle")}</h3>
+          <p>{t("macText")}</p>
+        </div>
+      ) : (
+        <h3 className="hidden">{t(system)}</h3>
+      )}
       <ol className="guide">
         {steps[system].map(({ name, text, picture }, index) => (
           <li key={name}>
             <div>
               <h4>{t(name)}</h4>
               <p>{t(text)}</p>
-              {index === 1 && <Line text={lines.install} main />}
+              {index === 1 && <Line text={lines.install} system={system} main />}
             </div>
             {picture !== undefined && (
               <div dangerouslySetInnerHTML={{ __html: pictureSvg(picture, language) }} />
@@ -137,16 +149,26 @@ function Steps({ system }: { readonly system: InstallSystem }): ReactNode {
             <p>{t("warnText")}</p>
           </Answer>
         )}
+        {system === "mac" && (
+          <>
+            <Answer question="macPaste">
+              <p>{t("macPasteText")}</p>
+            </Answer>
+            <Answer question="macAsks">
+              <p>{t("macAsksText")}</p>
+            </Answer>
+          </>
+        )}
         <Answer question="needs">
-          <p>{t(system === "windows" ? "needsText" : "linuxNeedsText")}</p>
+          <p>{t(needs[system])}</p>
         </Answer>
         <Answer question="remove">
           <p>{t("removeText")}</p>
-          <Line text={lines.remove} />
+          <Line text={lines.remove} system={system} />
         </Answer>
       </div>
       <p>
-        <Outside href={links.installGuide(language)}>{t("guide")}</Outside>
+        <Outside href={links.installGuide(language, system)}>{t("guide")}</Outside>
       </p>
     </div>
   );
@@ -168,7 +190,15 @@ function Answer({
   );
 }
 
-function Line({ text, main = false }: { readonly text: string; readonly main?: boolean }): ReactNode {
+function Line({
+  text,
+  system,
+  main = false,
+}: {
+  readonly text: string;
+  readonly system: InstallSystem;
+  readonly main?: boolean;
+}): ReactNode {
   const { t } = useSite();
   return (
     <div className="line" data-line="">
@@ -178,7 +208,7 @@ function Line({ text, main = false }: { readonly text: string; readonly main?: b
         type="button"
         data-copy=""
         data-done={t("copied")}
-        data-failed={t("copyFailed")}
+        data-failed={t(system === "mac" ? "copyFailedMac" : "copyFailed")}
         hidden
       >
         <Copy size={18} aria-hidden="true" />

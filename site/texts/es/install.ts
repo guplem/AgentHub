@@ -29,10 +29,23 @@ export const install = {
   linux3: "Espera un par de minutos",
   linux3Text:
     "La ventana te saluda y una barra te muestra cuánto falta. Solo tienes que esperar, sin cerrar la ventana. Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente. Otro día, búscalo entre tus aplicaciones.",
+  mac1: "Abre Terminal",
+  mac1Text:
+    "Es una ventana que viene con todos los Mac. Pulsa Comando y la barra espaciadora, escribe Terminal y pulsa Intro.",
+  mac2: "Pega esta línea",
+  mac2Text:
+    "Cópiala aquí. Luego haz clic en la ventana, pulsa Comando y V, y pulsa Intro. La ventana puede ser blanca o negra.",
+  mac3: "Espera un par de minutos",
+  mac3Text:
+    "La ventana te saluda y una barra te muestra cuánto falta. Solo tienes que esperar, sin cerrar la ventana.",
+  mac4: "Sigue en el navegador",
+  mac4Text:
+    "Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente. Otro día, pulsa Comando y la barra espaciadora, y escribe Agent Hub.",
   copy: "Copiar",
   copyLine: "Copiar la línea",
   copied: "Copiado",
   copyFailed: "Pulsa ahora Ctrl y C",
+  copyFailedMac: "Pulsa ahora Comando y C",
   whyLine: "¿Una línea rara? Haces bien en dudar",
   whyLineText:
     "Nunca pegues una línea que te mande un desconocido. Esta viene de Agent Hub, un programa gratuito con el código a la vista de todos, y puedes quitarlo cuando quieras. Descarga el programa, comprueba que ha llegado entero, lo arranca y hace que se abra con tu ordenador. Si no lo ves claro, enséñasela antes a alguien que sepa de ordenadores.",
@@ -40,18 +53,27 @@ export const install = {
   warn: "¿Y si Windows muestra un aviso?",
   warnText:
     "Normalmente no muestra ninguno. Si ves uno, pulsa «Más información» y luego «Ejecutar de todas formas». Puede que tu antivirus revise el programa nuevo durante un minuto: espera a que termine.",
+  macPaste: "¿Y si mi Mac no me deja pegar?",
+  macPasteText:
+    "Un Mac reciente puede parar cualquier línea que copies de una página web, por si te la ha mandado un desconocido. Comprueba que has copiado la línea de esta página. Si te fías de ella, pulsa «Pegar de todos modos».",
+  macAsks: "¿Qué me va a preguntar mi Mac?",
+  macAsksText:
+    "Puede avisar de que ha añadido «agenthub» en segundo plano. Es Agent Hub: déjalo activado. También puede preguntar si «agenthub» puede abrir tus carpetas. Pulsa «Permitir»: ahí viven tus agentes.",
   needs: "¿Qué necesito?",
   needsText:
     "Un ordenador con Windows 10 u 11 de 64 bits, como casi cualquiera de los últimos diez años, internet y una cuenta de una IA.",
   linuxNeedsText: "Un ordenador de 64 bits con Linux (Intel, AMD o ARM), internet y una cuenta de una IA.",
+  macNeedsText:
+    "Un Mac con macOS 13 o más nuevo, con chip de Apple o de Intel, internet y una cuenta de una IA.",
   remove: "¿Cómo lo quito?",
   removeText:
     "Abre la misma ventana y pega esta línea. Pregunta antes de borrar nada, y las carpetas de tus agentes siempre se quedan.",
   guide: "La guía completa, con qué hacer si algo falla",
   version: "Versión {version}",
 
-  macTitle: "Todavía no funciona en Mac",
-  macText: "Queremos traerlo, pero aún no está listo. Hoy necesitas un ordenador con Windows o Linux.",
+  macTitle: "Mac, en pruebas",
+  macText:
+    "Las pruebas automáticas han usado Agent Hub en Macs de verdad, pero todavía no lo ha probado ninguna persona. Puede que algo falle. Si pasa, avísanos y lo arreglamos.",
   phoneHereTitle: "Estás en un móvil",
   phoneHereText:
     "Agent Hub se instala en un ordenador, y luego lo usas también desde el móvil. Envíate esta página y ábrela en el ordenador.",
@@ -79,6 +101,16 @@ export const install = {
   picDownloading: "Descargando",
   picPercent: "59 %",
   picAmount: "70 de 118 MB",
+  picMacSearchAlt: "El buscador de un Mac, con Terminal escrito",
+  picMacKey: "1. Pulsa Comando y Espacio",
+  picMacType: "2. Escribe Terminal",
+  picMacEnter: "3. Pulsa Intro",
+  picMacCommand: "Comando es la tecla con este signo, junto a la barra espaciadora",
+  picMacPasteAlt: "La ventana de Terminal, con la línea pegada",
+  picMacPaste: "Pega: Comando+V",
+  picMacThenEnter: "y pulsa Intro",
+  picMacNothing: "No se instala nada hasta que pulses Intro.",
+  picMacWorkingAlt: "La ventana de Terminal, con la barra de la descarga",
   picContinues: "La preparación sigue aquí, paso a paso.",
   picContinue: "Continuar",
 };

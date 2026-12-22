@@ -73,6 +73,8 @@ export const facts = {
   a6: "No. It updates itself when no agent is working. You can switch that off.",
   q7: "What does this page know about me?",
   a7: "We count nothing. This page has no cookies and loads nothing from other sites. It is kept on GitHub which, like any website, can see the connection that opens it.",
+  q8: "Does it work on a Mac?",
+  a8: "Mac, in testing: you can install it today, and automatic tests ran it on real Macs, but no person has tried it on one yet. Something may fail, so tell us. A laptop with its lid closed sleeps, and then your agents wait.",
 
   moreTitle: "Do you want to understand it well?",
   moreText:

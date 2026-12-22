@@ -2,7 +2,7 @@
 export const story = {
   metaTitle: "Agent Hub: AI helpers that know you, on your computer",
   metaDescription:
-    "Make an AI helper for each job: your classes, your invoices, your recipes. It remembers, and it hands you the work done. Free, for Windows and Linux.",
+    "Make an AI helper for each job: your classes, your invoices, your recipes. It remembers, and it hands you the work done. Free: Windows and Linux. Mac, in testing.",
   shareAlt: "Agent Hub: a chat with a helper on a phone, and the worksheet that it made on a computer",
 
   skip: "Go to the content",
@@ -20,7 +20,7 @@ export const story = {
   heroInstall: "Install it, free",
   heroExamples: "See what they do",
   heroNote:
-    "For Windows and Linux. The program is free. The AI is separate, and you can start without paying.",
+    "For Windows and Linux. Mac, in testing. The program is free. The AI is separate, and you can start without paying.",
 
   sceneLabel:
     "An example: a teacher asks for an exercise from the phone, and the computer at home makes the worksheet.",

@@ -8,6 +8,8 @@ const root = `http://127.0.0.1:${String(sitePort)}`;
 const site = `${root}/AgentHub/`;
 
 const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
+const mac =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15";
 const phone = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
 const devices = {
   // As narrow as a small phone, and as a computer at 400% zoom. In the dark theme.
@@ -105,10 +107,29 @@ test("a computer with Windows gets its line, and copies it", async ({ browser })
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
     /^irm https:.*install\.ps1 \| iex$/,
   );
-  await page.getByRole("tab", { name: "Mac" }).click();
-  await expect(page.getByRole("heading", { name: texts.en.macTitle })).toBeVisible();
   await page.close();
 });
+
+for (const language of languages)
+  test(`a Mac gets its line in "${language}", reads that it is in testing, and copies it`, async ({
+    browser,
+  }) => {
+    const { page } = await open(browser, `${site}${language}/`, {
+      viewport: { width: 1280, height: 800 },
+      userAgent: mac,
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    const steps = page.locator("#mac");
+    await expect(steps).toBeVisible();
+    await expect(page.locator("#windows")).toBeHidden();
+    await expect(steps.getByRole("heading", { name: texts[language].macTitle })).toBeVisible();
+    await steps.getByRole("button", { name: texts[language].copyLine }).click();
+    await expect(steps.getByRole("button", { name: texts[language].copied })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+      /^curl -fsSL https:.*\/install\.sh \| sh$/,
+    );
+    await page.close();
+  });
 
 test("a phone gets no line, but a way to send the page", async ({ browser }) => {
   const { page } = await open(browser, `${site}en/`, {
@@ -216,6 +237,15 @@ test("a browser that refuses the clipboard gets the line selected", async ({ bro
   await page.locator("#windows").getByRole("button", { name: texts.en.copyLine }).click();
   await expect(page.getByRole("button", { name: texts.en.copyFailed })).toBeVisible();
   expect(await page.evaluate(() => getSelection()?.toString())).toContain("install.ps1 | iex");
+  await page.close();
+});
+
+test("a Mac that refuses the clipboard reads the name of its own key", async ({ browser }) => {
+  const { page } = await open(browser, "about:blank", { ...devices.computer, userAgent: mac });
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.goto(`${site}en/`);
+  await page.locator("#mac").getByRole("button", { name: texts.en.copyLine }).click();
+  await expect(page.getByRole("button", { name: texts.en.copyFailedMac })).toBeVisible();
   await page.close();
 });
 

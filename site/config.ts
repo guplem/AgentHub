@@ -11,19 +11,34 @@ const tutorial = {
   es: "https://triunitystudios.com/blog/tu-primer-agente/",
 };
 
+const macPart: Readonly<Record<Language, string>> = {
+  en: "#mac-in-testing",
+  es: "#mac-en-pruebas",
+  ca: "#mac-en-proves",
+};
+
+export type InstallSystem = "windows" | "linux" | "mac";
+
 export const links = {
   repository,
   issues: `${repository}/issues`,
   maker: "https://triunitystudios.com/",
   license: `${repository}/blob/main/LICENSE`,
-  installGuide: (language: Language): string => `${repository}/blob/main/docs/install/${language}.md`,
+  // The guide starts with Windows. A Mac goes straight to its own part.
+  installGuide: (language: Language, system: InstallSystem): string =>
+    `${repository}/blob/main/docs/install/${language}.md${system === "mac" ? macPart[language] : ""}`,
   // The tutorial has no Catalan version, so Catalan leads to the Spanish one.
   tutorial: (language: Language): string => (language === "en" ? tutorial.en : tutorial.es),
 } as const;
 
 const download = `${repository}/releases/latest/download`;
 
-export type InstallSystem = "windows" | "linux";
+// Linux and a Mac share one script.
+const shell = {
+  install: `curl -fsSL ${download}/install.sh | sh`,
+  remove: `curl -fsSL ${download}/uninstall.sh | sh`,
+  script: `${repository}/blob/main/install/install.sh`,
+};
 
 // The same lines as README.md and docs/install/*.md.
 export const installLines: Readonly<
@@ -34,9 +49,6 @@ export const installLines: Readonly<
     remove: `irm ${download}/uninstall.ps1 | iex`,
     script: `${repository}/blob/main/install/install.ps1`,
   },
-  linux: {
-    install: `curl -fsSL ${download}/install.sh | sh`,
-    remove: `curl -fsSL ${download}/uninstall.sh | sh`,
-    script: `${repository}/blob/main/install/install.sh`,
-  },
+  linux: shell,
+  mac: shell,
 };

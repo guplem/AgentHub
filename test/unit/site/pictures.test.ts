@@ -16,3 +16,12 @@ test("a picture in Spanish keeps no English sentence", () => {
   expect(pictureSvg("start-menu", "es")).not.toContain("Press the Windows key");
   expect(pictureSvg("start-menu", "es")).toContain("Pulsa la tecla Windows");
 });
+
+test("a picture of a Mac names its own key, and never Ctrl", () => {
+  const keys = { en: "Command", es: "Comando", ca: "Ordre" };
+  for (const language of languages)
+    for (const name of ["spotlight", "terminal-paste"] as const) {
+      expect(pictureSvg(name, language)).toContain(keys[language]);
+      expect(pictureSvg(name, language)).not.toContain("Ctrl");
+    }
+});

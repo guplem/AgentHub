@@ -72,6 +72,8 @@ export const facts = {
   a6: "No. Se actualiza solo cuando ningún agente está trabajando. Puedes desactivarlo.",
   q7: "¿Qué sabe esta página de mí?",
   a7: "No contamos nada. Esta página no tiene cookies ni carga nada de otros sitios. Está guardada en GitHub, que, como cualquier sitio web, puede ver desde qué conexión se abre.",
+  q8: "¿Funciona en un Mac?",
+  a8: "Mac, en pruebas: ya puedes instalarlo, y las pruebas automáticas lo han usado en Macs de verdad, pero todavía no lo ha probado ninguna persona. Puede que algo falle: si pasa, avísanos. Un portátil con la tapa cerrada se duerme, y entonces tus agentes esperan.",
 
   moreTitle: "¿Quieres entenderlo bien?",
   moreText:

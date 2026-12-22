@@ -8,8 +8,26 @@ import { texts, type TextKey } from "../texts/index.ts";
 // colours, so they also fit the dark theme.
 const folder = join(import.meta.dir, "../../docs/install/pictures");
 
-export const pictureNames = ["start-menu", "powershell-paste", "powershell-working", "browser"] as const;
+export const pictureNames = [
+  "start-menu",
+  "powershell-paste",
+  "powershell-working",
+  "spotlight",
+  "terminal-paste",
+  "terminal-working",
+  "browser",
+] as const;
 export type PictureName = (typeof pictureNames)[number];
+
+// The lines of the install scripts (install/install.ps1 and install.sh), in the language of the page.
+const working = {
+  "Hello! This puts Agent Hub on your computer.": "picHello",
+  "It takes a minute or two. You only have to wait, with this window open.": "picCalm",
+  "You do not need an administrator password.": "picNoPassword",
+  Downloading: "picDownloading",
+  "59%": "picPercent",
+  "70 of 118 MB": "picAmount",
+} as const;
 
 const words: Readonly<Record<PictureName, Readonly<Record<string, TextKey>>>> = {
   "start-menu": {
@@ -28,15 +46,29 @@ const words: Readonly<Record<PictureName, Readonly<Record<string, TextKey>>>> = 
     "Copy the line first, then paste it here.": "picCopyFirst",
     "Nothing is installed until you press Enter.": "picNothing",
   },
-  // The lines of the install script (install/install.ps1), in the language of the page.
   "powershell-working": {
     "PowerShell window with the download on its way": "picWorkingAlt",
-    "Hello! This puts Agent Hub on your computer.": "picHello",
-    "It takes a minute or two. You only have to wait, with this window open.": "picCalm",
-    "You do not need an administrator password.": "picNoPassword",
-    Downloading: "picDownloading",
-    "59%": "picPercent",
-    "70 of 118 MB": "picAmount",
+    ...working,
+  },
+  spotlight: {
+    "Search box of a Mac with Terminal typed in it": "picMacSearchAlt",
+    App: "picApp",
+    "1. Press Command and Space": "picMacKey",
+    "2. Type Terminal": "picMacType",
+    "3. Press Return": "picMacEnter",
+    "Command is the key with this sign, beside the space bar": "picMacCommand",
+  },
+  "terminal-paste": {
+    "Terminal window with the install line pasted": "picMacPasteAlt",
+    "Command+V to paste": "picMacPaste",
+    "inside the window,": "picInside",
+    "then press Return": "picMacThenEnter",
+    "Copy the line first, then paste it here.": "picCopyFirst",
+    "Nothing is installed until you press Return.": "picMacNothing",
+  },
+  "terminal-working": {
+    "Terminal window with the download on its way": "picMacWorkingAlt",
+    ...working,
   },
   browser: {
     "Browser showing the Agent Hub page": "picBrowserAlt",
@@ -56,7 +88,7 @@ const colours: Readonly<Record<string, string>> = {
   "#F1F5F9": "var(--surface-soft)",
   "#CCFBF1": "var(--accent-soft)",
   "#0F766E": "var(--accent)",
-  // The three buttons of the browser window: no colours of another system.
+  // The three buttons of a window: no colours of another system.
   "#F87171": "var(--border-strong)",
   "#FBBF24": "var(--border-strong)",
   "#4ADE80": "var(--border-strong)",

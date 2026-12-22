@@ -40,6 +40,15 @@
   margin-top: 20px;
 }
 
+.install__testing {
+  max-width: 44em;
+  margin-bottom: 40px;
+}
+
+.install__testing p {
+  margin-top: 6px;
+}
+
 .install__sheet--phone {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);

@@ -2,7 +2,7 @@
 export const story = {
   metaTitle: "Agent Hub: ajudants d'IA que et coneixen, al teu ordinador",
   metaDescription:
-    "Fes-te un ajudant d'IA per a cada feina: les classes, les factures, les receptes. Se'n recorda i et dona la feina feta. Gratis, per a Windows i Linux.",
+    "Fes-te un ajudant d'IA per a cada feina: les classes, les factures, les receptes. Se'n recorda i et dona la feina feta. Gratis: Windows i Linux. Mac, en proves.",
   shareAlt: "Agent Hub: un xat amb un ajudant al mòbil, i a l'ordinador la fitxa que ha fet",
 
   skip: "Ves al contingut",
@@ -19,7 +19,8 @@ export const story = {
     "Agent Hub és un programa gratuït per al teu ordinador. Et fas un ajudant per a cada feina i hi parles com en un xat. Ell et dona la feina feta: una fitxa, una factura, un pla.",
   heroInstall: "Instal·la'l, és gratis",
   heroExamples: "Mira què fan",
-  heroNote: "Per a Windows i Linux. El programa és gratis. La IA va a part, i pots començar sense pagar.",
+  heroNote:
+    "Per a Windows i Linux. Mac, en proves. El programa és gratis. La IA va a part, i pots començar sense pagar.",
 
   sceneLabel:
     "Un exemple: una mestra demana un exercici des del mòbil, i l'ordinador de casa prepara la fitxa.",
