@@ -26,11 +26,11 @@ import {
   TextField,
   useToast,
 } from "../../../app/ui/index.ts";
+import { useStepHistory } from "../../../app/use-step-history.ts";
 import { agentPath } from "../paths.ts";
 import { ColorPicker, IconPicker } from "../pickers.tsx";
 import { FolderNotes } from "./FolderNotes.tsx";
 import {
-  createBack,
   createNumber,
   createTotal,
   errorKey,
@@ -84,8 +84,11 @@ function Ideas({
 // feature may then open a chat that finishes the agent (`agent.afterCreate`).
 export function CreateAgent({
   onCreated,
+  onStep,
   otherWays,
 }: {
+  // Tells the page whether the person is at the first step, where its own way back makes sense.
+  readonly onStep?: (first: boolean) => void;
   // More ways to get an agent, below the ideas, such as in the setup.
   readonly otherWays?: ReactNode;
   // The agent exists. `purpose` is what the person wrote.
@@ -94,7 +97,7 @@ export function CreateAgent({
   const t = useT(messages);
   const toast = useToast();
   const { language } = usePreferences();
-  const [step, setStep] = useState<CreateStep>("ideas");
+  const { step, go, back, finish } = useStepHistory<CreateStep>("ideas");
   const [wroteOwn, setWroteOwn] = useState(false);
   const [template, setTemplate] = useState<AgentTemplateView | null>(null);
   const [name, setName] = useState("");
@@ -116,6 +119,11 @@ export function CreateAgent({
     }
     if (step === "ideas" || step === "place") heading.current?.focus();
   }, [step]);
+  useEffect(() => {
+    // A step back by the browser leaves an old problem behind too.
+    setError(null);
+    onStep?.(step === "ideas");
+  }, [step, onStep]);
 
   useEffect(() => {
     let current = true;
@@ -143,8 +151,7 @@ export function CreateAgent({
     setIcon(from.icon);
     setTemplate(from.template);
     setWroteOwn(false);
-    setError(null);
-    setStep("name");
+    go("name");
   };
   const writeOwn = (): void => {
     // What they wrote before stays. An idea that they left behind does not.
@@ -156,7 +163,7 @@ export function CreateAgent({
       setTemplate(null);
     }
     setWroteOwn(true);
-    setStep("own");
+    go("own");
   };
   const next = (event: SyntheticEvent): void => {
     event.preventDefault();
@@ -166,9 +173,8 @@ export function CreateAgent({
       setError(t("nameNeeded"));
       return;
     }
-    if (step === "own") setStep("name");
-    if (step === "name") setStep("place");
-    setError(null);
+    if (step === "own") go("name");
+    if (step === "name") go("place");
   };
   const create = async (): Promise<void> => {
     if (parent === null) return;
@@ -186,13 +192,14 @@ export function CreateAgent({
     try {
       const agent = await api.post("/api/agents/create", body, Agent);
       toast.show("success", t("created", { name: agent.name }));
-      onCreated(agent, purpose);
+      finish(() => {
+        onCreated(agent, purpose);
+      });
     } catch (failure) {
       setBusy(false);
       setError(t(errorKey(failure)));
     }
   };
-  const back = createBack(step, wroteOwn);
   const steps = <Steps current={createNumber[step]} total={createTotal} />;
 
   if (step === "ideas")
@@ -269,6 +276,7 @@ export function CreateAgent({
                   autoFocus
                   onChange={(event) => {
                     setName(event.target.value);
+                    if (event.target.value.trim() !== "") setError(null);
                   }}
                   {...(error === null ? {} : { error })}
                 />
@@ -332,18 +340,9 @@ export function CreateAgent({
                 {t("next")}
               </Button>
             )}
-            {back !== null && (
-              <Button
-                variant="ghost"
-                icon="chevron-left"
-                onClick={() => {
-                  setError(null);
-                  setStep(back);
-                }}
-              >
-                {t("back")}
-              </Button>
-            )}
+            <Button variant="ghost" icon="chevron-left" onClick={back}>
+              {t("back")}
+            </Button>
           </div>
         </form>
       </StepCard>
@@ -368,20 +367,25 @@ export function CreatePage(): ReactNode {
   const t = useT(messages);
   const features = useFeatures();
   const { navigate } = useRouter();
+  // After the first step the form has its own way back, and the page shows only that one.
+  const [first, setFirst] = useState(true);
   const open = (agent: Agent, purpose: string): void => {
     const after = features
       .map((feature) => feature.agent?.afterCreate?.(agent, purpose) ?? null)
       .find(Boolean);
-    navigate(after ?? agentPath(agent.id));
+    // The form is done, so the browser's Back does not open an empty one.
+    navigate(after ?? agentPath(agent.id), { replace: true });
   };
   return (
     <section className="page">
-      <Link to="/" className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {t("back")}
-      </Link>
+      {first && (
+        <Link to="/" className="agent-page__back">
+          <Icon name="chevron-left" size={18} />
+          {t("backToAgents")}
+        </Link>
+      )}
       <h1 className="page__title">{t("createTitle")}</h1>
-      <CreateAgent onCreated={open} />
+      <CreateAgent onCreated={open} onStep={setFirst} />
       <HelpLink topic="good" />
     </section>
   );

@@ -31,13 +31,6 @@ export type CreateStep = "ideas" | "own" | "name" | "place";
 export const createTotal = 3;
 export const createNumber: Readonly<Record<CreateStep, number>> = { ideas: 1, own: 1, name: 2, place: 3 };
 
-// The step before this one. Null at the first step.
-export function createBack(step: CreateStep, wroteOwn: boolean): CreateStep | null {
-  if (step === "place") return "name";
-  if (step === "name") return wroteOwn ? "own" : "ideas";
-  return step === "own" ? "ideas" : null;
-}
-
 // The ready-made agent to suggest: the first one that the person does not have.
 export function suggestedTemplate(templates: readonly AgentTemplateView[]): AgentTemplateView | null {
   return templates.find((template) => !template.have) ?? null;

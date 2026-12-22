@@ -3,6 +3,7 @@ import { defineMessages } from "../../../app/i18n/index.ts";
 // The texts of "Create an agent" and "Add a folder I already have", with the example ideas.
 export const messages = defineMessages({
   en: {
+    backToAgents: "My agents",
     purposeStep: "Change what it helps you with",
     own: "Something else",
     ideasStep: "What should your agent help you with?",
@@ -58,6 +59,7 @@ export const messages = defineMessages({
     ideaAppointments: "Keep my appointment schedule, remind me of the next ones and find free times.",
   },
   es: {
+    backToAgents: "Mis agentes",
     purposeStep: "Cambiar en qué te ayuda",
     own: "Otra cosa",
     ideasStep: "¿En qué quieres que te ayude tu agente?",
@@ -116,6 +118,7 @@ export const messages = defineMessages({
     ideaAppointments: "Lleva mi agenda de citas, recuérdame las próximas y busca huecos libres.",
   },
   ca: {
+    backToAgents: "Els meus agents",
     purposeStep: "Canvia en què t'ajuda",
     own: "Una altra cosa",
     ideasStep: "En què vols que t'ajudi el teu agent?",
