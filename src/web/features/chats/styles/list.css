@@ -14,6 +14,39 @@
   width: 100%;
 }
 
+.chats-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.chats-search:focus-within {
+  border-color: var(--agent-ink);
+}
+
+.chats-search svg {
+  flex: none;
+}
+
+.chats-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.chats-search input:focus-visible {
+  box-shadow: none;
+}
+
 .chats-list__none {
   display: flex;
   flex-direction: column;
@@ -126,6 +159,10 @@
   .chats-side {
     flex-basis: auto;
     min-height: calc(var(--control-height) + var(--space-4) + 2.5 * var(--row-height));
+  }
+
+  .chats-side:has(.chats-search) {
+    min-height: calc(var(--control-height) + var(--target) + 2 * var(--space-4) + 2.5 * var(--row-height));
   }
 
   .chats-side .chats-list {

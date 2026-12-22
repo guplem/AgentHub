@@ -56,6 +56,14 @@ button.ui-agent-tile {
   overflow-wrap: anywhere;
 }
 
+/* The name of an agent can be long. The words of the tiles that add one always show whole. */
+.ui-agent-tile:not(.ui-agent-tile--new) .ui-agent-tile__name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .ui-agent-tile__status {
   display: flex;
   align-items: center;

@@ -40,7 +40,8 @@ export const messages = defineMessages({
     good2: "Tell it who you are and what you want, as you would tell a new helper on the first day.",
     good3: "Give it real examples: an exam that you like, or an old invoice.",
     good4: "When it does something wrong, say how you want it, and add: “remember this”.",
-    good5: "When you ask for the same thing often, say: “make this a skill”. Next time, one tap is enough.",
+    good5:
+      "When you ask for the same thing often, say: “make this a skill”. Next time, you only tap its name and send.",
     goodLink: "Create an agent",
 
     phone1:
@@ -136,7 +137,7 @@ export const messages = defineMessages({
     good3: "Dale ejemplos de verdad: un examen que te guste o una factura antigua.",
     good4: "Cuando haga algo mal, dile cómo lo quieres y añade: «acuérdate de esto».",
     good5:
-      "Cuando pidas lo mismo muchas veces, dile: «convierte esto en una habilidad». La próxima vez bastará con un toque.",
+      "Cuando pidas lo mismo muchas veces, dile: «convierte esto en una habilidad». La próxima vez solo tendrás que tocar su nombre y enviarlo.",
     goodLink: "Crear un agente",
 
     phone1:
@@ -233,7 +234,7 @@ export const messages = defineMessages({
     good3: "Dona-li exemples de veritat: un examen que t'agradi o una factura antiga.",
     good4: "Quan faci alguna cosa malament, digues-li com ho vols i afegeix: «recorda això».",
     good5:
-      "Quan demanis el mateix sovint, digues-li: «converteix això en una habilitat». La pròxima vegada n'hi haurà prou amb un toc.",
+      "Quan demanis el mateix sovint, digues-li: «converteix això en una habilitat». La pròxima vegada només hauràs de tocar el seu nom i enviar-ho.",
     goodLink: "Crea un agent",
 
     phone1:

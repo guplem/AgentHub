@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Agent } from "../../../shared/agents.ts";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { summaryOf } from "../../../shared/chat-changes.ts";
 import type { Chat } from "../../../shared/chats.ts";
 import { useConnected } from "../../app/events.tsx";
@@ -7,30 +6,17 @@ import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useSomebodyThere } from "../../app/somebody-there.ts";
 import { useRouter } from "../../app/router.tsx";
-import { AgentAvatar, Button, EmptyState, Icon, Spinner, useToast } from "../../app/ui/index.ts";
-import { Composer, type Outgoing } from "./Composer.tsx";
-import { chatActions, dropMessages, retryMessage, sendMessage, useChat, useOutbox } from "./data.ts";
-import { newChatDraft } from "./drafts.ts";
+import { AgentAvatar, Button, EmptyState, Icon, useToast } from "../../app/ui/index.ts";
+import { Composer } from "./Composer.tsx";
+import { Conversation } from "./Conversation.tsx";
+import { chatActions, dropMessages, sendFromBox, useChat, useOutbox } from "./data.ts";
+import { drafts, newChatDraft, type Draft } from "./drafts.ts";
 import { RoomHeader } from "./Header.tsx";
 import { messages } from "./messages.ts";
-import type { OutEntry } from "./outbox.ts";
 import { chatPath } from "./paths.ts";
-import { Bubble, Turn } from "./Turn.tsx";
-import { messageIds, turnViews } from "./view.ts";
+import { answeredBy, messageIds, waitingAsk } from "./view.ts";
 
 type RoomProps = Pick<AgentViewProps, "agent" | "layout">;
-
-function send(agent: Agent, chatId: string, isNew: boolean, { text, files, skill }: Outgoing): void {
-  sendMessage({
-    id: crypto.randomUUID(),
-    chatId,
-    newChatFor: isNew ? agent.id : null,
-    text,
-    files,
-    skill,
-    at: Date.now(),
-  });
-}
 
 // On a phone the conversation covers the screen. When the keyboard opens, it covers what is left.
 function useKeyboardRoom(): (element: HTMLElement | null) => void {
@@ -82,160 +68,6 @@ function Offline(): ReactNode {
       <Icon name="wifi-off" size={18} />
       {t("offline")}
     </p>
-  );
-}
-
-// A message that is not in the chat yet, with why.
-function Unsent({
-  agent,
-  entry,
-  gone,
-}: {
-  readonly agent: Agent;
-  readonly entry: OutEntry;
-  // The chat was deleted, so the message can only start a new one.
-  readonly gone: boolean;
-}): ReactNode {
-  const t = useT(messages);
-  const { navigate } = useRouter();
-  const { message, state } = entry;
-  const remove = (
-    <Button
-      size="sm"
-      variant="ghost"
-      onClick={() => {
-        dropMessages(new Set([message.id]));
-      }}
-    >
-      {t("remove")}
-    </Button>
-  );
-  const note =
-    state === "waiting" ? (
-      <>
-        <p>{t("waiting")}</p>
-        {remove}
-      </>
-    ) : state === "refused" ? (
-      <>
-        <p>{t(gone ? "notSentGone" : "notSent")}</p>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => {
-            if (!gone) {
-              retryMessage(message.id);
-              return;
-            }
-            const id = crypto.randomUUID();
-            dropMessages(new Set([message.id]));
-            send(agent, id, true, message);
-            navigate(chatPath(agent.id, id), { replace: true });
-          }}
-        >
-          {t(gone ? "sendInNew" : "tryAgain")}
-        </Button>
-        {remove}
-      </>
-    ) : undefined;
-  return <Bubble agent={agent} message={message} {...(note === undefined ? {} : { note })} />;
-}
-
-// The conversation, which stays at its end while the person reads there.
-function Conversation({
-  agent,
-  chat,
-  unsent,
-  gone,
-}: {
-  readonly agent: Agent;
-  readonly chat: Chat | undefined;
-  readonly gone: boolean;
-  readonly unsent: readonly OutEntry[];
-}): ReactNode {
-  const t = useT(messages);
-  const scroller = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const running = chat?.turns.at(-1)?.state === "running";
-  const atEnd = useRef(true);
-  const [away, setAway] = useState(false);
-  const views = useMemo(() => (chat === undefined ? [] : turnViews(chat)), [chat]);
-
-  const toEnd = (): void => {
-    const element = scroller.current;
-    if (element !== null) element.scrollTop = element.scrollHeight;
-  };
-  useLayoutEffect(() => {
-    toEnd();
-    const inside = content.current;
-    const outside = scroller.current;
-    if (inside === null || outside === null) return;
-    // New text, a picture that loads, a keyboard that opens: each changes a height.
-    const watch = new ResizeObserver(() => {
-      if (atEnd.current) toEnd();
-    });
-    watch.observe(inside);
-    watch.observe(outside);
-    return () => {
-      watch.disconnect();
-    };
-  }, []);
-  // The person's own message always comes into view.
-  const own = unsent.length;
-  useLayoutEffect(() => {
-    if (own === 0) return;
-    atEnd.current = true;
-    toEnd();
-  }, [own]);
-
-  return (
-    <div className="chats-scroll">
-      <div
-        ref={scroller}
-        className="chats-scroll__area"
-        tabIndex={-1}
-        onScroll={(event) => {
-          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
-          atEnd.current = scrollHeight - scrollTop - clientHeight < 80;
-          setAway(!atEnd.current);
-        }}
-      >
-        <div ref={content} className="chats-scroll__content">
-          {chat === undefined && unsent.length === 0 && <Spinner />}
-          {views.map((view) => (
-            <Turn
-              key={view.turn.id}
-              chatId={chat?.id ?? ""}
-              agent={agent}
-              engine={chat?.engine ?? null}
-              view={view}
-            />
-          ))}
-          {chat?.queue.map((message) => (
-            <Bubble
-              key={message.id}
-              agent={agent}
-              message={message}
-              note={<p>{t(running ? "queued" : "queuedAfter")}</p>}
-            />
-          ))}
-          {unsent.map((entry) => (
-            <Unsent key={entry.message.id} agent={agent} entry={entry} gone={gone} />
-          ))}
-        </div>
-      </div>
-      {away && (
-        <Button
-          iconOnly
-          className="chats-scroll__end"
-          variant="secondary"
-          size="sm"
-          icon="arrow-down"
-          label={t("toEnd")}
-          onClick={toEnd}
-        />
-      )}
-    </div>
   );
 }
 
@@ -300,6 +132,21 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
   const unsent = entries.filter((entry) => !known.has(entry.message.id));
   const last = chat?.turns.at(-1);
   const running = last?.state === "running";
+  const ask = chat === undefined ? null : waitingAsk(chat);
+  // A text answers the question that waits. Anything else is a message.
+  const say = (message: Draft): void => {
+    const askId = answeredBy(ask, message);
+    if (askId === null) {
+      sendFromBox(agent.id, id, chat === undefined, message);
+      return;
+    }
+    chatActions
+      .answer(id, askId, { answer: "answers", answers: [{ selected: [], other: message.text }] })
+      .catch(() => {
+        drafts().add(id, message);
+        toast.show("error", t("actionError"));
+      });
+  };
   if (chat === undefined && problem !== null && entries.length === 0) {
     const gone = problem === "gone";
     return (
@@ -340,10 +187,9 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
         layout={layout}
         draftKey={id}
         running={running}
+        answers={ask?.t === "questions" && ask.questions.length === 1}
         autoFocus
-        onSend={(message) => {
-          send(agent, id, chat === undefined, message);
-        }}
+        onSend={say}
         onStop={() => {
           chatActions.stop(id).catch(() => {
             toast.show("error", t("actionError"));
@@ -374,10 +220,11 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
         layout={layout}
         draftKey={newChatDraft(agent.id)}
         running={false}
+        answers={false}
         autoFocus
         onSend={(message) => {
           const id = crypto.randomUUID();
-          send(agent, id, true, message);
+          sendFromBox(agent.id, id, true, message);
           navigate(chatPath(agent.id, id), { replace: true });
         }}
         onStop={() => undefined}

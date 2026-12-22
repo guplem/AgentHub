@@ -37,20 +37,25 @@ function Header({
   readonly settings: boolean;
 }): ReactNode {
   const t = useT(messages);
+  const { from } = useRouter();
   const features = useFeatures();
   const sides = features.flatMap((feature) => feature.agent?.side ?? []).sort((a, b) => a.order - b.order);
   const { agent, layout } = detail;
   return (
     <aside className="agent-page__side">
       <div className="agent-page__who">
-        {/* One way back: from the settings to the agent, and from the agent to the list. A phone shows
-            the arrow alone. */}
-        <Link to={settings ? agentPath(agent.id) : "/"} className="agent-page__back">
+        {/* One way back: from the settings to the chat or the agent, and from the agent to the list. A
+            phone shows the arrow alone. */}
+        <Link to={settings ? (from ?? agentPath(agent.id)) : "/"} className="agent-page__back">
           <Icon name="chevron-left" size={18} />
-          <span className="agent-page__back-text">{settings ? t("backToAgent") : t("back")}</span>
+          <span className="agent-page__back-text">
+            {settings ? t(from === null ? "backToAgent" : "backToChat") : t("back")}
+          </span>
         </Link>
         <AgentAvatar color={agent.color} icon={agent.icon} />
-        <h1 className="agent-page__name">{agent.name}</h1>
+        <h1 className="agent-page__name" title={agent.name}>
+          {agent.name}
+        </h1>
         {!settings && (
           <Link
             to={agentPath(agent.id, "settings")}
@@ -157,7 +162,8 @@ export function AgentPage({
                 color={detail.agent.color}
                 label={t("tabs")}
                 onChange={(next) => {
-                  navigate(agentPath(id, next));
+                  const resume = tabs.find((item) => item.id === next)?.resume?.(id) ?? "";
+                  navigate(agentPath(id, next) + resume);
                 }}
               />
               <TabPanel tabs="agent-tabs" item={current.id} className="agent-page__panel">

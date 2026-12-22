@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { AgentEntry } from "../../../shared/agents.ts";
-import { useAgentBadge } from "../../app/agents-context.tsx";
+import { useAgentBadge, useBadgesKnown } from "../../app/agents-context.tsx";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
@@ -18,17 +18,21 @@ function Tile({ entry }: { readonly entry: AgentEntry }): ReactNode {
   const { language } = usePreferences();
   const { navigate } = useRouter();
   const badge = useAgentBadge(entry.agent.id);
-  const shown = tileStatus(entry.warnings, badge);
+  const shown = tileStatus(entry.warnings, badge, useBadgesKnown());
   const status =
     shown.kind === "missing"
       ? t("statusMissing")
       : shown.kind === "unread"
         ? t("statusUnread", { count: shown.count })
-        : shown.kind === "working"
-          ? t("statusWorking")
-          : shown.kind === "activity"
-            ? activityText(shown.at, new Date(), language, { today: t("today"), yesterday: t("yesterday") })
-            : t("statusReady");
+        : shown.kind === "needs-you"
+          ? t("statusNeedsYou")
+          : shown.kind === "working"
+            ? t("statusWorking")
+            : shown.kind === "activity"
+              ? activityText(shown.at, new Date(), language, { today: t("today"), yesterday: t("yesterday") })
+              : shown.kind === "new"
+                ? t("statusNew")
+                : "";
   const missing = shown.kind === "missing";
   return (
     <AgentTile

@@ -21,6 +21,9 @@ export interface AgentViewProps {
 // A tab of the agent page, such as the chat or the panel. Its address is `/agents/<id>/<id of the tab>`.
 export interface AgentTab {
   readonly id: string;
+  // Where the tab goes on when the person comes back to it, as the part of the address after the tab,
+  // such as "/abc" for the chat that was open. Without it, the tab opens at its start.
+  readonly resume?: (agentId: string) => string;
   readonly label: TextRef;
   readonly icon: IconName;
   // Tabs sort by it. The first tab opens with the agent. The files tab has 30.
@@ -40,6 +43,8 @@ export interface AgentSide {
 // What a feature knows about an agent for its tile and for the navigation.
 export interface AgentBadge {
   readonly unread: number;
+  // A chat of the agent waits for the person's answer.
+  readonly needsYou: boolean;
   readonly working: boolean;
   // When the agent last did something, as an ISO time. The tile shows it when nothing is new.
   readonly lastActivityAt: string | null;
@@ -51,7 +56,8 @@ export interface AgentExtension {
   readonly side?: readonly AgentSide[];
   // A hook that gives the badges of the agents, by agent id. It runs once for the whole app, so it
   // may use other hooks, such as `useEvent`.
-  readonly useBadges?: () => Readonly<Record<string, Partial<AgentBadge>>>;
+  // Null while the feature does not know yet, so no tile says that an agent has no chats.
+  readonly useBadges?: () => Readonly<Record<string, Partial<AgentBadge>>> | null;
   // After the person made a new agent: the address to open next, such as a chat with a prepared
   // prompt that finishes the agent. Null to let another feature answer, or the agent page open.
   readonly afterCreate?: (agent: Agent, purpose: string) => string | null;

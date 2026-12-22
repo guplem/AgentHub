@@ -9,6 +9,7 @@ import {
   type MdList,
 } from "../markdown.ts";
 import { Link } from "../router.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 import { cx } from "./cx.ts";
 import { messages } from "./messages.ts";
 
@@ -16,7 +17,8 @@ export interface MarkdownProps {
   readonly text: string;
   // Turns a path of the agent's folder into a link. Gives null when the path is not allowed. A link
   // that is not external opens inside the app, without loading the page again.
-  readonly resolveLink?: (href: string) => { href: string; external: boolean } | null;
+  // `from` is the page that the opened one goes back to.
+  readonly resolveLink?: (href: string) => { href: string; external: boolean; from?: string } | null;
   // Turns an image path of the agent's folder into an address the page may load. Gives null when it is not allowed.
   readonly resolveImage?: (src: string) => string | null;
   readonly className?: string;
@@ -84,7 +86,7 @@ function Inline({ nodes, hooks }: { readonly nodes: readonly MdInline[]; readonl
             {inner}
           </a>
         ) : (
-          <Link key={i} to={target.href}>
+          <Link key={i} to={target.href} {...(target.from === undefined ? {} : { from: target.from })}>
             {inner}
           </Link>
         );
@@ -147,9 +149,12 @@ function Block({ block, hooks }: { readonly block: MdBlock; readonly hooks: Hook
       );
     case "code":
       return (
-        <pre className="ui-md__pre" tabIndex={0}>
-          <code data-lang={block.lang === "" ? undefined : block.lang}>{block.text}</code>
-        </pre>
+        <div className="ui-md__block">
+          <pre className="ui-md__pre" tabIndex={0}>
+            <code data-lang={block.lang === "" ? undefined : block.lang}>{block.text}</code>
+          </pre>
+          <CopyButton quiet text={block.text} />
+        </div>
       );
     case "rule":
       return <hr className="ui-md__rule" />;

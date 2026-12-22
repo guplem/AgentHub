@@ -1,13 +1,14 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "../../../shared/agents.ts";
 import type { ChatSummary } from "../../../shared/chats.ts";
 import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link, useRouter } from "../../app/router.tsx";
-import { Button, Spinner } from "../../app/ui/index.ts";
+import { Button, Icon, Spinner } from "../../app/ui/index.ts";
 import { activityText } from "../agents/index.tsx";
 import { useChatList } from "./data.ts";
+import { manyChats, useFound } from "./search.ts";
 import { messages } from "./messages.ts";
 import { chatPath } from "./paths.ts";
 
@@ -68,12 +69,19 @@ function useMoreBelow(count: number): (element: HTMLUListElement | null) => void
   };
 }
 
+// On a phone the list goes away when a chat opens. The search is still there on the way back.
+const lastWords = new Map<string, string>();
+
 // The chats of one agent, the newest first, with a button for a new one.
 export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
   const t = useT(messages);
   const { pathname, navigate } = useRouter();
   const { chats, failed, reload } = useChatList();
-  const own = chats?.filter((chat) => chat.agentId === agent.id);
+  const all = chats?.filter((chat) => chat.agentId === agent.id);
+  const [words, setWords] = useState(lastWords.get(agent.id) ?? "");
+  const searching = (all?.length ?? 0) >= manyChats && words.trim() !== "";
+  const found = useFound(agent.id, searching ? words : "");
+  const own = searching ? all?.filter((chat) => found.has(chat)) : all;
   const rows = useMoreBelow(own?.length ?? 0);
   return (
     <section className="chats-list" aria-label={t("chats")}>
@@ -88,6 +96,21 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
       >
         {t("newChat")}
       </Button>
+      {all !== undefined && all.length >= manyChats && (
+        <label className="chats-search">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            aria-label={t("search")}
+            placeholder={t("search")}
+            value={words}
+            onChange={(event) => {
+              setWords(event.target.value);
+              lastWords.set(agent.id, event.target.value);
+            }}
+          />
+        </label>
+      )}
       {own === undefined && !failed && <Spinner />}
       {own === undefined && failed && (
         <div className="chats-list__none">
@@ -97,7 +120,11 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
           </Button>
         </div>
       )}
-      {own?.length === 0 && <p className="chats-list__none">{t("noChats")}</p>}
+      {own?.length === 0 && (
+        <p className="chats-list__none" role="status">
+          {!searching ? t("noChats") : found.failed ? t("searchError") : found.busy ? "…" : t("searchNone")}
+        </p>
+      )}
       {own !== undefined && own.length > 0 && (
         <ul ref={rows} className="chats-list__rows">
           {own.map((chat) => (

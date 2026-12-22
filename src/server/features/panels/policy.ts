@@ -23,7 +23,5 @@ export function panelPolicy(host: string, token: string): string {
     "base-uri 'none'",
     "form-action 'none'",
     `frame-ancestors http://${host} https://${host}`,
-    // Not every browser knows this one yet.
-    "webrtc 'block'",
   ].join("; ");
 }

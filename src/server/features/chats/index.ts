@@ -13,6 +13,7 @@ import {
   SendMessageBody,
   type ChatList,
   type ChatSnapshot,
+  type FoundChats,
   type UploadedFile,
 } from "../../../shared/chats.ts";
 import { agentsChanged } from "../../../shared/agents.ts";
@@ -223,12 +224,19 @@ export const feature: ServerFeature = {
     return [
       get("/api/chats", (): Promise<ChatList> => chats.list()),
       get("/api/chats/:id", ({ params }): Promise<ChatSnapshot> => chats.get(params.id)),
+      // The chats of an agent that hold every word of `text`.
+      get("/api/agents/:id/chats/search", async ({ params, query }): Promise<FoundChats> => ({
+        ids: await chats.search(params.id, query.get("text") ?? ""),
+      })),
       patch("/api/chats/:id", RenameChatBody, ({ params, body }) => chats.rename(params.id, body.title)),
       del("/api/chats/:id", ({ params }) => chats.remove(params.id)),
       post("/api/chats/:id/messages", SendMessageBody, ({ params, body }) =>
         chats.send(ClientId.parse(params.id), body),
       ),
       post("/api/chats/:id/stop", z.unknown(), ({ params }) => chats.stop(params.id)),
+      // What waits after a stop goes out now, or one message comes back to the person.
+      post("/api/chats/:id/queue", z.unknown(), ({ params }) => chats.sendWaiting(params.id)),
+      del("/api/chats/:id/queue/:message", ({ params }) => chats.takeBack(params.id, params.message)),
       post("/api/chats/:id/retry", RetryBody, ({ params, body }) => chats.retry(params.id, body.turnId)),
       post("/api/chats/:id/asks/:askId", AskAnswerBody, ({ params, body }) =>
         chats.answer(params.id, params.askId, body),
