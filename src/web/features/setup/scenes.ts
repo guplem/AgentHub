@@ -10,6 +10,9 @@ export const scenes = [
 
 export type Scene = (typeof scenes)[number];
 
+// A wait starts with another example than the welcome screen, which shows the first one.
+export const firstWait = 1;
+
 // The scene of a turn, from 0. They take turns, so a long wait does not repeat at once.
 export function sceneOf(turn: number): Scene {
   return scenes[turn % scenes.length] ?? scenes[0];

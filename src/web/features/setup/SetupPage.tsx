@@ -56,7 +56,8 @@ export function SetupPage(): ReactNode {
   // The steps inside a part tell their place here, so the page shows one progress.
   const [step, setStep] = useState<StepPlace | null>(null);
   // The title of a step takes the focus and the eye when the pressed button is gone (`StepTitle`).
-  const host = useMemo(() => ({ tell: setStep, meanwhile: <SceneTurns /> }), []);
+  const [below, setBelow] = useState<HTMLElement | null>(null);
+  const host = useMemo(() => ({ tell: setStep, meanwhile: { show: <SceneTurns />, place: below } }), [below]);
   const part = place ?? state?.part;
   useEffect(() => {
     setPlace((before) => before ?? part);
@@ -139,6 +140,7 @@ export function SetupPage(): ReactNode {
               }}
             />
           </StepsHost>
+          <div ref={setBelow} />
         </section>
         <footer className="setup-foot">
           {help[part].map((topic) => (

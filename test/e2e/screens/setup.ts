@@ -114,7 +114,7 @@ export const screens: readonly Screen[] = [
     await setEngine(page, "pi", { installed: false, loggedIn: false, installWaits: true });
     await pickPi(page);
     await primary(page);
-    await page.locator(".ui-meanwhile").waitFor();
+    await page.locator(".ui-meanwhile .scene").waitFor();
   }),
   step("ai-install-failed", "ai", async (page) => {
     await setEngine(page, "pi", { installed: false, loggedIn: false, installFails: true });

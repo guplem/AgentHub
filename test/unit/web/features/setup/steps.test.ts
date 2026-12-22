@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { safeStep } from "../../../../../src/web/features/setup/safe-step.ts";
-import { sceneOf, scenes } from "../../../../../src/web/features/setup/scenes.ts";
+import { firstWait, sceneOf, scenes } from "../../../../../src/web/features/setup/scenes.ts";
 
 test("the examples take turns, and start again after the last one", () => {
   expect(scenes.map((_, turn) => sceneOf(turn).id)).toEqual(["class", "recipes", "invoices"]);
   expect(sceneOf(scenes.length).id).toBe("class");
+  // The welcome screen has just shown the first one.
+  expect(sceneOf(firstWait).id).not.toBe(sceneOf(0).id);
 });
 
 test("the safe place is one question at a time, and GitHub comes after the folder", () => {

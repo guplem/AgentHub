@@ -10,6 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "../i18n/index.ts";
 import { Card } from "./Card.tsx";
 import { cx } from "./cx.ts";
@@ -35,8 +36,8 @@ export interface StepPlace {
 // on the page with no card around them.
 export interface StepsHostApi {
   readonly tell: (place: StepPlace | null) => void;
-  // What the person sees below a long wait. It never moves what is above it.
-  readonly meanwhile?: ReactNode;
+  // What the person sees in a long wait, and the place for it: below the step and its buttons.
+  readonly meanwhile: { readonly show: ReactNode; readonly place: HTMLElement | null };
 }
 export const StepsHost = createContext<StepsHostApi | null>(null);
 
@@ -115,8 +116,8 @@ export function StepCard({ children }: { readonly children: ReactNode }): ReactN
 // How long a wait lasts before it needs company.
 const longWaitMs = 3_000;
 
-// Put it below the progress of a wait: after some seconds, the screen that hosts the steps shows what
-// the person can look at meanwhile. Shows nothing anywhere else.
+// Put it in a step that waits: after some seconds, the screen that hosts the steps shows what the person
+// can look at meanwhile. Its room is there from the start, so no button moves. Shows nothing elsewhere.
 export function Meanwhile(): ReactNode {
   const meanwhile = useContext(StepsHost)?.meanwhile;
   const [long, setLong] = useState(false);
@@ -128,5 +129,12 @@ export function Meanwhile(): ReactNode {
       clearTimeout(timer);
     };
   }, []);
-  return long && meanwhile !== undefined ? <div className="ui-meanwhile">{meanwhile}</div> : null;
+  const place = meanwhile?.place ?? null;
+  if (place === null) return null;
+  return createPortal(
+    <div className="ui-meanwhile" data-long={long}>
+      {long && meanwhile?.show}
+    </div>,
+    place,
+  );
 }

@@ -52,6 +52,12 @@ export function GoOn({
   );
 }
 
+// The same way on, where the step has a more important button.
+export function GoOnAnyway({ onPress }: { readonly onPress: () => void }): ReactNode {
+  const t = useT(messages);
+  return <Button onClick={onPress}>{t("goOn")}</Button>;
+}
+
 // A quiet other way.
 export function Quiet({
   onPress,

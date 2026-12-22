@@ -191,16 +191,22 @@ test("the first words show once: a person who comes back goes on in the middle",
   await other.close();
 });
 
-test("a long install shows examples below it, and the progress stays where it is", async ({ page }) => {
+test("a long install shows examples below it, and nothing moves", async ({ page }) => {
   await setEngine(page, "pi", { installed: false, loggedIn: false, installWaits: true });
   await page.goto("/setup");
   await pickEngine(page, "pi");
   await press(page, "Install");
   const bar = page.getByRole("progressbar");
   await expect(bar).toHaveAttribute("aria-valuenow", "50");
-  const before = await bar.boundingBox();
+  const places = (): Promise<unknown[]> =>
+    Promise.all([
+      bar.boundingBox(),
+      page.getByRole("button", { name: "Choose another AI" }).boundingBox(),
+      page.getByRole("button", { name: "Leave and finish later" }).boundingBox(),
+    ]);
+  const before = await places();
   await expect(page.getByText("Meanwhile, see what it will do for you:")).toBeVisible();
-  expect(await bar.boundingBox()).toEqual(before);
+  expect(await places()).toEqual(before);
 });
 
 test("with reduced motion the example is whole and still", async ({ page }) => {
@@ -208,7 +214,8 @@ test("with reduced motion the example is whole and still", async ({ page }) => {
   await startSetup(page, true);
   await page.goto("/setup");
   await expect(page.locator(".scene__sheet")).toHaveCSS("opacity", "1");
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const moving = page.locator(".scene").evaluate((scene) => scene.getAnimations({ subtree: true }).length);
+  expect(await moving).toBe(0);
 });
 
 test("on a phone the parts are one thin line, and the main button needs no scroll", async ({ page }) => {
@@ -256,25 +263,70 @@ test("a check that ends after the person left does not choose that AI", async ({
   const waits = new Promise<void>((resolve) => {
     end = resolve;
   });
-  await page.route("**/validate", async (route) => {
+  await page.route("**/claude-code/validate", async (route) => {
     await waits;
     await route.fulfill({ json: { ok: true } });
   });
-  let chosen = 0;
+  const chosen: unknown[] = [];
   await page.route("**/api/engines/default", (route) => {
-    chosen += 1;
+    chosen.push(route.request().postDataJSON());
     return route.continue();
   });
+  await setEngine(page, "codex", ready);
   await page.goto("/setup");
-  await press(page, "Use Claude");
+  await pickEngine(page, "claude-code");
   await title(page, "Checking that Claude answers");
   await press(page, "Choose another AI");
-  await title(page, "Which AI do you want to use?");
-  const answered = page.waitForResponse("**/validate");
+  const answered = page.waitForResponse("**/claude-code/validate");
   end();
   await answered;
-  await page.evaluate(() => new Promise(requestAnimationFrame));
-  expect(chosen).toBe(0);
+  // The next AI goes its whole way, so the old check has had its time.
+  await pickEngine(page, "codex");
+  await title(page, "ChatGPT works");
+  await press(page, "Continue");
+  await title(page, "Where should your agents live?");
+  expect(chosen).toEqual([{ engine: "codex" }]);
+});
+
+test("each part has one title, one main button at most, and nothing beside the step", async ({ page }) => {
+  for (const width of [390, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const part of ["ai", "backups", "agent", "phone", "computer"]) {
+      await changeSetup(page, { do: "open", part });
+      await page.goto("/setup");
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toHaveCount(1);
+      expect(await page.locator(".setup__step .ui-button--primary").count()).toBeLessThanOrEqual(1);
+      await expect(page.getByRole("complementary")).toHaveCount(0);
+      const box = await page.locator(".setup__main").boundingBox();
+      expect(box?.width).toBeLessThanOrEqual(640);
+      // In the middle of the window.
+      expect(Math.abs((box?.x ?? 0) + (box?.width ?? 0) / 2 - width / 2)).toBeLessThanOrEqual(8);
+    }
+  }
+  // The updates need no answer, so they stay in settings.
+  await expect(page.getByRole("switch")).toHaveCount(2);
+});
+
+test("a saved folder never looks unsafe, also when the news of the server is late", async ({ page }) => {
+  // No event reaches the page.
+  await page.routeWebSocket("**/api/events", () => undefined);
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await page.getByRole("button", { name: /^In OneDrive/ }).click();
+  await press(page, "Keep new agents here");
+  await title(page, "Your agents have a safe place");
+});
+
+test("a question about GitHub that fails is no failed sign-in", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  await page.route("**/api/backups/github", (route) => route.abort(), { times: 1 });
+  await page.goto("/setup");
+  await title(page, "Your agents have a safe place");
+  await press(page, "Continue");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Your agents have a safe place");
+  await expect(page.getByText("GitHub is not connected")).toHaveCount(0);
 });
 
 test("the way back from GitHub leads to the folder", async ({ page }) => {

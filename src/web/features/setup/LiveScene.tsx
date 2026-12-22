@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Icon } from "../../app/ui/index.ts";
 import { sceneMessages } from "./scene-messages.ts";
-import { sceneOf, type Scene } from "./scenes.ts";
+import { firstWait, sceneOf, type Scene } from "./scenes.ts";
 import "./scene.css";
 
 // How long each example stays, with the time that it needs to play.
@@ -66,10 +66,10 @@ export function OneScene(): ReactNode {
   return <Play scene={sceneOf(0)} />;
 }
 
-// The examples in turn, for a wait. With reduced motion only the first one shows.
+// The examples in turn, for a wait. With reduced motion only one shows.
 export function SceneTurns(): ReactNode {
   const t = useT(sceneMessages);
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useState(firstWait);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => {

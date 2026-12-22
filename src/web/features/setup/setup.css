@@ -257,6 +257,12 @@
   text-align: center;
 }
 
+.setup-ready .help-link {
+  align-self: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
 .setup-ready .setup-actions {
   flex-direction: column;
 }

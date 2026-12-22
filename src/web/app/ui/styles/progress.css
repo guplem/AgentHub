@@ -105,8 +105,10 @@
   box-shadow: none;
 }
 
+/* The room for one example and its line, from the first moment. */
 .ui-meanwhile {
-  margin-top: var(--space-8);
+  min-height: 480px;
+  margin-top: var(--space-6);
 }
 
 @media (prefers-reduced-motion: reduce) {
