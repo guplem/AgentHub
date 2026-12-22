@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { AgentColor } from "../../../shared/agent-colors.ts";
 import { AgentIcon, EngineName, type Agent } from "../../../shared/agents.ts";
+import { backupFolderName } from "../../../shared/protection.ts";
 import { busyCodes, renameRetrying, writeFileAtomic } from "../../state/files.ts";
 import { folderNameFor } from "../agents/index.ts";
 import { mirror, placeFailure, type MirrorOptions, type MirrorResult } from "./mirror.ts";
@@ -15,7 +16,6 @@ import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
 import { fullPath, type Scan } from "./scan.ts";
 import { zipFolder } from "./zip.ts";
 
-export const backupFolderName = "Agent Hub Backup";
 export const recordsFolder = ".agent-hub";
 const historyFolder = "history";
 

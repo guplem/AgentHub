@@ -130,28 +130,31 @@ test("an agent whose folder is gone or empty keeps its copy", async () => {
   expect(text("Clase", "AGENTS.md")).toBe("back");
 });
 
-test("refuses a place that holds an agent, is inside one, is there already, or does not exist", async () => {
+test("refuses a place whose backup holds an agent, that is inside one, is there already, or does not exist", async () => {
   const agent = await hub.addAgent("Clase", { "a/b.md": "x" });
   const add = async (path: string): Promise<string> =>
     errorOf(await hub.call("POST", "/api/backups/places", { path }));
-  expect(await add(join(root, "agents"))).toBe("holds-agent");
   expect(await add(agent.folder)).toBe("inside-agent");
   expect(await add(join(agent.folder, "a"))).toBe("inside-agent");
   expect(await add(join(root, "nowhere"))).toBe("folder-missing");
   expect(await add("relative")).toBe("folder-missing");
   await hub.addPlace();
   expect(await add(hub.place)).toBe("already-added");
+  // The backup folder itself means the place around it.
+  expect(await add(hub.backup)).toBe("already-added");
   expect((await hub.view()).places).toHaveLength(1);
 });
 
-test("an agent added inside a backup is not copied into itself", async () => {
+test("a folder inside a backup is refused as an agent, also as the home of a new one", async () => {
   await hub.addAgent("Clase");
   await hub.addPlace();
   await hub.until(safe);
-  await hub.call("POST", "/api/agents/add", { folder: join(hub.backup, "Clase"), name: "Copia" });
-  const view = await hub.until((now) => now.agents.some((agent) => agent.problem !== null));
-  expect(view.agents.find((agent) => agent.name === "Copia")?.problem).toBe("inside-place");
-  expect(await readdir(hub.backup)).not.toContain("Copia");
+  const folder = join(hub.backup, "Clase");
+  const refused = await hub.call("POST", "/api/agents/add", { folder, name: "Copia" });
+  expect(await errorOf(refused)).toBe("inside-backup");
+  const body = { name: "Nueva", purpose: "", color: "blue", parent: hub.backup, language: "es" };
+  expect(await errorOf(await hub.call("POST", "/api/agents/create", body))).toBe("inside-backup");
+  expect(await readdir(hub.backup)).not.toContain("Nueva");
 });
 
 test("one place that is away does not hold the other one back, and a removed place keeps its copies", async () => {

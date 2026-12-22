@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Agent } from "../../../../../src/shared/agents.ts";
-import type { BackupState, PlaceProblem } from "../../../../../src/shared/backups.ts";
+import type { BackupState, BackupsView, PlaceProblem } from "../../../../../src/shared/backups.ts";
+import type { Protection } from "../../../../../src/shared/protection.ts";
 import { backupsView, type PlaceFacts } from "../../../../../src/server/features/backups/view.ts";
 
 const now = new Date("2026-12-21T12:00:00.000Z");
@@ -32,15 +33,27 @@ function place(
     waiting: false,
     copies: at === null ? {} : { "1": at.toISOString() },
     results: new Map(),
+    online: null,
+    role: () => "whole",
     ...more,
   };
 }
 
-const state = (...places: PlaceFacts[]): BackupState =>
-  backupsView({ enabled: true, historyDays: 14, agents: [agent], halfRestored: null, places, now }).state;
+const copied: Protection = { by: "copied", program: null, chatsHere: false };
+const view = (places: readonly PlaceFacts[], protection = copied, agents = [agent]): BackupsView =>
+  backupsView({
+    enabled: true,
+    historyDays: 14,
+    agents,
+    halfRestored: null,
+    places,
+    now,
+    protection: () => protection,
+  });
+const state = (...places: PlaceFacts[]): BackupState => view(places).state;
 
 test("the state at a glance follows the place that needs the most", () => {
-  expect(state()).toBe("no-place");
+  expect(view([], { by: "none", program: null, chatsHere: true }).state).toBe("no-place");
   expect(state(place(null, 0))).toBe("safe");
   expect(state(place(null, 0), place("full", 0))).toBe("problem");
   expect(state(place(null, 0, { waiting: true }))).toBe("copying");
@@ -54,17 +67,11 @@ test("a disk that is away is calm for a week, then it needs the person", () => {
 });
 
 test("the newest copy among the places counts for an agent", () => {
-  const view = backupsView({
-    enabled: true,
-    historyDays: 14,
-    agents: [agent, { ...agent, id: "2", backup: false }],
-    halfRestored: null,
-    places: [place(null, 3), place(null, 1)],
-    now,
-  });
-  expect(view.agents[0]?.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
-  expect(view.agents[1]?.lastCopyAt).toBeNull();
-  expect(view.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
+  const agents = [agent, { ...agent, id: "2", backup: false }];
+  const seen = view([place(null, 3), place(null, 1)], copied, agents);
+  expect(seen.agents[0]?.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
+  expect(seen.agents[1]?.lastCopyAt).toBeNull();
+  expect(seen.lastCopyAt).toBe("2026-12-20T12:00:00.000Z");
 });
 
 test("a file that no place takes needs the person, and one that another place has does not", () => {

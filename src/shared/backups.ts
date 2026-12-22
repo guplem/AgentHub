@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AgentColor } from "./agent-colors.ts";
 import { AgentIcon } from "./agents.ts";
 import { defineEvent } from "./events.ts";
+import { Protection, SyncProgram } from "./protection.ts";
 
 // Why a backup place takes no copies now.
 // "offline": the disk or the folder is not there. "full": no room is left. "cannot-write": the
@@ -19,7 +20,6 @@ export const PlaceProblem = z.enum([
 ]);
 export type PlaceProblem = z.infer<typeof PlaceProblem>;
 
-// Why one agent has no new copy. "missing": its folder is gone. "empty": its folder holds nothing,
 // Why one agent has no new copy. "missing": its folder is gone. "empty": its folder holds nothing,
 // while the copy does. "inside-place": its folder and the backup hold one another. "half-restored": a
 // restore over it broke off and could not be undone, so its good copy stays as it is. "own-copy": the
@@ -40,7 +40,8 @@ export type SkippedFile = z.infer<typeof SkippedFile>;
 
 export const BackupPlace = z.object({
   id: z.string(),
-  kind: z.enum(["folder", "github"]),
+  // "computer": the daily copies of the agents that a program keeps online, in Agent Hub's own data.
+  kind: z.enum(["folder", "github", "computer"]),
   // The folder that the person picked. For GitHub, the owner and the name of the repository.
   path: z.string(),
   // The page of the repository on GitHub.
@@ -52,6 +53,10 @@ export const BackupPlace = z.object({
   waiting: z.boolean(),
   // When this place last had a full and current copy of an agent.
   lastCopyAt: z.string().nullable(),
+  // The program that keeps the folder online.
+  online: SyncProgram.nullable(),
+  // True when every agent here lives in the same cloud, so this place keeps only their chats.
+  home: z.boolean(),
 });
 export type BackupPlace = z.infer<typeof BackupPlace>;
 
@@ -67,15 +72,27 @@ export const BackupAgent = z.object({
   problem: AgentCopyProblem.exclude(["own-copy"]).nullable(),
   // The agent keeps its own copy on GitHub or a similar place.
   ownCopy: z.boolean(),
+  protection: Protection,
   // The first few files that have no current copy.
   skipped: z.array(SkippedFile),
 });
 export type BackupAgent = z.infer<typeof BackupAgent>;
 
 // The state at a glance. "off": the general switch is off. "no-place": no place yet. "nothing": no
-// agent to copy. "copying": a copy runs or waits. "offline": a place is away for a short time, which
+// agent to copy. "part": some agents have no backup, and others do. "same-disk": the only copy of an
+// agent is on the disk of the agent itself. "copying": a copy runs or waits. "offline": a place is away for a short time, which
 // is normal for a disk. "problem": the person must do something. "safe": every copy is current.
-export const BackupState = z.enum(["off", "no-place", "nothing", "copying", "offline", "problem", "safe"]);
+export const BackupState = z.enum([
+  "off",
+  "no-place",
+  "nothing",
+  "part",
+  "same-disk",
+  "copying",
+  "offline",
+  "problem",
+  "safe",
+]);
 export type BackupState = z.infer<typeof BackupState>;
 
 export const BackupsView = z.object({
@@ -100,7 +117,7 @@ export const AddPlaceBody = z.object({ path: z.string().min(1) });
 export type AddPlaceBody = z.infer<typeof AddPlaceBody>;
 
 // The reason in an error answer of the backups API. The page shows a text for each one.
-// "holds-agent": an agent lives inside that folder. "inside-agent": the folder is inside an agent.
+// "holds-agent": an agent lives inside the backup of that folder. "inside-agent": the folder is inside an agent.
 export const backupErrors = [
   "not-found",
   "folder-missing",

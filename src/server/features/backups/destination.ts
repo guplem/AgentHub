@@ -2,6 +2,7 @@ import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import type { ChatArchive } from "../chats/index.ts";
 import { withChats } from "./chats.ts";
+import { copyChats, scanChats } from "./residents.ts";
 import { copyLive, dayOf, dropOldDays, keepHistory, openPlace, ownFolder, rootOf } from "./place.ts";
 import { AgentFailure, PlaceFailure } from "./problems.ts";
 import { fingerprint, realOf, scanFolder, within, type Scan } from "./scan.ts";
@@ -34,7 +35,9 @@ export interface FolderDestinationOptions {
   // True once this place has held a copy.
   readonly hadCopies: () => boolean;
   // Folders that never go to a backup, such as Agent Hub's own data.
-  readonly exclude: readonly string[];
+  readonly exclude: () => readonly string[];
+  // True for an agent whose files are in the same cloud as this place already, so only its chats go here.
+  readonly chatsOnly: (agentId: string) => boolean;
   // The chats of the agents, asked at each copy. Null while they do not run.
   readonly chats: () => ChatArchive | null;
 }
@@ -64,6 +67,10 @@ export async function readAgent(agent: Agent, exclude: readonly string[]): Promi
   }
 }
 
+// What a copy says about its agent, beside the files.
+export const aboutOf = (agent: Agent): string =>
+  [agent.name, agent.color, agent.icon, agent.engine ?? ""].join("\0");
+
 // An agent with no folder, or an empty one, keeps its copies: a disk that is not connected must
 // never look like an agent that the person emptied.
 export function folderDestination(options: FolderDestinationOptions): Destination {
@@ -91,9 +98,23 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       const real = await realOf(agent.folder).catch(() => {
         throw new AgentFailure("missing");
       });
+      if (options.chatsOnly(agent.id)) {
+        const scan = await scanChats(options.chats(), agent.id);
+        const mark = `chats\0${fingerprint(scan)}\0${aboutOf(agent)}\0${real}`;
+        if (done.get(agent.id) === mark) {
+          onCurrent([]);
+          return;
+        }
+        done.delete(agent.id);
+        const place = await realOf(options.path).catch(() => options.path);
+        const skipped = await copyChats(options.path, agent, { agent: real, place }, scan, signal);
+        onCurrent(skipped);
+        if (skipped.length === 0) done.set(agent.id, mark);
+        return;
+      }
       const realRoot = await realOf(root).catch(() => root);
       if (within(realRoot, real) || within(real, realRoot)) throw new AgentFailure("inside-place");
-      const read = await readAgent(agent, options.exclude);
+      const read = await readAgent(agent, options.exclude());
       const own = await ownFolder(options.path, agent.id);
       if (read.files.size === 0) {
         if (own !== null) throw new AgentFailure("empty");
@@ -103,8 +124,7 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       }
       const scan = await withChats(read, options.chats(), agent.id);
       const now = options.now();
-      const about = [agent.name, agent.color, agent.icon, agent.engine ?? ""].join("\0");
-      const mark = `${fingerprint(scan)}\0${about}\0${dayOf(now)}\0${String(options.historyDays())}`;
+      const mark = `${fingerprint(scan)}\0${aboutOf(agent)}\0${dayOf(now)}\0${String(options.historyDays())}`;
       if (own !== null && done.get(agent.id) === mark) {
         onCurrent([]);
         return;

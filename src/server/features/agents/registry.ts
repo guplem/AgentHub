@@ -15,6 +15,7 @@ import {
   type CreateAgentBody,
   type UpdateAgentBody,
 } from "../../../shared/agents.ts";
+import { inBackupFolder } from "../../../shared/protection.ts";
 import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
 import { folderNameFor, newAgentFiles, writeNewAgent } from "./create.ts";
@@ -37,6 +38,7 @@ const statusOf: Readonly<Record<AgentError, number>> = {
   "name-taken": 409,
   "too-broad": 400,
   "cannot-write": 500,
+  "inside-backup": 409,
 };
 
 // An error answer whose message is the reason code, so the page shows its own text for it.
@@ -131,6 +133,7 @@ export function createAgentRegistry(services: Services): AgentRegistry {
     },
     add: async (body) => {
       const folder = resolve(body.folder);
+      if (inBackupFolder(folder)) throw agentError("inside-backup");
       if (!(await isFolder(folder)))
         throw agentError((await exists(folder)) ? "not-a-folder" : "folder-missing");
       // The home folder or the top of a drive holds everything: it cannot be one agent.
@@ -149,6 +152,7 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       if (body.template !== undefined && template === null) throw new HttpError(400, "unknown-template");
       const parent = resolve(body.parent);
       const folder = join(parent, folderNameFor(body.name));
+      if (inBackupFolder(folder)) throw agentError("inside-backup");
       if ((await store.read()).agents.some((agent) => samePath(agent.folder, folder))) {
         throw agentError("name-taken");
       }

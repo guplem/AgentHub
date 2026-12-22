@@ -18,13 +18,14 @@ import { renameRetrying } from "../../state/files.ts";
 import { agentsOf, folderNameFor } from "../agents/index.ts";
 import { chatArchive, type HeldChats } from "../chats/index.ts";
 import { holdChats } from "./chats.ts";
-import { backupError, type BackupManager } from "./manager.ts";
+import { backupError } from "./errors.ts";
+import type { BackupManager } from "./manager.ts";
 import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
 import { PlaceFailure, Stopped } from "./problems.ts";
-import { exists, freeFolder, problemOf, removeFolder, RestoreFailure } from "./restore-files.ts";
-import { fullPath, realOf, scanFolder, within } from "./scan.ts";
+import { checkParent, exists, freeFolder, problemOf, removeFolder, RestoreFailure } from "./restore-files.ts";
+import { fullPath, scanFolder } from "./scan.ts";
 import { folderSource, type CopySource } from "./sources.ts";
 
 const idle: RestoreStatus = {
@@ -174,15 +175,8 @@ export class Restorer {
 
   async #asNew(job: Job, parent: string): Promise<void> {
     const { source, copy, day } = job;
-    if (!isAbsolute(parent)) throw new RestoreFailure("cannot-write");
-    // The nearest folder that is there tells where a new one would be.
-    let there = parent;
-    while (!(await exists(there)) && dirname(there) !== there) there = dirname(there);
-    const real = await realOf(there);
     const roots = this.#manager.placePaths.map(rootOf);
-    for (const root of source.root === null ? roots : [...roots, source.root]) {
-      if (within(await realOf(root).catch(() => root), real)) throw new RestoreFailure("bad-parent");
-    }
+    await checkParent(parent, source.root === null ? roots : [...roots, source.root]);
     await mkdir(fullPath(parent), { recursive: true });
     const agents = agentsOf(this.#services);
     const { stage, skipped } = await this.#fetch(job, parent);

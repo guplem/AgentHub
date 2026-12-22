@@ -1,5 +1,6 @@
 // What the backups keep on the disk: the choices of the person, the places, and when each copy was
 // made. It also opens the destination of each place.
+import { join } from "node:path";
 import { z } from "zod";
 import type { BackupPlace } from "../../../shared/backups.ts";
 import type { Services } from "../../services.ts";
@@ -62,9 +63,23 @@ export const holdsFolder = (settings: Settings, path: string): boolean =>
 export const sameRepository = (place: StoredPlace, repo: RepositoryName): boolean =>
   place.kind === "github" && place.owner === repo.owner && place.name === repo.name;
 
+// The daily copies of the agents that a program keeps online. They are on this computer: a cloud folder
+// that empties itself does not take them along, they use no room in the cloud, and the program does
+// not send a whole compressed copy each day. They come from a live copy here, so a file that the
+// program keeps online only comes down once, and not each day.
+export const computerPlace = "computer";
+export const computerStored = (services: Services): z.infer<typeof FolderPlace> => ({
+  kind: "folder",
+  id: computerPlace,
+  path: join(services.paths.state, "daily"),
+});
+
 // How the page names a place.
 export function shownPlace(place: StoredPlace): Pick<BackupPlace, "id" | "kind" | "path" | "link"> {
-  if (place.kind === "folder") return { id: place.id, kind: "folder", path: place.path, link: null };
+  if (place.kind === "folder") {
+    const kind = place.id === computerPlace ? "computer" : "folder";
+    return { id: place.id, kind, path: place.path, link: null };
+  }
   const path = `${place.owner}/${place.name}`;
   return { id: place.id, kind: "github", path, link: `https://github.com/${path}` };
 }
@@ -74,19 +89,22 @@ export interface OpenOptions {
   readonly github: GitHubService;
   readonly historyDays: () => number;
   readonly hadCopies: () => boolean;
+  readonly chatsOnly: (agentId: string) => boolean;
+  // Every folder that holds backups: none of them goes into another one.
+  readonly backups: () => readonly string[];
 }
 
 export function openDestination(place: StoredPlace, options: OpenOptions): Destination {
   const { services } = options;
   // Agent Hub's own data holds logins, so it never goes to a backup. The chats go by themselves.
-  const own = services.paths.state;
+  const exclude = (): readonly string[] => [services.paths.state, ...options.backups().map(rootOf)];
   const chats = (): ChatArchive | null => chatArchive(services);
   if (place.kind === "github") {
     return githubDestination({
       id: place.id,
       remote: options.github.remote(place),
       now: services.now,
-      exclude: [own],
+      exclude,
       chats,
       message: commitMessage(services.env),
     });
@@ -96,7 +114,8 @@ export function openDestination(place: StoredPlace, options: OpenOptions): Desti
     now: services.now,
     historyDays: options.historyDays,
     hadCopies: options.hadCopies,
-    exclude: [own, rootOf(place.path)],
+    exclude,
+    chatsOnly: options.chatsOnly,
     chats,
   });
 }
