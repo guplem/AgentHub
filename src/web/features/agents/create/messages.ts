@@ -65,15 +65,11 @@ export const messages = defineMessages({
     purposeHint: "Dilo con tus palabras. Lo puedes cambiar después.",
     ideas: "Ideas",
     ideasText: "Toca una para empezar con ella.",
-<<<<<<< HEAD
     lookStep: "¿Qué aspecto tiene?",
-=======
     suggested: "Ideal para empezar",
     templateStep: "¿Cómo quieres que se llame?",
     templateNameHint: "El nombre que más te guste, como «Nora».",
     templateOther: "Hacer otro distinto",
-    lookStep: "¿Cómo se ve?",
->>>>>>> 107-plain-errors-and-places
     color: "Color",
     icon: "Dibujo",
     placeStep: "¿Dónde lo guardamos?",
@@ -125,17 +121,12 @@ export const messages = defineMessages({
     purpose: "Amb què vols que t'ajudi?",
     purposeHint: "Digues-ho amb les teves paraules. Ho pots canviar després.",
     ideas: "Idees",
-<<<<<<< HEAD
     ideasText: "Toca'n una per fer-la servir de punt de partida.",
     lookStep: "Quin aspecte té?",
-=======
-    ideasText: "Toca'n una per començar-hi.",
     suggested: "Ideal per començar",
     templateStep: "Com vols que es digui?",
     templateNameHint: "El nom que més t'agradi, com «Nora».",
     templateOther: "Fes-ne un de diferent",
-    lookStep: "Com es veu?",
->>>>>>> 107-plain-errors-and-places
     color: "Color",
     icon: "Dibuix",
     placeStep: "On el desem?",
