@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { SetupChange, SetupState } from "../../../shared/setup.ts";
-import { Card, Icon } from "../../app/ui/index.ts";
+import { useT } from "../../app/i18n/index.ts";
+import { Button, Icon, StepTitle } from "../../app/ui/index.ts";
+import { messages } from "./messages.ts";
 
 export interface PartProps {
   readonly state: SetupState;
@@ -10,30 +12,82 @@ export interface PartProps {
   readonly settle: (as: "done" | "skipped") => void;
 }
 
-// A good end of a step: what works now, and the way on.
-export function Good({
+// One question or one piece of news: its title, a few words, and the ways on.
+export function Ask({
   title,
-  text,
+  good = false,
   children,
 }: {
   readonly title: string;
-  readonly text: string;
+  // Something works now.
+  readonly good?: boolean;
   readonly children: ReactNode;
 }): ReactNode {
   return (
-    <Card>
-      <div className="stack">
-        <div className="setup-good" role="status">
-          <span className="setup-good__mark">
-            <Icon name="check" size={28} />
-          </span>
-          <div>
-            <h2 className="page__heading">{title}</h2>
-            <p>{text}</p>
-          </div>
-        </div>
-        <div className="setup-actions">{children}</div>
-      </div>
-    </Card>
+    <div className="stack">
+      {good && (
+        <span className="setup-mark">
+          <Icon name="check" size={30} />
+        </span>
+      )}
+      <StepTitle>{title}</StepTitle>
+      {children}
+    </div>
+  );
+}
+
+// The main way on.
+export function GoOn({
+  onPress,
+  label,
+}: {
+  readonly onPress: () => void;
+  readonly label?: string;
+}): ReactNode {
+  const t = useT(messages);
+  return (
+    <Button variant="primary" onClick={onPress}>
+      {label ?? t("goOn")}
+    </Button>
+  );
+}
+
+// A quiet other way.
+export function Quiet({
+  onPress,
+  back = false,
+  children,
+}: {
+  readonly onPress: () => void;
+  readonly back?: boolean;
+  readonly children: string;
+}): ReactNode {
+  return (
+    <Button
+      variant="ghost"
+      className="setup-quiet"
+      onClick={onPress}
+      {...(back ? { icon: "chevron-left" as const } : {})}
+    >
+      {children}
+    </Button>
+  );
+}
+
+// Leaves the part for later.
+export function NotNow({ onPress }: { readonly onPress: () => void }): ReactNode {
+  const t = useT(messages);
+  return <Quiet onPress={onPress}>{t("later")}</Quiet>;
+}
+
+// What the part needs did not load.
+export function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactNode {
+  const t = useT(messages);
+  return (
+    <div className="stack" role="alert">
+      <StepTitle>{t("loadFailedTitle")}</StepTitle>
+      <p>{t("loadFailed")}</p>
+      <GoOn onPress={onRetry} label={t("retry")} />
+    </div>
   );
 }

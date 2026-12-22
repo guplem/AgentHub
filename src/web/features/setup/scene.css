@@ -1,0 +1,196 @@
+/* The example that plays by itself: a small chat, and the finished sheet that lands on it. Every size is
+   fixed, so nothing around it moves. Only opacity and transform move. */
+.scene {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  height: 430px;
+}
+
+.scene__chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 350px;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.scene__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.scene__bubble {
+  width: fit-content;
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: 20px 20px 20px 6px;
+  background: var(--surface-sunken);
+  font-size: var(--text-base);
+  line-height: 1.35;
+}
+
+.scene__bubble--me {
+  align-self: flex-end;
+  border-radius: 20px 20px 6px;
+  background: var(--scene-bg);
+  color: var(--scene-ink);
+  font-weight: 700;
+}
+
+.scene__answer {
+  position: relative;
+}
+
+/* The dots sit where the answer comes, so nothing moves. */
+.scene__typing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 5px;
+  padding: 17px var(--space-4);
+  border-radius: 20px 20px 20px 6px;
+  background: var(--surface-sunken);
+  opacity: 0;
+}
+
+.scene__typing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.scene__sheet {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  width: 270px;
+  min-height: 190px;
+  padding: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+  transform: rotate(-3deg);
+}
+
+.scene__sheet-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 3px solid var(--scene-bg);
+  color: var(--scene-ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.scene__sheet ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* An exercise has numbers and a line to write on. */
+.scene__sheet--class ol {
+  padding-left: var(--space-5);
+  list-style: decimal;
+}
+
+.scene__sheet--class li::after {
+  content: "";
+  display: block;
+  height: 12px;
+  border-bottom: 1.5px solid var(--border-strong);
+}
+
+/* An invoice ends with its total. */
+.scene__sheet--invoices li:last-child {
+  padding-top: var(--space-2);
+  border-top: 1.5px solid var(--border-strong);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.scene-turns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.scene-turns > p {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene__in {
+    animation: scene-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) var(--at) backwards;
+  }
+
+  .scene__sheet.scene__in {
+    animation: scene-land 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) var(--at) backwards;
+  }
+
+  .scene__typing {
+    animation: scene-typing 1.5s linear 1.2s;
+  }
+
+  .scene__typing i {
+    animation: scene-dot 0.9s ease-in-out infinite;
+  }
+
+  .scene__typing i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .scene__typing i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes scene-land {
+  from {
+    opacity: 0;
+    transform: translate(-60px, -90px) rotate(6deg) scale(0.6);
+  }
+}
+
+@keyframes scene-typing {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  10%,
+  92% {
+    opacity: 1;
+  }
+}
+
+@keyframes scene-dot {
+  40% {
+    opacity: 0.35;
+    transform: translateY(-4px);
+  }
+}

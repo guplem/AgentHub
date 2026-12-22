@@ -3,11 +3,10 @@ import { setupParts, type SetupState } from "../../../shared/setup.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { AgentAvatar, Button, Icon } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Icon, Spinner } from "../../app/ui/index.ts";
 import { agentPath, useAgents } from "../agents/index.tsx";
-import { AgentsLoading } from "./AgentsLoading.tsx";
 import { messages } from "./messages.ts";
-import type { PartProps } from "./parts.tsx";
+import { LoadFailed, type PartProps } from "./parts.tsx";
 
 // The last screen: warm, short, and one button into the first chat.
 export function Ready({ state, act }: Pick<PartProps, "act"> & { readonly state: SetupState }): ReactNode {
@@ -19,7 +18,7 @@ export function Ready({ state, act }: Pick<PartProps, "act"> & { readonly state:
   useEffect(() => {
     if (!finished) act({ do: "finish" });
   }, [finished, act]);
-  if (agents === undefined) return <AgentsLoading error={error} reload={reload} />;
+  if (agents === undefined) return error === null ? <Spinner /> : <LoadFailed onRetry={reload} />;
   const agent = (agents.find((entry) => entry.agent.id === state.agent?.id) ?? agents[0])?.agent;
   const later = setupParts.filter((part) => state.parts[part] === "skipped").map((part) => t(part));
   const openChat = (): void => {
@@ -40,13 +39,13 @@ export function Ready({ state, act }: Pick<PartProps, "act"> & { readonly state:
   return (
     <section className="setup-ready">
       {agent === undefined ? (
-        <span className="setup-good__mark">
+        <span className="setup-mark">
           <Icon name="check" size={32} />
         </span>
       ) : (
         <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
       )}
-      <h1 className="page__title">{t("readyTitle")}</h1>
+      <h1 className="ui-step-title">{t("readyTitle")}</h1>
       <p>{agent === undefined ? t("readyTextNone") : t("readyText", { name: agent.name })}</p>
       <div className="setup-actions">
         <Button variant="primary" icon={agent === undefined ? "plus" : "message"} onClick={openChat}>

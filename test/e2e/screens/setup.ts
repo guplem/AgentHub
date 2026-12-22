@@ -7,16 +7,17 @@ type Do = (page: Page) => Promise<void>;
 const parts = ["ai", "backups", "agent", "phone", "computer"] as const;
 const post = (page: Page, path: string, data: object): Promise<unknown> =>
   page.request.post(new URL(path, page.url()).toString(), { data });
-const primary = (page: Page): Promise<void> => page.locator(".ui-card .ui-button--primary").last().click();
+const primary = (page: Page): Promise<void> =>
+  page.locator(".setup__step .ui-button--primary").first().click();
 
 // One step of the setup: the parts before it are done, then `then` brings the state to show.
-function step(name: string, part: (typeof parts)[number] | "ready", then: Do): Screen {
+function step(name: string, part: (typeof parts)[number] | "ready", then: Do, welcome = false): Screen {
   return {
     name: `setup-${name}`,
     path: "/help",
     fullPage: true,
     prepare: async (page) => {
-      await startSetup(page);
+      await startSetup(page, welcome);
       const before = part === "ready" ? parts : parts.slice(0, parts.indexOf(part));
       // The phone stays for later, so the map shows all three states.
       for (const each of before)
@@ -30,36 +31,46 @@ function step(name: string, part: (typeof parts)[number] | "ready", then: Do): S
 }
 
 const pickPi: Do = async (page) => {
-  await page.locator(".engine-card").first().waitFor();
   await pickEngine(page, "pi");
-  await page.locator('.setup__count[data-step="1"]').waitFor();
+  await page.locator('.setup__count [data-step="1"]').waitFor();
 };
 
 const login =
   (engine: "claude-code" | "codex" | "antigravity" | "pi", shows: string): Do =>
   async (page) => {
     await setEngine(page, engine, { installed: true, loggedIn: false });
-    await page.locator(".engine-card").first().waitFor();
     await pickEngine(page, engine);
     // The new state comes as an event: wait for the login step.
-    await page.locator('.setup__count[data-step="2"]').waitFor();
+    await page.locator('.setup__count [data-step="2"]').waitFor();
     await primary(page);
     await page.locator(shows).first().waitFor();
   };
 
+// The question about the AI when these are ready on the computer.
+const have =
+  (engines: readonly ("claude-code" | "codex")[], shows: string): Do =>
+  async (page) => {
+    for (const engine of engines) await setEngine(page, engine, ready);
+    await page.reload();
+    await page.locator(shows).first().waitFor();
+  };
+
 const check: Do = async (page) => {
-  await setEngine(page, "claude-code", ready);
-  await page.locator(".engine-card__state--ready").waitFor();
-  await pickEngine(page, "claude-code");
+  await have(["claude-code"], ".setup-actions")(page);
   await primary(page);
-  await page.locator(".engine-ok").waitFor();
+  await page.locator(".engine-works .ui-button--primary").waitFor();
 };
 
-const choice =
-  (index: number, shows: string): Do =>
+// The demo has agents already: "Add one more", then the way there.
+const agent =
+  (click: string | null, shows: string): Do =>
   async (page) => {
-    await page.locator(".setup-actions .ui-button--ghost").first().click();
-    if (index >= 0) await page.locator(".setup-choice").nth(index).click();
+    await page.locator(".setup-quiet").first().click();
+    await page.locator(".agents-suggestion").waitFor();
+    if (click !== null) {
+      if (click.startsWith(".setup-choice")) await page.locator(".ui-disclosure__line").last().click();
+      await page.locator(click).first().click();
+    }
     await page.locator(shows).first().waitFor();
   };
 
@@ -90,8 +101,21 @@ const folder =
   };
 
 export const screens: readonly Screen[] = [
-  step("ai-choose", "ai", (page) => page.locator(".engine-card").first().waitFor()),
+  step("welcome", "ai", (page) => page.locator(".scene").waitFor(), true),
+  step("ai-known", "ai", async (page) => {
+    // One of them is there, and only needs a sign-in.
+    await setEngine(page, "codex", { installed: true, loggedIn: false });
+    await page.locator(".engine-card__state").waitFor();
+  }),
+  step("ai-one-ready", "ai", have(["claude-code"], ".setup-actions")),
+  step("ai-two-ready", "ai", have(["claude-code", "codex"], ".engine-card")),
   step("ai-install", "ai", pickPi),
+  step("ai-install-wait", "ai", async (page) => {
+    await setEngine(page, "pi", { installed: false, loggedIn: false, installWaits: true });
+    await pickPi(page);
+    await primary(page);
+    await page.locator(".ui-meanwhile").waitFor();
+  }),
   step("ai-install-failed", "ai", async (page) => {
     await setEngine(page, "pi", { installed: false, loggedIn: false, installFails: true });
     await pickPi(page);
@@ -102,17 +126,33 @@ export const screens: readonly Screen[] = [
   step("ai-login-code", "ai", async (page) => {
     await login("claude-code", ".engine-option")(page);
     await page.locator(".engine-option").first().click();
+    await page.locator('a[href*="login"]').waitFor();
+  }),
+  step("ai-login-paste", "ai", async (page) => {
+    await login("claude-code", ".engine-option")(page);
+    await page.locator(".engine-option").first().click();
+    await page.locator(".setup__step .ui-button--ghost").first().click();
     await page.locator(".ui-field").first().waitFor();
   }),
   step("ai-login-device", "ai", login("codex", ".engine-code")),
   step("ai-login-browser", "ai", login("antigravity", ".engine-waiting")),
   step("ai-login-key", "ai", login("pi", ".engine-option")),
   step("ai-check", "ai", check),
-  step("agent-here", "agent", (page) => page.locator(".setup-good").waitFor()),
-  step("agent-choose", "agent", choice(-1, ".agents-suggestion")),
-  step("agent-create", "agent", choice(0, ".agents-create__ideas")),
-  step("agent-add", "agent", choice(1, ".agents-create__actions")),
-  step("agent-restore", "agent", choice(2, ".backups-option")),
+  step("agent-here", "agent", (page) => page.locator(".setup-mark").waitFor()),
+  step("agent-ideas", "agent", agent(null, ".agents-create__idea")),
+  step("agent-other-ways", "agent", async (page) => {
+    await agent(null, ".agents-create__idea")(page);
+    await page.locator(".ui-disclosure__line").last().click();
+  }),
+  step("agent-own", "agent", agent(".agents-create__idea--own", "textarea")),
+  step("agent-name", "agent", agent(".agents-create__idea", ".agents-create__name")),
+  step("agent-place", "agent", async (page) => {
+    await agent(".agents-create__idea", ".agents-create__name")(page);
+    await primary(page);
+    await page.locator(".backups-note").waitFor();
+  }),
+  step("agent-add", "agent", agent(".setup-choice >> nth=0", ".agents-create__actions")),
+  step("agent-restore", "agent", agent(".setup-choice >> nth=1", ".backups-option")),
   step("phone", "phone", (page) => page.locator(".setup-actions").waitFor()),
   step("phone-install", "phone", phone("missing", ".remote-setup")),
   step("phone-sign-in", "phone", phone("needs_login", '.remote-setup a[href*="login"]')),
@@ -141,13 +181,11 @@ export const screens: readonly Screen[] = [
     await post(page, "/api/backups/demo", { scene: "real" });
     // The questions stay open while the page shows them, so it starts again.
     await page.reload();
-    await expect(page.locator('.backups-state[data-state="safe"]')).toBeVisible();
+    await page.locator(".setup-mark").waitFor();
   }),
-  step("ideas", "agent", async (page) => {
-    // Only a phone hides the ideas behind a line.
-    const line = page.locator(".setup-ideas__line");
-    if (await line.isVisible()) await line.click();
-    await page.locator(".setup-ideas__idea").first().waitFor();
+  step("backups-github", "backups", async (page) => {
+    await page.locator(".setup-quiet").first().click();
+    await page.locator(".backups-github-start").waitFor();
   }),
   step("computer", "computer", (page) => page.locator('[role="switch"]').first().waitFor()),
   step("ready", "ready", (page) => page.locator(".setup-ready .ui-button--primary").waitFor()),

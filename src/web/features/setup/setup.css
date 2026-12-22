@@ -1,157 +1,96 @@
-/* The first-run setup. On a phone: the map as a row, the part, then one line that opens the ideas. */
-.setup {
+/* The first-run setup: one step in the middle, and everything else quiet at the edges. On a phone, the
+   parts are one thin line above the step. */
+.shell--focus .shell__main:has(.setup, .setup-first) {
   display: flex;
+  max-width: none;
+}
+
+.setup,
+.setup-first {
+  display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-6);
+  min-width: 0;
 }
 
 .setup__main {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-5);
+  width: 100%;
+  max-width: 640px;
   min-width: 0;
-}
-
-.setup__main h1:focus {
-  outline: none;
-  box-shadow: none;
+  margin: 0 auto;
 }
 
 .setup__count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 38px;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 700;
 }
 
-.setup__leave,
-.setup-start {
-  align-self: flex-start;
+.setup__count .ui-button {
+  margin-left: -10px;
 }
 
-/* A quiet button starts where the text starts. */
-.setup-start.ui-button--ghost {
-  margin-left: calc(-1 * var(--space-3));
+/* The words of a step are larger than on a page: there are few of them. */
+.setup__step .stack > p:not([class]) {
+  font-size: var(--text-lg);
+}
+
+/* The main action of the step, and no other one like it. */
+.setup__step .ui-button--primary,
+.setup-welcome .ui-button--primary,
+.setup-ready .ui-button--primary {
+  min-height: 60px;
+  padding-inline: var(--space-8);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.setup__step .stack > .ui-button,
+.setup-welcome .ui-button {
+  align-self: flex-start;
 }
 
 .setup-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.setup-hint {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
-  font-weight: 700;
-}
-
-/* The map. */
-.setup-map__list {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.setup-map__list > li {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.setup-map__part {
-  display: flex;
   align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+/* Answers of different weight stand one under the other, the main one first. */
+.setup__step .backups-actions,
+.setup__step .remote-actions {
   flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
-  min-height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  text-align: center;
-  cursor: pointer;
+  align-items: flex-start;
 }
 
-.setup-map__mark {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--muted);
-  font-weight: 800;
+.setup__step .backups-actions > .ui-button--ghost {
+  margin-left: calc(-1 * var(--space-6));
 }
 
-.setup-map__part[data-state="done"] .setup-map__mark {
-  background: var(--accent-soft);
-  color: var(--accent-soft-ink);
+.setup__step .backups-actions > .setup-quiet {
+  margin-left: calc(-1 * var(--space-4));
 }
 
-.setup-map__part[data-state="skipped"] .setup-map__mark {
-  border: 2px dashed var(--muted);
-  background: none;
+/* A quiet button starts where the text starts. */
+.setup__step .stack > .ui-button--ghost,
+.setup__step .stack > div:not([class]) > .ui-button--ghost {
+  margin-left: calc(-1 * var(--space-4));
 }
 
-.setup-map__part[aria-current="step"] .setup-map__mark {
-  border: 0;
-  background: var(--accent);
-  color: var(--accent-ink);
+.setup-quiet {
+  padding-inline: var(--space-4);
 }
 
-.setup-map__words {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 100%;
-  font-size: clamp(10.5px, 3vw, var(--text-xs));
-  line-height: 1.25;
-}
-
-.setup-map__short {
-  color: var(--muted);
-  font-weight: 700;
-}
-
-.setup-map__part[aria-current="step"] .setup-map__short {
-  color: var(--accent);
-  font-weight: 800;
-}
-
-/* A phone has room for the short names, and for the state only where the person must see it. */
-.setup-map__name,
-.setup-map__state {
-  display: none;
-}
-
-.setup-map__part[data-state="skipped"] .setup-map__state {
-  display: block;
-  color: var(--muted);
-  font-style: italic;
-}
-
-/* The choices of a step. */
-.setup-choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.setup-choice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.setup-choice__icon,
-.setup-good__mark {
+.setup-mark {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -163,16 +102,142 @@
   color: var(--accent-soft-ink);
 }
 
+.setup-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
 .setup-choice__words {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
-.setup-good {
+.setup-box {
+  padding: var(--space-5);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* The code to scan, with the address beside it on a wide screen. */
+.setup-address .remote-actions {
+  align-items: flex-start;
+}
+
+.setup-address .remote-qr {
+  align-self: flex-start;
+  width: 200px;
+}
+
+@media (min-width: 600px) {
+  .setup-address > .stack {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .setup-address .remote-qr {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+
+  .setup-address .remote-address {
+    align-self: end;
+  }
+}
+
+/* The help and the way out, at the foot of the window, away from the main action. */
+.setup-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  margin-top: auto;
+  padding-top: var(--space-8);
+}
+
+.setup-foot .help-link {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.setup-foot .ui-button {
+  margin-left: auto;
+  padding-inline: 0;
+}
+
+/* The map: a thin line of five pieces. Each one keeps a tall place to tap. */
+.setup-map ol {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-map li {
+  flex: 1;
+}
+
+.setup-map__part {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.setup-map__mark,
+.setup-map__name {
+  display: none;
+}
+
+.setup-map__part::before {
+  content: "";
+  flex: 1;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+
+.setup-map__part[data-state="done"]::before,
+.setup-map__part[aria-current="step"]::before {
+  background: var(--accent);
+}
+
+.setup-map__part[data-state="done"]:not([aria-current="step"])::before {
+  opacity: 0.55;
+}
+
+/* The first screen. */
+.setup-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 1080px;
+  margin: auto;
+  padding-top: var(--space-4);
+}
+
+.setup-welcome__words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.setup-welcome__words p {
+  color: var(--muted);
+  font-size: var(--text-xl);
+  line-height: 1.35;
 }
 
 /* The last screen. */
@@ -180,155 +245,123 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-4);
-  max-width: 460px;
+  gap: var(--space-5);
+  max-width: 560px;
   margin: var(--space-8) auto 0;
+  font-size: var(--text-lg);
   text-align: center;
 }
 
 .setup-ready .setup-actions {
-  justify-content: center;
-}
-
-/* The example agents: a plain list, not a set of cards. */
-.setup-ideas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.setup-ideas__title {
-  display: none;
-  font-size: var(--text-lg);
-}
-
-.setup-ideas__line {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-1);
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.setup-ideas__line[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-.setup-ideas__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.setup-ideas__list[data-open="false"] {
-  display: none;
-}
-
-.setup-ideas__idea {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.setup-ideas__idea > span:last-child {
-  display: flex;
   flex-direction: column;
 }
 
-/* On a phone the ideas stay out of the way once the person does something. */
-@media (max-width: 899.98px) {
-  .setup-ideas[data-phone="no"],
-  .setup:has(.setup-back) .setup-ideas {
-    display: none;
+@media (max-width: 599px) {
+  .setup__step .ui-button--primary,
+  .setup-welcome .ui-button--primary {
+    width: 100%;
+    padding-inline: var(--space-4);
   }
-}
 
-/* The ideas of "Create an agent" stay above the form, because the setup has its own side column. */
-.setup .agents-create__body {
-  display: flex;
-  align-items: stretch;
-}
-
-.setup .agents-create__ideas {
-  order: -1;
-}
-
-.setup .agents-create__idea-list {
-  flex-flow: row wrap;
+  .setup-actions .setup-quiet,
+  .setup__step .agents-create__actions .ui-button--ghost {
+    margin-left: calc(-1 * var(--space-4));
+  }
 }
 
 @media (min-width: 900px) {
   .setup {
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr) 230px;
-    align-items: start;
-    gap: var(--space-8);
+    grid-template-columns: minmax(0, 180px) minmax(0, 640px) minmax(0, 180px);
+    justify-content: space-between;
+    gap: var(--space-5);
   }
 
-  .setup-map,
-  .setup-ideas {
+  .setup__main {
+    padding-top: clamp(0px, 7vh, 90px);
+  }
+
+  .setup-map {
+    padding-top: clamp(0px, 7vh, 90px);
+  }
+
+  .setup-map ol {
     position: sticky;
-    top: var(--space-5);
-  }
-
-  .setup-map__list {
+    top: var(--space-6);
     flex-direction: column;
-    gap: var(--space-2);
+    gap: 0;
   }
 
   .setup-map__part {
-    flex-direction: row;
     gap: var(--space-3);
+    padding-right: var(--space-3);
+    font-size: 15px;
     text-align: left;
-    padding: var(--space-2) var(--space-3);
+  }
+
+  .setup-map__part::before {
+    display: none;
   }
 
   .setup-map__part:hover {
-    background: var(--surface-soft);
+    color: var(--text);
   }
 
-  .setup-map__part[aria-current="step"] {
-    background: var(--surface);
-    box-shadow: var(--shadow);
-  }
-
-  .setup-map__words {
-    align-items: flex-start;
-    font-size: var(--text-base);
-  }
-
-  .setup-map__short {
-    display: none;
-  }
-
-  .setup-ideas__title,
-  .setup-ideas__list[data-open="false"] {
-    display: flex;
-  }
-
-  .setup-ideas__line {
-    display: none;
+  .setup-map__mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--border-strong);
+    border-radius: 50%;
+    font-size: var(--text-sm);
+    font-weight: 700;
   }
 
   .setup-map__name {
     display: block;
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 600;
   }
 
-  .setup-map__state,
-  .setup-map__part[data-state="skipped"] .setup-map__state {
-    display: block;
-    color: var(--muted);
-    font-size: var(--text-sm);
+  .setup-map__part[data-state="done"] .setup-map__mark {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-soft-ink);
+  }
+
+  .setup-map__part[data-state="skipped"] .setup-map__mark {
+    border-style: dashed;
+    border-color: var(--muted);
+  }
+
+  .setup-map__part[aria-current="step"] {
+    color: var(--text);
+  }
+
+  .setup-map__part[aria-current="step"] .setup-map__mark {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .setup-map__part[aria-current="step"] .setup-map__name {
+    font-weight: 800;
+  }
+
+  .setup-welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 440px;
+    align-items: center;
+    gap: 72px;
+  }
+
+  .setup-welcome .ui-step-title {
+    font-size: 52px;
+  }
+
+  .setup-ready {
+    margin-top: 12vh;
   }
 }

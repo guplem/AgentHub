@@ -1,0 +1,99 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useT } from "../../app/i18n/index.ts";
+import { Spinner } from "../../app/ui/index.ts";
+import {
+  BackupsPlaces,
+  BackupsState,
+  hasPicked,
+  SafePlace,
+  useBackups,
+  useGitHubSetup,
+} from "../backups/index.tsx";
+import { messages } from "./messages.ts";
+import { Ask, GoOn, LoadFailed, NotNow, Quiet, type PartProps } from "./parts.tsx";
+import { safeStep } from "./safe-step.ts";
+
+const titles = { problem: "safeBroken", news: "safeNews", home: "safeHome" } as const;
+
+// Part 2: a safe place, before the first agent, because it decides where new agents live. GitHub is a
+// question of its own after the folder, also for a person who left the folder for later.
+export function SafePart({ settle, act }: PartProps): ReactNode {
+  const t = useT(messages);
+  const { view, failed, reload } = useBackups();
+  const [asking, setAsking] = useState<boolean | null>(null);
+  const [seen, setSeen] = useState(false);
+  // The person answered, also with a folder that is no backup place.
+  const [chosen, setChosen] = useState(false);
+  const picked = view !== undefined && hasPicked(view);
+  const end = (): void => {
+    settle(picked || chosen ? "done" : "skipped");
+  };
+  const github = useGitHubSetup(view, <NotNow onPress={end} />);
+  useEffect(() => {
+    if (view !== undefined) setAsking((before) => before ?? !hasPicked(view));
+  }, [view]);
+  if (view === undefined) return failed ? <LoadFailed onRetry={reload} /> : <Spinner />;
+  if (asking === null) return <Spinner />;
+  const step = safeStep({
+    asking,
+    seen,
+    github: github !== null,
+    picked,
+    broken: view.state === "problem",
+  });
+  if (step === "github") return github;
+  const goOn = (): void => {
+    if (github === null) end();
+    else setSeen(true);
+  };
+  if (step === "place") {
+    const close = (): void => {
+      setAsking(false);
+    };
+    return (
+      <SafePlace
+        hasAgents={view.agents.length > 0}
+        onAgent={(id, how) => {
+          act({ do: "agent", agent: { id, how, purpose: "" } });
+        }}
+        onSaved={() => {
+          setChosen(true);
+        }}
+        onDone={close}
+        later={
+          picked || chosen ? (
+            <Quiet back onPress={close}>
+              {t("back")}
+            </Quiet>
+          ) : (
+            <NotNow
+              onPress={() => {
+                close();
+                goOn();
+              }}
+            />
+          )
+        }
+      />
+    );
+  }
+  return (
+    <Ask good={step === "news"} title={t(titles[step])}>
+      {step === "news" && <p>{t("safeNewsText")}</p>}
+      {step === "home" && <BackupsState view={view} />}
+      {/* A backup that does not work shows its place, which says what to do. */}
+      {step === "problem" && <BackupsPlaces />}
+      <div className="setup-actions">
+        <GoOn onPress={goOn} />
+        <Quiet
+          onPress={() => {
+            setSeen(false);
+            setAsking(true);
+          }}
+        >
+          {t(picked ? "safeMore" : "safeFirst")}
+        </Quiet>
+      </div>
+    </Ask>
+  );
+}
