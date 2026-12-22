@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { withoutTwins } from "../../../../../src/server/features/backups/arrivals.ts";
+import { inTime, Turns } from "../../../../../src/server/features/backups/turns.ts";
 import { feature as chats } from "../../../../../src/server/features/chats/index.ts";
 import { Agent, AgentDefaults, AgentList } from "../../../../../src/shared/agents.ts";
 import { ChatList, ChatSnapshot, type Chat, type ChatTurn } from "../../../../../src/shared/chats.ts";
@@ -281,6 +282,13 @@ test("a disk that only takes copies is no home any more", async () => {
   expect(await parent()).not.toContain("USB");
 });
 
+test("a home on the disk of its only backup says so", async () => {
+  await hub.addPlace();
+  await hub.addAgent("Cocina");
+  await choose(hub.place);
+  expect((await hub.view()).home.protection.by).toBe("same-disk");
+});
+
 test("a yes that the person takes back counts at once", async () => {
   const folder = join(root, "agents", "Nextcloud");
   await mkdir(folder, { recursive: true });
@@ -323,8 +331,85 @@ test("two computers that went on in one chat keep both ways", () => {
   });
   const turnsOf = (chats: readonly Chat[]): string[] =>
     chats.map((each) => each.turns.map((one) => one.id).join(""));
-  expect(turnsOf(withoutTwins([from("a", "1"), from("b", "1", "2")]))).toEqual(["12"]);
-  const both = withoutTwins([from("a", "1", "2"), from("b", "1", "3")]);
-  expect(turnsOf(both).sort()).toEqual(["12", "13"]);
-  expect(new Set(both.map((each) => each.id)).size).toBe(2);
+  const names = (...found: { record: string; chat: Chat }[]): string[] =>
+    turnsOf(withoutTwins(found).map((each) => each.chat)).sort();
+  expect(names(from("a", "1"), from("b", "1", "2"))).toEqual(["12"]);
+  expect(names(from("a", "1", "2"), from("b", "1", "3"))).toEqual(["12", "13"]);
+  // What this computer has stays, and a longer one from later comes beside it.
+  const here = new Map([["c", chat("1", "2")]]);
+  expect(withoutTwins([from("a", "1")], here)).toEqual([]);
+  const [longer] = withoutTwins([from("a", "1", "2", "3")], here);
+  expect(longer?.chat.turns).toHaveLength(3);
+  expect(longer?.chat.id).not.toBe("c");
+});
+
+const recordOf = async (place: string, id: string): Promise<{ deleted: string[] }> =>
+  JSON.parse(await readFile(`${kept(place, id)}.json`, "utf8")) as { deleted: string[] };
+
+test("a chat that the person deleted on one computer stays away on the next one", async () => {
+  const folder = join(cloud, "Agents", "Clase");
+  const { chat } = await leftBehind(cloud, folder);
+  await choose(cloud);
+  await hub.call("POST", "/api/backups/use", { path: cloud, folders: [folder] });
+  await comes(1);
+  const mine = AgentList.parse(await (await hub.call("GET", "/api/agents")).json())[0]!.agent;
+  const file = join(kept(cloud, mine.id), ".agent-hub-chats", `${chat}.json`);
+  await hub.until(() => existsSync(file));
+  await hub.call("DELETE", `/api/chats/${chat}`);
+  await hub.until(async () => (await recordOf(cloud, mine.id)).deleted.includes(chat));
+  await newComputer();
+  await hub.call("POST", "/api/backups/use", { path: cloud, folders: [folder] });
+  await Bun.sleep(300);
+  expect(await chatIds()).toEqual([]);
+});
+
+test("a chat in the middle of its answer waits for the end", async () => {
+  const folder = join(cloud, "Agents", "Clase");
+  const { agent, chat } = await leftBehind(cloud, folder);
+  const file = join(kept(cloud, agent.id), ".agent-hub-chats", `${chat}.json`);
+  const whole = await readFile(file, "utf8");
+  await writeFile(file, whole.replace('"state": "done"', '"state": "running"'));
+  await hub.call("POST", "/api/agents/add", { folder });
+  await Bun.sleep(300);
+  expect(await chatIds()).toEqual([]);
+  await writeFile(file, whole);
+  await comes(1);
+});
+
+test("a restore to a folder that a record names shows each chat once", async () => {
+  const folder = join(cloud, "Agents", "Clase");
+  const usb = join(root, "USB");
+  await mkdir(usb);
+  await hub.addPlace(usb);
+  const { agent, chat } = await leftBehind(cloud, folder);
+  const chatsOf = join(kept(cloud, agent.id), ".agent-hub-chats");
+  const copyOf = join(usb, "Agent Hub Backup", "Clase", ".agent-hub-chats");
+  const whole = await readFile(join(chatsOf, `${chat}.json`), "utf8");
+  for (let count = 0; count < 40; count += 1) {
+    const id = crypto.randomUUID();
+    for (const where of [chatsOf, copyOf])
+      await writeFile(join(where, `${id}.json`), whole.replaceAll(chat, id));
+  }
+  await rm(folder, { recursive: true });
+  const started = await hub.call("POST", "/api/backups/restore", {
+    source: { kind: "folder", path: usb },
+    key: "Clase",
+    day: null,
+    to: { kind: "new", parent: join(cloud, "Agents") },
+  });
+  expect(started.status).toBe(200);
+  await comes(41);
+  await Bun.sleep(400);
+  expect(await chatIds()).toHaveLength(41);
+});
+
+test("work that hangs gives way to the next after a while", async () => {
+  const gate = Promise.withResolvers<undefined>();
+  const turns = new Turns();
+  const stuck = turns.run(() => inTime(gate.promise, "late", 20));
+  expect(await stuck).toBe("late");
+  expect(await turns.run(() => Promise.resolve("next"))).toBe("next");
+  // One piece of work that fails does not stop the ones after it.
+  await turns.run(() => Promise.reject(new Error("no"))).catch(() => undefined);
+  expect(await turns.run(() => Promise.resolve(1))).toBe(1);
 });

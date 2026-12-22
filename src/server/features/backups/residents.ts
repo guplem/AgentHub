@@ -7,7 +7,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
-import type { SkippedFile } from "../../../shared/backups.ts";
+import { chatsFolder, type SkippedFile } from "../../../shared/backups.ts";
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { writeFileAtomic } from "../../state/files.ts";
 import type { ChatArchive } from "../chats/index.ts";
@@ -22,6 +22,8 @@ const residentsFolder = "lives-here";
 const Resident = CopyRecord.pick({ id: true, name: true, color: true, icon: true, engine: true }).extend({
   // The way from the place to the agent's folder, with forward slashes.
   folder: z.string(),
+  // The chats that the person deleted, by every id that they had. No other computer brings them back.
+  deleted: z.array(z.string()).default([]),
 });
 type Resident = z.infer<typeof Resident>;
 
@@ -41,38 +43,55 @@ export async function hasResident(place: string, agentId: string, scan: Scan): P
   return !found.includes(null);
 }
 
+// The chats that this copy held and that the person deleted since, with those of before.
+async function deletedOf(target: string, before: string | null, scan: Scan): Promise<string[]> {
+  const old = Resident.safeParse(jsonOf(before ?? ""));
+  const names = await readdir(fullPath(join(target, chatsFolder))).catch(() => []);
+  const gone = names.filter((name) => scan.dropped?.has(`${chatsFolder}/${name}`) === true);
+  const all = [...(old.success ? old.data.deleted : []), ...gone.map((name) => name.replace(/\.json$/, ""))];
+  return [...new Set(all)];
+}
+
 // Brings the chats of an agent in step. Writes only what changed: the cloud program sends each write.
 export async function copyChats(
   place: string,
   agent: Agent,
-  // The real path of the agent's folder, and of the place.
-  real: { readonly agent: string; readonly place: string },
-  scan: Scan,
-  signal: AbortSignal,
+  options: {
+    // The real path of the agent's folder, and of the place.
+    readonly real: { readonly agent: string; readonly place: string };
+    readonly scan: Scan;
+    readonly signal: AbortSignal;
+    // The ids that some chats had on the computers that they came from.
+    readonly earlierIds: (ids: ReadonlySet<string>) => Promise<readonly string[]>;
+  },
 ): Promise<readonly SkippedFile[]> {
+  const { real, scan, signal } = options;
   const target = join(folderOf(place), agent.id);
-  const about: Resident = {
-    id: agent.id,
-    name: agent.name,
-    color: agent.color,
-    icon: agent.icon,
-    engine: agent.engine,
-    folder: relative(real.place, real.agent).replaceAll("\\", "/"),
-  };
-  const text = `${JSON.stringify(about, null, 2)}\n`;
+  const file = fullPath(`${target}.json`);
   try {
+    const before = await readFile(file, "utf8").catch(() => null);
+    const gone = await deletedOf(target, before, scan);
+    const about: Resident = {
+      id: agent.id,
+      name: agent.name,
+      color: agent.color,
+      icon: agent.icon,
+      engine: agent.engine,
+      folder: relative(real.place, real.agent).replaceAll("\\", "/"),
+      deleted: [...new Set([...gone, ...(await options.earlierIds(new Set(gone)))])],
+    };
+    const text = `${JSON.stringify(about, null, 2)}\n`;
+    // First the record: once the copy of a deleted chat is gone, nothing else tells that it was one.
+    if (before !== text) await writeFileAtomic(file, text);
     const work = join(rootOf(place), recordsFolder, "copying", `${agent.id}-chats`);
-    const { skipped } = await mirror(agent.folder, target, scan, { work, signal });
-    const file = fullPath(`${target}.json`);
-    if ((await readFile(file, "utf8").catch(() => null)) !== text) await writeFileAtomic(file, text);
-    return skipped;
+    return (await mirror(agent.folder, target, scan, { work, signal })).skipped;
   } catch (error) {
     if (error instanceof Stopped || error instanceof AgentFailure) throw error;
     throw await placeFailure(error, place);
   }
 }
 
-export interface FoundResident extends Pick<Resident, "id" | "name" | "color" | "icon"> {
+export interface FoundResident extends Pick<Resident, "id" | "name" | "color" | "icon" | "deleted"> {
   // When the record last changed.
   readonly at: number;
   // The agent's folder on this computer.
@@ -110,9 +129,10 @@ export async function residentsIn(place: string): Promise<FoundResident[]> {
         ]);
         const record = Resident.safeParse(jsonOf(text));
         if (!record.success || info === null) return null;
-        const { id, name: called, color, icon } = record.data;
+        const { id, name: called, color, icon, deleted } = record.data;
         const resident: FoundResident = {
           id,
+          deleted,
           at: info.mtimeMs,
           name: called,
           color,

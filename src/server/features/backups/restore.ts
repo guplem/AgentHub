@@ -25,23 +25,18 @@ import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
 import { PlaceFailure, Stopped } from "./problems.ts";
-import { checkParent, exists, freeFolder, problemOf, removeFolder, RestoreFailure } from "./restore-files.ts";
+import {
+  checkParent,
+  idle,
+  exists,
+  freeFolder,
+  problemOf,
+  removeFolder,
+  RestoreFailure,
+} from "./restore-files.ts";
 import { fullPath, scanFolder } from "./scan.ts";
+import type { Turns } from "./turns.ts";
 import { folderSource, type CopySource } from "./sources.ts";
-
-const idle: RestoreStatus = {
-  state: "idle",
-  name: "",
-  done: 0,
-  total: 0,
-  agentId: null,
-  safetyCopy: null,
-  canCancel: false,
-  halfDone: false,
-  leftOut: false,
-  skipped: [],
-  problem: null,
-};
 
 // Kept on the disk while an agent's files are being replaced, so a power cut is not forgotten.
 const Replacing = z.object({ agentId: z.string(), name: z.string(), safetyCopy: z.string() }).nullable();
@@ -62,6 +57,8 @@ export class Restorer {
   status: RestoreStatus = idle;
   readonly #services: Services;
   readonly #manager: BackupManager;
+  // The chats of other computers never arrive while a restore shows its own.
+  readonly #turns: Turns;
   readonly #replacing;
   #saying: ReturnType<typeof setTimeout> | null = null;
   #running: Promise<void> | null = null;
@@ -69,7 +66,8 @@ export class Restorer {
   #recovered: Promise<void> = Promise.resolve();
   #cancel = new AbortController();
 
-  constructor(services: Services, manager: BackupManager) {
+  constructor(services: Services, manager: BackupManager, turns: Turns) {
+    this.#turns = turns;
     this.#services = services;
     this.#manager = manager;
     this.#replacing = services.store("backups.replacing", Replacing, (): Replacing => null);
@@ -140,8 +138,10 @@ export class Restorer {
       this.#set({ ...idle, state: "running", name: copy.name, canCancel: true });
       const job: Job = { source, copy, day: body.day, signal: this.#cancel.signal };
       const parent = body.to.kind === "new" ? body.to.parent : "";
-      void this.#manager
-        .whilePaused(() => (over === null ? this.#asNew(job, parent) : this.#over(job, over)))
+      void this.#turns
+        .run(() =>
+          this.#manager.whilePaused(() => (over === null ? this.#asNew(job, parent) : this.#over(job, over))),
+        )
         .catch((error: unknown) => {
           if (error instanceof Stopped) this.#set(idle);
           else this.#set({ ...this.status, state: "failed", canCancel: false, problem: problemOf(error) });

@@ -13,6 +13,7 @@ import {
   type UseBody,
   type UsedAgents,
 } from "../../../shared/protection.ts";
+import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { recordsAround, type ChatArrivals } from "./arrivals.ts";
@@ -97,7 +98,11 @@ export class HomeOfAgents {
     const { program, root } = await (await this.#guard()).spotAt(path);
     const home = homeIn(path, root);
     await mustTakeFiles(home);
-    if (program !== null && !this.#manager.guard.hasPlaceIn(root ?? path)) await this.#manager.addPlace(path);
+    if (program !== null && !this.#manager.guard.hasPlaceIn(root ?? path))
+      await this.#manager.addPlace(path).catch((error: unknown) => {
+        // The place is there under another way to it, which is all that this needs.
+        if (!(error instanceof HttpError) || error.message !== "already-added") throw error;
+      });
     await agentsOf(this.#services).setHome(home);
     await this.#manager.refresh();
     return this.#manager.view();

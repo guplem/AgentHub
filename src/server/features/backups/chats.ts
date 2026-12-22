@@ -76,7 +76,11 @@ async function takeChats(stage: string): Promise<{ chats: Chat[]; unread: string
 }
 
 // The chats that a copy holds. A file that this version cannot read is in `unread`.
-export async function readChats(copy: string): Promise<{ chats: Chat[]; unread: string[] }> {
+export async function readChats(
+  copy: string,
+  // The ids of chats that nobody needs, so their files stay closed.
+  skip: (id: string) => boolean = () => false,
+): Promise<{ chats: Chat[]; unread: string[] }> {
   const folder = join(copy, chatsFolder);
   const chats: Chat[] = [];
   const unread: string[] = [];
@@ -85,6 +89,7 @@ export async function readChats(copy: string): Promise<{ chats: Chat[]; unread: 
     throw error;
   });
   for (const name of names.sort()) {
+    if (skip(name.replace(/\.json$/, ""))) continue;
     const text = await readFile(fullPath(folder, name), "utf8").catch(() => null);
     const chat = text === null ? null : Chat.safeParse(jsonOf(text));
     if (chat?.success === true && name === `${chat.data.id}.json`) chats.push(chat.data);

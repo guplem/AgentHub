@@ -35,6 +35,7 @@ import { usualTimes, type BackupTimes } from "./times.ts";
 import { Restorer } from "./restore.ts";
 import type { Surroundings } from "./guard.ts";
 import { DemoBody } from "./scenes.ts";
+import { Turns } from "./turns.ts";
 import { surroundingsOf } from "./surroundings.ts";
 
 const FakeAnswer = z.object({ login: z.enum(["waiting", "approved", "refused"]) });
@@ -122,11 +123,12 @@ export function createBackupsFeature(
     },
     demo: seedDemoBackups,
     start: async (services) => {
+      const turns = new Turns();
       const manager = new BackupManager(services, times, around(services));
-      const restorer = new Restorer(services, manager);
+      const restorer = new Restorer(services, manager, turns);
       await restorer.recover();
       await manager.start();
-      const arrivals = new ChatArrivals(services, manager);
+      const arrivals = new ChatArrivals(services, manager, turns);
       const home = new HomeOfAgents(services, manager, arrivals);
       const bring = (): void => void arrivals.bring().catch(() => undefined);
       const timer = setInterval(bring, times.arrivalsMs);
@@ -151,7 +153,7 @@ export function createBackupsFeature(
       running.delete(services);
       found?.unsubscribe();
       clearInterval(found?.timer);
-      await found?.arrivals.stop();
+      found?.arrivals.stop();
       await found?.restorer.stop();
       await found?.manager.stop();
     },

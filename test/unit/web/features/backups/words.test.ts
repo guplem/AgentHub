@@ -9,6 +9,7 @@ import {
   folderKey,
   folderName,
   githubKey,
+  homeKey,
   placeKey,
   programName,
 } from "../../../../../src/web/features/backups/words.ts";
@@ -69,7 +70,12 @@ test("shows the copy with the most left", () => {
     state: "copying",
     lastCopyAt: null,
     agents: [],
-    home: { path: "/a", online: null, sameDisk: true },
+    home: {
+      path: "/a",
+      protection: { by: "none", program: null, chatsHere: true },
+      online: null,
+      sameDisk: true,
+    },
     places: [
       place({ copying: { agent: "A", done: 9, total: 10 } }),
       place({ copying: { agent: "B", done: 1, total: 10 } }),
@@ -150,4 +156,17 @@ test("a folder without a backup says whether the backups are off", () => {
   expect(folderKey(about("own-copy", false))).toBe("folder-own");
   expect(folderKey(about("none"))).toBe("folder-none");
   expect(folderKey(about("none", false))).toBe("folder-off");
+});
+
+test("the home of the new agents never looks safer than it is", () => {
+  const home = (kind: Protection["by"], sameDisk = true): Parameters<typeof homeKey>[0] => ({
+    path: "/a",
+    protection: by(kind),
+    online: null,
+    sameDisk,
+  });
+  expect(homeKey(home("copied"))).toBe("homeCopied");
+  expect(homeKey(home("same-disk"))).toBe("homeSameDisk");
+  expect(homeKey(home("none"))).toBe("homeHere");
+  expect(homeKey(home("none", false))).toBe("homeDisk");
 });

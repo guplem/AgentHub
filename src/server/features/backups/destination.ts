@@ -38,6 +38,8 @@ export interface FolderDestinationOptions {
   readonly exclude: () => readonly string[];
   // True for an agent whose files are in the same cloud as this place already, so only its chats go here.
   readonly chatsOnly: (agentId: string) => boolean;
+  // The ids that chats of an agent had on the computers that they came from.
+  readonly earlierIds: (agentId: string, ids: ReadonlySet<string>) => Promise<readonly string[]>;
   // The chats of the agents, asked at each copy. Null while they do not run.
   readonly chats: () => ChatArchive | null;
 }
@@ -107,7 +109,12 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
         }
         done.delete(agent.id);
         const place = await realOf(options.path).catch(() => options.path);
-        const skipped = await copyChats(options.path, agent, { agent: real, place }, scan, signal);
+        const skipped = await copyChats(options.path, agent, {
+          real: { agent: real, place },
+          scan,
+          signal,
+          earlierIds: (ids) => options.earlierIds(agent.id, ids),
+        });
         onCurrent(skipped);
         if (skipped.length === 0) done.set(agent.id, mark);
         return;

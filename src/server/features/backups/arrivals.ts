@@ -1,24 +1,25 @@
 // Brings the chats of an agent that another computer left in a cloud folder. It does so for every
 // agent that is new here, however it was added, and for a while, because the cloud program can still
 // be downloading them. Each chat comes once, so one that the person deletes here stays away.
-import { dirname } from "node:path";
-import { z } from "zod";
+import { readFile, stat } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import type { Agent } from "../../../shared/agents.ts";
-import type { Chat } from "../../../shared/chats.ts";
+import { chatsFolder } from "../../../shared/backups.ts";
+import { Chat } from "../../../shared/chats.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
-import { chatArchive } from "../chats/index.ts";
-import { readChats } from "./chats.ts";
+import { chatArchive, type ChatArchive } from "../chats/index.ts";
+import { arrivedStore } from "./arrived.ts";
+import { jsonOf, readChats } from "./chats.ts";
 import { realOrGiven } from "./guard.ts";
 import type { BackupManager } from "./manager.ts";
 import { foldersIn, residentsIn, type FoundResident } from "./residents.ts";
-import { within } from "./scan.ts";
+import { fullPath, within } from "./scan.ts";
+import { inTime, type Turns } from "./turns.ts";
 
 const forMs = 7 * 24 * 60 * 60_000;
-
-// By agent id: the chats that came, each as "<id in the record>/<chat id>".
-const Arrived = z.record(z.string(), z.array(z.string()));
-type Arrived = z.infer<typeof Arrived>;
+// A turn that has run for this long on another computer does not end any more.
+const deadTurnMs = 24 * 60 * 60_000;
 
 // What the places in and around a cloud folder know. The person may have kept them at its top, in one
 // of its folders, or beside the agent.
@@ -31,9 +32,9 @@ export async function recordsAround(
     places.add(root);
     for (const start of folders)
       for (let at = start; within(root, at) && !samePath(root, at); at = dirname(at)) places.add(at);
-    for (const inside of await foldersIn(root)) places.add(inside);
+    for (const inside of await inTime(foldersIn(root), [])) places.add(inside);
   }
-  const found = (await Promise.all([...places].map(residentsIn))).flat();
+  const found = (await Promise.all([...places].map((place) => inTime(residentsIn(place), [])))).flat();
   return found.sort((a, b) => a.at - b.at);
 }
 
@@ -50,42 +51,57 @@ interface Found {
 }
 
 // Two computers can have gone on in one chat. The longer one holds the other, unless both got
-// something new: then both stay.
-export function withoutTwins(found: readonly Found[]): Chat[] {
+// something new: then both stay, and the second one gets another id. `here` has the chats of the
+// agent on this computer, which stay as they are.
+export function withoutTwins(found: readonly Found[], here: ReadonlyMap<string, Chat> = new Map()): Found[] {
   const kept: Found[] = [];
   for (const next of [...found].sort((a, b) => b.chat.turns.length - a.chat.turns.length)) {
+    const mine = here.get(next.chat.id);
+    if (mine !== undefined && isStartOf(next.chat, mine)) continue;
     const same = kept.filter((each) => each.chat.id === next.chat.id);
     if (!same.some((each) => isStartOf(next.chat, each.chat))) kept.push(next);
   }
-  const used = new Set<string>();
+  const used = new Set(here.keys());
   return kept.map(({ record, chat }) => {
     const first = !used.has(chat.id);
     used.add(chat.id);
-    return first ? chat : { ...chat, id: otherId(chat, record) };
+    return { record, chat: first ? chat : { ...chat, id: otherId(chat, record) } };
   });
 }
+
+interface Waiting {
+  readonly found: readonly Found[];
+  // How many chats cannot be read yet, or are in the middle of a turn.
+  readonly later: number;
+}
+
+const nothing: Waiting = { found: [], later: 0 };
 
 export class ChatArrivals {
   readonly #services: Services;
   readonly #manager: BackupManager;
-  readonly #store;
-  #last: Promise<unknown> = Promise.resolve();
+  readonly #turns: Turns;
+  // The look that has not started yet. Everybody who asks meanwhile shares it.
+  #next: Promise<number> | null = null;
+  #ended = false;
 
-  constructor(services: Services, manager: BackupManager) {
+  constructor(services: Services, manager: BackupManager, turns: Turns) {
     this.#services = services;
     this.#manager = manager;
-    this.#store = services.store("backups.arrived", Arrived, (): Arrived => ({}));
+    this.#turns = turns;
   }
 
-  // Brings what is there now for the agents that are new here. Gives how many chats cannot be read yet.
+  // Brings what is there now for the agents that are new here. Gives how many chats come later.
   bring(): Promise<number> {
-    const next = this.#last.then(() => this.#bringNow());
-    this.#last = next.catch(() => undefined);
-    return next;
+    this.#next ??= this.#turns.run(() => {
+      this.#next = null;
+      return this.#bringNow();
+    });
+    return this.#next;
   }
 
-  async stop(): Promise<void> {
-    await this.#last;
+  stop(): void {
+    this.#ended = true;
   }
 
   async #bringNow(): Promise<number> {
@@ -93,39 +109,83 @@ export class ChatArrivals {
     const fresh = (await agentsOf(this.#services).list()).filter(
       (agent) => now - Date.parse(agent.createdAt) < forMs,
     );
-    let waiting = 0;
-    for (const agent of fresh) waiting += await this.#bringTo(agent).catch(() => 0);
-    return waiting;
+    let later = 0;
+    for (const agent of fresh) if (!this.#ended) later += await this.#bringTo(agent).catch(() => 0);
+    return later;
   }
 
   async #bringTo(agent: Agent): Promise<number> {
     // The chats may start after the backups. The next look brings them.
     const archive = chatArchive(this.#services);
     if (archive === null) return 0;
-    const folder = await realOrGiven(agent.folder);
+    const folder = await inTime(realOrGiven(agent.folder), resolve(agent.folder));
     const { root } = await this.#manager.guard.spotAt(folder);
     const records = await recordsAround(root, [...this.#manager.placePaths, dirname(folder)]);
-    const mine = records.filter((each) => each.id !== agent.id && samePath(each.folder, folder));
-    if (mine.length === 0) return 0;
-    const came = new Set((await this.#store.read())[agent.id]);
-    const { deleted } = await archive.copies(agent.id);
-    const found: (Found & { readonly key: string })[] = [];
-    let waiting = 0;
-    for (const { id: record, chats: copy } of mine) {
-      const read = await readChats(copy).catch(() => null);
-      waiting += read?.unread.length ?? 0;
-      for (const chat of read?.chats ?? []) {
-        const key = `${record}/${chat.id}`;
-        if (!came.has(key) && !deleted.has(chat.id)) found.push({ record, chat, key });
-      }
-    }
-    if (found.length === 0) return waiting;
-    const held = await archive.hold(withoutTwins(found), { agentId: agent.id, folder: agent.folder });
+    const same = records.filter((each) => samePath(each.folder, folder));
+    const others = same.filter((each) => each.id !== agent.id);
+    if (others.length === 0) return 0;
+    const store = arrivedStore(this.#services);
+    const came = (await store.read())[agent.id] ?? {};
+    const copies = await archive.copies(agent.id);
+    // Also what the person deleted on another computer.
+    const deleted = new Set([...copies.deleted, ...same.flatMap((each) => each.deleted)]);
+    const reads = await Promise.all(
+      others.map((record) =>
+        inTime(
+          this.#read(record, (id) => deleted.has(id) || `${record.id}/${id}` in came).catch(() => nothing),
+          nothing,
+        ),
+      ),
+    );
+    const found = reads.flatMap((each) => each.found);
+    const later = reads.reduce((sum, each) => sum + each.later, 0);
+    if (found.length === 0 || this.#ended) return later;
+    const here = await chatsHere(copies, found);
+    const news = withoutTwins(found, here);
+    const held = await archive.hold(
+      news.map((each) => each.chat),
+      { agentId: agent.id, folder: agent.folder },
+    );
     await held.show(agent);
-    await this.#store.update((all) => ({
-      ...all,
-      [agent.id]: [...came, ...found.map(({ key }) => key)],
-    }));
-    return waiting;
+    const shown = found.map(({ record, chat }): [string, string] => {
+      const other = otherId(chat, record);
+      const id = news.some((each) => each.chat.id === other) ? other : chat.id;
+      return [`${record}/${chat.id}`, id];
+    });
+    await store.update((all) => ({ ...all, [agent.id]: { ...came, ...Object.fromEntries(shown) } }));
+    return later;
   }
+
+  async #read(record: FoundResident, skip: (id: string) => boolean): Promise<Waiting> {
+    const { chats, unread } = await readChats(record.chats, skip);
+    const found: Found[] = [];
+    let later = unread.length;
+    for (const chat of chats) {
+      // The answer is still to come on the other computer.
+      if (chat.turns.at(-1)?.state === "running") {
+        const file = await stat(fullPath(join(record.chats, chatsFolder, `${chat.id}.json`)));
+        if (this.#services.now().getTime() - file.mtimeMs < deadTurnMs) {
+          later += 1;
+          continue;
+        }
+      }
+      found.push({ record: record.id, chat });
+    }
+    return { found, later };
+  }
+}
+
+// The chats of the agent on this computer that a found one may continue.
+async function chatsHere(
+  copies: Awaited<ReturnType<ChatArchive["copies"]>>,
+  found: readonly Found[],
+): Promise<Map<string, Chat>> {
+  const here = new Map<string, Chat>();
+  for (const id of new Set(found.map((each) => each.chat.id))) {
+    const path = copies.files.get(id);
+    if (path === undefined) continue;
+    const chat = Chat.safeParse(jsonOf(await readFile(fullPath(path), "utf8")));
+    if (chat.success) here.set(id, chat.data);
+  }
+  return here;
 }

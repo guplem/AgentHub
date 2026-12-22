@@ -84,6 +84,8 @@ export type UsedAgents = z.infer<typeof UsedAgents>;
 // Where the new agents go now.
 export const AgentsHome = z.object({
   path: z.string(),
+  // What would protect a new agent there.
+  protection: Protection,
   online: SyncProgram.nullable(),
   sameDisk: z.boolean(),
 });

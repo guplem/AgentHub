@@ -96,7 +96,7 @@ export class Guard {
       synced: [],
       places: [],
       agents: new Map(),
-      home: { path: data, online: null, sameDisk: true },
+      home: { path: data, protection: unprotected, online: null, sameDisk: true },
     };
     this.#computer = computer;
   }
@@ -126,12 +126,18 @@ export class Guard {
       }),
     );
     const { program, sameDisk } = await this.#spotAt(home, synced);
+    const picked = enabled ? spots.map((place) => place.spot).filter(({ kind }) => kind !== "computer") : [];
+    const protection = protectionOf(await this.#agentSpot(home, synced), {
+      windows,
+      synced,
+      places: picked,
+    });
     this.#known = {
       found,
       synced,
       places: spots,
       agents: new Map(known),
-      home: { path: home, online: program, sameDisk },
+      home: { path: home, protection, online: program, sameDisk },
     };
   }
 

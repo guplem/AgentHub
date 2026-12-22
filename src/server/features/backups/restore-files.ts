@@ -1,10 +1,25 @@
 // The small steps of a restore on the disk, and what a failure of one means for the person.
 import { rm, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import type { RestoreProblem } from "../../../shared/backups.ts";
+import type { RestoreProblem, RestoreStatus } from "../../../shared/backups.ts";
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { AgentFailure, codeOf, PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
+
+// No restore runs, and none ended.
+export const idle: RestoreStatus = {
+  state: "idle",
+  name: "",
+  done: 0,
+  total: 0,
+  agentId: null,
+  safetyCopy: null,
+  canCancel: false,
+  halfDone: false,
+  leftOut: false,
+  skipped: [],
+  problem: null,
+};
 
 export class RestoreFailure extends Error {
   constructor(readonly reason: RestoreProblem) {
