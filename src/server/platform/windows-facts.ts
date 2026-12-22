@@ -45,9 +45,10 @@ export async function readWindowsFacts(run: RunCommand = runCommand): Promise<Wi
 }
 
 const fixed = 3;
+const doubtfulDisk = "fixed?";
 
-// Which disk holds a path. Two letters can be two parts of one disk. When Windows does not tell the
-// disk of each fixed drive, all of them count as one: a copy must not look safer than it is.
+// Which disk holds a path. Two letters can be two parts of one disk. A fixed drive whose disk
+// Windows does not tell gives `doubtfulDisk`. Null when nothing tells.
 export function windowsDiskOf(path: string, facts: WindowsFacts): string | null {
   const { root } = win32.parse(path);
   if (root.startsWith("\\\\")) return `network:${root.toLowerCase()}`;
@@ -55,7 +56,15 @@ export function windowsDiskOf(path: string, facts: WindowsFacts): string | null 
   if (!/^[A-Z]:$/.test(letter)) return null;
   const drive = facts.drives.find((each) => each.letter.toUpperCase() === letter);
   if (drive === undefined) return null;
-  if (drive.type !== fixed) return drive.disks[0] ?? letter;
-  const known = facts.drives.every((each) => each.type !== fixed || each.disks.length > 0);
-  return known ? (drive.disks[0] ?? "fixed") : "fixed";
+  const [disk] = drive.disks;
+  if (drive.type !== fixed) return `out:${disk ?? letter}`;
+  return disk === undefined ? doubtfulDisk : `disk:${disk}`;
+}
+
+// True when two disks are one, or may be. A drive that can be taken out, or is on the network, is
+// never the fixed disk of the computer.
+export function mayBeOneDisk(a: string | null, b: string | null): boolean {
+  if (a === null || b === null || a === b) return true;
+  const doubt = a === doubtfulDisk || b === doubtfulDisk;
+  return doubt && [a, b].every((disk) => disk === doubtfulDisk || disk.startsWith("disk:"));
 }

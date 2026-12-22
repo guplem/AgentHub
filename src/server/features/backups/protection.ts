@@ -1,6 +1,7 @@
 // Which copies an agent gets, and what protects it, from the places on the disk. Pure rules: every
 // path here is real and absolute, in the form of the system that `windows` names.
 import { posix, win32 } from "node:path";
+import { mayBeOneDisk } from "../../platform/windows-facts.ts";
 import type { Protection, SyncProgram } from "../../../shared/protection.ts";
 
 // A folder that a program keeps online.
@@ -77,7 +78,7 @@ export function isElsewhere(agent: AgentSpot, place: PlaceSpot, around: Surround
   if (place.kind === "computer") return false;
   if (place.kind === "github") return true;
   if (syncedRootOf(place.path, around.synced, around.windows) !== null) return true;
-  return agent.disk !== null && place.disk !== null && agent.disk !== place.disk;
+  return !mayBeOneDisk(agent.disk, place.disk);
 }
 
 export function protectionOf(agent: AgentSpot, around: Surrounding): Protection {

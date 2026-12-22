@@ -18,6 +18,7 @@ import {
 import { remember } from "../../../../src/server/features/backups/surroundings.ts";
 import { mountOf, parseMounts } from "../../../../src/server/platform/mounts.ts";
 import {
+  mayBeOneDisk,
   parseFacts,
   readWindowsFacts,
   windowsDiskOf,
@@ -114,7 +115,7 @@ test("Windows: two letters of one disk are one disk, and a network folder is ano
   const disk = (path: string): string | null => windowsDiskOf(path, facts);
   expect(disk("c:\\Users")).toBe(disk("D:\\Copias"));
   expect(disk("E:\\")).not.toBe(disk("C:\\"));
-  expect(disk("Z:\\Ana")).toBe("Z:");
+  expect(disk("Z:\\Ana")).toBe("out:Z:");
   expect(disk("\\\\NAS\\ana\\x")).toBe("network:\\\\nas\\ana\\");
   // Windows does not tell the disk of D:, so it may be the one of C:.
   const bare = parseFacts(
@@ -123,11 +124,17 @@ test("Windows: two letters of one disk are one disk, and a network folder is ano
         { letter: "C:", type: 3, disks: ["Disk #0"] },
         { letter: "D:", type: 3, disks: [] },
         { letter: "E:", type: 2, disks: [] },
+        { letter: "F:", type: 3, disks: ["Disk #1"] },
       ],
     }),
   );
-  expect(windowsDiskOf("D:\\x", bare)).toBe(windowsDiskOf("C:\\x", bare));
-  expect(windowsDiskOf("E:\\x", bare)).toBe("E:");
+  const may = (a: string, b: string): boolean =>
+    mayBeOneDisk(windowsDiskOf(`${a}\\x`, bare), windowsDiskOf(`${b}\\x`, bare));
+  expect(may("C:", "D:")).toBe(true);
+  expect(may("D:", "E:")).toBe(false);
+  // The drive that Google Drive makes has no disk. It says nothing about the others.
+  expect(may("C:", "F:")).toBe(false);
+  expect(may("C:", "Q:")).toBe(true);
   expect(windowsDiskOf("Q:\\x", bare)).toBeNull();
   expect(() => parseFacts("nonsense")).toThrow();
 });
@@ -159,7 +166,9 @@ test("a Google Drive that is not there yet is unknown, and another disk with its
   const facts = windows({ driveFs: [JSON.stringify(settings)] });
   const drive = async (): Promise<unknown> => (await windowsClouds({}, facts))["google-drive"];
   expect(await drive()).toBeNull();
-  await mkdir(join(mount, "Fotos"), { recursive: true });
+  await mkdir(mount);
+  expect(await drive()).toBeNull();
+  await mkdir(join(mount, "Fotos"));
   expect(await drive()).toEqual([]);
   await mkdir(join(mount, "La meva unitat"));
   expect(await drive()).toEqual([join(mount, "La meva unitat"), join(mount, "Fotos")]);
@@ -172,6 +181,8 @@ test.if(process.platform === "linux")(
     const mine = async (...running: string[]): Promise<unknown> =>
       (await linuxClouds(root, () => Promise.resolve(running))).onedrive;
     expect(await mine("onedrive")).toEqual([]);
+    // Nothing is mounted now, which says nothing about later.
+    expect((await linuxClouds(root, () => Promise.resolve([])))["google-drive"]).toBeNull();
     await writeFile(join(root, ".config", "onedrive", "refresh_token"), "x");
     expect(await mine("onedrive")).toEqual([join(root, "OneDrive")]);
     expect(await mine("bash")).toBeNull();

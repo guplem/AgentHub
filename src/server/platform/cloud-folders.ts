@@ -136,6 +136,7 @@ async function streamedDrives(facts: WindowsFacts): Promise<string[]> {
   for (const mount of facts.driveFs.flatMap(driveMounts)) {
     // Throws while the drive is not there yet: nobody can tell then.
     const names = await readdir(mount);
+    if (names.length === 0) throw new Error("Google Drive has not filled its drive yet.");
     if (isDrive(names)) found.push(...driveFolders(names).map((name) => join(mount, name)));
   }
   return found;
@@ -169,6 +170,9 @@ export async function windowsClouds(env: Env, facts: WindowsFacts): Promise<Clou
   };
 }
 
+// A folder that is not mounted now may only be late.
+const orUnknown = (paths: string[]): string[] | null => (paths.length === 0 ? null : paths);
+
 const runningOnLinux = async (): Promise<string[]> => {
   const names = (await readdir("/proc")).filter((name) => /^\d+$/.test(name));
   const found = await Promise.all(
@@ -195,9 +199,13 @@ export async function linuxClouds(
     return signedIn ? [oneDriveSyncDir((await text(join(settings, "config"))) ?? "", home)] : [];
   });
   return {
-    // Something that is mounted runs.
-    "google-drive": mounts("google-drive"),
-    onedrive: mounts("onedrive").length > 0 ? [...mounts("onedrive"), ...(oneDrive ?? [])] : oneDrive,
+    "google-drive": orUnknown(mounts("google-drive")),
+    onedrive:
+      mounts("onedrive").length > 0
+        ? [...mounts("onedrive"), ...(oneDrive ?? [])]
+        : names.includes("onedrive")
+          ? oneDrive
+          : null,
     dropbox: await ask(names.includes("dropbox"), async () =>
       dropboxPaths((await text(join(home, ".dropbox", "info.json"))) ?? "{}"),
     ),
