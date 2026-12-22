@@ -12,6 +12,8 @@ import { LoginPart } from "./LoginPart.tsx";
 export interface EngineSetupProps {
   readonly engine: EngineInfo;
   readonly defaultEngine: EngineName | null;
+  // True for the AI that the agents use, also when nobody chose it.
+  readonly used?: boolean;
   readonly onReady?: () => void;
   // False where the page shows the logo already.
   readonly logo?: boolean;
@@ -26,6 +28,7 @@ const order = ["install", "login", "check"] as const;
 export function EngineSetup({
   engine,
   defaultEngine,
+  used = false,
   onReady,
   other,
   logo = true,
@@ -46,6 +49,7 @@ export function EngineSetup({
           <CheckPart
             engine={engine}
             defaultEngine={defaultEngine}
+            used={used}
             {...(onReady === undefined ? {} : { onReady })}
           />
         )}
