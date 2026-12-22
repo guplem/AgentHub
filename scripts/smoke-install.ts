@@ -10,7 +10,7 @@ import { startTerminal } from "../src/server/platform/terminal.ts";
 import { assetNameFor, checksumsText, sha256Hex } from "../src/server/platform/release-files.ts";
 import { hostTarget } from "./lib/build-args.ts";
 import { entrySmoke, SmokeFailure } from "./lib/smoke-entry.ts";
-import { checkMacGone, macSmoke } from "./lib/smoke-mac.ts";
+import { checkMacGone, macSmoke, macUpdate } from "./lib/smoke-mac.ts";
 
 const windows = process.platform === "win32";
 const mac = process.platform === "darwin";
@@ -136,9 +136,10 @@ function expectIn(text: string, part: string, step: string): void {
 
 // Agent Hub looks for updates by itself after a minute. The real release on GitHub is newer than
 // a small test version, so any Agent Hub that this setting does not reach would replace the program in
-// the middle of the test. No real release is newer than these two versions.
+// the middle of the test. No real release is newer than these versions.
 const firstVersion = "999.0.1";
 const secondVersion = "999.0.2";
+const thirdVersion = "999.0.3";
 function turnOffAutomaticUpdates(): void {
   const state = join(home, "state");
   mkdirSync(state, { recursive: true });
@@ -181,6 +182,12 @@ async function smoke(): Promise<void> {
   expectIn(update.out, `updated to ${secondVersion}`, "the update");
   expectIn(run([installed, "version"]).out, secondVersion, "the version after the update");
   await entry.makesItself(file);
+  if (mac)
+    await macUpdate(
+      { installed, home, env },
+      { AGENTHUB_RELEASE_DIR: release(thirdVersion, true), AGENTHUB_RELEASE_PUBLIC_KEY: publicKey },
+      thirdVersion,
+    );
 
   const uninstall = windows
     ? run([

@@ -3,7 +3,7 @@
 import { readConfig, type AppConfig } from "../config.ts";
 import { hasSystemdUnit, systemdUnitName } from "../platform/autostart.ts";
 import { startSupervisorInBackground } from "../platform/background.ts";
-import { hasLaunchAgent, launchctlCommands } from "../platform/launchd.ts";
+import { hasLaunchAgent, launchctlCommands, programPath } from "../platform/launchd.ts";
 import { isLockFresh, runningInstancePid } from "../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../platform/local-server.ts";
 import { readStartProblem } from "../platform/start-problem.ts";
@@ -13,6 +13,7 @@ import type { DesktopStatus } from "../../shared/desktop.ts";
 import type { CliContext } from "./command.ts";
 
 const pollMs = 250;
+const loadAttempts = 8;
 // A first start on a slow computer, with an antivirus that checks the new program, takes a while.
 const startWaitMs = 90_000;
 // The supervisor's own stop of the server is bounded by 15 s, then a hard stop.
@@ -108,12 +109,21 @@ async function launchSupervisor(context: CliContext): Promise<boolean> {
     return (await system.spawn(command, { detached: false, env })) === 0;
   }
   if (hasAgent(context)) {
-    const { start, load } = launchctlCommands(system.userHome);
-    for (const command of [start, load])
-      if ((await system.spawn(command, { detached: false, env })) === 0) return true;
+    // Nothing runs now. launchd forgets what it holds from before, so that a changed entry counts. It
+    // needs a moment for that, and refuses the entry meanwhile.
+    const { unload, load, start } = launchctlCommands(system.userHome);
+    await system.spawn(unload, { detached: false, env });
+    for (let attempt = 0; attempt < loadAttempts; attempt += 1) {
+      if ((await system.spawn(load, { detached: false, env })) === 0) return true;
+      await system.sleep(pollMs);
+    }
+    if ((await system.spawn(start, { detached: false, env })) === 0) return true;
     // Such as over SSH, with nobody signed in at the screen.
   }
-  return startSupervisorInBackground(system.self, system.platform, env, system.spawn);
+  // An app that Spotlight opens gets only the folders of the system.
+  const full =
+    system.platform === "darwin" ? { ...env, PATH: programPath(env["PATH"] ?? "", system.userHome) } : env;
+  return startSupervisorInBackground(system.self, system.platform, full, system.spawn);
 }
 
 // Starts Agent Hub in the background with no window. A supervisor that runs already, maybe

@@ -33,12 +33,16 @@ const programFolders = (userHome: string): string[] => [
   "/sbin",
 ];
 
+// The PATH of the person, with those folders at its end.
+export const programPath = (path: string, userHome: string): string =>
+  servicePath([path, ...programFolders(userHome)].join(":"));
+
 // The entry. It passes on what chooses the data home, the port and the language, so that the start at
 // sign-in finds the same Agent Hub as the Terminal. `Interactive`: launchd slows other jobs down.
 export function launchAgent(self: readonly string[], env: Env, userHome: string): string {
   const variables: [string, string][] = [
     [launchdVariable, "1"],
-    ["PATH", servicePath([env["PATH"] ?? "", ...programFolders(userHome)].join(":"))],
+    ["PATH", programPath(env["PATH"] ?? "", userHome)],
   ];
   for (const name of ["AGENTHUB_HOME", "AGENTHUB_PORT", "AGENTHUB_LANG", "XDG_CONFIG_HOME", "LANG"]) {
     const value = env[name];
@@ -85,7 +89,7 @@ export function launchctlCommands(
 ): {
   // Loads the entry, which also starts it.
   readonly load: string[];
-  // Starts an entry that is loaded, such as after a Quit.
+  // Starts an entry that is loaded.
   readonly start: string[];
   readonly allow: string[];
   // Ends with 0 when the entry is switched off for this person.

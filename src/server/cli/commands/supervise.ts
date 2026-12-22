@@ -18,6 +18,7 @@ import { readStartProblem } from "../../platform/start-problem.ts";
 import type { TrayPhase } from "../../platform/tray/view.ts";
 import { agenthubHome, agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
+import { orphanLook, stopOrphan } from "../orphan.ts";
 import { startSupervisorTray } from "../supervise-tray.ts";
 
 // How long the server gets to stop by itself before a hard stop.
@@ -202,6 +203,8 @@ async function supervise(context: CliContext): Promise<number> {
     return exitCodes.secondInstance;
   }
   try {
+    if (isLaunchd(context) && (await stopOrphan(orphanLook(context))))
+      log.line("The server of a supervisor that crashed stopped.");
     const code = await superviseUntilDone(context, log);
     log.line(`The supervisor ends with code ${String(code)}.`);
     if (code !== exitCodes.restart) return code;

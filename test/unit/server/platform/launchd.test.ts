@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { exitCodes } from "../../../../src/server/platform/exit-codes.ts";
-import { launchAgent, launchAgentPath, launchdExitCode } from "../../../../src/server/platform/launchd.ts";
+import {
+  launchAgent,
+  launchAgentPath,
+  launchdExitCode,
+  programPath,
+} from "../../../../src/server/platform/launchd.ts";
 
 test("the entry runs the supervisor at sign-in and starts it again only after an error", () => {
   const text = launchAgent(["/Users/ana/.local/bin/agenthub"], { PATH: "/usr/bin:/bin" }, "/Users/ana");
@@ -20,6 +25,12 @@ test("the short PATH of a sign-in gets the folders where programs are", () => {
   expect(path).toContain("/Users/ana/.local/bin");
   expect(path).toContain("/opt/homebrew/bin");
   expect(new Set(path).size).toBe(path.length);
+});
+
+test("a start with no LaunchAgent finds the same programs", () => {
+  const path = programPath("/usr/bin:/bin", "/Users/ana").split(":");
+  expect(path).toContain("/opt/homebrew/bin");
+  expect(path[0]).toBe("/usr/bin");
 });
 
 test("a value with special characters stays one value", () => {

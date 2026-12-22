@@ -82,6 +82,10 @@ test("on a Mac, install writes the LaunchAgent and launchd starts Agent Hub", as
   expect(readFileSync(file, "utf8")).toContain("<string>/opt/agenthub/agenthub</string>");
   expect(commands.some((line) => /^launchctl bootstrap gui\/\d+ .*agenthub\.plist$/.test(line))).toBe(true);
   expect(commands).not.toContain("/opt/agenthub/agenthub supervise");
+  // An entry that launchd holds from before goes first, so that a new port or program counts at once.
+  const steps = commands.map((line) => line.split(" ")[1]);
+  expect(steps.indexOf("bootout")).toBeLessThan(steps.indexOf("bootstrap"));
+  expect(steps).toContain("bootout");
   expect(result.out).toContain("running at");
   expect(result.code).toBe(0);
 

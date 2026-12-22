@@ -76,12 +76,11 @@ export async function macSmoke({ installed, home, env }: Installed): Promise<voi
     const pid = (await status())?.pid ?? server;
     return pid !== server;
   });
-  // Both at once: a server that lost its supervisor goes on by itself.
+  // The supervisor alone: its server stays behind, and the new supervisor has to take over.
   process.kill(first, "SIGKILL");
-  process.kill((await status())?.pid ?? 0, "SIGKILL");
   await until("launchd starts the supervisor again after a crash", async () => {
     const now = supervisorPid();
-    return now > 0 && now !== first && (await isUp());
+    return now > 0 && now !== first && (await status())?.supervised === true;
   });
   await until("only one icon is left", () => run(["pgrep", "-x", "osascript"]).out.split("\n").length === 1);
 
@@ -100,6 +99,40 @@ export async function macSmoke({ installed, home, env }: Installed): Promise<voi
   run([installed, "restart"], env);
   await until("it lets go when Agent Hub ends", () => awake.exitCode !== null);
   await until("Agent Hub is back after a restart", isUp);
+}
+
+// Agent Hub updates itself while launchd runs it. launchd gives its jobs the variables of the session.
+export async function macUpdate(
+  { installed, home, env }: Installed,
+  release: Readonly<Record<string, string>>,
+  version: string,
+): Promise<void> {
+  const status = (): ReturnType<typeof readLocalStatus> =>
+    readLocalStatus(readStoredPort(join(home, "state", "port.json")) ?? 0);
+  const until = async (what: string, look: () => Promise<boolean>): Promise<void> => {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      if (await look()) {
+        check(true, what);
+        return;
+      }
+      await Bun.sleep(500);
+    }
+    throw new SmokeFailure(`${what}: not in a minute`);
+  };
+  try {
+    for (const [name, value] of Object.entries(release)) run(["launchctl", "setenv", name, value]);
+    run([installed, "stop"], env);
+    run([installed, "start"], env);
+    const before = supervisorPid();
+    check(before > 0 && (await status()) !== null, "launchd runs Agent Hub before the update");
+    console.log(run([installed, "update"], env).out);
+    await until("the new version runs", async () => (await status())?.version === version);
+    await until("launchd runs a new supervisor after the update", () =>
+      Promise.resolve(supervisorPid() > 0 && supervisorPid() !== before),
+    );
+  } finally {
+    for (const name of Object.keys(release)) run(["launchctl", "unsetenv", name]);
+  }
 }
 
 export function checkMacGone(): void {
