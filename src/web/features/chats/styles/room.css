@@ -1,3 +1,8 @@
+/* The box to write, with the skills above it, stays free of the short messages. */
+:root:has(.chats-room) {
+  --toasts-bottom: calc(132px + env(safe-area-inset-bottom));
+}
+
 /* One conversation: it covers the whole screen on a phone, and fills the agent page on a wide one. */
 .chats-room {
   position: fixed;

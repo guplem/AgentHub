@@ -1,4 +1,10 @@
 /* The frame: a phone layout first (top bar, page, bottom tab bar), then a side bar on wide screens. */
+@media (max-width: 899px) {
+  :root {
+    --toasts-bottom: calc(73px + env(safe-area-inset-bottom));
+  }
+}
+
 .shell {
   min-height: 100dvh;
   display: grid;

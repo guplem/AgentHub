@@ -1,6 +1,8 @@
+/* `--toasts-bottom` is what stands at the bottom of the screen: the tab bar on a phone, or the box to
+   write of a chat. The messages show above it. */
 .ui-toasts {
   position: fixed;
-  inset: auto var(--space-4) var(--space-6) var(--space-4);
+  inset: auto var(--space-4) calc(var(--toasts-bottom, 0px) + var(--space-4)) var(--space-4);
   width: auto;
   height: auto;
   margin: 0;

@@ -34,3 +34,27 @@ test("an error shown from an open dialog can be read and closed", async ({ page 
   await expect(toast).toBeHidden();
   await expect(page.getByRole("dialog")).toBeVisible();
 });
+
+test("on a phone, a message covers neither the tab bar nor the box to write", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto("/kit");
+  await page.getByRole("button", { name: "Show error" }).click();
+  const toast = page.locator(".ui-toast--error");
+  const bottom = async (): Promise<number> => {
+    const box = await toast.boundingBox();
+    return box === null ? Infinity : box.y + box.height;
+  };
+  const tabs = await page.getByRole("navigation").boundingBox();
+  // It slides in from below.
+  await expect.poll(bottom).toBeLessThanOrEqual(tabs?.y ?? 0);
+  // In a chat, the place of the messages is above the box to write.
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Knot bracelets/ }).click();
+  await page.getByRole("button", { name: "New chat" }).click();
+  const box = await page.getByRole("textbox", { name: "Write to your agent" }).boundingBox();
+  const room = await page
+    .locator(".ui-toasts")
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).bottom));
+  expect(844 - room).toBeLessThanOrEqual(box?.y ?? 0);
+  await page.close();
+});
