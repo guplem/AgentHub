@@ -38,6 +38,7 @@ function fakeSystem(
     const starts =
       command.join(" ").includes("Start-Process") ||
       command.join(" ") === "systemctl --user start agenthub.service" ||
+      (command[1] === "bootstrap" && answers(command) === 0) ||
       command.join(" ") === "/opt/agenthub/agenthub supervise";
     if (starts) servers.push(startCli(["run"], env()));
     return Promise.resolve(answers(command));
@@ -71,6 +72,50 @@ test("on Linux, install writes the unit, enables it, keeps the port, and starts 
   expect(commands).toContain("systemctl --user disable agenthub.service");
   expect(existsSync(unit)).toBe(false);
   expect((await cli(["service", "status"], env(), system)).out).toContain("does not start by itself");
+});
+
+test("on a Mac, install writes the LaunchAgent and launchd starts Agent Hub", async () => {
+  // Nothing is loaded yet, so the first start loads the file.
+  const { commands, system } = fakeSystem("darwin", (command) => (command[1] === "kickstart" ? 113 : 0));
+  const result = await cli(["service", "install"], env(), system);
+  const file = join(home, "Library", "LaunchAgents", "com.triunitystudios.agenthub.plist");
+  expect(readFileSync(file, "utf8")).toContain("<string>/opt/agenthub/agenthub</string>");
+  expect(commands.some((line) => /^launchctl bootstrap gui\/\d+ .*agenthub\.plist$/.test(line))).toBe(true);
+  expect(commands).not.toContain("/opt/agenthub/agenthub supervise");
+  // An entry that launchd holds from before goes first, so that a new port or program counts at once.
+  const steps = commands.map((line) => line.split(" ")[1]);
+  expect(steps.indexOf("bootout")).toBeLessThan(steps.indexOf("bootstrap"));
+  expect(steps).toContain("bootout");
+  expect(result.out).toContain("running at");
+  expect(result.code).toBe(0);
+
+  await cli(["service", "remove"], env(), system);
+  expect(existsSync(file)).toBe(false);
+  expect(commands.at(-1)).toMatch(/^launchctl bootout gui\/\d+\/com\.triunitystudios\.agenthub$/);
+});
+
+test("on a slow Mac, a start that takes its time is never thrown away", async () => {
+  const { commands, system } = fakeSystem("darwin");
+  // The first load only starts slowly: nothing holds a lock yet, and the wait asks again.
+  let loads = 0;
+  const spawn: System["spawn"] = (command, options) => {
+    if (command[1] === "bootstrap" && (loads += 1) === 1) {
+      commands.push(command.join(" "));
+      return Promise.resolve(0);
+    }
+    if (command[1] === "kickstart") return Promise.resolve(1);
+    return system.spawn!(command, options);
+  };
+  const result = await cli(["service", "install"], env(), { ...system, spawn });
+  expect(result.out).toContain("running at");
+  expect(commands.filter((line) => line.startsWith("launchctl bootout"))).toHaveLength(1);
+});
+
+test("on a Mac where launchd does not answer, Agent Hub still starts", async () => {
+  const { commands, system } = fakeSystem("darwin", (command) => (command[0] === "launchctl" ? 1 : 0));
+  const result = await cli(["service", "install"], env(), system);
+  expect(commands).toContain("/opt/agenthub/agenthub supervise");
+  expect(result.out).toContain("running at");
 });
 
 test("on Linux, a refused linger says what an administrator can do, and the install goes on", async () => {

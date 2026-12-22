@@ -6,7 +6,12 @@ import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exitCodes } from "../../../src/server/platform/exit-codes.ts";
-import { checksumsText, sha256Hex } from "../../../src/server/platform/release-files.ts";
+import {
+  checksumsText,
+  macosAssets,
+  releaseAssets,
+  sha256Hex,
+} from "../../../src/server/platform/release-files.ts";
 
 export const languages = ["en", "es", "ca"] as const;
 export type Language = (typeof languages)[number];
@@ -41,7 +46,7 @@ export function shellTexts(name: string): Texts {
   return texts;
 }
 
-export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | Ending;
+export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | "no-mac" | Ending;
 // A release that arrives well, and whose program ends `service install` in this way.
 export type Ending = "not-saved" | "not-stopped" | "port-taken" | "second-try" | "second-not-saved";
 
@@ -66,23 +71,30 @@ exit 0
 `;
 
 /** A release on a local address. The path picks how well it answers: `<address>/<mode>`. */
-export async function serveRelease(): Promise<{ readonly address: string; readonly stop: () => void }> {
+export async function serveRelease(): Promise<{
+  readonly address: string;
+  readonly stop: () => void;
+  // The names of the files that a script asked for.
+  readonly asked: () => readonly string[];
+}> {
+  const asked: string[] = [];
   const release = (mode: string): Uint8Array => {
     const file = new Uint8Array(3_000_000);
     file.set(new TextEncoder().encode(program(mode in endings ? endings[mode as Ending] : [0, 0])));
     return file;
   };
-  const assets = ["agenthub-linux-x64", "agenthub-linux-arm64", "agenthub-windows-x64.exe"];
-  const sums = (hash: string): string =>
+  const assets = [...releaseAssets, ...macosAssets];
+  const sums = (hash: string, names: readonly string[] = assets): string =>
     checksumsText(
       "9.9.9",
-      assets.map((name) => ({ name, sha256: hash })),
+      names.map((name) => ({ name, sha256: hash })),
     );
   // A plain socket, because a download that breaks off must still tell its whole length first.
   const server = createServer((socket) => {
     socket.on("error", () => undefined);
     socket.once("data", (request) => {
       const [, mode, name] = (/^GET (\S+)/.exec(request.toString())?.[1] ?? "").split("/");
+      asked.push(name ?? "");
       const file = release(mode ?? "");
       const send = (status: string, body: Uint8Array, length = body.length): void => {
         socket.write(`HTTP/1.1 ${status}\r\nContent-Length: ${length}\r\nConnection: close\r\n\r\n`);
@@ -91,6 +103,9 @@ export async function serveRelease(): Promise<{ readonly address: string; readon
         else socket.end(body);
       };
       if (mode === "gone") send("404 Not Found", Buffer.from("Not found"));
+      else if (mode === "no-mac")
+        if (name === "SHA256SUMS") send("200 OK", Buffer.from(sums(sha256Hex(file), releaseAssets)));
+        else send("404 Not Found", Buffer.from("Not found"));
       else if (name === "SHA256SUMS")
         send("200 OK", Buffer.from(sums(mode === "damaged" ? "0".repeat(64) : sha256Hex(file))));
       else if (mode === "cut" || mode === "slow")
@@ -103,6 +118,7 @@ export async function serveRelease(): Promise<{ readonly address: string; readon
   return {
     address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     stop: () => void server.close(),
+    asked: () => asked,
   };
 }
 
@@ -128,6 +144,22 @@ export function personEnvironment(from: string, language: Language): Record<stri
     AGENTHUB_INSTALL_FROM: from,
     AGENTHUB_INSTALL_NO_OPEN: "1",
   };
+}
+
+/** Makes the programs that tell the system answer as a Mac does. */
+export function asMac(env: Record<string, string>, version: string, language = "en-US"): void {
+  const bin = join(env["HOME"]!, "mac-bin");
+  mkdirSync(bin, { recursive: true });
+  const answers: Readonly<Record<string, string>> = {
+    // An Intel Terminal on an Apple chip says x86_64, and `sysctl` tells the chip.
+    uname: 'case "$1" in -s) echo Darwin ;; *) echo x86_64 ;; esac',
+    sysctl: "echo 1",
+    sw_vers: `echo ${version}`,
+    defaults: `printf '(\\n    "%s",\\n    "en-US"\\n)\\n' ${language}`,
+  };
+  for (const [name, answer] of Object.entries(answers))
+    writeFileSync(join(bin, name), `#!/bin/sh\n${answer}\n`, { mode: 0o755 });
+  env["PATH"] = `${bin}:${env["PATH"] ?? ""}`;
 }
 
 /** Runs a command with its output in a pipe, as the CI does. */

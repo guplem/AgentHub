@@ -1,7 +1,7 @@
 import { defineMessages } from "../texts.ts";
 
 // Windows refuses a tooltip longer than 63 characters, "Agent Hub: " included: keep each state
-// short, and say the next step.
+// short, and say the next step. A name with `Menu` is for the menu bar of a Mac.
 export const messages = defineMessages({
   en: {
     starting: "Starting…",
@@ -14,6 +14,11 @@ export const messages = defineMessages({
     failedSettings: "Stopped on an error. Right-click, then Restart",
     notAnswering: "Not answering. Right-click, then Restart",
     stopped: "Stopped",
+    runningMenu: "Ready",
+    needsYouMenu: "An agent needs you",
+    portTakenMenu: "Another program uses its address",
+    failedMenu: "Stopped on an error",
+    notAnsweringMenu: "Not answering",
     open: "Open Agent Hub",
     restart: "Restart",
     usePort: "Use another address",
@@ -30,6 +35,11 @@ export const messages = defineMessages({
     failedSettings: "Detenido por un error. Clic derecho, Reiniciar",
     notAnswering: "No responde. Clic derecho, Reiniciar",
     stopped: "Detenido",
+    runningMenu: "Listo",
+    needsYouMenu: "Un agente te necesita",
+    portTakenMenu: "Otro programa usa su dirección",
+    failedMenu: "Detenido por un error",
+    notAnsweringMenu: "No responde",
     open: "Abrir Agent Hub",
     restart: "Reiniciar",
     usePort: "Usar otra dirección",
@@ -46,6 +56,11 @@ export const messages = defineMessages({
     failedSettings: "Aturat per un error. Clic dret, Reinicia",
     notAnswering: "No respon. Clic dret, Reinicia",
     stopped: "Aturat",
+    runningMenu: "A punt",
+    needsYouMenu: "Un agent et necessita",
+    portTakenMenu: "Un altre programa usa la seva adreça",
+    failedMenu: "Aturat per un error",
+    notAnsweringMenu: "No respon",
     open: "Obre Agent Hub",
     restart: "Reinicia",
     usePort: "Fes servir una altra adreça",

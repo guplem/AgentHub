@@ -31,6 +31,7 @@ export const messages = defineMessages({
     keepAwake: "Keep this computer awake",
     keepAwakeText:
       "The computer does not go to sleep by itself, so your agents answer you on your phone. The screen can still turn off.",
+    keepAwakeLid: "On a laptop, leave the lid open.",
     keepAwakeMissing:
       "Agent Hub cannot keep this computer awake. Turn off sleep in the computer's own settings.",
     onlyHere: "You can change this on the computer where Agent Hub runs.",
@@ -85,6 +86,7 @@ export const messages = defineMessages({
     keepAwake: "Mantener este ordenador despierto",
     keepAwakeText:
       "El ordenador no entra en reposo solo, y así tus agentes te responden en el móvil. La pantalla sí puede apagarse.",
+    keepAwakeLid: "En un portátil, deja la tapa abierta.",
     keepAwakeMissing:
       "Agent Hub no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador.",
     onlyHere: "Puedes cambiarlo en el ordenador donde funciona Agent Hub.",
@@ -140,6 +142,7 @@ export const messages = defineMessages({
     keepAwake: "Mantén aquest ordinador despert",
     keepAwakeText:
       "L'ordinador no entra en repòs tot sol, i així els teus agents et responen al mòbil. La pantalla sí que es pot apagar.",
+    keepAwakeLid: "En un portàtil, deixa la tapa oberta.",
     keepAwakeMissing:
       "Agent Hub no pot evitar que aquest ordinador s'adormi. Desactiva la suspensió a la configuració de l'ordinador.",
     onlyHere: "Ho pots canviar a l'ordinador on funciona Agent Hub.",

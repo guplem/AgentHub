@@ -42,9 +42,9 @@ test("a release signed with the key is read, and only a higher version counts as
   writeRelease(releases, "1.2.4", { "agenthub-linux-x64": "new program" });
   const check = await checkRelease(source());
   expect(check.version).toBe("1.2.4");
-  expect(isUpdate(check, "1.2.3")).toBe(true);
-  expect(isUpdate(check, "1.2.4")).toBe(false);
-  expect(isUpdate(check, "1.10.0")).toBe(false);
+  expect(isUpdate(check, "1.2.3", "linux", "x64")).toBe(true);
+  expect(isUpdate(check, "1.2.4", "linux", "x64")).toBe(false);
+  expect(isUpdate(check, "1.10.0", "linux", "x64")).toBe(false);
 });
 
 test("a release signed with another key is refused", async () => {
@@ -138,3 +138,23 @@ test("the new files of earlier failed tries go, and a person's own files stay", 
     "agenthub.new-notes",
   ]);
 });
+
+// The Mac files can miss one release. That is no failed update: the next release brings them.
+test("a release with no Mac files is no update for a Mac, and shows no error", () => {
+  const checksums = new Map([["agenthub-linux-x64", "a"]]);
+  expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(false);
+  checksums.set("agenthub-macos-arm64", "b");
+  expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(true);
+});
+
+// A timer that stays behind kept Agent Hub from ending: it was away for a minute after each update.
+test("the check of a new program leaves nothing behind that keeps Agent Hub alive", async () => {
+  const module = JSON.stringify(join(import.meta.dir, "../../../../src/server/platform/self-update.ts"));
+  const program = `
+    const { systemVersionProbe } = await import(${module});
+    console.log(await systemVersionProbe(process.execPath));`;
+  const child = Bun.spawn([process.execPath, "-e", program], { stdout: "ignore", stderr: "inherit" });
+  const ended = await Promise.race([child.exited, Bun.sleep(8_000).then(() => "still waiting")]);
+  child.kill();
+  expect(ended).toBe(0);
+}, 20_000);

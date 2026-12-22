@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { texts as siteTexts } from "../../../site/texts/index.ts";
-import { languages, powershellTexts, shellTexts, type Texts } from "./scripts.ts";
+import { languages, powershellTexts, scriptPath, shellTexts, type Texts } from "./scripts.ts";
 
 const scripts: Readonly<Record<string, Texts>> = {
   "install.ps1": powershellTexts("install.ps1"),
@@ -23,6 +23,12 @@ for (const [name, texts] of Object.entries(scripts)) {
     }
   });
 }
+
+// The `sh` of a Mac takes the first byte of such a character as a part of the name.
+test("in the shell scripts, no variable runs into a character that is not ASCII", () => {
+  for (const name of ["install.sh", "uninstall.sh"])
+    expect(readFileSync(scriptPath(name), "utf8").match(/\$\w+[^ -~\s]/g) ?? []).toEqual([]);
+});
 
 test("each problem of the install says the next thing to do", () => {
   for (const name of ["install.ps1", "install.sh"])

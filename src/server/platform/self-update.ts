@@ -40,7 +40,16 @@ export async function checkRelease(source: ReleaseSource): Promise<ReleaseCheck>
   return { version, checksums: parseChecksums(text) };
 }
 
-export function isUpdate(check: ReleaseCheck, currentVersion: string): boolean {
+// The Mac files can miss a release, because a problem on macOS holds no other system back. For a Mac, such a
+// release is no update, and no error either.
+export function isUpdate(
+  check: ReleaseCheck,
+  currentVersion: string,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): boolean {
+  const asset = platform === "darwin" ? assetNameFor(platform, arch) : null;
+  if (asset !== null && !check.checksums.has(asset)) return false;
   return isNewerVersion(check.version, currentVersion);
 }
 
@@ -50,6 +59,10 @@ export type VersionProbe = (path: string) => Promise<string | null>;
 const probeTimeoutMs = 60_000;
 
 export const systemVersionProbe: VersionProbe = async (path) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, probeTimeoutMs, null);
+  });
   try {
     const child = Bun.spawn([path, "version"], {
       stdin: "ignore",
@@ -57,7 +70,7 @@ export const systemVersionProbe: VersionProbe = async (path) => {
       stderr: "ignore",
       windowsHide: true,
     });
-    const ended = await Promise.race([child.exited, Bun.sleep(probeTimeoutMs).then(() => null)]);
+    const ended = await Promise.race([child.exited, late]);
     if (ended === null) {
       child.kill();
       // The file must be free again before it is removed.
@@ -68,6 +81,9 @@ export const systemVersionProbe: VersionProbe = async (path) => {
     return (await new Response(child.stdout).text()).trim();
   } catch {
     return null;
+  } finally {
+    // A timer that stays keeps Agent Hub from ending, and the new version waits for that end.
+    clearTimeout(timer);
   }
 };
 

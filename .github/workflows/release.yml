@@ -100,8 +100,45 @@ jobs:
           path: dist/${{ matrix.asset }}
           if-no-files-found: error
 
+  # Both Mac programs, on an Intel Mac: Apple chip runners are often not free, and this Mac can build and
+  # sign for both. They go up together or not at all. A problem here never stops a release. The program for
+  # Apple chips ran on one in the checks of its pull request, and `installed.yml` tries it after the release.
+  # The steps have their own time, because a job that runs out of it counts as cancelled and not as failed.
+  build-macos:
+    needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: Build and sign
+        timeout-minutes: 8
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/build.ts --target macos-x64 --target macos-arm64 --version "$VERSION" --sha "$SHA" --outdir dist
+      - name: Smoke test
+        timeout-minutes: 4
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bun scripts/smoke-binary.ts dist/agenthub-macos-x64 "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-programs
+          path: |
+            dist/agenthub-macos-x64
+            dist/agenthub-macos-arm64
+          if-no-files-found: error
+
   publish:
-    needs: [version, build]
+    needs: [version, build, build-macos]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -120,6 +157,19 @@ jobs:
           pattern: agenthub-*
           path: dist
           merge-multiple: true
+      # Apart from the others: a download that breaks off must not leave half a program among them.
+      - name: Take the Mac files
+        id: macs
+        if: needs.build-macos.result == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-programs
+          path: macos
+      - name: Add the Mac files
+        if: steps.macs.outcome == 'success'
+        run: mv macos/* dist/
       - uses: actions/download-artifact@v4
         with:
           name: release-notes
@@ -127,9 +177,19 @@ jobs:
       - name: Add the install scripts
         run: cp install/install.ps1 install/install.sh install/uninstall.ps1 install/uninstall.sh dist/
       - name: Write the checksums
+        id: programs
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: bun scripts/write-checksums.ts dist "$VERSION"
+        run: |
+          names="$(bun scripts/write-checksums.ts dist "$VERSION")"
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          case "$names" in
+            *agenthub-macos-*) ;;
+            *)
+              echo "::warning title=v$VERSION has no Mac files::The Mac programs were not built, or did not work. Macs keep their version until the next release. See the job build-macos."
+              echo "### v$VERSION has no Mac files. See the job build-macos." >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
       # No agent can create the secret. Until the owner adds it and the public key (bun
       # scripts/new-release-key.ts prints the steps), the run stops here with a notice and stays green.
       - name: Check that the signing key exists
@@ -166,35 +226,29 @@ jobs:
         env:
           AGENTHUB_RELEASE_SIGNING_KEY: ${{ secrets.AGENTHUB_RELEASE_SIGNING_KEY }}
         run: bun scripts/sign-release.ts dist
-      # A draft first, so an updater never sees a release without all its files. A re-run finishes
-      # a draft that a failed run left; a release already published is left alone.
+      # A draft first, so an updater never sees a release without all its files. A re-run makes
+      # a draft that a failed run left again; a release already published is left alone.
       - name: Publish the release
         if: steps.guard.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          PROGRAMS: ${{ steps.programs.outputs.names }}
         run: |
-          files="dist/agenthub-linux-x64 dist/agenthub-linux-arm64 dist/agenthub-windows-x64.exe dist/SHA256SUMS dist/SHA256SUMS.sig dist/install.ps1 dist/install.sh dist/uninstall.ps1 dist/uninstall.sh"
+          files="$(printf ' dist/%s' $PROGRAMS) dist/SHA256SUMS dist/SHA256SUMS.sig dist/install.ps1 dist/install.sh dist/uninstall.ps1 dist/uninstall.sh"
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             if [ "$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]; then
               echo "::notice title=Already published::v$VERSION is already published."
               exit 0
             fi
-            # A draft that an older run left for another commit is deleted and made again.
-            if [ "$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" != "$SHA" ]; then
-              gh release delete "v$VERSION" --repo "$GITHUB_REPOSITORY" --yes
-            fi
+            # A draft that an earlier run left can hold files that this run does not have.
+            gh release delete "v$VERSION" --repo "$GITHUB_REPOSITORY" --yes
           fi
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            # shellcheck disable=SC2086
-            gh release upload "v$VERSION" $files --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            # shellcheck disable=SC2086
-            gh release create "v$VERSION" $files \
-              --repo "$GITHUB_REPOSITORY" \
-              --draft \
-              --target "$SHA" \
-              --title "Agent Hub $VERSION" \
-              --notes-file meta/release-notes.md
-          fi
+          # shellcheck disable=SC2086
+          gh release create "v$VERSION" $files \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --target "$SHA" \
+            --title "Agent Hub $VERSION" \
+            --notes-file meta/release-notes.md
           gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest

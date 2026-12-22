@@ -127,7 +127,7 @@ test("a second home, the source, a test build and the fake engine never make an 
   await control({ version: "0.1.0-dev" }).ensure();
   await control({ version: "0.0.0-local" }).ensure();
   await control({ env: { AGENTHUB_ENGINE: "fake" } }).ensure();
-  await control({ platform: "darwin" }).ensure();
+  await control({ platform: "freebsd" }).ensure();
   expect(existsSync(desktopFile())).toBe(false);
   expect(existsSync(markFile())).toBe(false);
 });
@@ -144,6 +144,34 @@ test("remove takes the entry away, and a later install makes it again", async ()
   expect(existsSync(markFile())).toBe(false);
   await control().ensure();
   expect(existsSync(desktopFile())).toBe(true);
+});
+
+const appFolder = (): string => join(root, "Applications", "Agent Hub.app");
+const appScript = (): string =>
+  readFileSync(join(appFolder(), "Contents", "MacOS", "agenthub-launch"), "utf8");
+const ok: RunCommand = () => Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+
+test("on a Mac, the entry is an app of the person that runs `launch` and shows no Terminal", async () => {
+  await control({ platform: "darwin", run: ok, self: ["/Users/o'hara/.local/bin/agenthub"] }).ensure();
+  expect(appScript()).toStartWith("#!/bin/sh\n");
+  expect(appScript()).toContain("'/Users/o'\\''hara/.local/bin/agenthub' launch ");
+  const about = readFileSync(join(appFolder(), "Contents", "Info.plist"), "utf8");
+  expect(about).toContain("<key>CFBundleExecutable</key><string>agenthub-launch</string>");
+  // Without this, an Apple chip asks for Rosetta before it runs a script.
+  expect(about).toContain("<key>LSArchitecturePriority</key>");
+});
+
+test("on a Mac, an app at an old place is repaired, a deleted one stays away, and remove takes it all", async () => {
+  const mac = (self: string): MenuEntry => control({ platform: "darwin", run: ok, self: [self] });
+  await mac("/old/agenthub").ensure();
+  await mac("/new/agenthub").ensure();
+  expect(appScript()).toContain("'/new/agenthub' launch ");
+  expect(await mac("/new/agenthub").remove()).toBe(true);
+  expect(existsSync(appFolder())).toBe(false);
+  await mac("/new/agenthub").ensure();
+  rmSync(appFolder(), { recursive: true });
+  await mac("/newer/agenthub").ensure();
+  expect(existsSync(appFolder())).toBe(false);
 });
 
 test("remove from a second home leaves the entry", async () => {
