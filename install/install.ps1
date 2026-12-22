@@ -38,7 +38,7 @@
       starting = 'Starting it. The first time can take a minute'
       started = 'Started'
       ready = 'Agent Hub is ready!'
-      opens = 'It opens in your browser now. When you see it, you can close this window.'
+      opens = 'It opens in your browser now.\nWhen you see it, you can close this window.'
       address = 'If the browser does not open, type this address in it.\nIt works only on this computer:'
       addressOnly = 'Type this address in the browser of this computer:'
       next = 'From now on, it starts by itself with the computer. You open or close it\nwith its icon near the clock, maybe behind the small arrow ^.'
@@ -86,7 +86,7 @@
       starting = 'Poni\u00e9ndolo en marcha. La primera vez puede tardar un minuto'
       started = 'En marcha'
       ready = '\u00a1Agent Hub est\u00e1 listo!'
-      opens = 'Ahora se abre en tu navegador. Cuando lo veas, ya puedes cerrar esta ventana.'
+      opens = 'Ahora se abre en tu navegador.\nCuando lo veas, ya puedes cerrar esta ventana.'
       address = 'Si el navegador no se abre, \u00e1brelo y escribe esta direcci\u00f3n.\nSolo funciona en este ordenador:'
       addressOnly = 'Escribe esta direcci\u00f3n en el navegador de este ordenador:'
       next = 'A partir de ahora arranca solo con el ordenador. Lo abres o lo cierras\ncon su icono junto al reloj, quiz\u00e1 detr\u00e1s de la flechita ^.'
@@ -134,7 +134,7 @@
       starting = 'Posant-lo en marxa. La primera vegada pot trigar un minut'
       started = 'En marxa'
       ready = 'Agent Hub ja est\u00e0 a punt!'
-      opens = "Ara s'obre al teu navegador. Quan el vegis, ja pots tancar aquesta finestra."
+      opens = "Ara s'obre al teu navegador.\nQuan el vegis, ja pots tancar aquesta finestra."
       address = "Si el navegador no s'obre, obre'l i escriu-hi aquesta adre\u00e7a.\nNom\u00e9s funciona en aquest ordinador:"
       addressOnly = "Escriu aquesta adre\u00e7a al navegador d'aquest ordinador:"
       next = "A partir d'ara s'engega sol amb l'ordinador. L'obres o el tanques\namb la seva icona al costat del rellotge, potser darrere la fletxeta ^."

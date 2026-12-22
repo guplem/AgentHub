@@ -45,7 +45,7 @@ text() {
     en.starting) msg='Starting it. The first time can take a minute' ;;
     en.started) msg='Started' ;;
     en.ready) msg='Agent Hub is ready!' ;;
-    en.opens) msg='It opens in your browser now. When you see it, you can close this window.' ;;
+    en.opens) msg='It opens in your browser now.\nWhen you see it, you can close this window.' ;;
     en.address) msg='If the browser does not open, type this address in it.\nIt works only on this computer:' ;;
     en.addressOnly) msg='Type this address in the browser of this computer:' ;;
     en.next) msg='From now on, it starts by itself when you sign in to this computer.' ;;
@@ -91,7 +91,7 @@ text() {
     es.starting) msg='Poniéndolo en marcha. La primera vez puede tardar un minuto' ;;
     es.started) msg='En marcha' ;;
     es.ready) msg='¡Agent Hub está listo!' ;;
-    es.opens) msg='Ahora se abre en tu navegador. Cuando lo veas, ya puedes cerrar esta ventana.' ;;
+    es.opens) msg='Ahora se abre en tu navegador.\nCuando lo veas, ya puedes cerrar esta ventana.' ;;
     es.address) msg='Si el navegador no se abre, ábrelo y escribe esta dirección.\nSolo funciona en este ordenador:' ;;
     es.addressOnly) msg='Escribe esta dirección en el navegador de este ordenador:' ;;
     es.next) msg='A partir de ahora arranca solo al iniciar sesión en este ordenador.' ;;
@@ -137,7 +137,7 @@ text() {
     ca.starting) msg='Posant-lo en marxa. La primera vegada pot trigar un minut' ;;
     ca.started) msg='En marxa' ;;
     ca.ready) msg='Agent Hub ja està a punt!' ;;
-    ca.opens) msg="Ara s'obre al teu navegador. Quan el vegis, ja pots tancar aquesta finestra." ;;
+    ca.opens) msg="Ara s'obre al teu navegador.\nQuan el vegis, ja pots tancar aquesta finestra." ;;
     ca.address) msg="Si el navegador no s'obre, obre'l i escriu-hi aquesta adreça.\nNomés funciona en aquest ordinador:" ;;
     ca.addressOnly) msg="Escriu aquesta adreça al navegador d'aquest ordinador:" ;;
     ca.next) msg="A partir d'ara s'engega sol en iniciar sessió en aquest ordinador." ;;
