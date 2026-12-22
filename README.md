@@ -37,7 +37,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.s
 - Chat with each agent, with Claude, ChatGPT, Antigravity or Pi as the AI behind it.
 - Use your agents from your phone while the computer stays on at home.
 - Show each agent's own panel, its files and its skills.
-- Keep backups of your agents in the folders you choose, and in GitHub.
+- Keep backups of your agents in the folders you choose, and soon in GitHub.
 - Update itself.
 
 The full description is in [docs/product.md](docs/product.md).
