@@ -69,7 +69,8 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
     const line = (key: string): string => texts.en[key]!.split("\n")[0]!;
     const cases: readonly [Mode, string, number][] = [
       ["not-saved", "nextByHand", 0],
-      ["second-start", "next", 0],
+      ["second-try", "next", 0],
+      ["second-not-saved", "nextByHand", 0],
       ["not-stopped", "stillOpen", 1],
       ["port-taken", "portTaken", 1],
     ];

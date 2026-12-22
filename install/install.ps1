@@ -38,44 +38,44 @@
       starting = 'Starting it. The first time can take a minute'
       started = 'Started'
       ready = 'Agent Hub is ready!'
-      opens = 'It opens in your browser now. You can close this window.'
+      opens = 'It opens in your browser now.\nWhen you see it, you can close this window.'
       address = 'If the browser does not open, type this address in it.\nIt works only on this computer:'
       addressOnly = 'Type this address in the browser of this computer:'
       next = 'From now on, it starts by itself with the computer. You open or close it\nwith its icon near the clock, maybe behind the small arrow ^.'
       nextByHand = 'It could not be set to start with the computer.\nYou can turn that on in Agent Hub, in Settings.'
-      notDone = '{0}: not finished'
-      cancelled = 'You stopped the install. To start again, copy the same line and paste it here.'
+      notDone = 'This step did not finish'
+      cancelled = 'You stopped the install. To start again, copy the line from the web page and paste it here.'
       problem = 'The install did not finish, but your computer is fine.'
-      offline = 'Agent Hub could not be reached. The internet may be off or weak, or a filter does not let it through.'
-      offlineDo = 'Check the internet. Then copy the same line again and paste it here.'
+      offline = 'The download did not work. The internet may be off or weak, or something blocks it.'
+      offlineDo = 'Check the internet. Then copy the line from the web page, paste it here and press Enter.'
       cutOff = 'The download stopped before the end.'
-      cutOffDo = 'Check the internet. Then copy the same line again and paste it here.'
+      cutOffDo = 'Check the internet. Then copy the line from the web page, paste it here and press Enter.'
       away = 'The place that keeps Agent Hub does not answer well right now. It is not your computer.'
-      awayDo = 'Wait a few minutes. Then copy the same line again and paste it here.'
+      awayDo = 'Wait a few minutes. Then copy the line from the web page, paste it here and press Enter.'
       damaged = 'The file did not arrive well. It was thrown away, and nothing was installed.'
-      damagedDo = 'Copy the same line again and paste it here.'
+      damagedDo = 'Copy the line from the web page again, paste it here and press Enter.'
       diskFull = 'There is no room left on the disk of this computer.'
-      diskFullDo = 'Empty the recycle bin, or delete something big. Then copy the same line again and paste it here.'
+      diskFullDo = 'Empty the recycle bin, or delete something big. Then copy the line from the web page, paste it here and press Enter.'
       stillOpen = 'Agent Hub is open, and it has to close first.'
-      stillOpenDo = 'Right-click its icon near the clock and choose Quit Agent Hub. Then copy the same line again and paste it here.'
+      stillOpenDo = 'Right-click its icon near the clock and choose Quit Agent Hub. Then copy the line from the web page, paste it here and press Enter.'
       held = 'Another program holds the file. Often it is the antivirus, which looks at new programs first.'
-      heldDo = 'Wait two minutes. Then copy the same line again and paste it here.'
+      heldDo = 'Wait two minutes. Then copy the line from the web page, paste it here and press Enter.'
       noBuild = 'Agent Hub needs 64-bit Windows 10 or 11, and this computer has another system.'
       notStarted = 'Agent Hub is installed, but it did not start.'
-      notStartedDo = 'Restart the computer. Then copy the same line again and paste it here.'
+      notStartedDo = 'Restart the computer. Then copy the line from the web page, paste it here and press Enter.'
       blocked = 'Windows or the antivirus did not let Agent Hub open.'
-      blockedDo = 'If a notice shows, allow Agent Hub. Then copy the same line again and paste it here.'
+      blockedDo = 'If a notice shows, allow Agent Hub. Then copy the line from the web page, paste it here and press Enter.'
       portTaken = 'Agent Hub is installed, but another program uses its address.'
       portTakenDo = 'Right-click the icon of Agent Hub near the clock and choose Use another address.'
       other = 'Something unexpected happened.'
-      otherDo = 'Copy the same line again and paste it here.'
+      otherDo = 'Copy the line from the web page again, paste it here and press Enter.'
       guide = 'If it happens again, this page helps you:'
       detail = 'If you ask for help, show this too: {0}'
     }
     es = @{
       hello = '\u00a1Hola! Vamos a poner Agent Hub en tu ordenador.'
       helloAgain = '\u00a1Hola de nuevo! Vamos a poner al d\u00eda tu Agent Hub.\nTus agentes y tus chats se quedan como est\u00e1n.'
-      calm = 'Tarda uno o dos minutos. Solo tienes que esperar, sin cerrar esta ventana.\nNo hace falta la contrase\u00f1a de administrador.'
+      calm = 'Tarda uno o dos minutos. Espera, y no cierres esta ventana.\nNo hace falta la contrase\u00f1a de administrador.'
       downloading = 'Descargando'
       downloaded = 'Descargado'
       amount = '{0} %   {1} de {2} MB'
@@ -86,44 +86,44 @@
       starting = 'Poni\u00e9ndolo en marcha. La primera vez puede tardar un minuto'
       started = 'En marcha'
       ready = '\u00a1Agent Hub est\u00e1 listo!'
-      opens = 'Ahora se abre en tu navegador. Ya puedes cerrar esta ventana.'
+      opens = 'Ahora se abre en tu navegador.\nCuando lo veas, ya puedes cerrar esta ventana.'
       address = 'Si el navegador no se abre, \u00e1brelo y escribe esta direcci\u00f3n.\nSolo funciona en este ordenador:'
       addressOnly = 'Escribe esta direcci\u00f3n en el navegador de este ordenador:'
       next = 'A partir de ahora arranca solo con el ordenador. Lo abres o lo cierras\ncon su icono junto al reloj, quiz\u00e1 detr\u00e1s de la flechita ^.'
       nextByHand = 'No se ha podido hacer que arranque con el ordenador.\nPuedes activarlo en Agent Hub, en Ajustes.'
-      notDone = '{0}: sin terminar'
-      cancelled = 'Has parado la instalaci\u00f3n. Para empezar otra vez, copia la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      notDone = 'Este paso no ha terminado'
+      cancelled = 'Has parado la instalaci\u00f3n. Para empezar otra vez, copia la l\u00ednea de la p\u00e1gina web y p\u00e9gala aqu\u00ed.'
       problem = 'La instalaci\u00f3n no ha terminado, pero tu ordenador est\u00e1 bien.'
-      offline = 'No se ha podido llegar a Agent Hub. Puede que no haya internet, que sea d\u00e9bil o que un filtro no lo deje pasar.'
-      offlineDo = 'Comprueba tu conexi\u00f3n a internet. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      offline = 'No se ha podido descargar. Puede que internet falle, o que algo lo bloquee.'
+      offlineDo = 'Comprueba tu conexi\u00f3n a internet. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       cutOff = 'La descarga se ha cortado antes de terminar.'
-      cutOffDo = 'Comprueba tu conexi\u00f3n a internet. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      cutOffDo = 'Comprueba tu conexi\u00f3n a internet. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       away = 'El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador.'
-      awayDo = 'Espera unos minutos. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      awayDo = 'Espera unos minutos. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       damaged = 'El archivo no ha llegado bien. Se ha descartado y no se ha instalado nada.'
-      damagedDo = 'Copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      damagedDo = 'Copia otra vez la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       diskFull = 'No queda espacio en el disco de este ordenador.'
-      diskFullDo = 'Vac\u00eda la papelera o borra algo grande. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      diskFullDo = 'Vac\u00eda la papelera o borra algo grande. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       stillOpen = 'Agent Hub est\u00e1 abierto, y antes hay que cerrarlo.'
-      stillOpenDo = 'Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      stillOpenDo = 'Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       held = 'Otro programa tiene cogido el archivo. Suele ser el antivirus, que mira primero los programas nuevos.'
-      heldDo = 'Espera dos minutos. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      heldDo = 'Espera dos minutos. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       noBuild = 'Agent Hub necesita Windows 10 u 11 de 64 bits, y este ordenador tiene otro sistema.'
       notStarted = 'Agent Hub est\u00e1 instalado, pero no ha arrancado.'
-      notStartedDo = 'Reinicia el ordenador. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      notStartedDo = 'Reinicia el ordenador. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       blocked = 'Windows o el antivirus no ha dejado que Agent Hub se abra.'
-      blockedDo = 'Si sale un aviso, permite Agent Hub. Luego copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      blockedDo = 'Si sale un aviso, permite Agent Hub. Luego copia la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       portTaken = 'Agent Hub est\u00e1 instalado, pero otro programa usa su direcci\u00f3n.'
       portTakenDo = 'Haz clic derecho en el icono de Agent Hub, junto al reloj, y elige Usar otra direcci\u00f3n.'
       other = 'Ha pasado algo inesperado.'
-      otherDo = 'Copia otra vez la misma l\u00ednea y p\u00e9gala aqu\u00ed.'
+      otherDo = 'Copia otra vez la l\u00ednea de la p\u00e1gina web, p\u00e9gala aqu\u00ed y pulsa Intro.'
       guide = 'Si vuelve a pasar, esta p\u00e1gina te ayuda:'
       detail = 'Si pides ayuda, ense\u00f1a tambi\u00e9n esto: {0}'
     }
     ca = @{
       hello = 'Hola! Posarem Agent Hub al teu ordinador.'
       helloAgain = 'Hola de nou! Posarem al dia el teu Agent Hub.\nEls teus agents i els teus xats es queden com estan.'
-      calm = "Triga un o dos minuts. Nom\u00e9s has d'esperar, sense tancar aquesta finestra.\nNo cal la contrasenya d'administrador."
+      calm = "Triga un o dos minuts. Espera, i no tanquis aquesta finestra.\nNo cal la contrasenya d'administrador."
       downloading = 'Baixant'
       downloaded = 'Baixat'
       amount = '{0} %   {1} de {2} MB'
@@ -134,37 +134,37 @@
       starting = 'Posant-lo en marxa. La primera vegada pot trigar un minut'
       started = 'En marxa'
       ready = 'Agent Hub ja est\u00e0 a punt!'
-      opens = "Ara s'obre al teu navegador. Ja pots tancar aquesta finestra."
+      opens = "Ara s'obre al teu navegador.\nQuan el vegis, ja pots tancar aquesta finestra."
       address = "Si el navegador no s'obre, obre'l i escriu-hi aquesta adre\u00e7a.\nNom\u00e9s funciona en aquest ordinador:"
       addressOnly = "Escriu aquesta adre\u00e7a al navegador d'aquest ordinador:"
       next = "A partir d'ara s'engega sol amb l'ordinador. L'obres o el tanques\namb la seva icona al costat del rellotge, potser darrere la fletxeta ^."
       nextByHand = "No s'ha pogut fer que s'engegui amb l'ordinador.\nHo pots activar a Agent Hub, a Configuraci\u00f3."
-      notDone = '{0}: sense acabar'
-      cancelled = 'Has aturat la instal\u00b7laci\u00f3. Per tornar a comen\u00e7ar, copia la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      notDone = "Aquest pas no s'ha acabat"
+      cancelled = 'Has aturat la instal\u00b7laci\u00f3. Per tornar a comen\u00e7ar, copia la l\u00ednia de la p\u00e0gina web i enganxa-la aqu\u00ed.'
       problem = "La instal\u00b7laci\u00f3 no s'ha acabat, per\u00f2 el teu ordinador est\u00e0 b\u00e9."
-      offline = "No s'ha pogut arribar a Agent Hub. Potser no hi ha internet, \u00e9s feble o un filtre no el deixa passar."
-      offlineDo = 'Comprova la connexi\u00f3 a internet. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      offline = "No s'ha pogut baixar. Potser internet falla, o alguna cosa ho bloqueja."
+      offlineDo = 'Comprova la connexi\u00f3 a internet. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       cutOff = "La baixada s'ha tallat abans d'acabar."
-      cutOffDo = 'Comprova la connexi\u00f3 a internet. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      cutOffDo = 'Comprova la connexi\u00f3 a internet. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       away = 'El lloc on es guarda Agent Hub no respon b\u00e9 ara mateix. No \u00e9s cosa del teu ordinador.'
-      awayDo = 'Espera uns minuts. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      awayDo = 'Espera uns minuts. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       damaged = "El fitxer no ha arribat b\u00e9. S'ha descartat i no s'ha instal\u00b7lat res."
-      damagedDo = 'Torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      damagedDo = 'Torna a copiar la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       diskFull = "No queda espai al disc d'aquest ordinador."
-      diskFullDo = 'Buida la paperera o esborra alguna cosa grossa. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      diskFullDo = 'Buida la paperera o esborra alguna cosa grossa. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       stillOpen = "Agent Hub \u00e9s obert, i abans s'ha de tancar."
-      stillOpenDo = 'Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      stillOpenDo = 'Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       held = "Un altre programa t\u00e9 agafat el fitxer. Sovint \u00e9s l'antivirus, que primer es mira els programes nous."
-      heldDo = 'Espera dos minuts. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      heldDo = 'Espera dos minuts. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       noBuild = 'Agent Hub necessita Windows 10 o 11 de 64 bits, i aquest ordinador t\u00e9 un altre sistema.'
       notStarted = "Agent Hub est\u00e0 instal\u00b7lat, per\u00f2 no s'ha engegat."
-      notStartedDo = "Reinicia l'ordinador. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed."
+      notStartedDo = "Reinicia l'ordinador. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn."
       blocked = "Windows o l'antivirus no ha deixat que Agent Hub s'obri."
-      blockedDo = 'Si surt un av\u00eds, permet Agent Hub. Despr\u00e9s torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      blockedDo = 'Si surt un av\u00eds, permet Agent Hub. Despr\u00e9s copia la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       portTaken = 'Agent Hub est\u00e0 instal\u00b7lat, per\u00f2 un altre programa fa servir la seva adre\u00e7a.'
       portTakenDo = "Fes clic dret a la icona d'Agent Hub, al costat del rellotge, i tria Fes servir una altra adre\u00e7a."
       other = 'Ha passat una cosa inesperada.'
-      otherDo = 'Torna a copiar la mateixa l\u00ednia i enganxa-la aqu\u00ed.'
+      otherDo = 'Torna a copiar la l\u00ednia de la p\u00e0gina web, enganxa-la aqu\u00ed i prem Retorn.'
       guide = "Si torna a passar, aquesta p\u00e0gina t'ajuda:"
       detail = 'Si demanes ajuda, ensenya tamb\u00e9 aix\u00f2: {0}'
     }
@@ -333,7 +333,7 @@
   # The step that did not work stays in sight, with no half bar.
   function Stop-Step {
     if (-not $screen.Live -or -not $screen.Step) { return }
-    Write-Pieces @(@('    ! ', 'amber'), @("  $((Get-Text 'notDone') -f ((Get-Text $screen.Step) -split '\. ')[0])", ''))
+    Write-Pieces @(@('    ! ', 'amber'), @("  $(Get-Text 'notDone')", ''))
     Write-Host ''
     $screen.Drawn = 0
   }
@@ -591,17 +591,17 @@
     Start-Step 'starting'
     $env:AGENTHUB_LANG = Get-Language
     $result = Invoke-AgentHub 'service install'
-    # Its exit codes: src/server/platform/exit-codes.ts. 6: it runs, but will not start by itself.
-    $alone = $result.Code -ne 6
+    # Its exit codes: src/server/platform/exit-codes.ts. A slow computer can need a second try.
+    if (@(0, 5, 6, 7) -notcontains $result.Code) { $result = Invoke-AgentHub 'service install' }
     if ($result.Code -eq 7) { Stop-Install 'stillOpen' $result.Error }
-    if (@(0, 5, 6) -notcontains $result.Code) { $result = Invoke-AgentHub 'start' }
     if ($result.Code -eq 5) { Stop-Install 'portTaken' $result.Error }
     if (@(0, 6) -notcontains $result.Code) { Stop-Install 'notStarted' $result.Error }
     Complete-Step 'started'
     $state.Finished = $true
     $address = if ($result.Out -match 'http://127\.0\.0\.1:\d+') { $Matches[0] } else { '' }
     $opens = $env:AGENTHUB_INSTALL_NO_OPEN -ne '1'
-    Write-Ending $address $alone $opens
+    # 6: it runs, but it will not start by itself.
+    Write-Ending $address ($result.Code -ne 6) $opens
     if ($opens) { try { [void](Invoke-AgentHub 'open') } catch { } }
   }
 

@@ -78,7 +78,7 @@ export const install = {
   picNothing: "No se instala nada hasta que pulses Intro.",
   picWorkingAlt: "La ventana de PowerShell, con la barra de la descarga",
   picHello: "¡Hola! Vamos a poner Agent Hub en tu ordenador.",
-  picCalm: "Tarda uno o dos minutos. Solo tienes que esperar, sin cerrar esta ventana.",
+  picCalm: "Tarda uno o dos minutos. Espera, y no cierres esta ventana.",
   picNoPassword: "No hace falta la contraseña de administrador.",
   picDownloading: "Descargando",
   picPercent: "59 %",

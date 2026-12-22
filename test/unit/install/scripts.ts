@@ -43,19 +43,25 @@ export function shellTexts(name: string): Texts {
 
 export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | Ending;
 // A release that arrives well, and whose program ends `service install` in this way.
-export type Ending = "not-saved" | "not-stopped" | "port-taken" | "second-start";
+export type Ending = "not-saved" | "not-stopped" | "port-taken" | "second-try" | "second-not-saved";
 
-const endings: Readonly<Record<Ending, number>> = {
-  "not-saved": exitCodes.notSaved,
-  "not-stopped": exitCodes.notStopped,
-  "port-taken": exitCodes.portTaken,
-  "second-start": exitCodes.crash,
+// The exit code of the first `service install`, and of the next ones.
+const endings: Readonly<Record<Ending, readonly [number, number]>> = {
+  "not-saved": [exitCodes.notSaved, exitCodes.crash],
+  "not-stopped": [exitCodes.notStopped, exitCodes.crash],
+  "port-taken": [exitCodes.portTaken, exitCodes.crash],
+  "second-try": [exitCodes.crash, exitCodes.clean],
+  "second-not-saved": [exitCodes.crash, exitCodes.notSaved],
 };
 
 // `start` always works, as it does when an older Agent Hub still runs.
-const program = (code: number): string => `#!/bin/sh
+const program = ([first, next]: readonly [number, number]): string => `#!/bin/sh
 echo "Agent Hub is running at http://127.0.0.1:7461"
-[ "$1" = "service" ] && exit ${code}
+if [ "$1" = "service" ]; then
+  if [ -e "$0.tried" ]; then exit ${next}; fi
+  : >"$0.tried"
+  exit ${first}
+fi
 exit 0
 `;
 
@@ -63,7 +69,7 @@ exit 0
 export async function serveRelease(): Promise<{ readonly address: string; readonly stop: () => void }> {
   const release = (mode: string): Uint8Array => {
     const file = new Uint8Array(3_000_000);
-    file.set(new TextEncoder().encode(program(mode in endings ? endings[mode as Ending] : 0)));
+    file.set(new TextEncoder().encode(program(mode in endings ? endings[mode as Ending] : [0, 0])));
     return file;
   };
   const assets = ["agenthub-linux-x64", "agenthub-linux-arm64", "agenthub-windows-x64.exe"];

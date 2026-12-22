@@ -51,22 +51,22 @@ Quan llegeixis "Agent Hub ja està a punt!", el navegador obre Agent Hub. La pre
 
 ## Si alguna cosa falla
 
-La instal·lació s'atura amb paraules tranquil·les i diu què has de fer. El teu ordinador es queda com estava. Si estaves actualitzant, també es queda l'Agent Hub que tenies, tret de quan el missatge diu que el nou ja està instal·lat.
+La instal·lació s'atura amb paraules tranquil·les i diu què has de fer. Els teus agents i els teus xats es queden sempre com estaven.
 
 | Missatge | Què fer |
 | --- | --- |
 | Unes lletres vermelles, i res d'Agent Hub | Windows no ha pogut portar la instal·lació. Comprova internet i torna a enganxar la mateixa línia. |
-| No s'ha pogut arribar a Agent Hub. Potser no hi ha internet, és feble o un filtre no el deixa passar. | Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| La baixada s'ha tallat abans d'acabar. | Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador. | Espera uns minuts. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| El fitxer no ha arribat bé. S'ha descartat i no s'ha instal·lat res. | Torna a copiar la mateixa línia i enganxa-la aquí. |
-| No queda espai al disc d'aquest ordinador. | Buida la paperera o esborra alguna cosa grossa. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| Agent Hub és obert, i abans s'ha de tancar. | Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| Un altre programa té agafat el fitxer. Sovint és l'antivirus, que primer es mira els programes nous. | Espera dos minuts. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| Windows o l'antivirus no ha deixat que Agent Hub s'obri. | Si surt un avís, permet Agent Hub. Després torna a copiar la mateixa línia i enganxa-la aquí. |
-| Agent Hub està instal·lat, però no s'ha engegat. | Reinicia l'ordinador. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| No s'ha pogut baixar. Potser internet falla, o alguna cosa ho bloqueja. | Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| La baixada s'ha tallat abans d'acabar. | Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador. | Espera uns minuts. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| El fitxer no ha arribat bé. S'ha descartat i no s'ha instal·lat res. | Torna a copiar la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| No queda espai al disc d'aquest ordinador. | Buida la paperera o esborra alguna cosa grossa. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| Agent Hub és obert, i abans s'ha de tancar. | Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| Un altre programa té agafat el fitxer. Sovint és l'antivirus, que primer es mira els programes nous. | Espera dos minuts. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| Windows o l'antivirus no ha deixat que Agent Hub s'obri. | Si surt un avís, permet Agent Hub. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| Agent Hub està instal·lat, però no s'ha engegat. | Reinicia l'ordinador. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | Agent Hub està instal·lat, però un altre programa fa servir la seva adreça. | Fes clic dret a la icona d'Agent Hub, al costat del rellotge, i tria Fes servir una altra adreça. |
-| Ha passat una cosa inesperada. | Torna a copiar la mateixa línia i enganxa-la aquí. |
+| Ha passat una cosa inesperada. | Torna a copiar la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | Agent Hub necessita Windows 10 o 11 de 64 bits, i aquest ordinador té un altre sistema. | Aquest ordinador no pot fer servir Agent Hub. |
 
 Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, "Si demanes ajuda", a algú que hi entengui d'ordinadors.

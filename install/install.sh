@@ -45,34 +45,34 @@ text() {
     en.starting) msg='Starting it. The first time can take a minute' ;;
     en.started) msg='Started' ;;
     en.ready) msg='Agent Hub is ready!' ;;
-    en.opens) msg='It opens in your browser now. You can close this window.' ;;
+    en.opens) msg='It opens in your browser now.\nWhen you see it, you can close this window.' ;;
     en.address) msg='If the browser does not open, type this address in it.\nIt works only on this computer:' ;;
     en.addressOnly) msg='Type this address in the browser of this computer:' ;;
     en.next) msg='From now on, it starts by itself when you sign in to this computer.' ;;
     en.nextByHand) msg='It could not be set to start with the computer.\nYou can turn that on in Agent Hub, in Settings.' ;;
-    en.notDone) msg='{0}: not finished' ;;
-    en.cancelled) msg='You stopped the install. To start again, copy the same line and paste it here.' ;;
+    en.notDone) msg='This step did not finish' ;;
+    en.cancelled) msg='You stopped the install. To start again, copy the line from the web page and paste it here.' ;;
     en.problem) msg='The install did not finish, but your computer is fine.' ;;
-    en.offline) msg='Agent Hub could not be reached. The internet may be off or weak, or a filter does not let it through.' ;;
-    en.offlineDo) msg='Check the internet. Then copy the same line again and paste it here.' ;;
+    en.offline) msg='The download did not work. The internet may be off or weak, or something blocks it.' ;;
+    en.offlineDo) msg='Check the internet. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.cutOff) msg='The download stopped before the end.' ;;
-    en.cutOffDo) msg='Check the internet. Then copy the same line again and paste it here.' ;;
+    en.cutOffDo) msg='Check the internet. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.away) msg='The place that keeps Agent Hub does not answer well right now. It is not your computer.' ;;
-    en.awayDo) msg='Wait a few minutes. Then copy the same line again and paste it here.' ;;
+    en.awayDo) msg='Wait a few minutes. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.damaged) msg='The file did not arrive well. It was thrown away, and nothing was installed.' ;;
-    en.damagedDo) msg='Copy the same line again and paste it here.' ;;
+    en.damagedDo) msg='Copy the line from the web page again, paste it here and press Enter.' ;;
     en.diskFull) msg='There is no room left on the disk of this computer.' ;;
-    en.diskFullDo) msg='Empty the recycle bin, or delete something big. Then copy the same line again and paste it here.' ;;
+    en.diskFullDo) msg='Empty the recycle bin, or delete something big. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.noBuild) msg='Agent Hub needs 64-bit Linux with an Intel, AMD or ARM processor, and this computer has another one.' ;;
     en.notStarted) msg='Agent Hub is installed, but it did not start.' ;;
-    en.notStartedDo) msg='Restart the computer. Then copy the same line again and paste it here.' ;;
+    en.notStartedDo) msg='Restart the computer. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.portTaken) msg='Agent Hub is installed, but another program uses its address.' ;;
     en.portTakenDo) msg='Close that program, or write this here: ~/.local/bin/agenthub port next' ;;
     en.stillOpen) msg='Agent Hub is open, and it has to close first.' ;;
-    en.stillOpenDo) msg='Restart the computer. Then copy the same line again and paste it here.' ;;
+    en.stillOpenDo) msg='Restart the computer. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.noLinger) msg='It stops when you sign out of this computer.' ;;
     en.other) msg='Something unexpected happened.' ;;
-    en.otherDo) msg='Copy the same line again and paste it here.' ;;
+    en.otherDo) msg='Copy the line from the web page again, paste it here and press Enter.' ;;
     en.guide) msg='If it happens again, this page helps you:' ;;
     en.detail) msg='If you ask for help, show this too: {0}' ;;
     en.noTool) msg='This computer lacks a small tool that the install needs.' ;;
@@ -80,7 +80,7 @@ text() {
 
     es.hello) msg='¡Hola! Vamos a poner Agent Hub en tu ordenador.' ;;
     es.helloAgain) msg='¡Hola de nuevo! Vamos a poner al día tu Agent Hub.\nTus agentes y tus chats se quedan como están.' ;;
-    es.calm) msg='Tarda uno o dos minutos. Solo tienes que esperar, sin cerrar esta ventana.\nNo hace falta la contraseña de administrador.' ;;
+    es.calm) msg='Tarda uno o dos minutos. Espera, y no cierres esta ventana.\nNo hace falta la contraseña de administrador.' ;;
     es.downloading) msg='Descargando' ;;
     es.downloaded) msg='Descargado' ;;
     es.amount) msg='{0} %   {1} de {2} MB' ;;
@@ -91,34 +91,34 @@ text() {
     es.starting) msg='Poniéndolo en marcha. La primera vez puede tardar un minuto' ;;
     es.started) msg='En marcha' ;;
     es.ready) msg='¡Agent Hub está listo!' ;;
-    es.opens) msg='Ahora se abre en tu navegador. Ya puedes cerrar esta ventana.' ;;
+    es.opens) msg='Ahora se abre en tu navegador.\nCuando lo veas, ya puedes cerrar esta ventana.' ;;
     es.address) msg='Si el navegador no se abre, ábrelo y escribe esta dirección.\nSolo funciona en este ordenador:' ;;
     es.addressOnly) msg='Escribe esta dirección en el navegador de este ordenador:' ;;
     es.next) msg='A partir de ahora arranca solo al iniciar sesión en este ordenador.' ;;
     es.nextByHand) msg='No se ha podido hacer que arranque con el ordenador.\nPuedes activarlo en Agent Hub, en Ajustes.' ;;
-    es.notDone) msg='{0}: sin terminar' ;;
-    es.cancelled) msg='Has parado la instalación. Para empezar otra vez, copia la misma línea y pégala aquí.' ;;
+    es.notDone) msg='Este paso no ha terminado' ;;
+    es.cancelled) msg='Has parado la instalación. Para empezar otra vez, copia la línea de la página web y pégala aquí.' ;;
     es.problem) msg='La instalación no ha terminado, pero tu ordenador está bien.' ;;
-    es.offline) msg='No se ha podido llegar a Agent Hub. Puede que no haya internet, que sea débil o que un filtro no lo deje pasar.' ;;
-    es.offlineDo) msg='Comprueba tu conexión a internet. Luego copia otra vez la misma línea y pégala aquí.' ;;
+    es.offline) msg='No se ha podido descargar. Puede que internet falle, o que algo lo bloquee.' ;;
+    es.offlineDo) msg='Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.cutOff) msg='La descarga se ha cortado antes de terminar.' ;;
-    es.cutOffDo) msg='Comprueba tu conexión a internet. Luego copia otra vez la misma línea y pégala aquí.' ;;
+    es.cutOffDo) msg='Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.away) msg='El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador.' ;;
-    es.awayDo) msg='Espera unos minutos. Luego copia otra vez la misma línea y pégala aquí.' ;;
+    es.awayDo) msg='Espera unos minutos. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.damaged) msg='El archivo no ha llegado bien. Se ha descartado y no se ha instalado nada.' ;;
-    es.damagedDo) msg='Copia otra vez la misma línea y pégala aquí.' ;;
+    es.damagedDo) msg='Copia otra vez la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.diskFull) msg='No queda espacio en el disco de este ordenador.' ;;
-    es.diskFullDo) msg='Vacía la papelera o borra algo grande. Luego copia otra vez la misma línea y pégala aquí.' ;;
+    es.diskFullDo) msg='Vacía la papelera o borra algo grande. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.noBuild) msg='Agent Hub necesita Linux de 64 bits con un procesador Intel, AMD o ARM, y este ordenador tiene otro.' ;;
     es.notStarted) msg='Agent Hub está instalado, pero no ha arrancado.' ;;
-    es.notStartedDo) msg='Reinicia el ordenador. Luego copia otra vez la misma línea y pégala aquí.' ;;
+    es.notStartedDo) msg='Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.portTaken) msg='Agent Hub está instalado, pero otro programa usa su dirección.' ;;
     es.portTakenDo) msg='Cierra ese programa, o escribe esto aquí: ~/.local/bin/agenthub port next' ;;
     es.stillOpen) msg='Agent Hub está abierto, y antes hay que cerrarlo.' ;;
-    es.stillOpenDo) msg='Reinicia el ordenador. Luego copia otra vez la misma línea y pégala aquí.' ;;
+    es.stillOpenDo) msg='Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.noLinger) msg='Se para cuando cierras la sesión de este ordenador.' ;;
     es.other) msg='Ha pasado algo inesperado.' ;;
-    es.otherDo) msg='Copia otra vez la misma línea y pégala aquí.' ;;
+    es.otherDo) msg='Copia otra vez la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.guide) msg='Si vuelve a pasar, esta página te ayuda:' ;;
     es.detail) msg='Si pides ayuda, enseña también esto: {0}' ;;
     es.noTool) msg='A este ordenador le falta una pequeña herramienta que la instalación necesita.' ;;
@@ -126,7 +126,7 @@ text() {
 
     ca.hello) msg='Hola! Posarem Agent Hub al teu ordinador.' ;;
     ca.helloAgain) msg='Hola de nou! Posarem al dia el teu Agent Hub.\nEls teus agents i els teus xats es queden com estan.' ;;
-    ca.calm) msg="Triga un o dos minuts. Només has d'esperar, sense tancar aquesta finestra.\nNo cal la contrasenya d'administrador." ;;
+    ca.calm) msg="Triga un o dos minuts. Espera, i no tanquis aquesta finestra.\nNo cal la contrasenya d'administrador." ;;
     ca.downloading) msg='Baixant' ;;
     ca.downloaded) msg='Baixat' ;;
     ca.amount) msg='{0} %   {1} de {2} MB' ;;
@@ -137,34 +137,34 @@ text() {
     ca.starting) msg='Posant-lo en marxa. La primera vegada pot trigar un minut' ;;
     ca.started) msg='En marxa' ;;
     ca.ready) msg='Agent Hub ja està a punt!' ;;
-    ca.opens) msg="Ara s'obre al teu navegador. Ja pots tancar aquesta finestra." ;;
+    ca.opens) msg="Ara s'obre al teu navegador.\nQuan el vegis, ja pots tancar aquesta finestra." ;;
     ca.address) msg="Si el navegador no s'obre, obre'l i escriu-hi aquesta adreça.\nNomés funciona en aquest ordinador:" ;;
     ca.addressOnly) msg="Escriu aquesta adreça al navegador d'aquest ordinador:" ;;
     ca.next) msg="A partir d'ara s'engega sol en iniciar sessió en aquest ordinador." ;;
     ca.nextByHand) msg="No s'ha pogut fer que s'engegui amb l'ordinador.\nHo pots activar a Agent Hub, a Configuració." ;;
-    ca.notDone) msg='{0}: sense acabar' ;;
-    ca.cancelled) msg='Has aturat la instal·lació. Per tornar a començar, copia la mateixa línia i enganxa-la aquí.' ;;
+    ca.notDone) msg="Aquest pas no s'ha acabat" ;;
+    ca.cancelled) msg='Has aturat la instal·lació. Per tornar a començar, copia la línia de la pàgina web i enganxa-la aquí.' ;;
     ca.problem) msg="La instal·lació no s'ha acabat, però el teu ordinador està bé." ;;
-    ca.offline) msg="No s'ha pogut arribar a Agent Hub. Potser no hi ha internet, és feble o un filtre no el deixa passar." ;;
-    ca.offlineDo) msg='Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí.' ;;
+    ca.offline) msg="No s'ha pogut baixar. Potser internet falla, o alguna cosa ho bloqueja." ;;
+    ca.offlineDo) msg='Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.cutOff) msg="La baixada s'ha tallat abans d'acabar." ;;
-    ca.cutOffDo) msg='Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí.' ;;
+    ca.cutOffDo) msg='Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.away) msg='El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador.' ;;
-    ca.awayDo) msg='Espera uns minuts. Després torna a copiar la mateixa línia i enganxa-la aquí.' ;;
+    ca.awayDo) msg='Espera uns minuts. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.damaged) msg="El fitxer no ha arribat bé. S'ha descartat i no s'ha instal·lat res." ;;
-    ca.damagedDo) msg='Torna a copiar la mateixa línia i enganxa-la aquí.' ;;
+    ca.damagedDo) msg='Torna a copiar la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.diskFull) msg="No queda espai al disc d'aquest ordinador." ;;
-    ca.diskFullDo) msg='Buida la paperera o esborra alguna cosa grossa. Després torna a copiar la mateixa línia i enganxa-la aquí.' ;;
+    ca.diskFullDo) msg='Buida la paperera o esborra alguna cosa grossa. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.noBuild) msg='Agent Hub necessita Linux de 64 bits amb un processador Intel, AMD o ARM, i aquest ordinador en té un altre.' ;;
     ca.notStarted) msg="Agent Hub està instal·lat, però no s'ha engegat." ;;
-    ca.notStartedDo) msg="Reinicia l'ordinador. Després torna a copiar la mateixa línia i enganxa-la aquí." ;;
+    ca.notStartedDo) msg="Reinicia l'ordinador. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn." ;;
     ca.portTaken) msg='Agent Hub està instal·lat, però un altre programa fa servir la seva adreça.' ;;
     ca.portTakenDo) msg='Tanca aquell programa, o escriu això aquí: ~/.local/bin/agenthub port next' ;;
     ca.stillOpen) msg="Agent Hub és obert, i abans s'ha de tancar." ;;
-    ca.stillOpenDo) msg="Reinicia l'ordinador. Després torna a copiar la mateixa línia i enganxa-la aquí." ;;
+    ca.stillOpenDo) msg="Reinicia l'ordinador. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn." ;;
     ca.noLinger) msg="S'atura quan tanques la sessió d'aquest ordinador." ;;
     ca.other) msg='Ha passat una cosa inesperada.' ;;
-    ca.otherDo) msg='Torna a copiar la mateixa línia i enganxa-la aquí.' ;;
+    ca.otherDo) msg='Torna a copiar la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.guide) msg="Si torna a passar, aquesta pàgina t'ajuda:" ;;
     ca.detail) msg='Si demanes ajuda, ensenya també això: {0}' ;;
     ca.noTool) msg='A aquest ordinador li falta una petita eina que la instal·lació necessita.' ;;
@@ -336,7 +336,7 @@ opening() {
 # Ends the install: what happened, the next thing to do, and the detail in small.
 fail() {
   if [ "$live" = "1" ] && [ -n "$step" ]; then
-    draw "    $amber!$off   $(text notDone | sed "s|{0}|${label%%. *}|")"
+    draw "    $amber!$off   $(text notDone)"
     printf '\n'
     step=""
   fi
@@ -553,17 +553,18 @@ main() {
   after=next
   code=0
   run_agenthub service install || code=$?
-  # Its exit codes: src/server/platform/exit-codes.ts.
+  # Its exit codes: src/server/platform/exit-codes.ts. A slow computer can need a second try.
   case "$code" in
-    0 | 5 | 7) ;;
-    6) after=nextByHand code=0 ;;
+    0 | 5 | 6 | 7) ;;
     *)
       code=0
-      run_agenthub start || code=$?
+      run_agenthub service install || code=$?
       ;;
   esac
   case "$code" in
     0) ;;
+    # It runs, but it will not start by itself.
+    6) after=nextByHand ;;
     5) fail portTaken "$(cat "$temp/errors")" ;;
     7) fail stillOpen "$(cat "$temp/errors")" ;;
     *) fail notStarted "$(cat "$temp/errors")" ;;

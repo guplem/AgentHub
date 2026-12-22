@@ -9,7 +9,7 @@ import "./remote.css";
 
 // Pieces that the first-run setup and settings embed.
 export { OpenOnDevice } from "./OpenOnDevice.tsx";
-export { isLocalPage } from "./setup-steps.ts";
+export { isLocalPage } from "../../app/connection.ts";
 export { DevicesList } from "./Devices.tsx";
 export { NotificationsSwitch } from "./NotificationsSwitch.tsx";
 export { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
