@@ -3,7 +3,7 @@ import { FolderListing, type FolderPlace } from "../../../shared/folders.ts";
 import { api } from "../api.ts";
 import { useT } from "../i18n/index.ts";
 import { Button, Icon, Spinner, TextField, type IconName } from "../ui/index.ts";
-import { FolderWay } from "./FolderWay.tsx";
+import { waySteps } from "./friendly-path.ts";
 import { messages } from "./messages.ts";
 import {
   errorKey,
@@ -18,6 +18,8 @@ export interface FolderPickerProps {
   readonly value: string | null;
   // Called each time another folder is open, with its full path.
   readonly onChange: (path: string) => void;
+  // The person looks for a folder that is there already, so nothing offers to make one.
+  readonly existing?: boolean;
 }
 
 const placeIcons: Readonly<Record<FolderPlace["kind"], IconName>> = {
@@ -28,7 +30,7 @@ const placeIcons: Readonly<Record<FolderPlace["kind"], IconName>> = {
   drive: "drive",
 };
 
-export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode {
+export function FolderPicker({ value, onChange, existing = false }: FolderPickerProps): ReactNode {
   const t = useT(messages);
   const [target, setTarget] = useState<string | null>(value);
   const [listing, setListing] = useState<FolderListing | null>(null);
@@ -131,6 +133,12 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
     const known = selectedPlace(listing.places, folder.path);
     return known === null ? folder.name : placeLabel(known);
   };
+  const way = waySteps(listing.path, listing.places, {
+    home: t("home"),
+    documents: t("documents"),
+    desktop: t("desktop"),
+    downloads: t("downloads"),
+  });
   return (
     <div className="folder-picker">
       <ul className="folder-picker__places" aria-label={t("places")}>
@@ -150,23 +158,32 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
           </li>
         ))}
       </ul>
-      <section className="folder-picker__current" aria-label={t("current")}>
-        <div className="folder-picker__where">
-          <h3 className="folder-picker__name">{nameOf(listing)}</h3>
-          <FolderWay path={listing.path} />
-        </div>
-        {listing.parent !== null && (
-          <Button
-            iconOnly
-            variant="secondary"
-            icon="arrow-up"
-            label={t("goUp")}
-            onClick={() => {
-              if (listing.parent !== null) open(listing.parent);
-            }}
-          />
-        )}
-      </section>
+      {/* At one of the places above, its button says it already. */}
+      {place === null && (
+        <nav aria-label={t("current")}>
+          <ol className="folder-picker__way">
+            {way.map((step, index) => (
+              <li key={index}>
+                {index > 0 && <Icon name="chevron-right" size={16} />}
+                {index === way.length - 1 ? (
+                  <span aria-current="location">{step.name}</span>
+                ) : step.path === null ? (
+                  <span>{step.name}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (step.path !== null) open(step.path);
+                    }}
+                  >
+                    {step.name}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       {failure !== null && (
         <p role="alert" className="folder-picker__error">
           {t(failure)}
@@ -193,7 +210,7 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
           ))}
         </ul>
       )}
-      {creating ? (
+      {existing ? null : creating ? (
         <form className="folder-picker__form" onSubmit={create}>
           <TextField
             label={t("newFolderName")}
@@ -222,7 +239,10 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
         </form>
       ) : (
         <Button
+          variant="ghost"
+          size="sm"
           icon="folder-plus"
+          className="folder-picker__new"
           onClick={() => {
             setCreating(true);
           }}

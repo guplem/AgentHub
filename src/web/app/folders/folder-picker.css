@@ -45,24 +45,62 @@
   box-shadow: var(--focus-ring);
 }
 
-.folder-picker__current {
+/* Where the person is, in one line. Each part before the last one goes there. */
+.folder-picker__way {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.folder-picker__where {
-  min-width: 0;
-}
-
-.folder-picker__name {
   margin: 0;
-  color: var(--text);
-  font-size: var(--text-xl);
-  font-weight: 800;
-  line-height: 1.2;
+  padding: 0;
+  list-style: none;
+}
+
+.folder-picker__way li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.folder-picker__way svg {
+  flex: none;
+}
+
+.folder-picker__way span,
+.folder-picker__way button {
+  min-height: var(--target);
+  padding: 0 var(--space-1);
+  line-height: var(--target);
   overflow-wrap: anywhere;
+}
+
+.folder-picker__way [aria-current] {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.folder-picker__way button {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  line-height: var(--target);
+  cursor: pointer;
+}
+
+.folder-picker__way button:hover {
+  text-decoration: underline;
+}
+
+.folder-picker__way button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.folder-picker__new {
+  align-self: flex-start;
 }
 
 .folder-picker__list {
