@@ -97,9 +97,9 @@ fi
 opening() {
   printf '\n'
   if [ "$drawings" = "1" ]; then
-    printf '   %s\n' "$teal▄▄▄▄▄▄▄▄▄$off"
+    printf '   %s\n' "${teal}▄▄▄▄▄▄▄▄▄$off"
     printf '   %s   Agent Hub\n' "$white  • • •  $off"
-    printf '   %s\n' "$teal▀▀█▀▀▀▀▀▀$off"
+    printf '   %s\n' "${teal}▀▀█▀▀▀▀▀▀$off"
   else
     printf '   %s\n' "${teal}Agent Hub$off"
   fi

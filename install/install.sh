@@ -334,9 +334,9 @@ opening() {
   printf '\n'
   if [ "$drawings" = "1" ]; then
     # The mark of Agent Hub: a speech bubble with three dots.
-    printf '   %s\n' "$teal▄▄▄▄▄▄▄▄▄$off"
+    printf '   %s\n' "${teal}▄▄▄▄▄▄▄▄▄$off"
     printf '   %s   %s\n' "$white  • • •  $off" "${bold}Agent Hub$off"
-    printf '   %s\n' "$teal▀▀█▀▀▀▀▀▀$off"
+    printf '   %s\n' "${teal}▀▀█▀▀▀▀▀▀$off"
   else
     printf '   %s\n' "$teal${bold}Agent Hub$off"
   fi
