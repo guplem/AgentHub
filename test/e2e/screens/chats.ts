@@ -106,6 +106,22 @@ export const screens: readonly Screen[] = [
     after: deleteChat,
   })),
   {
+    // A message that waits after a stop, with a skill ready in the box.
+    name: "chat-stopped",
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      const t = await writeNew(page, "Save the exam in my Documents, with my approval");
+      await page.getByRole("button", { name: t("allow"), exact: true }).waitFor();
+      await page.locator(".chats-composer textarea").fill("And make a shorter one for Bela");
+      await page.getByRole("button", { name: t("send") }).click();
+      await page.getByText(t("queuedAsk")).waitFor();
+      await page.getByRole("button", { name: t("stop") }).click();
+      await page.getByRole("button", { name: t("sendNow") }).waitFor();
+      await page.locator(".chats-skills__item").first().click();
+    },
+    after: deleteChat,
+  },
+  {
     name: "chat-delete",
     path: "/",
     prepare: async (page: Page): Promise<void> => {

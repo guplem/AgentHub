@@ -4,15 +4,18 @@ import type { Agent } from "../../../shared/agents.ts";
 import type { ChatMessage, FailureKind } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
-import { Link } from "../../app/router.tsx";
-import { AgentAvatar, Button, Icon, Markdown, useToast } from "../../app/ui/index.ts";
+import { markdownText } from "../../app/markdown-text.ts";
+import { Link, useRouter } from "../../app/router.tsx";
+import { AgentAvatar, Button, CopyButton, Icon, Markdown, useToast } from "../../app/ui/index.ts";
 import type { EngineName } from "../../../shared/engine-port.ts";
-import { fileIcon, filePath } from "../agents/index.tsx";
+import { agentAiPath, fileIcon, filePath } from "../agents/index.tsx";
 import { enginePath } from "../engines/index.tsx";
 import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
+import { chatPath } from "./paths.ts";
 import { untilText } from "./until.ts";
+import { stepMessages } from "./steps-messages.ts";
 import { stepWords } from "./steps.ts";
 import { currentStep, fileName, pathInFolder, skillLabel, type Part, type TurnView } from "./view.ts";
 
@@ -21,9 +24,10 @@ type Key = keyof (typeof messages)["en"];
 // A file as a chip that opens in the files view.
 export function FileChip({ agent, path }: { readonly agent: Agent; readonly path: string }): ReactNode {
   const t = useT(messages);
+  const { pathname } = useRouter();
   const name = fileName(path);
   return (
-    <Link to={filePath(agent, path)} className="chats-file" aria-label={t("made", { name })}>
+    <Link to={filePath(agent, path)} from={pathname} className="chats-file" aria-label={t("made", { name })}>
       {fileTypeOf(name) === "image" ? (
         <img className="chats-file__picture" src={fileUrl(agent.id, path)} alt="" loading="lazy" />
       ) : (
@@ -72,7 +76,7 @@ export function Bubble({
 
 // What the agent does, in plain words, and the name of the file or the command as small text.
 function StepText({ summary, folder }: { readonly summary: string; readonly folder: string }): ReactNode {
-  const t = useT(messages);
+  const t = useT(stepMessages);
   const { key, detail } = stepWords(summary, folder);
   if (key === null) return detail;
   return (
@@ -111,11 +115,11 @@ function StepsLine({
   );
 }
 
-const failures: Readonly<Record<FailureKind, { title: Key; text: Key; fix: "ai" | null }>> = {
+const failures: Readonly<Record<FailureKind, { title: Key; text: Key; fix: "ai" | "other-ai" | null }>> = {
   engine: { title: "failEngine", text: "failEngineText", fix: null },
   login: { title: "failLogin", text: "failLoginText", fix: "ai" },
-  limit: { title: "failLimit", text: "failLimitText", fix: null },
-  credit: { title: "failCredit", text: "failCreditText", fix: null },
+  limit: { title: "failLimit", text: "failLimitText", fix: "other-ai" },
+  credit: { title: "failCredit", text: "failCreditText", fix: "other-ai" },
   "no-engine": { title: "failNoEngine", text: "failNoEngineText", fix: "ai" },
   "folder-missing": { title: "failFolder", text: "failFolderText", fix: null },
   interrupted: { title: "failInterrupted", text: "failInterruptedText", fix: null },
@@ -148,14 +152,17 @@ function RetryButton({ chatId, turnId }: { readonly chatId: string; readonly tur
 // How a turn ended, when it did not end well. Only the last turn offers a new try.
 function Ending({
   chatId,
+  agent,
   engine,
   view,
 }: {
   readonly chatId: string;
+  readonly agent: Agent;
   readonly engine: EngineName | null;
   readonly view: TurnView;
 }): ReactNode {
   const t = useT(messages);
+  const { pathname } = useRouter();
   const { language } = usePreferences();
   const { turn, last, retried } = view;
   if (retried || (turn.state !== "failed" && turn.state !== "stopped")) return null;
@@ -181,7 +188,16 @@ function Ending({
       )}
       <p>{t(words.text)}</p>
       <div className="chats-card__actions">
-        {words.fix !== null && (
+        {words.fix === "other-ai" && (
+          <Link
+            to={agentAiPath(agent.id)}
+            from={pathname}
+            className="ui-button ui-button--primary ui-button--sm"
+          >
+            {t("otherAi")}
+          </Link>
+        )}
+        {words.fix === "ai" && (
           <Link
             to={turn.failure.kind === "login" ? enginePath(engine ?? undefined) : enginePath()}
             className="ui-button ui-button--primary ui-button--sm"
@@ -219,11 +235,14 @@ export const Turn = memo(function Turn({
   readonly view: TurnView;
 }): ReactNode {
   const t = useT(messages);
+  const say = useT(stepMessages);
   const { turn, parts } = view;
   const running = turn.state === "running";
   const step = currentStep(turn);
   const doing = step === null ? null : stepWords(step, agent.folder);
   const waits = parts.some((part) => part.t === "ask" && part.ask.outcome === null);
+  // The answer as the person may paste it elsewhere, without the marks of Markdown.
+  const said = markdownText(parts.flatMap((part) => (part.t === "text" ? [part.text] : [])).join("\n\n"));
   const ending = !view.retried && (turn.state === "failed" || turn.state === "stopped");
   return (
     <article className="chats-turn">
@@ -245,7 +264,9 @@ export const Turn = memo(function Turn({
                   text={part.text}
                   resolveLink={(href) => {
                     const path = pathInFolder(agent.folder, href);
-                    return path === null ? null : { href: filePath(agent, path), external: false };
+                    return path === null
+                      ? null
+                      : { href: filePath(agent, path), external: false, from: chatPath(agent.id, chatId) };
                   }}
                   resolveImage={(src) => {
                     const path = pathInFolder(agent.folder, src);
@@ -261,13 +282,18 @@ export const Turn = memo(function Turn({
                 ))}
               </div>
             )}
+            {!running && said !== "" && (
+              <div className="chats-answer__copy">
+                <CopyButton quiet text={said} label={t("copyAnswer")} />
+              </div>
+            )}
             {running && !waits && (
               <p className="chats-working">
                 <span className="chats-pulse" aria-hidden="true" />
-                {doing === null ? t("working") : doing.key === null ? doing.detail : t(doing.key)}
+                {doing === null ? t("working") : doing.key === null ? doing.detail : say(doing.key)}
               </p>
             )}
-            <Ending chatId={chatId} engine={engine} view={view} />
+            <Ending chatId={chatId} agent={agent} engine={engine} view={view} />
           </div>
         </div>
       )}

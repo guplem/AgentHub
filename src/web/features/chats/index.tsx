@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import type { Agent } from "../../../shared/agents.ts";
 import type { AgentBadge, AgentViewProps, WebFeature } from "../../app/feature.ts";
 import { translate, languages, type Language } from "../../app/i18n/define.ts";
@@ -6,16 +6,28 @@ import { text } from "../../app/i18n/index.ts";
 import { ChatList, ChatSide } from "./ChatList.tsx";
 import "./styles/index.css";
 import { useChatList, useOutboxConnection } from "./data.ts";
-import { addToDraft, keepDraft, newChatDraft } from "./drafts.ts";
+import { drafts, emptyDraft, newChatDraft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { chatPath, chatTabId, readChatRoute } from "./paths.ts";
 import { ChatRoom, NewRoom } from "./Room.tsx";
 import { badgesOf } from "./view.ts";
 
+// The chat that each agent showed last, so the tab goes back to it from the files.
+const lastOpen = new Map<string, string>();
+function resume(agentId: string): string {
+  const id = lastOpen.get(agentId);
+  return id === undefined ? "" : `/${encodeURIComponent(id)}`;
+}
+
 // The chat tab. With no chat chosen, a wide screen offers a new one (the list is at the side), and a
 // phone shows the list.
 function ChatTab({ agent, layout, rest }: AgentViewProps): ReactNode {
   const route = readChatRoute(rest);
+  const open = route.kind === "chat" ? route.id : null;
+  useEffect(() => {
+    if (open === null) lastOpen.delete(agent.id);
+    else lastOpen.set(agent.id, open);
+  }, [agent.id, open]);
   if (route.kind === "chat") return <ChatRoom key={route.id} agent={agent} layout={layout} id={route.id} />;
   if (route.kind === "new") return <NewRoom key="new" agent={agent} layout={layout} />;
   return (
@@ -41,7 +53,7 @@ function useBadges(): Readonly<Record<string, AgentBadge>> {
 // Prepares a new chat of an agent with a text that the person has not sent, such as one that the
 // agent's panel offers. Gives the address to open. A text that the person left there stays.
 export function prepareChat(agentId: string, text: string): string {
-  addToDraft(newChatDraft(agentId), text);
+  drafts().add(newChatDraft(agentId), { ...emptyDraft, text });
   return chatPath(agentId, "new");
 }
 
@@ -58,7 +70,7 @@ function afterCreate(agent: Agent, purpose: string): string {
   ];
   // A ready-made agent is complete, and brings its own first message.
   const text = agent.firstMessage ?? finish.join("\n\n");
-  keepDraft(newChatDraft(agent.id), { text, files: [] });
+  drafts().keep(newChatDraft(agent.id), { ...emptyDraft, text });
   return chatPath(agent.id, "new");
 }
 
@@ -66,7 +78,9 @@ function afterCreate(agent: Agent, purpose: string): string {
 export const feature: WebFeature = {
   id: "chats",
   agent: {
-    tabs: [{ id: chatTabId, label: text(messages, "tab"), icon: "message", order: 10, Panel: ChatTab }],
+    tabs: [
+      { id: chatTabId, label: text(messages, "tab"), icon: "message", order: 10, resume, Panel: ChatTab },
+    ],
     side: [{ id: "chats", order: 10, Panel: ChatSide }],
     useBadges,
     afterCreate,

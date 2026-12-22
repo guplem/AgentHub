@@ -19,6 +19,7 @@ import {
 import { readEvent, streamHello, streamReset } from "../../../shared/events.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useEventStream } from "../../app/events.tsx";
+import type { Draft } from "./drafts.ts";
 import { Outbox, type OutEntry, type OutMessage } from "./outbox.ts";
 import { heard, loaded, notSynced, startLoad, type Apply, type Synced } from "./synced.ts";
 import { withChat } from "./view.ts";
@@ -183,8 +184,18 @@ export function useOutbox(chatId: string): readonly OutEntry[] {
   return entries.filter((entry) => entry.message.chatId === chatId);
 }
 
-export const sendMessage = (message: OutMessage): void => {
+const sendMessage = (message: OutMessage): void => {
   outbox().add(message);
+};
+// Sends what the box holds.
+export const sendFromBox = (agentId: string, chatId: string, isNew: boolean, draft: Draft): void => {
+  sendMessage({
+    ...draft,
+    id: crypto.randomUUID(),
+    chatId,
+    newChatFor: isNew ? agentId : null,
+    at: Date.now(),
+  });
 };
 export const retryMessage = (id: string): void => {
   outbox().retry(id);
@@ -199,6 +210,10 @@ type Done = Promise<undefined>;
 
 export const chatActions = {
   stop: (id: string): Done => api.post(at(id, "/stop"), {}, nothing),
+  // Sends what waits, or takes one waiting message out of the chat.
+  sendWaiting: (id: string): Done => api.post(at(id, "/queue"), {}, nothing),
+  takeBack: (id: string, messageId: string): Done =>
+    api.delete(at(id, `/queue/${encodeURIComponent(messageId)}`), nothing),
   retry: (id: string, turnId: string): Done => api.post(at(id, "/retry"), { turnId }, nothing),
   answer: (id: string, askId: string, body: AskAnswerBody): Done =>
     api.post(at(id, `/asks/${encodeURIComponent(askId)}`), body, nothing),

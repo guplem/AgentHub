@@ -1,37 +1,112 @@
+import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
+import { ChatSkill } from "../../../shared/chats.ts";
 
-// The text and files that the person has not sent yet, kept in the browser across a reload.
-export const Draft = z.object({ text: z.string(), files: z.array(z.string()) });
+// What the person has not sent yet: the text, the files and the skill. Kept in the browser across a
+// reload. The box to write shows it, and any part of the page may add to it.
+export const Draft = z.object({
+  text: z.string(),
+  files: z.array(z.string()),
+  skill: ChatSkill.nullable().default(null),
+});
 export type Draft = z.infer<typeof Draft>;
 
-export const emptyDraft: Draft = { text: "", files: [] };
+export const emptyDraft: Draft = { text: "", files: [], skill: null };
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export const isEmptyDraft = (draft: Draft): boolean =>
+  draft.text.trim() === "" && draft.files.length === 0 && draft.skill === null;
+
+// A text that goes back to the box, such as a message that the person took back, goes after what they
+// wrote there meanwhile.
+export function joinDrafts(before: Draft, added: Draft): Draft {
+  const known = added.text === "" || before.text.includes(added.text);
+  return {
+    text: known ? before.text : before.text.trim() === "" ? added.text : `${before.text}\n\n${added.text}`,
+    files: [...new Set([...before.files, ...added.files])],
+    skill: before.skill ?? added.skill,
+  };
+}
 
 const keyOf = (place: string): string => `agenthub.draft.${place}`;
 
 // Where the draft of a new chat of an agent is kept, before the chat has an id.
 export const newChatDraft = (agentId: string): string => `new-${agentId}`;
 
-export function readDraft(place: string, storage: DraftStorage = localStorage): Draft {
+function browserStorage(): DraftStorage | null {
   try {
-    return Draft.parse(JSON.parse(storage.getItem(keyOf(place)) ?? "null"));
+    return localStorage;
   } catch {
-    return emptyDraft;
+    return null;
   }
 }
 
-export function keepDraft(place: string, draft: Draft, storage: DraftStorage = localStorage): void {
-  try {
-    if (draft.text === "" && draft.files.length === 0) storage.removeItem(keyOf(place));
-    else storage.setItem(keyOf(place), JSON.stringify(draft));
-  } catch {
-    // The browser gives no storage: the text lives until the page closes.
+export class Drafts {
+  // The drafts that a box shows now. Each stays the same object until it changes, as React wants it.
+  private readonly shown = new Map<string, Draft>();
+  private readonly listeners = new Map<string, Set<() => void>>();
+
+  constructor(private readonly storage: DraftStorage | null) {}
+
+  read(place: string): Draft {
+    const known = this.shown.get(place);
+    if (known !== undefined) return known;
+    let draft = emptyDraft;
+    try {
+      draft = Draft.parse(JSON.parse(this.storage?.getItem(keyOf(place)) ?? "null"));
+    } catch {
+      // Nothing is kept, or something else.
+    }
+    this.shown.set(place, draft);
+    return draft;
+  }
+
+  keep(place: string, draft: Draft): void {
+    this.shown.set(place, draft);
+    try {
+      if (draft.text === "" && isEmptyDraft(draft)) this.storage?.removeItem(keyOf(place));
+      else this.storage?.setItem(keyOf(place), JSON.stringify(draft));
+    } catch {
+      // The browser gives no storage: the text lives until the page closes.
+    }
+    for (const listener of this.listeners.get(place) ?? []) listener();
+  }
+
+  add(place: string, added: Draft): void {
+    this.keep(place, joinDrafts(this.read(place), added));
+  }
+
+  subscribe(place: string, listener: () => void): () => void {
+    const all = this.listeners.get(place) ?? new Set();
+    this.listeners.set(place, all.add(listener));
+    return () => {
+      all.delete(listener);
+    };
+  }
+
+  // Another tab wrote in the browser. A box that shows a draft keeps its own text.
+  changedElsewhere(key: string | null): void {
+    for (const place of [...this.shown.keys()])
+      if ((key === null || key === keyOf(place)) && (this.listeners.get(place)?.size ?? 0) === 0)
+        this.shown.delete(place);
   }
 }
 
-// Puts a prepared text in the draft of a place. What the person wrote there stays, before it.
-export function addToDraft(place: string, text: string, storage: DraftStorage = localStorage): void {
-  const draft = readDraft(place, storage);
-  if (draft.text.includes(text)) return;
-  keepDraft(place, { ...draft, text: draft.text.trim() === "" ? text : `${draft.text}\n\n${text}` }, storage);
+let shared: Drafts | null = null;
+export function drafts(): Drafts {
+  if (shared === null) {
+    const made = new Drafts(browserStorage());
+    window.addEventListener("storage", (event) => {
+      made.changedElsewhere(event.key);
+    });
+    shared = made;
+  }
+  return shared;
+}
+
+export function useDraft(place: string): Draft {
+  return useSyncExternalStore(
+    useCallback((listener) => drafts().subscribe(place, listener), [place]),
+    () => drafts().read(place),
+  );
 }

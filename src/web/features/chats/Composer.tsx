@@ -1,18 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Agent, AgentLayout, Skill } from "../../../shared/agents.ts";
-import { maxUploadBytes, type ChatSkill } from "../../../shared/chats.ts";
+import { maxUploadBytes } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Icon, Spinner, useToast } from "../../app/ui/index.ts";
+import { Button, Icon, Spinner, useToast, type IconName } from "../../app/ui/index.ts";
 import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
-import { emptyDraft, keepDraft, readDraft, type Draft } from "./drafts.ts";
+import { drafts, emptyDraft, isEmptyDraft, useDraft, type Draft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { useToastsAbove } from "./toasts-above.ts";
 import { fileName, skillLabel } from "./view.ts";
-
-export interface Outgoing extends Draft {
-  readonly skill: ChatSkill | null;
-}
 
 // On a phone, Enter makes a new line: the send button is right there.
 const hasKeyboard = (): boolean => matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -45,12 +41,37 @@ function Skills({
   );
 }
 
-// Where the person writes: the skills of the agent, the attached files, the text, and the buttons.
+// A thing beside the text that goes with it, such as a file, and the way to take it out.
+function Piece({
+  icon,
+  words,
+  remove,
+  onRemove,
+}: {
+  readonly icon: IconName;
+  readonly words: string;
+  readonly remove: string;
+  readonly onRemove: () => void;
+}): ReactNode {
+  return (
+    <li className="chats-composer__file">
+      <Icon name={icon} size={18} />
+      <span className="chats-composer__name">{words}</span>
+      <button type="button" aria-label={remove} onClick={onRemove}>
+        <Icon name="close" size={16} />
+      </button>
+    </li>
+  );
+}
+
+// Where the person writes: the skills of the agent, the picked skill and the attached files, the text,
+// and the buttons. Nothing goes out before the person sends it.
 export function Composer({
   agent,
   layout,
   draftKey,
   running,
+  answers,
   autoFocus,
   onSend,
   onStop,
@@ -60,26 +81,19 @@ export function Composer({
   // Where the unsent text is kept.
   readonly draftKey: string;
   readonly running: boolean;
+  // The text answers the question that waits in the chat.
+  readonly answers: boolean;
   readonly autoFocus: boolean;
-  readonly onSend: (message: Outgoing) => void;
+  readonly onSend: (message: Draft) => void;
   readonly onStop: () => void;
 }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
-  const [draft, setDraft] = useState<Draft>(() => readDraft(draftKey));
-  const newest = useRef(draft);
+  const draft = useDraft(draftKey);
   // The names of the files that are on their way to the agent's folder.
   const [coming, setComing] = useState<readonly string[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
-  const alive = useRef(true);
-
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
   useEffect(() => {
     if (autoFocus && hasKeyboard()) box.current?.focus();
   }, [autoFocus]);
@@ -94,19 +108,18 @@ export function Composer({
   }, [draft.text]);
 
   const change = (update: (before: Draft) => Draft): void => {
-    // Written at once, not when React draws: sending may take this composer away before that.
-    const next = update(newest.current);
-    newest.current = next;
-    keepDraft(draftKey, next);
-    setDraft(next);
+    // Works also when the person went to another page meanwhile: the draft is kept outside the box.
+    drafts().keep(draftKey, update(drafts().read(draftKey)));
   };
-  const empty = draft.text.trim() === "" && draft.files.length === 0;
-  const send = (skill: ChatSkill | null): void => {
-    if ((empty && skill === null) || coming.length > 0) return;
-    const sent = { ...draft, skill };
+  const empty = isEmptyDraft(draft);
+  const send = (): void => {
+    if (empty || coming.length > 0) return;
     change(() => emptyDraft);
-    onSend(sent);
+    onSend(draft);
   };
+  const placeholder = t(
+    answers ? "placeholderAnswer" : draft.skill === null ? "placeholder" : "placeholderSkill",
+  );
   const attach = async (files: readonly File[]): Promise<void> => {
     for (const file of files) {
       if (file.size > maxUploadBytes) {
@@ -118,18 +131,13 @@ export function Composer({
       setComing((before) => before.filter((_, index) => index !== before.indexOf(file.name)));
       if (typeof result === "string")
         toast.show("error", t(result === "too-big" ? "attachBig" : "attachError", { name: file.name }));
-      else if (alive.current) change((before) => ({ ...before, files: [...before.files, result.path] }));
-      else {
-        // The person went to another page meanwhile: the file waits in the draft.
-        const kept = readDraft(draftKey);
-        keepDraft(draftKey, { ...kept, files: [...kept.files, result.path] });
-      }
+      else change((before) => ({ ...before, files: [...before.files, result.path] }));
     }
   };
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || !hasKeyboard()) return;
     event.preventDefault();
-    send(null);
+    send();
   };
 
   return (
@@ -147,26 +155,34 @@ export function Composer({
       <Skills
         skills={layout?.skills ?? []}
         onPick={(skill) => {
-          send({ name: skill.name, path: skill.path });
+          change((before) => ({ ...before, skill: { name: skill.name, path: skill.path } }));
+          // On a phone the keyboard would cover the chat, and the button to send is right there.
+          if (hasKeyboard()) box.current?.focus();
         }}
       />
       <div className="chats-composer__box">
-        {(draft.files.length > 0 || coming.length > 0) && (
+        {(draft.skill !== null || draft.files.length > 0 || coming.length > 0) && (
           <ul className="chats-composer__files">
+            {draft.skill !== null && (
+              <Piece
+                icon="sparkles"
+                words={skillLabel(draft.skill.name)}
+                remove={t("removeSkill", { name: skillLabel(draft.skill.name) })}
+                onRemove={() => {
+                  change((before) => ({ ...before, skill: null }));
+                }}
+              />
+            )}
             {draft.files.map((path) => (
-              <li key={path} className="chats-composer__file">
-                <Icon name={fileIcon(fileName(path))} size={18} />
-                <span className="chats-composer__name">{fileName(path)}</span>
-                <button
-                  type="button"
-                  aria-label={t("removeFile", { name: fileName(path) })}
-                  onClick={() => {
-                    change((before) => ({ ...before, files: before.files.filter((each) => each !== path) }));
-                  }}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              </li>
+              <Piece
+                key={path}
+                icon={fileIcon(fileName(path))}
+                words={fileName(path)}
+                remove={t("removeFile", { name: fileName(path) })}
+                onRemove={() => {
+                  change((before) => ({ ...before, files: before.files.filter((each) => each !== path) }));
+                }}
+              />
             ))}
             {coming.map((name, index) => (
               <li key={`coming-${String(index)}`} className="chats-composer__file">
@@ -202,7 +218,7 @@ export function Composer({
             className="chats-composer__text"
             rows={1}
             aria-label={t("placeholder")}
-            placeholder={t("placeholder")}
+            placeholder={placeholder}
             value={draft.text}
             onChange={(event) => {
               const text = event.target.value;
@@ -230,7 +246,7 @@ export function Composer({
               label={t("send")}
               disabled={empty || coming.length > 0}
               onClick={() => {
-                send(null);
+                send();
                 box.current?.focus();
               }}
             />

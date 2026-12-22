@@ -1,4 +1,5 @@
 // What the chat screens show, worked out from the data with no React.
+import type { Draft } from "./drafts.ts";
 import type { AgentBadge } from "../../app/feature.ts";
 import type { Chat, ChatBlock, ChatMessage, ChatSummary, ChatTurn } from "../../../shared/chats.ts";
 
@@ -60,6 +61,33 @@ export function messageIds(chat: Chat): Set<string> {
   );
 }
 
+// The card that waits for the person, or null.
+export function waitingAsk(chat: Chat): Ask | null {
+  for (const block of chat.turns.at(-1)?.blocks ?? [])
+    if ((block.t === "approval" || block.t === "questions") && block.outcome === null) return block;
+  return null;
+}
+
+const longestAnswer = 10_000;
+
+// The question that a text in the main box answers, or null. With two questions nobody knows which one
+// a text answers, and a file has no place in an answer: such a message waits instead.
+export function answeredBy(ask: Ask | null, message: Draft): string | null {
+  const plain = message.files.length === 0 && message.skill === null;
+  const text = message.text.trim();
+  return ask?.t === "questions" &&
+    ask.questions.length === 1 &&
+    plain &&
+    text !== "" &&
+    text.length <= longestAnswer
+    ? ask.id
+    : null;
+}
+
+// Where a conversation rests: at its end, or with a card that waits in sight from its top.
+export const restingPlace = (end: number, cardTop: number | null): number =>
+  Math.max(0, cardTop === null ? end : Math.min(end, cardTop));
+
 // The step that runs now, for the line that says what the agent does.
 export function currentStep(turn: ChatTurn): string | null {
   const last = turn.blocks.at(-1);
@@ -103,6 +131,7 @@ export function badgesOf(chats: readonly ChatSummary[]): Readonly<Record<string,
     const at = before?.lastActivityAt ?? null;
     badges[chat.agentId] = {
       unread: (before?.unread ?? 0) + (chat.unread || chat.state === "needs-you" ? 1 : 0),
+      needsYou: before?.needsYou === true || chat.state === "needs-you",
       working: before?.working === true || chat.state === "working",
       lastActivityAt: at !== null && at > chat.lastActivityAt ? at : chat.lastActivityAt,
     };
