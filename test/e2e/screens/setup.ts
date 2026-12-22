@@ -91,7 +91,7 @@ export const screens: readonly Screen[] = [
   step("ai-login-key", "ai", login("pi", ".engine-option")),
   step("ai-check", "ai", check),
   step("agent-here", "agent", (page) => page.locator(".setup-good").waitFor()),
-  step("agent-choose", "agent", choice(-1, ".setup-choice")),
+  step("agent-choose", "agent", choice(-1, ".agents-suggestion")),
   step("agent-create", "agent", choice(0, ".agents-create__ideas")),
   step("agent-add", "agent", choice(1, ".agents-create__actions")),
   step("agent-restore", "agent", choice(2, ".backups-option")),
