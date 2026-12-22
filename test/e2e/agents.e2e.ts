@@ -174,6 +174,7 @@ test("the settings show what the agent may do without asking, and it asks again 
   await page.getByRole("link", { name: "Agent settings" }).click();
   await expect(page.getByText("Before it changes something outside it", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Back to the agent" }).click();
+  await page.getByRole("tab", { name: "Chat" }).click();
   await page.getByRole("textbox").last().fill("approval please");
   await page.getByRole("textbox").last().press("Enter");
   await page.getByRole("button", { name: "Allow, and do not ask again" }).click();
