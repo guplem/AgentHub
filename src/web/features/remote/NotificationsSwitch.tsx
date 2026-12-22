@@ -26,7 +26,7 @@ export function NotificationsSwitch({
   const t = useT(phoneMessages);
   const toast = useToast();
   const { language } = usePreferences();
-  const { support, on: known, setOn } = usePush();
+  const { support, on: known, failed: unknown, setOn } = usePush();
   const on = known === true;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"blocked" | "failed" | null>(null);
@@ -105,6 +105,7 @@ export function NotificationsSwitch({
         label={t("pushSwitch")}
         description={t("pushText")}
       />
+      {unknown && known === null && <p role="alert">{t("pushUnknown")}</p>}
       {problem !== null && <p role="alert">{problem === "blocked" ? t("pushBlocked") : t("pushFailed")}</p>}
       {on && (
         <div className="remote-actions">

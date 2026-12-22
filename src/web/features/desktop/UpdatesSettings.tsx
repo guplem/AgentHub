@@ -77,7 +77,7 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
   const usable = status.unavailable === null && here;
   return (
     <div className="stack">
-      <h3 className="page__heading">{t("updates")}</h3>
+      <h2 className="page__heading">{t("updates")}</h2>
       <p className="page__note">{t("version", { version: status.current })}</p>
       {status.unavailable === null && (
         <Toggle

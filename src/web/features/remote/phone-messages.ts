@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of the app on the phone: install it, and notifications.
 export const phoneMessages = defineMessages({
   en: {
+    pushUnknown: "Agent Hub cannot tell whether they are on. Load this page again.",
     pushSteps: "See the steps",
     rowNever: "Not possible in this browser",
     rowInstall: "First add Agent Hub to the home screen",
@@ -43,6 +44,7 @@ export const phoneMessages = defineMessages({
     pushTestSent: "A test notice is on its way.",
   },
   es: {
+    pushUnknown: "Agent Hub no sabe si están activadas. Vuelve a cargar esta página.",
     pushSteps: "Ver los pasos",
     rowNever: "No disponibles en este navegador",
     rowInstall: "Antes añade Agent Hub a la pantalla de inicio",
@@ -83,6 +85,7 @@ export const phoneMessages = defineMessages({
     pushTestSent: "El aviso de prueba está en camino.",
   },
   ca: {
+    pushUnknown: "Agent Hub no sap si estan activades. Torna a carregar aquesta pàgina.",
     pushSteps: "Mostra els passos",
     rowNever: "No disponibles en aquest navegador",
     rowInstall: "Abans afegeix Agent Hub a la pantalla d'inici",

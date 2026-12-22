@@ -3,12 +3,15 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
+    countMany: "{count} devices",
+    countOne: "1 device",
+    rowReady: "Ready for another device",
+    devices: "Added devices",
     rowAwayOne: "1 device, cannot connect now",
     rowAway: "{count} devices, cannot connect now",
     rowMany: "{count} devices added",
     rowOne: "1 device added",
     rowBroken: "They cannot connect",
-    rowReady: "Ready for your phone",
     rowNone: "Not set up yet",
     accountWhy:
       "Tailscale does not let Agent Hub use it. This usually happens when another user of this computer uses Tailscale.",
@@ -45,7 +48,6 @@ export const connectMessages = defineMessages({
     copyFailed: "The address could not be copied. Select it and copy it by hand.",
     share: "Share",
     qrLabel: "QR code of the address",
-    devices: "Connected devices",
     setupIntro:
       "Agent Hub uses Tailscale, a free app that links your phone and your computer privately. Only your own devices can open Agent Hub.",
     installTitle: "Install Tailscale",
@@ -82,12 +84,15 @@ export const connectMessages = defineMessages({
     live: "This page moves on by itself when you finish a step.",
   },
   es: {
+    countMany: "{count} dispositivos",
+    countOne: "1 dispositivo",
+    rowReady: "Listo para otro dispositivo",
+    devices: "Dispositivos añadidos",
     rowAwayOne: "1 dispositivo, ahora no puede conectarse",
     rowAway: "{count} dispositivos, ahora no pueden conectarse",
     rowMany: "{count} dispositivos añadidos",
     rowOne: "1 dispositivo añadido",
     rowBroken: "No se pueden conectar",
-    rowReady: "Listo para tu móvil",
     rowNone: "Aún sin configurar",
     accountWhy:
       "Tailscale no deja que Agent Hub lo use. Suele pasar cuando otro usuario de este ordenador usa Tailscale.",
@@ -126,7 +131,6 @@ export const connectMessages = defineMessages({
     copyFailed: "No se ha podido copiar la dirección. Selecciónala y cópiala a mano.",
     share: "Compartir",
     qrLabel: "Código QR de la dirección",
-    devices: "Dispositivos conectados",
     setupIntro:
       "Agent Hub usa Tailscale, una app gratuita que une tu móvil y tu ordenador de forma privada. Solo tus propios dispositivos podrán abrir Agent Hub.",
     installTitle: "Instala Tailscale",
@@ -164,12 +168,15 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
+    countMany: "{count} dispositius",
+    countOne: "1 dispositiu",
+    rowReady: "A punt per a un altre dispositiu",
+    devices: "Dispositius afegits",
     rowAwayOne: "1 dispositiu, ara no es pot connectar",
     rowAway: "{count} dispositius, ara no es poden connectar",
     rowMany: "{count} dispositius afegits",
     rowOne: "1 dispositiu afegit",
     rowBroken: "No es poden connectar",
-    rowReady: "A punt per al teu mòbil",
     rowNone: "Encara sense configurar",
     accountWhy:
       "Tailscale no deixa que Agent Hub el faci servir. Sol passar quan un altre usuari d'aquest ordinador fa servir Tailscale.",
@@ -208,7 +215,6 @@ export const connectMessages = defineMessages({
     copyFailed: "No s'ha pogut copiar l'adreça. Selecciona-la i copia-la a mà.",
     share: "Comparteix",
     qrLabel: "Codi QR de l'adreça",
-    devices: "Dispositius connectats",
     setupIntro:
       "Agent Hub fa servir Tailscale, una app gratuïta que uneix el teu mòbil i el teu ordinador de manera privada. Només els teus propis dispositius podran obrir Agent Hub.",
     installTitle: "Instal·la Tailscale",

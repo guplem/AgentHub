@@ -25,6 +25,8 @@ export interface Push {
   readonly support: ReturnType<typeof pushSupport>;
   // Null while nobody knows.
   readonly on: boolean | null;
+  // Nobody could tell, such as where the worker of the browser does not start.
+  readonly failed: boolean;
   readonly setOn: (on: boolean) => void;
 }
 
@@ -37,6 +39,7 @@ export function usePush(): Push {
     secure: window.isSecureContext,
   });
   const [on, setOn] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (support !== "ready") return;
     currentSubscription()
@@ -45,7 +48,9 @@ export function usePush(): Push {
         const endpoint = encodeURIComponent(subscription.endpoint);
         return (await api.get(`/api/remote/push?endpoint=${endpoint}`, PushInfo)).subscribed;
       })
-      .then(setOn, () => undefined);
+      .then(setOn, () => {
+        setFailed(true);
+      });
   }, [support]);
-  return { support, on, setOn };
+  return { support, on, failed, setOn };
 }

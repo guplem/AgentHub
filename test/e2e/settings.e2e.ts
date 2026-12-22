@@ -52,7 +52,7 @@ test("a state that did not load says so", async ({ page }) => {
 test("a lost phone can be removed, also while the other devices cannot connect", async ({ page }) => {
   await page.goto("/settings");
   await row(page, "devices").click();
-  await page.getByRole("link", { name: /^Connected devices/ }).click();
+  await page.getByRole("link", { name: /^Added devices/ }).click();
   await expect(page.getByRole("button", { name: "Remove iPhone, Safari" })).toBeVisible();
 });
 

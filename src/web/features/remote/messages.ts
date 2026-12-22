@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    devicesTitle: "Added devices",
     devicesBack: "Other devices",
     devicesMore: "Connect another device",
     checkFailedHere: "Agent Hub did not open",
@@ -39,7 +40,6 @@ export const messages = defineMessages({
     promptDeny: "Do not allow",
     promptAllowed: "The device is connected.",
     promptFailed: "The device could not be allowed. Try again.",
-    devicesTitle: "Connected devices",
     devicesIntro: "Phones and computers that can open Agent Hub from other places.",
     devicesEmpty: "No other device is connected yet.",
     devicesThis: "This device",
@@ -55,6 +55,7 @@ export const messages = defineMessages({
     devicesLoadFailed: "The list of devices did not load.",
   },
   es: {
+    devicesTitle: "Dispositivos añadidos",
     devicesBack: "Otros dispositivos",
     devicesMore: "Conectar otro dispositivo",
     checkFailedHere: "Agent Hub no se ha abierto",
@@ -94,7 +95,6 @@ export const messages = defineMessages({
     promptDeny: "No permitir",
     promptAllowed: "El dispositivo está conectado.",
     promptFailed: "No se ha podido permitir el dispositivo. Vuelve a intentarlo.",
-    devicesTitle: "Dispositivos conectados",
     devicesIntro: "Móviles y ordenadores que pueden abrir Agent Hub desde otros lugares.",
     devicesEmpty: "Todavía no hay otro dispositivo conectado.",
     devicesThis: "Este dispositivo",
@@ -110,6 +110,7 @@ export const messages = defineMessages({
     devicesLoadFailed: "No se ha podido cargar la lista de dispositivos.",
   },
   ca: {
+    devicesTitle: "Dispositius afegits",
     devicesBack: "Altres dispositius",
     devicesMore: "Connecta un altre dispositiu",
     checkFailedHere: "Agent Hub no s'ha obert",
@@ -149,7 +150,6 @@ export const messages = defineMessages({
     promptDeny: "No ho permetis",
     promptAllowed: "El dispositiu està connectat.",
     promptFailed: "No s'ha pogut permetre el dispositiu. Torna-ho a provar.",
-    devicesTitle: "Dispositius connectats",
     devicesIntro: "Mòbils i ordinadors que poden obrir Agent Hub des d'altres llocs.",
     devicesEmpty: "Encara no hi ha cap altre dispositiu connectat.",
     devicesThis: "Aquest dispositiu",

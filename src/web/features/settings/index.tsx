@@ -30,7 +30,10 @@ function List(): ReactNode {
       <Problems problems={problems} />
       {problems.length > 0 && <HelpLink topic="red" />}
       <Rows>
-        <EnginesRow alert={broken.has("ai")} />
+        <EnginesRow
+          alert={broken.has("ai")}
+          broken={problems.find(({ area }) => area === "ai")?.engine ?? null}
+        />
         <DevicesRow alert={broken.has("devices")} />
         <NotificationsRow to={`${path}/notifications`} />
         <BackupsRow alert={broken.has("backups")} />
