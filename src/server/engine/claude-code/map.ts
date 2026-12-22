@@ -1,24 +1,14 @@
 // Turns the Agent SDK's messages into engine events. Pure, so recorded streams can test it.
 // Adapted from Eva (guplem/eva, MIT).
-import type { AccountInfo, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { EngineEvent, EngineLimit, TurnUsage } from "../../../shared/engine-events.ts";
 import { limitOf, untilSeconds } from "../limits.ts";
 import { describeTool } from "./tools.ts";
 
-// The keys that a Console login or the person's own API key give. A Claude subscription has none.
-const keySources = new Set(["ANTHROPIC_API_KEY", "apiKeyHelper", "/login managed key"]);
-
-// Why the turn may not run on this account, or null. Anthropic's terms do not let a third-party
-// program use a Claude subscription: only an API key, or a cloud provider (Bedrock, Vertex,
-// Foundry, a gateway), whose login is the person's own.
-export function accountRefusal(info: AccountInfo): string | null {
-  if (info.apiProvider !== undefined && info.apiProvider !== "firstParty") return null;
-  return info.apiKeySource !== undefined && keySources.has(info.apiKeySource) ? null : subscriptionRefused;
-}
-
-export const subscriptionRefused =
-  "Agent Hub can use Claude only with an Anthropic Console account, billed by use. Log in again with that account.";
 const loginFailed = "The Claude login no longer works. Log in again.";
+// The program's own lines, such as "run /login", which needs a terminal. Our words replace them.
+const syntheticModel = "<synthetic>";
+
 const limitLines = {
   wait: "Claude reached its usage limit. Try again later.",
   credit: "The Anthropic account has no credit left.",
@@ -73,9 +63,12 @@ export async function* mapSdkMessages(
     switch (message.type) {
       case "assistant": {
         if (message.parent_tool_use_id !== null) break;
-        if (message.error === "authentication_failed") authFailed = true;
+        if (message.error === "authentication_failed" || message.error === "oauth_org_not_allowed")
+          authFailed = true;
         if (message.error === "billing_error") limit = { kind: "credit" };
         if (message.error === "rate_limit") limit ??= { kind: "wait" };
+        const known = authFailed || limit !== null;
+        if (known && message.error !== undefined && message.message.model === syntheticModel) break;
         for (const block of message.message.content) {
           if (block.type === "text" && block.text !== "") {
             yield { kind: "text", text: block.text, messageId: message.uuid };
@@ -120,12 +113,11 @@ export async function* mapSdkMessages(
         break;
       }
       case "rate_limit_event": {
-        const { status, resetsAt, errorCode } = message.rate_limit_info;
-        if (status !== "rejected") break;
-        limit =
-          errorCode === "credits_required"
-            ? { kind: "credit" }
-            : { kind: "wait", ...untilSeconds(resetsAt, new Date()) };
+        const { status, resetsAt, errorCode, isUsingOverage, overageInUse } = message.rate_limit_info;
+        // With extra use turned on, the turn goes on after the limit.
+        if (status !== "rejected" || isUsingOverage === true || overageInUse === true) limit = null;
+        else if (errorCode === "credits_required") limit = { kind: "credit" };
+        else limit = { kind: "wait", ...untilSeconds(resetsAt, new Date()) };
         break;
       }
       case "result": {

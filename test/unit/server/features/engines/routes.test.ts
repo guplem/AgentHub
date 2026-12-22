@@ -80,6 +80,8 @@ test("a failed install says what went wrong", async () => {
 test("a guided login: start, a wrong code, the right code, done", async () => {
   await call("POST", "/api/engines/claude-code/fake-reset", { installed: true, loggedIn: false });
   await call("POST", "/api/engines/claude-code/login");
+  await until(async () => (await info("claude-code")).login.step === "choose");
+  await call("POST", "/api/engines/claude-code/login/advance", { kind: "choose", option: "subscription" });
   await until(async () => (await info("claude-code")).login.step === "open-url");
   const wrong = LoginStep.parse(
     await (
@@ -148,6 +150,8 @@ test("without the fake engine, an engine with no adapter is not available, and r
 test("an answer that does not fit the step is refused, and the login goes on", async () => {
   await call("POST", "/api/engines/claude-code/fake-reset", { installed: true, loggedIn: false });
   await call("POST", "/api/engines/claude-code/login");
+  await until(async () => (await info("claude-code")).login.step === "choose");
+  await call("POST", "/api/engines/claude-code/login/advance", { kind: "choose", option: "subscription" });
   await until(async () => (await info("claude-code")).login.step === "open-url");
   const response = await call("POST", "/api/engines/claude-code/login/advance", { kind: "key", key: "x" });
   expect(response.status).toBe(409);

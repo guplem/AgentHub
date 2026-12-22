@@ -47,7 +47,8 @@ export function screenOf(output: string, from: number): Screen {
       const body = output.slice(index + 2, end);
       if (body.startsWith("8;")) {
         const target = body.slice(body.indexOf(";", 2) + 1);
-        if (target !== "") links.push(target);
+        // A link that the output cut has no end yet, so its target is not whole.
+        if (target !== "" && end < output.length) links.push(target);
       }
       index = output.charAt(end) === escapeCharacter ? end + 2 : end + 1;
     } else if (character === escapeCharacter && output.charAt(index + 1) === "[") {

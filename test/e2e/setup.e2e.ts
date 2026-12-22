@@ -25,6 +25,7 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await pickEngine(page, "claude-code");
   await press(page, "Install");
   await press(page, "Log in");
+  await page.getByRole("button", { name: "I pay for Claude: Pro or Max" }).click();
   await page.getByLabel("Code from the login page").fill("abc123");
   await press(page, "Send");
   await press(page, "Check");

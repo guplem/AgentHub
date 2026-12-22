@@ -103,14 +103,15 @@ function startInTerminal(command: readonly string[], options: TerminalOptions): 
       };
     },
     write: (text) => {
-      child.terminal?.write(text);
+      // A closed terminal throws, and the program can end at any time.
+      if (child.terminal?.closed === false) child.terminal.write(text);
     },
     exited,
     stop,
   };
 }
 
-function startInPipes(command: readonly string[], options: TerminalOptions): TerminalProcess {
+export function startInPipes(command: readonly string[], options: TerminalOptions): TerminalProcess {
   const listeners = new Set<() => void>();
   let output = "";
   let received = 0;
@@ -123,6 +124,8 @@ function startInPipes(command: readonly string[], options: TerminalOptions): Ter
       stdin: "pipe",
       stdout: "pipe",
       stderr: "pipe",
+      // Its own process group, so a stop reaches it. A terminal gives one by itself.
+      detached: process.platform !== "win32",
     });
   } catch (error) {
     throw new TerminalStartError(`Could not start ${command[0] ?? "the program"}.`, { cause: error });

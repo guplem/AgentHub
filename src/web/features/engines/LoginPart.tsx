@@ -3,7 +3,7 @@ import type { EngineInfo, LoginInput, LoginStep } from "../../../shared/engine-s
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon, Spinner, TextField } from "../../app/ui/index.ts";
 import { engineActions } from "./data.ts";
-import { engineKeys } from "./flow.ts";
+import { engineKeys, optionKeys } from "./flow.ts";
 import { messages } from "./messages.ts";
 import { Problem } from "./Problem.tsx";
 
@@ -113,7 +113,11 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
   };
   const answer = (input: LoginInput): Promise<void> =>
     sending ? Promise.resolve() : act(engineActions.answer(engine.name, input));
-  const problem = "problem" in step && step.problem !== undefined ? t("problemWrongCode") : undefined;
+  // "expired": the code is used up, so the login page must give a new one.
+  const problem =
+    "problem" in step && step.problem !== undefined
+      ? t(step.problem === "expired" ? "problemNewCode" : "problemWrongCode")
+      : undefined;
   return (
     <div className="stack">
       <h2 className="page__heading">{t("loginTitle", { name })}</h2>
@@ -129,22 +133,27 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
       {step.step === "choose" && (
         <div className="stack" role="group" aria-label={t("howLogin")}>
           <p>{t("howLogin")}</p>
-          {step.options.map((option) => (
-            <Card
-              as="button"
-              key={option.id}
-              className="engine-option"
-              disabled={sending}
-              onClick={() => {
-                void answer({ kind: "choose", option: option.id });
-              }}
-            >
-              <span className="engine-card__name">{option.label}</span>
-              <span className="engine-card__need">
-                {option.needs === "key" ? t("withKey") : t("withAccount")}
-              </span>
-            </Card>
-          ))}
+          {step.options.map((option) => {
+            const words = optionKeys[engine.name]?.[option.id];
+            return (
+              <Card
+                as="button"
+                key={option.id}
+                className="engine-option"
+                disabled={sending}
+                onClick={() => {
+                  void answer({ kind: "choose", option: option.id });
+                }}
+              >
+                <span className="engine-card__name">
+                  {words === undefined ? option.label : t(words.name)}
+                </span>
+                <span className="engine-card__need">
+                  {t(words?.note ?? (option.needs === "key" ? "withKey" : "withAccount"))}
+                </span>
+              </Card>
+            );
+          })}
         </div>
       )}
       {step.step === "open-url" && (

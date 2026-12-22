@@ -1,10 +1,11 @@
 // A scripted Agent SDK `query`, for tests: it yields recorded message shapes, and for a prompt with
 // "approval" it asks `canUseTool` about a write outside the folder first.
-import type { AccountInfo, Options, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { Options, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { QueryFunction } from "../../../../../src/server/engine/claude-code/turn.ts";
 
 export interface ScriptOptions {
-  readonly account?: AccountInfo;
+  // Where the program says that its key comes from. "none" for a subscription.
+  readonly apiKeySource?: string;
   readonly outside?: string;
 }
 
@@ -12,7 +13,7 @@ export function message(value: Record<string, unknown>): SDKMessage {
   return value as unknown as SDKMessage;
 }
 
-// What the prompt stream sent, in order: a refused account sends nothing.
+// What the prompt stream sent, in order.
 export interface Sent {
   readonly prompts: string[];
 }
@@ -33,7 +34,7 @@ export function scriptedQuery(
   return ({ prompt: input, options }) => {
     seen.push(options);
     const session = options.resume ?? `s-${crypto.randomUUID().slice(0, 6)}`;
-    const stream = (async function* (): AsyncGenerator<SDKMessage> {
+    return (async function* (): AsyncGenerator<SDKMessage> {
       const prompt = await firstPrompt(input);
       if (prompt === null) return;
       sent.prompts.push(prompt);
@@ -41,7 +42,7 @@ export function scriptedQuery(
         type: "system",
         subtype: "init",
         session_id: session,
-        apiKeySource: "/login managed key",
+        apiKeySource: script.apiKeySource ?? "/login managed key",
       });
       if (prompt.includes("approval")) {
         const decision = await options.canUseTool?.(
@@ -88,7 +89,5 @@ export function scriptedQuery(
         usage: { input_tokens: 3, output_tokens: 1 },
       });
     })();
-    const account = script.account ?? { apiProvider: "firstParty", apiKeySource: "/login managed key" };
-    return Object.assign(stream, { accountInfo: () => Promise.resolve(account) });
   };
 }

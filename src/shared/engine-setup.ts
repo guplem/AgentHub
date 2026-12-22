@@ -96,7 +96,8 @@ export const LoginStep = z.discriminatedUnion("step", [
     // "this-computer" when the login finishes only in a browser on the computer that runs Agent Hub.
     where: z.enum(["any-device", "this-computer"]),
     then: z.enum(["wait", "paste"]),
-    // Set when the last pasted code was refused, so the person tries again.
+    // Set when the last pasted code did not work: "wrong-code" to paste it again, "expired" when the
+    // person needs a new code from the page.
     problem: SetupProblem.optional(),
   }),
   // Paste a key. `label` names the service, `url` is where to make one.

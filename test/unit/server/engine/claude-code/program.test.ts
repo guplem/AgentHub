@@ -29,11 +29,12 @@ test("the installer is Anthropic's own, with no administrator rights", () => {
   expect(installCommand("win32").join(" ")).toContain("https://claude.ai/install.ps1");
 });
 
-test("a Console login counts; a subscription login or none does not", () => {
-  expect(readAuthStatus('{"loggedIn":true,"authMethod":"console"}')).toBe(true);
-  expect(readAuthStatus('{"loggedIn":true,"authMethod":"claude.ai"}')).toBe(false);
-  expect(readAuthStatus('{"loggedIn":true,"authMethod":"oauth_token"}')).toBe(false);
-  expect(readAuthStatus('{"loggedIn":false}')).toBe(false);
+test("any login of the program counts: a subscription, the Console, a key or a cloud provider", () => {
+  for (const authMethod of ["claude.ai", "oauth_token", "console", "api_key", "third_party", "a new name"]) {
+    expect(readAuthStatus(JSON.stringify({ loggedIn: true, authMethod }))).toBe(true);
+  }
+  expect(readAuthStatus('{"loggedIn":true}')).toBe(true);
+  expect(readAuthStatus('{"loggedIn":false,"authMethod":"none"}')).toBe(false);
   expect(readAuthStatus("not json")).toBe(false);
 });
 

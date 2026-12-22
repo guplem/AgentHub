@@ -41,6 +41,18 @@ export const engineKeys = {
   pi: { name: "piName", need: "piNeed" },
 } as const satisfies Record<EngineName, { name: string; need: string }>;
 
+// The login choices that have their own words, by engine and option id. Any other choice shows its
+// label, a product name, and whether it needs an account or a key.
+export const optionKeys: Readonly<
+  Partial<Record<EngineName, Readonly<Partial<Record<string, { name: OptionKey; note: OptionKey }>>>>>
+> = {
+  "claude-code": {
+    subscription: { name: "claudeSubscription", note: "claudeSubscriptionNote" },
+    console: { name: "claudeConsole", note: "claudeConsoleNote" },
+  },
+};
+type OptionKey = "claudeSubscription" | "claudeSubscriptionNote" | "claudeConsole" | "claudeConsoleNote";
+
 export const problemKeys = {
   "not-installed": "problemNotInstalled",
   network: "problemNetwork",

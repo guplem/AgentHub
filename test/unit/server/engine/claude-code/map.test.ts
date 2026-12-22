@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { accountRefusal, mapSdkMessages } from "../../../../../src/server/engine/claude-code/map.ts";
+import { mapSdkMessages } from "../../../../../src/server/engine/claude-code/map.ts";
 import type { EngineEvent } from "../../../../../src/shared/engine-events.ts";
 import { message } from "./scripted.ts";
 
@@ -42,14 +42,69 @@ test("a failed login ends the turn as a login to redo", async () => {
   expect(last?.kind === "turn_failed" && last.loginExpired).toBe(true);
 });
 
-test("a usage limit says so in plain words", async () => {
+const rejected = (info: Record<string, unknown>): Record<string, unknown> => ({
+  type: "rate_limit_event",
+  session_id: "s1",
+  rate_limit_info: { status: "rejected", ...info },
+});
+const synthetic = (text: string, error?: string): Record<string, unknown> => ({
+  type: "assistant",
+  parent_tool_use_id: null,
+  session_id: "s1",
+  uuid: "m",
+  ...(error === undefined ? {} : { error }),
+  message: { model: "<synthetic>", content: [{ type: "text", text }] },
+});
+
+test("a limit ends the turn once, in our words, not in the program's", async () => {
   const events = await map([
     init,
-    { type: "rate_limit_event", session_id: "s1", rate_limit_info: { status: "rejected" } },
+    rejected({ rateLimitType: "five_hour" }),
+    synthetic("You've hit your limit · resets 3pm (UTC)", "rate_limit"),
+    failed,
+  ]);
+  expect(events.map((event) => event.kind)).toEqual(["session_started", "turn_failed"]);
+  const last = events.at(-1);
+  expect(last).toMatchObject({ limit: { kind: "wait" } });
+});
+
+test("a limit that ended before the turn did is no reason for a later failure", async () => {
+  const events = await map([
+    init,
+    rejected({ rateLimitType: "five_hour" }),
+    { type: "rate_limit_event", session_id: "s1", rate_limit_info: { status: "allowed" } },
     failed,
   ]);
   const last = events.at(-1);
-  expect(last?.kind === "turn_failed" && last.reason).toContain("usage limit");
+  expect(last?.kind === "turn_failed" && last.limit).toBeUndefined();
+});
+
+test("extra use that goes on after the limit loses no words and is no reason to fail", async () => {
+  const events = await map([
+    init,
+    rejected({ rateLimitType: "five_hour", isUsingOverage: true }),
+    synthetic("No response requested."),
+    failed,
+  ]);
+  expect(events.map((event) => event.kind)).toContain("text");
+  const last = events.at(-1);
+  expect(last?.kind === "turn_failed" && last.limit).toBeUndefined();
+});
+
+test("an account with no credit says to add some", async () => {
+  const events = await map([init, synthetic("Credit balance is too low", "billing_error"), failed]);
+  const last = events.at(-1);
+  expect(last).toMatchObject({ limit: { kind: "credit" } });
+});
+
+test("a program with no login hides its /login line and asks to log in", async () => {
+  const events = await map([
+    init,
+    synthetic("Not logged in · Please run /login", "authentication_failed"),
+    failed,
+  ]);
+  expect(events.map((event) => event.kind)).toEqual(["session_started", "turn_failed"]);
+  expect(events.at(-1)).toMatchObject({ loginExpired: true });
 });
 
 test("tools and their results become tool events; a subagent's are left out", async () => {
@@ -88,16 +143,6 @@ test("tools and their results become tool events; a subagent's are left out", as
     "turn_finished",
   ]);
   expect(events[1]).toMatchObject({ summary: "Read /a/notes.md" });
-});
-
-test("only an API key or a cloud provider may run a turn", () => {
-  expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "/login managed key" })).toBeNull();
-  expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "ANTHROPIC_API_KEY" })).toBeNull();
-  expect(accountRefusal({ apiProvider: "vertex" })).toBeNull();
-  expect(accountRefusal({ apiProvider: "firstParty", subscriptionType: "Claude subscription" })).toContain(
-    "Console",
-  );
-  expect(accountRefusal({ apiProvider: "firstParty", apiKeySource: "none" })).not.toBeNull();
 });
 
 test("a limit tells the page what it is, and until when", async () => {

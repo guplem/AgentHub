@@ -3,6 +3,7 @@ import type { EngineInfo } from "../../../../../src/shared/engine-setup.ts";
 import {
   engineKeys,
   partOf,
+  optionKeys,
   problemKeys,
   sorted,
   withEngine,
@@ -41,4 +42,10 @@ test("every engine and every problem has its text", () => {
     expect(keys.has(entry.need)).toBe(true);
   }
   for (const key of Object.values(problemKeys)) expect(keys.has(key)).toBe(true);
+  for (const options of Object.values(optionKeys)) {
+    for (const words of Object.values(options)) {
+      expect(keys.has(words?.name ?? "")).toBe(true);
+      expect(keys.has(words?.note ?? "")).toBe(true);
+    }
+  }
 });

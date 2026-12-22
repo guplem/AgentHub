@@ -62,10 +62,21 @@ export const screens: readonly Screen[] = [
     after: allReady,
   },
   {
+    name: "engines-login-claude",
+    path: "/settings/engines",
+    fullPage: true,
+    prepare: (page: Page): Promise<void> => login(page, "claude-code", ".engine-option"),
+    after: allReady,
+  },
+  {
     name: "engines-login-code",
     path: "/settings/engines",
     fullPage: true,
-    prepare: (page: Page): Promise<void> => login(page, "claude-code", ".ui-field"),
+    prepare: async (page: Page): Promise<void> => {
+      await login(page, "claude-code", ".engine-option");
+      await page.locator(".engine-option").first().click();
+      await expect(page.locator(".ui-field").first()).toBeVisible();
+    },
     after: allReady,
   },
   {
