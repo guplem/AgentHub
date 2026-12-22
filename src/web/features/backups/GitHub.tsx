@@ -83,6 +83,15 @@ export function GitHubConnect({
   const t = useT(githubMessages);
   const [making, setMaking] = useState(false);
   const { status, connect, cancel } = login;
+  // After a cancel its button is gone, so the focus goes back to where the sign-in starts.
+  const start = useRef<HTMLDivElement>(null);
+  const before = useRef(status?.state);
+  useEffect(() => {
+    const ended = before.current === "code" || before.current === "failed";
+    before.current = status?.state;
+    if (ended && status?.state === "idle" && document.activeElement === document.body)
+      start.current?.querySelector("button")?.focus();
+  }, [status?.state]);
   const head = title === undefined ? null : <StepTitle>{title}</StepTitle>;
   if (status === undefined) return <Spinner />;
   switch (status.state) {
@@ -159,7 +168,7 @@ export function GitHubConnect({
     <div className="stack">
       {head}
       <p>{t("what")}</p>
-      <div className="actions backups-actions">
+      <div ref={start} className="actions backups-actions">
         <Button variant="primary" className="backups-github-start" onClick={connect}>
           {t("haveAccount")}
         </Button>

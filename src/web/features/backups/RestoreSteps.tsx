@@ -99,7 +99,7 @@ export function WhereStep({
     <div className="backups-options">
       {connected ? (
         <Option
-          icon={<PlaceMark service="github" icon="cloud" />}
+          icon={<PlaceMark service="github" icon="cloud" beside="GitHub" />}
           title={tGitHub("name")}
           note={tGitHub("restoreText")}
           onClick={() => {
@@ -116,6 +116,7 @@ export function WhereStep({
               <PlaceMark
                 service={place.online}
                 icon={place.kind === "computer" ? "laptop" : place.online === null ? "drive" : "cloud"}
+                beside={place.path}
               />
             }
             title={place.kind === "computer" ? tBackups("thisComputer") : folderName(place.path)}
@@ -135,7 +136,7 @@ export function WhereStep({
       />
       {!connected && !joining && github.status !== undefined && github.status.state !== "not-ready" && (
         <Option
-          icon={<PlaceMark service="github" icon="cloud" />}
+          icon={<PlaceMark service="github" icon="cloud" beside="GitHub" />}
           title={tGitHub("name")}
           note={tGitHub("restoreText")}
           onClick={() => {

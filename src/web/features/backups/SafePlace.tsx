@@ -348,7 +348,9 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
           return (
             <Option
               key={cloud.path}
-              icon={<PlaceMark service={cloud.program} icon="cloud" />}
+              icon={
+                <PlaceMark service={cloud.program} icon="cloud" beside={programName(cloud.program, "")} />
+              }
               title={t("cloud", { program })}
               note={twice(cloud.program) ? way(cloud.path) : t("cloudText")}
               onClick={() => {

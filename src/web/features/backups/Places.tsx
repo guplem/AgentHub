@@ -9,7 +9,7 @@ import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
 import { PlaceMark } from "./PlaceMark.tsx";
 import { needsSignIn, PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
-import { lastShown } from "./state.ts";
+import { lastShown, needsFirstPlace } from "./state.ts";
 import { useGitHub, type GitHubLogin } from "./use-github.ts";
 
 interface PartProps {
@@ -42,6 +42,7 @@ function PlaceRow({
       <PlaceMark
         service={online ? "github" : place.online}
         icon={place.online !== null ? "cloud" : here ? "laptop" : "drive"}
+        beside={`${name} ${place.path}`}
         bad={!calm}
       />
       <div className="backups-place__text">
@@ -116,7 +117,7 @@ export function BackupPlaces({
         </ul>
       )}
       {tasks.error}
-      {more && (
+      {more && !needsFirstPlace(view) && (
         <>
           <div className="actions">
             <Button icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>

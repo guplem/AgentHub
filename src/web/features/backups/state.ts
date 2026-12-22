@@ -11,11 +11,21 @@ export const uncopied = (view: BackupsView): readonly BackupAgent[] =>
 export const chatsOnlyHere = (view: BackupsView): boolean =>
   view.agents.some((agent) => agent.backup && agent.protection.chatsHere);
 
+// The states whose card says when the last copy was. A problem is no such state: the time of each agent
+// then tells how old its copy is.
+const timed: readonly BackupsView["state"][] = ["safe", "copying", "offline", "part", "same-disk"];
+
 // When the last copy was, as the top card says it, or null when that card tells something else. The
 // lines below then leave it out, because the same words seven times say nothing.
 export function lastShown(view: BackupsView, ago: (iso: string) => string): string | null {
-  return view.state === "safe" && view.lastCopyAt !== null ? ago(view.lastCopyAt) : null;
+  return timed.includes(view.state) && view.lastCopyAt !== null ? ago(view.lastCopyAt) : null;
 }
+
+// True when some agent has no copy and the person has picked no place yet. The daily copies on this
+// computer are no place of theirs.
+export const needsFirstPlace = (view: BackupsView): boolean =>
+  view.state === "no-place" ||
+  (view.state === "part" && view.places.every((place) => place.kind === "computer"));
 
 // How many names fit in a title.
 const mostNames = 3;

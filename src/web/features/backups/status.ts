@@ -18,14 +18,9 @@ export function useAgentStatus(shown: string | null = null): (agent: BackupAgent
     if (!agent.backup && by !== "online") return t("agentOff");
     const key = agentKey(agent);
     if (key === null) return tGitHub("ownCopy");
-    if (
-      key === "agentCopied" &&
-      shown !== null &&
-      agent.lastCopyAt !== null &&
-      ago(agent.lastCopyAt) === shown
-    )
-      return null;
-    const text = t(key, {
+    const told = shown !== null && agent.lastCopyAt !== null && ago(agent.lastCopyAt) === shown;
+    if (told && key === "agentCopied") return null;
+    const text = t(told && key === "agentOnlineCopied" ? "agentOnline" : key, {
       when: agent.lastCopyAt === null ? "" : ago(agent.lastCopyAt),
       program: programName(program, t("otherProgram")),
     });

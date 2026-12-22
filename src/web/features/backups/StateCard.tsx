@@ -10,7 +10,15 @@ import { useAgo } from "./data.ts";
 import { GitHubConnect } from "./GitHub.tsx";
 import { messages } from "./messages.ts";
 import { PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
-import { chatsOnlyHere, headline, lastShown, troubleOf, uncopied, type Trouble } from "./state.ts";
+import {
+  chatsOnlyHere,
+  headline,
+  lastShown,
+  needsFirstPlace,
+  troubleOf,
+  uncopied,
+  type Trouble,
+} from "./state.ts";
 import { stateMessages } from "./state-messages.ts";
 import { useAgentStatus } from "./status.ts";
 import { useGitHub } from "./use-github.ts";
@@ -242,7 +250,7 @@ export function StateCard({ view, onChange }: CardProps): ReactNode {
     <Card>
       <StateLine view={view}>
         {trouble !== null && <Fix onChange={onChange} trouble={trouble} />}
-        {view.state === "no-place" && <FirstPlace onChange={onChange} />}
+        {needsFirstPlace(view) && <FirstPlace onChange={onChange} />}
         {some && <CopyThem view={view} onChange={onChange} />}
       </StateLine>
     </Card>

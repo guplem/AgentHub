@@ -111,7 +111,8 @@ test("a folder says what protects it before it becomes an agent, and the agent s
 
   await page.goto(path);
   const row = page.getByRole("listitem").filter({ hasText: "Trip planner" });
-  await expect(row).toContainText("Google Drive keeps it online. Last copy on this computer: just now");
+  await expect(row).toContainText("Google Drive keeps it online");
+  await expect(page.getByText("just now")).toHaveCount(1);
   await expect(page.locator(".backups-place", { hasText: "This computer" })).toContainText(
     "Daily copies of the agents that another program keeps online",
   );
@@ -193,7 +194,11 @@ test("with no place yet, one card asks for it, and an old backup stays in reach"
     await expect(page.getByRole("switch")).toHaveCount(0);
     await expect(page.locator('[data-area="restore"]')).toBeVisible();
     await page.getByText("Or keep the copy on GitHub").click();
-    await expect(page.getByRole("button", { name: "I have a GitHub account" })).toBeVisible();
+    const start = page.getByRole("button", { name: "I have a GitHub account" });
+    await start.click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    // A cancel leaves the person where they were, with the line still open.
+    await expect(start).toBeFocused();
     await page.getByRole("button", { name: "Choose a place" }).click();
     await expect(page.getByRole("dialog").getByText("Where should the copy go?")).toBeVisible();
   } finally {

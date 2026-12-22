@@ -72,7 +72,7 @@ export const stateMessages = defineMessages({
     goodPlaces: "Un buen lugar: otro disco, o la carpeta de Google Drive, OneDrive o Dropbox.",
     firstPlace: "Elegir un lugar",
     "text-no-place":
-      "Una segunda copia, con tus chats, se guarda en otro lugar. Si este ordenador se estropea, no los pierdes.",
+      "Una copia de seguridad guarda tus agentes, con tus chats, también en otro lugar. Si este ordenador se estropea, no los pierdes.",
     "row-same-disk": "Si falla el disco, se pierden",
     "row-chats-here": "Hay chats que solo están aquí",
     "row-elsewhere": "Las guarda otro programa",
@@ -135,7 +135,7 @@ export const stateMessages = defineMessages({
     goodPlaces: "Un bon lloc: un altre disc, o la carpeta de Google Drive, OneDrive o Dropbox.",
     firstPlace: "Tria un lloc",
     "text-no-place":
-      "Una segona còpia, amb els teus xats, es desa en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",
+      "Una còpia de seguretat desa els teus agents, amb els teus xats, també en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",
     "row-same-disk": "Si falla el disc, es perden",
     "row-chats-here": "Hi ha xats que només són aquí",
     "row-elsewhere": "Les desa un altre programa",
