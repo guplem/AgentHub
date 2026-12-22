@@ -3,6 +3,7 @@
 import { posix, win32 } from "node:path";
 import { SetupError, type EngineStatus } from "../../../shared/engine-setup.ts";
 import { CommandMissingError, type RunCommand } from "../../platform/command.ts";
+import { macProgramFolders } from "../installer.ts";
 
 export interface ProgramPlaces {
   readonly platform: NodeJS.Platform;
@@ -26,7 +27,9 @@ export function locateClaude(places: ProgramPlaces): string | null {
     "bin",
     places.platform === "win32" ? "claude.exe" : "claude",
   );
-  return places.exists(installed) ? installed : null;
+  if (places.exists(installed)) return installed;
+  if (places.platform !== "darwin") return null;
+  return macProgramFolders.map((folder) => posix.join(folder, "claude")).find(places.exists) ?? null;
 }
 
 // The installer command, run with no shell profile so a person's settings cannot break it.
