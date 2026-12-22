@@ -44,13 +44,13 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test
 
-  # A red job here stops the merge of a pull request. On main it only shows: the Release workflow runs
-  # after a run of this one that passed, and a Mac must never hold Windows and Linux back.
+  # The Macs check each pull request, and not main: the Release workflow waits for the whole run on main,
+  # and a Mac that is broken, or that nobody can get for an hour, must not hold Windows and Linux back.
   macos:
     name: macos
     runs-on: macos-latest
     timeout-minutes: 20
-    continue-on-error: ${{ github.event_name == 'push' }}
+    if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -64,7 +64,7 @@ jobs:
     name: macos-program
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    continue-on-error: ${{ github.event_name == 'push' }}
+    if: github.event_name == 'pull_request'
     strategy:
       fail-fast: false
       matrix:
@@ -152,8 +152,11 @@ jobs:
       - name: Every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          # Only the jobs on a Mac skip, and only on main.
+          MAY_SKIP: ${{ github.event_name == 'push' }}
         run: |
           for result in $RESULTS; do
+            if [ "$result" = "skipped" ] && [ "$MAY_SKIP" = "true" ]; then continue; fi
             if [ "$result" != "success" ]; then
               echo "::error::A job that check needs ended with: $result"
               exit 1

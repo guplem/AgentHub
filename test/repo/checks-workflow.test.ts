@@ -19,9 +19,8 @@ test("check needs every other job", () => {
   expect(needs.toSorted()).toEqual([...jobs.keys()].filter((name) => name !== "check").toSorted());
 });
 
-test("a red Mac on main never holds back the release of Windows and Linux", () => {
-  const macs = [...jobs].filter(([, text]) => text.includes("macos-latest"));
-  expect(macs.length).toBeGreaterThan(0);
-  for (const [, text] of macs)
-    expect(text).toContain("continue-on-error: ${{ github.event_name == 'push' }}");
+test("only the Macs skip main, so that they never hold back the release of Windows and Linux", () => {
+  const onlyInPullRequests = /^ {4}if: github\.event_name == 'pull_request'$/m;
+  for (const [name, text] of jobs)
+    expect([name, onlyInPullRequests.test(text)]).toEqual([name, text.includes("macos-latest")]);
 });
