@@ -32,7 +32,7 @@ export function EnginePicker({
       {engines.map((engine) => {
         const keys = engineKeys[engine.name];
         const state = stateKey(engine, defaultEngine);
-        const good = state === "ready" || state === "inUse";
+        const used = state === "inUse";
         const words = names[engine.name] ?? { name: t(keys.name), text: t(keys.need) };
         return (
           <div role="listitem" key={engine.name}>
@@ -40,6 +40,7 @@ export function EnginePicker({
               as="button"
               className="engine-card"
               data-engine={engine.name}
+              data-used={used}
               disabled={!engine.available}
               onClick={() => {
                 onPick(engine.name);
@@ -50,8 +51,8 @@ export function EnginePicker({
                 <span className="engine-card__name">{words.name}</span>
                 <span className="engine-card__need">{words.text}</span>
                 {(states === "all" || state !== "needsSetup") && (
-                  <span className={`engine-card__state${good ? " engine-card__state--ready" : ""}`}>
-                    {good && <Icon name="check-circle" size={18} />}
+                  <span className={`engine-card__state${used ? " engine-card__state--used" : ""}`}>
+                    {used && <Icon name="check-circle" size={18} />}
                     {t(state)}
                   </span>
                 )}

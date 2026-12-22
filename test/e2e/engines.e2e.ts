@@ -61,8 +61,16 @@ test("a picked AI shows only its own steps, and the way back shows the list", as
   await pickEngine(page, "claude-code");
   await expect(page.locator(".engine-card")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Check" })).toBeInViewport();
-  await page.getByRole("button", { name: "Choose another AI" }).click();
-  await expect(page.locator(".engine-card")).toHaveCount(4);
+  await expect(page).toHaveURL(/\/settings\/engines\/claude-code$/);
+  // It is ready and in use, so nothing says that a step is missing.
+  await expect(page.getByText("Your agents use Claude.")).toBeVisible();
+  await expect(page.locator(".ui-steps")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "Claude" })).toBeFocused();
+  await page.getByRole("link", { name: "AI", exact: true }).click();
+  // Pi is for experts, so it waits behind one line.
+  await expect(page.locator(".engine-card:visible")).toHaveCount(3);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Claude" })).toBeVisible();
 });
 
 test("the usual account comes first, and the other ways wait behind one line", async ({ page }) => {
@@ -73,4 +81,18 @@ test("the usual account comes first, and the other ways wait behind one line", a
   await expect(page.locator(".engine-option:visible")).toHaveCount(1);
   await page.getByText("More ways to sign in").click();
   await expect(page.getByRole("button", { name: "I pay Anthropic by use" })).toBeVisible();
+});
+
+test("the AI in use looks chosen, and one that is ready does not", async ({ page }) => {
+  await page.request.put("/api/engines/default", { data: { engine: "codex" } });
+  try {
+    await page.goto("/settings/engines");
+    await expect(page.locator('.engine-card[data-used="true"]')).toHaveCount(1);
+    await expect(page.locator('.engine-card[data-engine="codex"]')).toHaveAttribute("data-used", "true");
+    // An expert's AI comes out of its line once the agents use it.
+    await page.request.put("/api/engines/default", { data: { engine: "pi" } });
+    await expect(page.locator('.engine-card[data-engine="pi"]')).toBeVisible();
+  } finally {
+    await page.request.put("/api/engines/default", { data: { engine: null } });
+  }
 });

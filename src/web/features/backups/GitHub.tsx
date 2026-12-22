@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BackupsView, GitHubStatus } from "../../../shared/backups.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, CopyButton, Icon, Spinner, StepTitle } from "../../app/ui/index.ts";
+import { Button, CopyButton, Disclosure, Icon, Spinner, StepTitle } from "../../app/ui/index.ts";
 import { githubMessages } from "./github-messages.ts";
 import { useGitHub, type GitHubLogin } from "./use-github.ts";
 
@@ -83,6 +83,15 @@ export function GitHubConnect({
   const t = useT(githubMessages);
   const [making, setMaking] = useState(false);
   const { status, connect, cancel } = login;
+  // After a cancel its button is gone, so the focus goes back to where the sign-in starts.
+  const start = useRef<HTMLDivElement>(null);
+  const before = useRef(status?.state);
+  useEffect(() => {
+    const ended = before.current === "code" || before.current === "failed";
+    before.current = status?.state;
+    if (ended && status?.state === "idle" && document.activeElement === document.body)
+      start.current?.querySelector("button")?.focus();
+  }, [status?.state]);
   const head = title === undefined ? null : <StepTitle>{title}</StepTitle>;
   if (status === undefined) return <Spinner />;
   switch (status.state) {
@@ -159,7 +168,7 @@ export function GitHubConnect({
     <div className="stack">
       {head}
       <p>{t("what")}</p>
-      <div className="actions backups-actions">
+      <div ref={start} className="actions backups-actions">
         <Button variant="primary" className="backups-github-start" onClick={connect}>
           {t("haveAccount")}
         </Button>
@@ -183,7 +192,8 @@ function offersGitHub(view: BackupsView, status: GitHubStatus | undefined): bool
   return place === undefined || (asks && status !== undefined && status.state !== "idle");
 }
 
-// GitHub as one more place. It hides once it is connected: then it is in the list of places.
+// GitHub as one more place, behind one line, because most people need no second one. It hides once it
+// is connected: then it is in the list of places.
 export function GitHubOffer({
   view,
   login,
@@ -192,8 +202,13 @@ export function GitHubOffer({
   readonly login: GitHubLogin;
 }): ReactNode {
   const t = useT(githubMessages);
-  if (!offersGitHub(view, login.status)) return null;
-  return <GitHubConnect login={login} title={t("title")} />;
+  const state = login.status?.state;
+  if (state === undefined || state === "not-ready" || !offersGitHub(view, login.status)) return null;
+  return (
+    <Disclosure label={t("title")} open={state !== "idle"}>
+      <GitHubConnect login={login} />
+    </Disclosure>
+  );
 }
 
 export interface GitHubQuestion {

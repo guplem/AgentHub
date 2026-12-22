@@ -104,7 +104,7 @@
 
 .backups-agent {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
 }
 
@@ -246,4 +246,15 @@
 /* Nothing changed after "Try again". Its own line, before the other buttons. */
 .backups-still {
   flex-basis: 100%;
+}
+
+/* A logo keeps the colours of its vendor, so it stands on white in both themes. */
+.backups-place__icon--logo {
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+  background: #ffffff;
+}
+
+.backups-place__icon--logo img {
+  object-fit: contain;
 }

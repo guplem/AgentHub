@@ -24,10 +24,37 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await computer.goto("/");
     const prompt = computer.getByRole("dialog", { name: "A new device wants to connect" });
     await expect(prompt).toBeVisible();
-    await prompt.getByLabel("Code").fill("ZZZZ");
+    // The person came to type, so the field has the focus, and not the button that refuses.
+    await expect(prompt.getByLabel("Code")).toBeFocused();
+    await computer.keyboard.type("zz zz");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ZZZZ");
+    // One letter in the middle can change, and the box of the cursor shows where.
+    await computer.keyboard.press("ArrowLeft");
+    await computer.keyboard.press("ArrowLeft");
+    await expect(prompt.locator(".remote-code-field__box").nth(2)).toHaveAttribute("data-next", "true");
+    await computer.keyboard.type("q");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ZZQZ");
+    // A press on a box marks its letter, a key replaces it, and a delete leaves room for a new one.
+    const first = await prompt.locator(".remote-code-field__box").first().boundingBox();
+    if (first === null) throw new Error("The box is not there.");
+    await computer.mouse.click(first.x + 10, first.y + 10);
+    await computer.keyboard.type("ab");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ABQZ");
+    await computer.keyboard.press("Backspace");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ABZ");
+    await computer.keyboard.type("c");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ABCZ");
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(prompt.getByText("This code does not match")).toBeVisible();
-    await prompt.getByLabel("Code").fill(code.toLowerCase());
+    // The right code then takes the place of the wrong one, with nothing to delete first.
+    await expect(prompt.getByLabel("Code")).toBeFocused();
+    await computer.keyboard.type("qwert");
+    await expect(prompt.getByLabel("Code")).toHaveValue("QWER");
+    // The letter too many changed nothing, and the next shortcut works at once.
+    await computer.keyboard.press("Control+A");
+    await computer.keyboard.type("z");
+    await expect(prompt.getByLabel("Code")).toHaveValue("Z");
+    await prompt.getByLabel("Code").fill(` ${code.toLowerCase()} `);
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
 
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();

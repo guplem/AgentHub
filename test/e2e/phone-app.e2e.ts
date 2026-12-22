@@ -21,12 +21,14 @@ test("once ready, the screen helps to install the app and offers notifications",
 }) => {
   await request.post("/api/remote/fake", { data: { stage: "ready" } });
   await page.goto("/connect");
-  await expect(page.getByRole("heading", { name: "Add Agent Hub to your home screen" })).toBeVisible();
+  // On the computer this comes later, so it waits behind one line.
+  await page.getByText("Put the icon of Agent Hub on your phone").click();
   await page.getByRole("radio", { name: "iPhone" }).check();
   await expect(page.getByText("tap Add to Home Screen, then Add.")).toBeVisible();
   await expect(page.getByText("always open Agent Hub from its home screen icon")).toBeVisible();
   await page.getByRole("radio", { name: "Android" }).check();
   await expect(page.getByText("Open this page in Chrome.")).toBeVisible();
+  await page.goto("/settings/notifications");
   await expect(page.getByRole("switch", { name: "Notifications on this device" })).toBeVisible();
 });
 

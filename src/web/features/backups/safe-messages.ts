@@ -70,7 +70,6 @@ export const safeMessages = defineMessages({
       "New agents go here. Their copies are on the same disk, so they do not help if it breaks. Add a place on another disk or online.",
     homeHere: "New agents go here. The folder is only on this computer, so they need a backup place.",
     homeDisk: "New agents go here, on another disk. They need a backup place too.",
-    change: "Change",
     changeText: "The agents that you have now stay where they are.",
   },
   es: {
@@ -143,7 +142,6 @@ export const safeMessages = defineMessages({
     homeHere:
       "Los agentes nuevos van aquí. La carpeta solo está en este ordenador, así que necesitan un lugar de copia.",
     homeDisk: "Los agentes nuevos van aquí, en otro disco. También necesitan un lugar de copia.",
-    change: "Cambiar",
     changeText: "Los agentes que ya tienes se quedan donde están.",
   },
   ca: {
@@ -216,7 +214,6 @@ export const safeMessages = defineMessages({
     homeHere:
       "Els agents nous van aquí. La carpeta només és en aquest ordinador, així que necessiten un lloc de còpia.",
     homeDisk: "Els agents nous van aquí, en un altre disc. També necessiten un lloc de còpia.",
-    change: "Canvia",
     changeText: "Els agents que ja tens es queden on són.",
   },
 });

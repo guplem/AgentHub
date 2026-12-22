@@ -96,24 +96,28 @@ function LookResult({
 
 // The steps on the phone, numbered as the last step of the setup.
 export function PhoneSteps({ status }: { readonly status: RemoteStatus }): ReactNode {
-  const t = useT(connectMessages);
   return (
     <StepCard>
-      <div className="stack">
-        <Steps current={phoneStepNumber} total={setupTotal} />
-        <StepTitle>{t("phoneTitle")}</StepTitle>
-        <ol className="remote-steps">
-          <li>{t("phoneInstall")}</li>
-          <li>
-            {status.account === null
-              ? t("phoneSignIn")
-              : t("phoneSignInAccount", { account: status.account })}
-          </li>
-          <li>{t("phoneConnected")}</li>
-          <li>{t("phoneOpen")}</li>
-        </ol>
-      </div>
+      <PhoneList status={status} />
     </StepCard>
+  );
+}
+
+export function PhoneList({ status }: { readonly status: RemoteStatus }): ReactNode {
+  const t = useT(connectMessages);
+  return (
+    <div className="stack">
+      <Steps current={phoneStepNumber} total={setupTotal} />
+      <StepTitle>{t("phoneTitle")}</StepTitle>
+      <ol className="remote-steps">
+        <li>{t("phoneInstall")}</li>
+        <li>
+          {status.account === null ? t("phoneSignIn") : t("phoneSignInAccount", { account: status.account })}
+        </li>
+        <li>{t("phoneConnected")}</li>
+        <li>{t("phoneOpen")}</li>
+      </ol>
+    </div>
   );
 }
 

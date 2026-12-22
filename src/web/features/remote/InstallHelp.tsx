@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Choice } from "../../app/ui/index.ts";
 import { platformOf, type Platform } from "./phone.ts";
@@ -29,7 +30,9 @@ export function InstallHelp(): ReactNode {
       window.removeEventListener("beforeinstallprompt", keep);
     };
   }, []);
-  if (installed) return <p>{t("installed")}</p>;
+  // On the computer itself, these are the steps for a phone, so nothing installs here.
+  const here = !isLocalPage(location.hostname);
+  if (here && installed) return <p>{t("installed")}</p>;
   const steps =
     platform === "iphone"
       ? [t("iphoneSafari"), t("iphoneShare"), t("iphoneAdd"), t("openIcon")]
@@ -37,7 +40,7 @@ export function InstallHelp(): ReactNode {
   return (
     <div className="stack">
       <p className="page__note">{t("installText")}</p>
-      {prompt !== null && (
+      {here && prompt !== null && (
         <div className="actions remote-actions">
           <Button
             variant="primary"
@@ -51,7 +54,7 @@ export function InstallHelp(): ReactNode {
           </Button>
         </div>
       )}
-      {prompt !== null && <p>{t("installOr")}</p>}
+      {here && prompt !== null && <p>{t("installOr")}</p>}
       {detected === "other" && (
         <Choice
           label={t("installFor")}

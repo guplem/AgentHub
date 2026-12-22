@@ -3,6 +3,7 @@ import type { EngineInfo, LoginOption } from "../../../../../src/shared/engine-s
 import {
   engineKeys,
   extraDetail,
+  listed,
   loginChoices,
   partOf,
   optionKeys,
@@ -88,4 +89,12 @@ test("the words of the program show only when they add something", () => {
   expect(extraDetail("The login took too long.", undefined)).toBeNull();
   expect(extraDetail("The login took too long.", " the login took too long")).toBeNull();
   expect(extraDetail("Something went wrong.", "exit code 3\n")).toBe("exit code 3");
+});
+
+test("Pi waits behind More options, unless the agents use it", () => {
+  const pi: EngineInfo = { ...ready, name: "pi" };
+  const names = (list: readonly EngineInfo[]): string[] => list.map((info) => info.name);
+  const other = listed([ready, pi], "claude-code");
+  expect([names(other.first), names(other.more)]).toEqual([["claude-code"], ["pi"]]);
+  expect(names(listed([ready, pi], "pi").first)).toEqual(["claude-code", "pi"]);
 });

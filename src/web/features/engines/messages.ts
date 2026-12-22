@@ -2,6 +2,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    moreOptions: "More options",
+    other: "Choose another AI",
     rowBroken: "{name} needs your attention",
     rowNone: "Not chosen yet",
     openHere: "Sign in on the page that opens. Then come back here.",
@@ -15,7 +17,6 @@ export const messages = defineMessages({
     openRouterNote:
       "A website where you add some money and use many AIs. It gives you a key: a long password that you paste here.",
     openRouter: "OpenRouter",
-    other: "Choose another AI",
     moreWays: "More ways to sign in",
     goOn: "Continue",
     healthNone: "No AI is ready for your agents",
@@ -106,6 +107,8 @@ export const messages = defineMessages({
     problemFailed: "Something went wrong. Try again.",
   },
   es: {
+    moreOptions: "Más opciones",
+    other: "Elegir otra IA",
     rowBroken: "{name} necesita tu atención",
     rowNone: "Aún sin elegir",
     openHere: "Inicia sesión en la página que se abre. Después vuelve aquí.",
@@ -119,7 +122,6 @@ export const messages = defineMessages({
     openRouterNote:
       "Una web donde pones algo de dinero y usas muchas IA. Te da una clave: una contraseña larga que pegas aquí.",
     openRouter: "OpenRouter",
-    other: "Elegir otra IA",
     moreWays: "Otras formas de iniciar sesión",
     goOn: "Continuar",
     healthNone: "No hay ninguna IA lista para tus agentes",
@@ -211,6 +213,8 @@ export const messages = defineMessages({
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
   ca: {
+    moreOptions: "Més opcions",
+    other: "Tria una altra IA",
     rowBroken: "{name} necessita la teva atenció",
     rowNone: "Encara sense triar",
     openHere: "Inicia sessió a la pàgina que s'obre. Després torna aquí.",
@@ -224,7 +228,6 @@ export const messages = defineMessages({
     openRouterNote:
       "Un web on poses una mica de diners i fas servir moltes IA. Et dona una clau: una contrasenya llarga que enganxes aquí.",
     openRouter: "OpenRouter",
-    other: "Tria una altra IA",
     moreWays: "Altres maneres d'iniciar sessió",
     goOn: "Continua",
     healthNone: "No hi ha cap IA a punt per als teus agents",

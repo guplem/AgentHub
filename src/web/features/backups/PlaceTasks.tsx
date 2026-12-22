@@ -15,7 +15,10 @@ const lookMs = 900;
 type OnChange = (view: BackupsView) => void;
 
 // The name of a place, and the line that says how it is.
-export function usePlaceWords(): (place: BackupPlace) => { readonly name: string; readonly text: string } {
+// `shown`: the time that the page says already.
+export function usePlaceWords(
+  shown: string | null = null,
+): (place: BackupPlace) => { readonly name: string; readonly text: string } {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
   const ago = useAgo();
@@ -25,6 +28,8 @@ export function usePlaceWords(): (place: BackupPlace) => { readonly name: string
       program: programName(place.online, t("otherProgram")),
     };
     const words = githubKey(place);
+    const key = placeKey(place);
+    const again = shown !== null && values.when === shown;
     return {
       name:
         place.kind === "github"
@@ -32,7 +37,14 @@ export function usePlaceWords(): (place: BackupPlace) => { readonly name: string
           : place.kind === "computer"
             ? t("thisComputer")
             : folderName(place.path),
-      text: words === null ? t(placeKey(place), values) : tGitHub(words, values),
+      text:
+        words === null
+          ? again && key === "place-ok"
+            ? t("place-fine")
+            : again && key === "computer-ok"
+              ? t("onlineDays")
+              : t(again && key === "place-offline" ? "place-offline-never" : key, values)
+          : tGitHub(again && words === "place-offline" ? "place-offline-never" : words, values),
     };
   };
 }
@@ -46,11 +58,14 @@ export function PlaceFix({
   place,
   onChange,
   onSignIn,
+  main = false,
 }: {
   readonly place: BackupPlace;
   readonly onChange: OnChange;
   // Starts the sign-in, whose code shows under the places.
   readonly onSignIn: () => void;
+  // True where it is the first thing to do.
+  readonly main?: boolean;
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
@@ -98,7 +113,13 @@ export function PlaceFix({
   const label = startAgain ? t("startAgain") : full ? t("freed") : t("retry");
   return (
     <>
-      <Button size="sm" icon="refresh" busy={busy} onClick={() => void send()}>
+      <Button
+        size="sm"
+        variant={main ? "primary" : "secondary"}
+        icon="refresh"
+        busy={busy}
+        onClick={() => void send()}
+      >
         {busy ? t("looking") : label}
       </Button>
       {still && (

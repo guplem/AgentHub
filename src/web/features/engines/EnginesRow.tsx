@@ -4,7 +4,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Row } from "../../app/ui/index.ts";
 import { useEngines } from "./data.ts";
 import { EngineLogo } from "./EngineLogo.tsx";
-import { enginePath, engineProducts, isReady } from "./health.ts";
+import { engineInUse, enginePath, engineProducts } from "./health.ts";
 import { messages } from "./messages.ts";
 
 // The line of the settings: the AI that the agents use, with its logo.
@@ -18,7 +18,7 @@ export function EnginesRow({
 }): ReactNode {
   const t = useT(messages);
   const { list, defaultEngine, failed } = useEngines();
-  const name = defaultEngine ?? list?.find(isReady)?.name ?? null;
+  const name = engineInUse(list, defaultEngine);
   const shown = broken ?? name;
   return (
     <Row

@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
+    addIcon: "Put the icon of Agent Hub on your phone",
     countMany: "{count} devices",
     countOne: "1 device",
     rowReady: "Ready for another device",
@@ -84,6 +85,7 @@ export const connectMessages = defineMessages({
     live: "This page moves on by itself when you finish a step.",
   },
   es: {
+    addIcon: "Poner el icono de Agent Hub en tu móvil",
     countMany: "{count} dispositivos",
     countOne: "1 dispositivo",
     rowReady: "Listo para otro dispositivo",
@@ -168,6 +170,7 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
+    addIcon: "Posa la icona d'Agent Hub al teu mòbil",
     countMany: "{count} dispositius",
     countOne: "1 dispositiu",
     rowReady: "A punt per a un altre dispositiu",

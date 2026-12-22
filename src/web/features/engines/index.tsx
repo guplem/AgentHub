@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Link } from "../../app/router.tsx";
-import { Button, Icon, Spinner } from "../../app/ui/index.ts";
-import { useEngines } from "./data.ts";
+import { Link, useRouter } from "../../app/router.tsx";
+import { Button, Disclosure, Icon, Spinner } from "../../app/ui/index.ts";
+import { useEngines, type Engines } from "./data.ts";
+import { EngineLogo } from "./EngineLogo.tsx";
 import { EnginePicker } from "./EnginePicker.tsx";
 import { EngineSetup } from "./EngineSetup.tsx";
-import { engineOfRoute } from "./health.ts";
+import { engineKeys, listed } from "./flow.ts";
+import { engineInUse, engineOfRoute, enginePath } from "./health.ts";
 import { messages } from "./messages.ts";
 import { useEnginesHealth } from "./use-health.ts";
 import "./engines.css";
@@ -27,72 +29,75 @@ export { enginePath, engineProducts, isReady } from "./health.ts";
 export { InstallPart } from "./InstallPart.tsx";
 export { LoginPart } from "./LoginPart.tsx";
 
-// Choose an engine, then only its own steps, with the way back to the list. `start` opens one
-// engine's steps.
-function EngineChooser({ start }: { readonly start: EngineName | null }): ReactNode {
+// Pi is for experts, so it waits behind one line, unless the agents use it.
+function List({ engines }: { readonly engines: Engines }): ReactNode {
   const t = useT(messages);
-  const engines = useEngines();
-  const [picked, setPicked] = useState<EngineName | null>(start);
-  const pick = (name: EngineName | null): void => {
-    setPicked(name);
-  };
-  // The pressed button is gone, so the focus and the eye go to the start of what replaced it.
-  const place = useRef<HTMLDivElement>(null);
-  const shown = useRef(picked);
-  useEffect(() => {
-    if (shown.current === picked) return;
-    shown.current = picked;
-    place.current?.focus({ preventScroll: true });
-    scrollTo({ top: 0 });
-  }, [picked]);
-  if (engines.failed) {
+  const { navigate } = useRouter();
+  const { list, defaultEngine } = engines;
+  if (engines.failed)
     return (
       <div className="stack">
         <p role="alert">{t("loadFailed")}</p>
-        <Button variant="secondary" icon="refresh" onClick={engines.reload}>
+        <Button icon="refresh" onClick={engines.reload}>
           {t("tryAgain")}
         </Button>
       </div>
     );
-  }
-  if (engines.list === null) return <Spinner />;
-  const engine = engines.list.find((item) => item.name === picked && item.available);
-  if (engine !== undefined)
-    return (
-      <div ref={place} tabIndex={-1} className="stack engine-place">
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="chevron-left"
-          className="engine-back"
-          onClick={() => {
-            pick(null);
-          }}
-        >
-          {t("other")}
-        </Button>
-        <EngineSetup engine={engine} defaultEngine={engines.defaultEngine} />
-      </div>
-    );
+  if (list === null) return <Spinner />;
+  const used = engineInUse(list, defaultEngine);
+  const { first, more } = listed(list, used);
+  const pick = (name: EngineName): void => {
+    navigate(enginePath(name));
+  };
   return (
-    <div ref={place} tabIndex={-1} className="stack engine-place">
+    <div className="stack">
       <p>{t("intro")}</p>
-      <EnginePicker engines={engines.list} defaultEngine={engines.defaultEngine} onPick={pick} />
+      <EnginePicker engines={first} defaultEngine={used} onPick={pick} />
+      {more.length > 0 && (
+        <Disclosure label={t("moreOptions")}>
+          <EnginePicker engines={more} defaultEngine={used} onPick={pick} />
+        </Disclosure>
+      )}
       <HelpLink topic="ai" />
     </div>
   );
 }
 
+// The list of the AIs, or the steps of one, which has an address of its own.
 function EnginesPage({ rest }: PageProps): ReactNode {
   const t = useT(messages);
+  const engines = useEngines();
+  const name = engineOfRoute(rest);
+  const engine = engines.list?.find((item) => item.name === name && item.available);
+  // The pressed card is gone, so the focus goes to the title of what replaced it.
+  const title = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(name);
+  useEffect(() => {
+    if (shown.current === name) return;
+    shown.current = name;
+    title.current?.focus({ preventScroll: true });
+  }, [name]);
   return (
     <section className="page">
-      <Link to="/settings" className="page__back">
+      <Link to={engine === undefined ? "/settings" : enginePath()} className="page__back">
         <Icon name="chevron-left" size={18} />
-        {t("back")}
+        {t(engine === undefined ? "back" : "title")}
       </Link>
-      <h1 className="page__title">{t("title")}</h1>
-      <EngineChooser key={rest} start={engineOfRoute(rest)} />
+      <h1 ref={title} tabIndex={-1} className="page__title engine-title">
+        {engine !== undefined && <EngineLogo engine={engine.name} size={44} />}
+        {engine === undefined ? t("title") : t(engineKeys[engine.name].name)}
+      </h1>
+      {engine === undefined ? (
+        <List engines={engines} />
+      ) : (
+        <EngineSetup
+          key={engine.name}
+          engine={engine}
+          defaultEngine={engines.defaultEngine}
+          used={engineInUse(engines.list, engines.defaultEngine) === engine.name}
+          logo={false}
+        />
+      )}
     </section>
   );
 }

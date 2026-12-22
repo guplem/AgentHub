@@ -4,6 +4,8 @@ import { BackupsView, historyDayChoices, type BackupAgent } from "../../../share
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Choice, Toggle, useToast } from "../../app/ui/index.ts";
+import { useAgo } from "./data.ts";
+import { lastShown } from "./state.ts";
 import { useAgentStatus } from "./status.ts";
 import { fileLabel } from "./words.ts";
 import { messages } from "./messages.ts";
@@ -18,20 +20,22 @@ function AgentRow({
   agent,
   enabled,
   onSwitch,
+  shown,
 }: {
+  readonly shown: string | null;
   readonly agent: BackupAgent;
   readonly enabled: boolean;
   readonly onSwitch: (on: boolean) => void;
 }): ReactNode {
   const t = useT(messages);
-  const status = useAgentStatus()(agent);
+  const status = useAgentStatus(shown)(agent);
   return (
     <li className="backups-agent">
       <AgentAvatar color={agent.color} icon={agent.icon} />
       <div className="backups-agent__main">
         <Toggle
           label={agent.name}
-          description={status}
+          {...(status === null ? {} : { description: status })}
           checked={agent.backup}
           disabled={!enabled}
           onChange={onSwitch}
@@ -63,6 +67,7 @@ export function BackupChoices({
 }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
+  const ago = useAgo();
   // The switch follows the finger at once; the server's answer confirms it.
   const [pending, setPending] = useState<Readonly<Record<string, boolean>>>({});
   const change = (body: { enabled?: boolean; historyDays?: number }): void => {
@@ -98,6 +103,7 @@ export function BackupChoices({
               key={agent.id}
               agent={{ ...agent, backup: pending[agent.id] ?? agent.backup }}
               enabled={view.enabled}
+              shown={lastShown(view, ago)}
               onSwitch={(on) => void switchAgent(agent.id, on)}
             />
           ))}

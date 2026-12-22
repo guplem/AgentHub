@@ -5,7 +5,7 @@ const path = "/settings/backups";
 // First, while Invoices has never been copied.
 test("Back goes one step in a restore, and the steps name the agent and the copy", async ({ page }) => {
   await page.goto(path);
-  await page.getByRole("link", { name: "Choose a backup" }).click();
+  await page.locator('[data-area="restore"]').click();
   await page.getByRole("button", { name: "Backup disk" }).click();
   await expect(page.getByText("Invoices has no copy here. Its copies are turned off.")).toBeVisible();
   await page.getByRole("button", { name: "Home recipes" }).click();
@@ -45,9 +45,9 @@ test("the person switches one agent on and off", async ({ page }) => {
   const invoices = page.getByRole("switch", { name: "Invoices" });
   await invoices.click();
   await expect(invoices).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("listitem").filter({ hasText: "Invoices" })).toContainText(
-    "Last copy: just now",
-  );
+  // The top card tells the time once, and the line of the agent then has nothing more to say.
+  await expect(page.getByText("All your agents are safe")).toBeVisible();
+  await expect(page.getByText("Last copy: just now")).toHaveCount(1);
   await invoices.click();
   await expect(invoices).toHaveAttribute("aria-checked", "false");
   await page.reload();
@@ -70,7 +70,8 @@ test("a full disk says what to do at the top, with the buttons for it", async ({
   try {
     const card = page.locator(".backups-state");
     await expect(card).toContainText("There is no space left on Backup disk");
-    await expect(card.getByRole("button", { name: "I freed some space" })).toBeVisible();
+    // Once, in the top card, and not again beside the place.
+    await expect(page.getByRole("button", { name: "I freed some space" })).toHaveCount(1);
     await card.getByRole("button", { name: "I freed some space" }).click();
     await expect(card.getByText("There is still not enough space.", { exact: false })).toBeVisible();
     await card.getByRole("button", { name: "Choose another place" }).click();
@@ -111,7 +112,8 @@ test("a folder says what protects it before it becomes an agent, and the agent s
 
   await page.goto(path);
   const row = page.getByRole("listitem").filter({ hasText: "Trip planner" });
-  await expect(row).toContainText("Google Drive keeps it online. Last copy on this computer: just now");
+  await expect(row).toContainText("Google Drive keeps it online");
+  await expect(page.getByText("just now")).toHaveCount(1);
   await expect(page.locator(".backups-place", { hasText: "This computer" })).toContainText(
     "Daily copies of the agents that another program keeps online",
   );
@@ -156,6 +158,7 @@ test("the person connects GitHub with a code, sees the agents there, and takes i
   };
   await answer("waiting");
   await page.goto(path);
+  await page.getByText("Do you want a copy on GitHub?").click();
   await page.getByRole("button", { name: "I do not have one" }).click();
   await expect(page.getByRole("link", { name: "Open GitHub to make an account" })).toHaveAttribute(
     "href",
@@ -182,4 +185,24 @@ test("the person connects GitHub with a code, sees the agents there, and takes i
   await expect(place).toHaveCount(0);
   await expect(page.getByText("Do you want a copy on GitHub?")).toBeVisible();
   await answer("waiting");
+});
+
+test("with no place yet, one card asks for it, and an old backup stays in reach", async ({ page }) => {
+  await page.goto(path);
+  await page.request.post("/api/backups/demo", { data: { scene: "empty" } });
+  try {
+    await expect(page.getByText("Your agents have no backup yet")).toBeVisible();
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.locator('[data-area="restore"]')).toBeVisible();
+    await page.getByText("Or keep the copy on GitHub").click();
+    const start = page.getByRole("button", { name: "I have a GitHub account" });
+    await start.click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    // A cancel leaves the person where they were, with the line still open.
+    await expect(start).toBeFocused();
+    await page.getByRole("button", { name: "Choose a place" }).click();
+    await expect(page.getByRole("dialog").getByText("Where should the copy go?")).toBeVisible();
+  } finally {
+    await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  }
 });

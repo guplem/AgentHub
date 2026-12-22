@@ -5,7 +5,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
 import "./backups.css";
-import { BackupsSettings } from "./BackupsSettings.tsx";
+import { BackupsSettings, HomeNow } from "./BackupsSettings.tsx";
 import { useBackupHealth, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { BackupNote, FolderNote } from "./Notes.tsx";
@@ -37,6 +37,7 @@ function BackupsPage({ rest }: PageProps): ReactNode {
           {t("title")}
         </Link>
         <h1 className="page__title">{tSafe("homeTitle")}</h1>
+        {view !== undefined && <HomeNow view={view} />}
         <SafePlace
           hasAgents={(view?.agents.length ?? 0) > 0}
           onDone={() => {

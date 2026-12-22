@@ -10,14 +10,17 @@ import { Problem } from "./Problem.tsx";
 
 export interface CheckPartProps {
   readonly engine: EngineInfo;
+  // What the person chose, or null.
   readonly defaultEngine: EngineName | null;
+  // True for the AI that the agents use, also when nobody chose it.
+  readonly used?: boolean;
   // The setup wizard has picked this AI: it checks at once, uses it for the agents, and then goes on.
   // The settings page asks before each of the two, and stays.
   readonly onReady?: () => void;
 }
 
 // A real one-line turn that proves the engine works, with a clear yes or a plain error.
-export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): ReactNode {
+export function CheckPart({ engine, defaultEngine, used = false, onReady }: CheckPartProps): ReactNode {
   const t = useT(messages);
   const name = t(engineKeys[engine.name].name);
   const guided = onReady !== undefined;
@@ -33,6 +36,11 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
       here.current = false;
     };
   }, []);
+  // A check takes a while, and another device may choose an AI meanwhile.
+  const unchosen = useRef(false);
+  useEffect(() => {
+    unchosen.current = used && defaultEngine === null;
+  }, [used, defaultEngine]);
   const choose = async (): Promise<void> => {
     try {
       await engineActions.setDefault(engine.name);
@@ -48,7 +56,8 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
       .validate(engine.name)
       .catch((): ValidateResult => ({ ok: false, problem: "failed", detail: "" }));
     if (!here.current) return;
-    if (guided && answer.ok) await choose();
+    // Also the one that the agents use only because it was ready first: another AI then never takes over.
+    if (answer.ok && (guided || unchosen.current)) await choose();
     setResult(answer);
   };
   // One check per visit, also when React mounts twice.
@@ -59,7 +68,7 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
     void run();
   });
   const ok = result !== null && result !== "running" && result.ok;
-  const inUse = chosen || defaultEngine === engine.name;
+  const inUse = chosen || used || defaultEngine === engine.name;
   return (
     <div className="stack">
       <StepTitle>
@@ -71,6 +80,7 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
       </StepTitle>
       {result === null && (
         <>
+          {inUse && <p>{t("using", { name })}</p>}
           <p>{t("checkText", { name })}</p>
           <Button variant="primary" onClick={() => void run()}>
             {t("check")}

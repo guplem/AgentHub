@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 import type { BackupAgent, BackupPlace, BackupsView } from "../../../../../src/shared/backups.ts";
 import type { Protection } from "../../../../../src/shared/protection.ts";
-import { headline, troubleOf, uncopied } from "../../../../../src/web/features/backups/state.ts";
+import {
+  headline,
+  lastShown,
+  needsFirstPlace,
+  troubleOf,
+  uncopied,
+} from "../../../../../src/web/features/backups/state.ts";
 
 const agent = (name: string, change: Partial<BackupAgent> = {}): BackupAgent => ({
   id: name,
@@ -112,4 +118,22 @@ test("names the place that is away for long, and not one that is away for an hou
   const weeks = place("weeks", { problem: "offline" });
   expect(troubleOf(view({ state: "problem", places: [hour, weeks] }))).toMatchObject({ place: weeks });
   expect(troubleOf(view({ state: "offline", places: [hour] }))).toBeNull();
+});
+
+test("the top card tells the time of the last copy, but not with a problem", () => {
+  const ago = (iso: string): string => `ago ${iso}`;
+  const lastCopyAt = "2026-12-21T11:00:00.000Z";
+  expect(lastShown(view({ lastCopyAt }), ago)).toBe(`ago ${lastCopyAt}`);
+  expect(lastShown(view({ lastCopyAt, state: "copying" }), ago)).toBe(`ago ${lastCopyAt}`);
+  expect(lastShown(view({ lastCopyAt, state: "offline" }), ago)).toBe(`ago ${lastCopyAt}`);
+  expect(lastShown(view({ lastCopyAt: null }), ago)).toBeNull();
+  expect(lastShown(view({ lastCopyAt, state: "problem" }), ago)).toBeNull();
+});
+
+test("the daily copies on this computer are no place that the person picked", () => {
+  const here = place("computer", { kind: "computer" });
+  expect(needsFirstPlace(view({ state: "no-place", places: [] }))).toBe(true);
+  expect(needsFirstPlace(view({ state: "part", places: [here] }))).toBe(true);
+  expect(needsFirstPlace(view({ state: "part", places: [here, place("disk")] }))).toBe(false);
+  expect(needsFirstPlace(view({ state: "safe", places: [here] }))).toBe(false);
 });

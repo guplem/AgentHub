@@ -75,6 +75,38 @@ test("the list of devices has a way back and a way to connect one more", async (
   await expect(page).toHaveURL("/connect");
 });
 
+test("on a laptop, the code to scan is in sight beside its steps", async ({ page, request }) => {
+  await request.post("/api/remote/fake", { data: { stage: "ready" } });
+  await page.setViewportSize({ width: 1366, height: 640 });
+  await page.goto("/connect");
+  const code = page.getByRole("img", { name: "QR code of the address" });
+  await expect(code).toBeInViewport({ ratio: 1 });
+  const steps = await page.locator(".remote-steps").first().boundingBox();
+  const box = await code.boundingBox();
+  expect(box?.width).toBe(220);
+  expect(box?.x ?? 0).toBeGreaterThan((steps?.x ?? 0) + 200);
+});
+
+for (const [stage, action] of [
+  ["missing", "Open the download page"],
+  ["stopped", "I opened it"],
+  ["needs_login", "Sign in"],
+  ["no_https", "Open the page"],
+] as const)
+  test(`on a small phone, the action of the step "${stage}" is above the tab bar`, async ({
+    page,
+    request,
+  }) => {
+    await request.post("/api/remote/fake", { data: { stage } });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/connect");
+    const button = page.getByRole("main").locator(".ui-button--primary", { hasText: action });
+    await expect(button).toBeVisible();
+    const box = await button.boundingBox();
+    const bar = await page.getByRole("navigation").boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(bar?.y ?? 0);
+  });
+
 test("settings lead to the screen", async ({ page }) => {
   await page.goto("/settings");
   await page.locator('[data-area="devices"]').click();
