@@ -23,6 +23,7 @@
     "demo": "bun test/e2e/serve-demo.ts",
     "e2e": "playwright test --trace off",
     "capture": "bun scripts/capture.ts",
+    "readme-image": "bun scripts/readme-image.ts",
     "build": "bun scripts/build.ts"
   },
   "dependencies": {

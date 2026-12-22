@@ -1,6 +1,7 @@
 # Every text file is checked out with LF, also on Windows, so tests and tools read the same bytes.
 * text=auto eol=lf
 *.png binary
+*.webp binary
 *.ico binary
 *.woff2 binary
 
