@@ -22,8 +22,10 @@ const stepTitles = { where: "stepWhere", agent: "stepAgent", copy: "stepCopy", t
 function Outcome({
   status,
   onAgain,
+  onRestored,
 }: {
   readonly status: RestoreStatus;
+  readonly onRestored?: ((agentId: string) => void) | undefined;
   readonly onAgain: (fresh: boolean) => void;
 }): ReactNode {
   // A screen reader hears what happens, and not the count of each file.
@@ -90,7 +92,19 @@ function Outcome({
         </div>
       )}
       <div className="backups-actions">
-        {status.agentId !== null && (
+        {status.agentId !== null && onRestored !== undefined && (
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (status.agentId === null) return;
+              onRestored(status.agentId);
+              onAgain(true);
+            }}
+          >
+            {t("goOn")}
+          </Button>
+        )}
+        {status.agentId !== null && onRestored === undefined && (
           <Link to={agentPath(status.agentId)} className="ui-button ui-button--primary ui-button--md">
             <span className="ui-button__text">{t("openAgent", { name })}</span>
           </Link>
@@ -110,7 +124,12 @@ function Outcome({
 
 // "Restore an agent from a backup", one question at a time. It works with no backup set up yet, so it
 // also moves agents to a new computer.
-export function RestoreAgent(): ReactNode {
+export function RestoreAgent({
+  onRestored,
+}: {
+  // The setup goes on with the agent instead of opening it.
+  readonly onRestored?: (agentId: string) => void;
+}): ReactNode {
   const t = useT(restoreMessages);
   const tBackups = useT(messages);
   const { language } = usePreferences();
@@ -170,7 +189,7 @@ export function RestoreAgent(): ReactNode {
   if (status.state !== "idle")
     return (
       <Card>
-        <Outcome status={status} onAgain={again} />
+        <Outcome status={status} onAgain={again} onRestored={onRestored} />
       </Card>
     );
   const { source, agent, day } = choices;

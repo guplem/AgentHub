@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { changeSetup, freshSetup, type SetupState } from "../../../src/shared/setup.ts";
+
+const settle = (state: SetupState, part: SetupState["part"], as: "done" | "skipped"): SetupState =>
+  part === "ready" ? state : changeSetup(state, { do: "settle", part, as });
+
+test("each part leads to the next one, and the last one to the end", () => {
+  let state = settle(freshSetup, "ai", "done");
+  expect(state.part).toBe("agent");
+  state = settle(state, "agent", "done");
+  state = settle(state, "phone", "skipped");
+  state = settle(state, "backups", "skipped");
+  expect(state.part).toBe("computer");
+  state = settle(state, "computer", "done");
+  expect(state.part).toBe("ready");
+  expect(state.parts.phone).toBe("skipped");
+  expect(changeSetup(state, { do: "finish" }).finished).toBe(true);
+});
+
+test("the AI cannot be left out: the setup comes back to it and does not finish", () => {
+  let state = settle(freshSetup, "ai", "skipped");
+  expect(state.parts.ai).toBe("todo");
+  state = changeSetup(state, { do: "open", part: "agent" });
+  for (const part of ["agent", "phone", "backups", "computer"] as const)
+    state = settle(state, part, "skipped");
+  expect(state.part).toBe("ai");
+  expect(changeSetup(state, { do: "finish" }).finished).toBe(false);
+});
+
+test("a part left for later can be done later, and the setup goes on where it was", () => {
+  let state = settle(settle(settle(freshSetup, "ai", "done"), "agent", "done"), "phone", "skipped");
+  state = changeSetup(state, { do: "open", part: "phone" });
+  state = settle(state, "phone", "done");
+  expect(state.part).toBe("backups");
+});
+
+test("to run it again keeps it finished, so it does not open by itself", () => {
+  const done: SetupState = { ...settle(freshSetup, "ai", "done"), finished: true };
+  const again = changeSetup(done, { do: "again" });
+  expect(again).toEqual({ ...freshSetup, finished: true });
+});

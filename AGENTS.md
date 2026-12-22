@@ -173,7 +173,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The port: `AGENTHUB_PORT`, else `state/port.json`, else 7460. It never changes by itself. On a taken port, `run` writes `state/start-problem.json` and exits with code 5; `agenthub status` and the tray read it, and `agenthub port next` picks another port.
 - `agenthub supervise` runs `agenthub run` as a child (`platform/supervisor.ts`, from Eva): it starts it again after a crash (5 s, then up to 30 s), at once on code 4. It ends on 0 and 3, and parks on 2 and 5 until a restart request. One supervisor runs per home (`state/supervisor.lock`); the command line reaches it through one file per request in `state/supervisor/` ("stop" or "restart"), since Windows has no signal for that; `agenthub start` wakes it only when it is parked. Its output and the server's go to `logs/agenthub.log`.
 - `agenthub start`, `stop`, `restart` and `open` share `src/server/cli/lifecycle.ts`. `start` runs the supervisor hidden: on Windows through `Start-Process` and `conhost --headless` (`platform/background.ts`), never as a direct child, which would give conhost an input and stop it.
-- `agenthub service install` (`platform/autostart.ts`, from Eva) starts Agent Hub at sign-in with no administrator: on Windows a `HKCU\...\Run` value named `AgentHub` that runs `conhost --headless agenthub supervise`; on Linux the systemd user unit `agenthub.service`. It also stores the port at install: 7460, or the next free one.
+- `agenthub service install` (`platform/autostart.ts` and `autostart-control.ts`, from Eva) starts Agent Hub at sign-in with no administrator: on Windows a `HKCU\...\Run` value named `AgentHub` that runs `conhost --headless agenthub supervise`; on Linux the systemd user unit `agenthub.service`. It also stores the port at install: 7460, or the next free one.
 - On Windows, `agenthub supervise` shows a tray icon (`platform/tray/`, from Eva): `view.ts` decides the colour, badge, tooltip (63 characters at most) and menu in three languages; `tray.ps1` only draws it, reads each view from a file (Windows PowerShell never reads the input pipe of Bun), and hides its icon at the end. Menu: Open Agent Hub (also a click), Use another port (when it is taken), Restart, Quit. `AGENTHUB_TRAY=0` turns it off.
 - Mark busy work with `services.activity.mark("working")`, and a question for the person with `mark("needs_you")`; call the undo when it ends. The tray shows it, and an update waits for `activity.isIdle()`.
 - The command line and the tray speak the language of the system (`src/server/platform/texts.ts`, `AGENTHUB_LANG` first). Put the texts of a command in `src/server/cli/messages/<name>.ts`.
@@ -191,6 +191,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The service worker is served from `/api/remote/sw.js` with `Service-Worker-Allowed: /`, behind the device check. It keeps the app's own files for a page that opens offline, and never an `/api` answer. The web feature also exports `NotificationsSwitch`.
 - In the demo, a request with `X-Forwarded-For` acts as a phone through Tailscale.
 
+- The setting "Start with the computer" uses the same `autostartControl` as `agenthub service`. On Linux it only disables the unit and keeps its file, because a running Agent Hub needs it to start again after an update.
 - The setting "Keep this computer awake" (`desktop.settings` store, `platform/keep-awake.ts`) starts a helper that ends with Agent Hub: a hidden PowerShell with `SetThreadExecutionState` on Windows, `systemd-inhibit` on Linux. The web piece is `src/web/features/desktop/`, which Settings embeds.
 
 - Updates (`features/updates/`, `platform/self-update.ts`, from Eva): every 6 hours, an hour after a failure, the server reads `SHA256SUMS` of the latest release, checks its Ed25519 signature with `release-key.ts`, downloads the asset of this computer, checks its checksum, runs the new file once (`version`), renames the old file aside (`.old`) and puts the new one in place. It installs and restarts only when `activity.isIdle()`, then exits with code 4; a supervisor whose own program changed starts a new supervisor. Automatic for every release, unless the person turns it off. `agenthub update` does the same by hand. `AGENTHUB_RELEASE_DIR` points at a local release folder for tests; only then does `AGENTHUB_RELEASE_PUBLIC_KEY` replace the key.
@@ -220,6 +221,17 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ### Engine screens
 
 `src/web/features/engines/index.tsx` exports the pieces to embed: `EngineChooser` (the cards and the steps together), `EnginePicker` (the cards), `EngineSetup` (install, log in and check one engine; `onReady` runs after the person picks it for their agents, and never for an engine that is already the default, so a wizard needs its own way on), its parts `InstallPart`, `LoginPart` and `CheckPart`, and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`.
+
+### The first-run setup
+
+- `src/shared/setup.ts` holds the progress and `changeSetup`, the only place that says which part comes next. The server feature `setup` keeps it, so another device goes on with it (`GET` and `POST /api/setup`, `setup.changed`). An open page keeps its own place, so a step on another device never closes a form. Only the AI cannot be left for later. A copy that has an agent and a default AI counts as finished.
+- The web feature (`src/web/features/setup/`) shows it at `/setup`. Its overlay opens it on a visit that starts at `/`, until it is finished. A `WebFeature` with `focus: true` shows its page with no menu.
+- Each part embeds the pieces of another feature: `EnginePicker` and `EngineSetup`, `CreateAgent`, `AddFolder` and `RestoreAgent` (`onCreated`, `onAdded` and `onRestored` say what comes next), `RemoteSetup`, `BackupsSetup` and `ComputerSettings`. Change a step in its own feature, so settings and the setup stay the same.
+- The demo has been set up. A spec or a capture starts it again with `startSetup` and ends it with `endSetup` (`test/e2e/setup-demo.ts`).
+
+### Help
+
+The help pages (`src/web/features/help/`) each answer one question. `src/web/app/help.tsx` holds the topics (their titles are in `help-messages.ts`), and `<HelpLink topic="phone" />` links to one from a screen where a person may be lost. Keep a page to a few lines in the words of the owner's tutorial: the brain, the folder, memory, skills, results.
 
 ### Report what is broken
 

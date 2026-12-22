@@ -62,7 +62,14 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
             <span>{t("works", { name })}</span>
           </p>
           {defaultEngine === engine.name ? (
-            <p>{t("using", { name })}</p>
+            <>
+              <p>{t("using", { name })}</p>
+              {onReady !== undefined && (
+                <Button variant="primary" onClick={onReady}>
+                  {t("goOn")}
+                </Button>
+              )}
+            </>
           ) : (
             <Button variant="primary" onClick={use}>
               {t("useIt")}

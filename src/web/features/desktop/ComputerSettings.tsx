@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { DesktopSettingsView } from "../../../shared/desktop.ts";
+import { DesktopSettingsView, type DesktopSettingsChange } from "../../../shared/desktop.ts";
 import { api, useApi } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Toggle, useToast } from "../../app/ui/index.ts";
@@ -17,9 +17,9 @@ export function ComputerSettings({ heading = true }: { readonly heading?: boolea
   const [saving, setSaving] = useState(false);
   const here = isThisComputer(window.location.hostname);
   const settings = loaded.data;
-  const setKeepAwake = (keepAwake: boolean): void => {
+  const change = (wanted: DesktopSettingsChange): void => {
     setSaving(true);
-    api.patch("/api/desktop/settings", { keepAwake }, DesktopSettingsView).then(
+    api.patch("/api/desktop/settings", wanted, DesktopSettingsView).then(
       () => {
         setSaving(false);
         loaded.reload();
@@ -43,13 +43,26 @@ export function ComputerSettings({ heading = true }: { readonly heading?: boolea
             </Button>
           </>
         )}
+        {settings !== undefined && settings.startsWithComputer !== null && (
+          <Toggle
+            label={t("autostart")}
+            description={t("autostartText")}
+            checked={settings.startsWithComputer}
+            disabled={saving || !here}
+            onChange={(startsWithComputer) => {
+              change({ startsWithComputer });
+            }}
+          />
+        )}
         {settings !== undefined && (
           <Toggle
             label={t("keepAwake")}
             description={t("keepAwakeText")}
             checked={settings.keepAwake}
             disabled={saving || !here || (!settings.keepAwakeAvailable && !settings.keepAwake)}
-            onChange={setKeepAwake}
+            onChange={(keepAwake) => {
+              change({ keepAwake });
+            }}
           />
         )}
         {settings !== undefined && !settings.keepAwakeAvailable && (

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
+import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
@@ -10,12 +11,10 @@ import { messages } from "./messages.ts";
 import { RestoreAgent } from "./RestoreAgent.tsx";
 import { restoreMessages } from "./restore-messages.ts";
 
-// Pieces that settings and the setup wizard embed. The wizard does not exist yet, so `@public`
-// keeps knip from calling them unused.
+// Pieces that settings and the first-run setup embed.
 export { BackupsSummary } from "./BackupsSettings.tsx";
-/** @public */
 export { BackupsSetup } from "./BackupsSettings.tsx";
-/** @public */
+export { useBackups } from "./data.ts";
 export { RestoreAgent } from "./RestoreAgent.tsx";
 
 function BackupsPage({ rest }: PageProps): ReactNode {
@@ -30,6 +29,7 @@ function BackupsPage({ rest }: PageProps): ReactNode {
       </Link>
       <h1 className="page__title">{restoring ? tRestore("title") : t("title")}</h1>
       {restoring ? <RestoreAgent /> : <BackupsSettings />}
+      <HelpLink topic="backups" />
     </section>
   );
 }

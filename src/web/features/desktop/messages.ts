@@ -2,6 +2,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    autostart: "Start with the computer",
+    autostartText: "Agent Hub starts by itself when you turn on the computer, with no window.",
     keepAwakeStopped:
       "Agent Hub cannot keep this computer awake any more. Turn off sleep in the computer's own settings. Then turn off the switch above.",
     back: "Settings",
@@ -40,6 +42,8 @@ export const messages = defineMessages({
     noKey: "Updates are not ready yet.",
   },
   es: {
+    autostart: "Arrancar con el ordenador",
+    autostartText: "Agent Hub arranca solo cuando enciendes el ordenador, sin abrir ninguna ventana.",
     keepAwakeStopped:
       "Agent Hub ya no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador. Después apaga el interruptor de arriba.",
     back: "Ajustes",
@@ -79,6 +83,8 @@ export const messages = defineMessages({
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
+    autostart: "Engegar-se amb l'ordinador",
+    autostartText: "Agent Hub s'engega sol quan encens l'ordinador, sense obrir cap finestra.",
     keepAwakeStopped:
       "Agent Hub ja no pot evitar que aquest ordinador s'adormi. Desactiva la suspensió als ajustos de l'ordinador. Després apaga l'interruptor de dalt.",
     back: "Configuració",

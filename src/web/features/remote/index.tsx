@@ -7,13 +7,12 @@ import { useRemoteHealth } from "./health.ts";
 import { RemoteOverlay } from "./RemoteOverlay.tsx";
 import "./remote.css";
 
-// Pieces that the setup wizard and settings embed. The wizard does not exist yet, so `@public`
-// keeps knip from calling them unused.
+// Pieces that the first-run setup and settings embed.
+export { OpenOnDevice } from "./OpenOnDevice.tsx";
+export { isLocalPage } from "./setup-steps.ts";
 export { DevicesList } from "./Devices.tsx";
 export { NotificationsSwitch } from "./NotificationsSwitch.tsx";
-/** @public */
 export { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
-/** @public */
 export { useRemoteStatus } from "./use-remote-status.ts";
 
 // Use from the phone and other devices: "Open on another device" with its guided setup, the

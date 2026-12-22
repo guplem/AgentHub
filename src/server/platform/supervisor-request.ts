@@ -44,10 +44,17 @@ export function requestReader(folder: string): RequestReader {
       const actions: SupervisorAction[] = [];
       for (const name of names) {
         if (seen.has(name)) continue;
-        seen.add(name);
         const path = join(folder, name);
+        let text: string;
         try {
-          const parsed = SupervisorRequest.safeParse(JSON.parse(readFileSync(path, "utf8")));
+          text = readFileSync(path, "utf8");
+        } catch {
+          // Another program holds the file for a moment, as an antivirus does: the next look reads it.
+          continue;
+        }
+        seen.add(name);
+        try {
+          const parsed = SupervisorRequest.safeParse(JSON.parse(text));
           if (parsed.success) actions.push(parsed.data.action);
         } catch {
           // A broken request is dropped.

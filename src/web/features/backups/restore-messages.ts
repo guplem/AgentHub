@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const restoreMessages = defineMessages({
   en: {
+    goOn: "Continue",
     title: "Restore an agent",
     back: "Backups",
     goBack: "Go back",
@@ -65,6 +66,7 @@ export const restoreMessages = defineMessages({
     yesterday: "yesterday",
   },
   es: {
+    goOn: "Continuar",
     title: "Recuperar un agente",
     back: "Copias de seguridad",
     goBack: "Volver atrás",
@@ -132,6 +134,7 @@ export const restoreMessages = defineMessages({
     yesterday: "ayer",
   },
   ca: {
+    goOn: "Continua",
     title: "Recupera un agent",
     back: "Còpies de seguretat",
     goBack: "Torna enrere",
