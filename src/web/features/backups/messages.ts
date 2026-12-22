@@ -7,7 +7,7 @@ export const messages = defineMessages({
     title: "Backups",
     back: "Settings",
     explain:
-      "A backup keeps a second copy of your agents somewhere else. If this computer breaks, you do not lose them.",
+      "A backup keeps a second copy of your agents, with your chats, somewhere else. If this computer breaks, you do not lose them.",
     loadFailed: "The backups could not be loaded.",
     retry: "Try again",
     failed: "That did not work. Try again.",
@@ -96,7 +96,7 @@ export const messages = defineMessages({
     title: "Copias de seguridad",
     back: "Ajustes",
     explain:
-      "Agent Hub guarda una segunda copia de tus agentes en otro lugar. Si este ordenador se estropea, no los pierdes.",
+      "Agent Hub guarda una segunda copia de tus agentes, con tus chats, en otro lugar. Si este ordenador se estropea, no los pierdes.",
     loadFailed: "No se han podido cargar las copias de seguridad.",
     retry: "Volver a intentar",
     failed: "No ha funcionado. Vuelve a intentarlo.",
@@ -185,7 +185,7 @@ export const messages = defineMessages({
     title: "Còpies de seguretat",
     back: "Configuració",
     explain:
-      "Agent Hub desa una segona còpia dels teus agents en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",
+      "Agent Hub desa una segona còpia dels teus agents, amb els teus xats, en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",
     loadFailed: "No s'han pogut carregar les còpies de seguretat.",
     retry: "Torna-ho a provar",
     failed: "No ha funcionat. Torna-ho a provar.",

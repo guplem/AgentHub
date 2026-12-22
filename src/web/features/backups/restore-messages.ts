@@ -25,7 +25,7 @@ export const restoreMessages = defineMessages({
     changeParent: "Choose another folder",
     parentTitle: "Where should the agent live?",
     over: "In place of {name}",
-    overText: "What {name} has now is kept in a copy beside it.",
+    overText: "What {name} has now is kept in a copy beside it. Your chats with it stay.",
     overTitle: "Replace what {name} has now?",
     overAsk:
       "{name} will be as it was in this copy: {when}. What it has now is not lost. It stays in a new folder beside the agent.",
@@ -87,7 +87,7 @@ export const restoreMessages = defineMessages({
     changeParent: "Elegir otra carpeta",
     parentTitle: "¿Dónde va a vivir el agente?",
     over: "En lugar de {name}",
-    overText: "Lo que {name} tiene ahora se guarda en una copia al lado.",
+    overText: "Lo que {name} tiene ahora se guarda en una copia al lado. Tus chats con él se quedan.",
     overTitle: "¿Sustituir lo que {name} tiene ahora?",
     overAsk:
       "{name} volverá a estar como en esta copia: {when}. Lo que tiene ahora no se pierde. Se queda en una carpeta nueva al lado del agente.",
@@ -153,7 +153,7 @@ export const restoreMessages = defineMessages({
     changeParent: "Tria una altra carpeta",
     parentTitle: "On viurà l'agent?",
     over: "En lloc de {name}",
-    overText: "El que {name} té ara es desa en una còpia al costat.",
+    overText: "El que {name} té ara es desa en una còpia al costat. Els teus xats amb ell es queden.",
     overTitle: "Vols substituir el que {name} té ara?",
     overAsk:
       "{name} tornarà a estar com en aquesta còpia: {when}. El que té ara no es perd. Es queda en una carpeta nova al costat de l'agent.",

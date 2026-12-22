@@ -10,8 +10,11 @@ import {
   type GitHubStatus,
   type RestoreStatus,
 } from "../../../shared/backups.ts";
+import { chatListed, chatRemoved } from "../../../shared/chat-changes.ts";
+import { readEvent } from "../../../shared/events.ts";
 import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
+import { onChatsStart } from "../chats/index.ts";
 import { seedDemoBackups } from "./demo.ts";
 import { fakeOf } from "./github/index.ts";
 import { BackupManager, usualTimes, type BackupTimes } from "./manager.ts";
@@ -88,6 +91,14 @@ export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFea
       await manager.start();
       const unsubscribe = services.bus.subscribe((envelope) => {
         if (envelope.type === agentsChanged.type) void manager.refresh().catch(() => undefined);
+        // A chat that works now is copied when it ends its turn.
+        const chat = readEvent(chatListed, envelope);
+        if (chat !== null && chat.state !== "working") manager.chatChanged(chat.agentId);
+        if (envelope.type === chatRemoved.type) manager.chatChanged(null);
+      });
+      // The first copies may start before the chats do.
+      onChatsStart(services, () => {
+        manager.chatChanged(null);
       });
       running.set(services, { manager, restorer, unsubscribe });
     },

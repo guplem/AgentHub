@@ -16,6 +16,8 @@ import {
 import type { Services } from "../../services.ts";
 import { renameRetrying } from "../../state/files.ts";
 import { agentsOf, folderNameFor } from "../agents/index.ts";
+import { chatArchive, type HeldChats } from "../chats/index.ts";
+import { holdChats } from "./chats.ts";
 import { backupError, type BackupManager } from "./manager.ts";
 import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
@@ -184,16 +186,21 @@ export class Restorer {
     await mkdir(fullPath(parent), { recursive: true });
     const agents = agentsOf(this.#services);
     const { stage, skipped } = await this.#fetch(job, parent);
-    this.#set({ ...this.status, canCancel: false });
     const folder = await freeFolder(parent, folderNameFor(copy.name));
+    const chats = await holdChats(chatArchive(this.#services), stage, null, skipped);
+    this.#set({ ...this.status, canCancel: false });
+    let known: boolean;
+    let added: Agent;
     try {
+      known = copy.agentId !== null && (await agents.get(copy.agentId)) !== null;
       await renameRetrying(fullPath(stage), fullPath(folder));
+      added = await agents.add({ folder, name: copy.name, color: copy.color });
     } catch (error) {
+      await chats?.drop();
       await removeFolder(stage);
       throw error;
     }
-    const known = copy.agentId !== null && (await agents.get(copy.agentId)) !== null;
-    const added = await agents.add({ folder, name: copy.name, color: copy.color });
+    await chats?.show(added);
     await agents.update(added.id, { icon: copy.icon });
     // On a new computer, the agent goes on in the copy that it came from. Never with files missing:
     // the next copy would remove them there too.
@@ -212,9 +219,12 @@ export class Restorer {
   async #over(job: Job, agent: Agent): Promise<void> {
     const parent = dirname(agent.folder);
     const { stage, skipped } = await this.#fetch(job, parent);
+    let chats: HeldChats | null = null;
     try {
       // A file that is missing from the copy would remove a good one.
       if (skipped.length > 0) throw new RestoreFailure("damaged");
+      const lost: string[] = [];
+      chats = await holdChats(chatArchive(this.#services), stage, agent.id, lost);
       const before = await scanFolder(agent.folder).catch(() => null);
       this.#set({ ...this.status, canCancel: false });
       if (before === null || before.files.size === 0) await this.#fill(stage, agent);
@@ -229,7 +239,11 @@ export class Restorer {
         }
         await this.#replace(stage, agent, parent);
       }
-      this.#set({ ...this.status, state: "done", agentId: agent.id });
+      await chats?.show(agent);
+      this.#set({ ...this.status, state: "done", agentId: agent.id, skipped: lost });
+    } catch (error) {
+      await chats?.drop();
+      throw error;
     } finally {
       await removeFolder(stage);
     }
