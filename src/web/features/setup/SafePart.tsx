@@ -3,7 +3,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Spinner } from "../../app/ui/index.ts";
 import { BackupsPlaces, hasPicked, SafePlace, useBackups, useGitHubSetup } from "../backups/index.tsx";
 import { messages } from "./messages.ts";
-import { Ask, GoOn, LoadFailed, NotNow, Quiet, type PartProps } from "./parts.tsx";
+import { Ask, GoOn, GoOnAnyway, LoadFailed, NotNow, Quiet, type PartProps } from "./parts.tsx";
 import { safeStep } from "./safe-step.ts";
 
 const titles = { problem: "safeBroken", news: "safeNews", home: "safeHome" } as const;
@@ -12,7 +12,7 @@ const titles = { problem: "safeBroken", news: "safeNews", home: "safeHome" } as 
 // question of its own after the folder, also for a person who left the folder for later.
 export function SafePart({ settle, act }: PartProps): ReactNode {
   const t = useT(messages);
-  const { view, failed, reload } = useBackups();
+  const { view, failed, reload, set } = useBackups();
   const [asking, setAsking] = useState<boolean | null>(null);
   const [seen, setSeen] = useState(false);
   // The person answered, also with a folder that is no backup place.
@@ -25,7 +25,11 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
     setSeen(false);
     setAsking(true);
   };
-  const { screen: github, joining } = useGitHubSetup(
+  const {
+    screen: github,
+    joining,
+    login,
+  } = useGitHubSetup(
     view,
     <>
       <NotNow onPress={end} />
@@ -62,7 +66,10 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
         onAgent={(id, how) => {
           act({ do: "agent", agent: { id, how, purpose: "" } });
         }}
-        onSaved={() => {
+        onSaved={(saved) => {
+          // At once: the news of the server comes a moment later, and nothing may look unsafe meanwhile.
+          if (saved === null) reload();
+          else set(saved);
           setChosen(true);
         }}
         onDone={close}
@@ -88,9 +95,9 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
       {step === "news" && <p>{t("safeNewsText")}</p>}
       {step === "home" && <p>{t("safeHomeText")}</p>}
       {/* A backup that does not work shows its place, which says what to do. */}
-      {step === "problem" && <BackupsPlaces />}
+      {step === "problem" && <BackupsPlaces login={login} />}
       <div className="setup-actions">
-        <GoOn onPress={goOn} />
+        {step === "problem" ? <GoOnAnyway onPress={goOn} /> : <GoOn onPress={goOn} />}
         <Quiet onPress={askFolder}>{t(picked ? "safeMore" : "safeFirst")}</Quiet>
       </div>
     </Ask>

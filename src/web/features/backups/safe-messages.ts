@@ -23,8 +23,7 @@ export const safeMessages = defineMessages({
     askNo: "No, or I do not know",
 
     onlineTitle: "Keep your agents in “{name}”?",
-    onlineText:
-      "{program} also has it online: if this computer breaks, you do not lose them. Agent Hub saves a copy of each day here too.",
+    onlineText: "{program} also keeps this folder online. If this computer breaks, you do not lose them.",
     onlineStay: "The agents that you have now stay where they are, and Agent Hub copies them here.",
     keepHere: "Keep my agents here",
     onlyCopies: "Only keep copies here",
@@ -96,7 +95,7 @@ export const safeMessages = defineMessages({
 
     onlineTitle: "¿Guardar tus agentes en «{name}»?",
     onlineText:
-      "{program} también la tiene en internet: si este ordenador se estropea, no los pierdes. Agent Hub guarda además una copia de cada día aquí.",
+      "{program} también guarda esta carpeta en internet. Si este ordenador se estropea, no los pierdes.",
     onlineStay: "Los agentes que ya tienes se quedan donde están, y Agent Hub los copia aquí.",
     keepHere: "Guardar mis agentes aquí",
     onlyCopies: "Guardar aquí solo las copias",
@@ -169,7 +168,7 @@ export const safeMessages = defineMessages({
 
     onlineTitle: "Vols desar els teus agents a «{name}»?",
     onlineText:
-      "{program} també la té a internet: si aquest ordinador s'espatlla, no els perds. Agent Hub també desa una còpia de cada dia aquí.",
+      "{program} també desa aquesta carpeta a internet. Si aquest ordinador s'espatlla, no els perds.",
     onlineStay: "Els agents que ja tens es queden on són, i Agent Hub els copia aquí.",
     keepHere: "Desa els meus agents aquí",
     onlyCopies: "Desa-hi només les còpies",

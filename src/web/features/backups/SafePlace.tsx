@@ -17,8 +17,8 @@ import { errorKey, folderName, programName } from "./words.ts";
 export interface SafePlaceProps {
   // How the agents came, for the setup, which goes on with one of them.
   readonly onAgent?: (id: string, how: "added" | "restored") => void;
-  // The choice is saved. More questions about the folder may come.
-  readonly onSaved?: () => void;
+  // The choice is saved, and this is what it changed. More questions about the folder may come.
+  readonly onSaved?: (view: BackupsView | null) => void;
   // The place is chosen, and nothing in it waits for an answer.
   readonly onDone: () => void;
   // True when the person has agents already.
@@ -92,15 +92,16 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
   const save = (to: "home" | "places"): void => {
     void run(async () => {
       if (look === null) return;
+      let saved: BackupsView | null = null;
       const said = answer === undefined ? {} : { online: answer };
       try {
         const copies = to === "places" ? { onlyCopies: true } : {};
-        await api.post(`/api/backups/${to}`, { path: look.path, ...said, ...copies }, BackupsView);
+        saved = await api.post(`/api/backups/${to}`, { path: look.path, ...said, ...copies }, BackupsView);
       } catch (failure) {
         // The place is there already, which is what the person wants.
         if (to === "home" || errorKey(failure) !== "error-already-added") throw failure;
       }
-      onSaved?.();
+      onSaved?.(saved);
       goOn(new Set());
     });
   };

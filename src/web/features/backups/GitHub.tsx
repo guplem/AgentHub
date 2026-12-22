@@ -196,6 +196,8 @@ export interface GitHubQuestion {
   readonly screen: ReactNode;
   // A sign-in runs or has failed, so it needs its screen now.
   readonly joining: boolean;
+  // For a place that asks to sign in again.
+  readonly login: GitHubLogin;
 }
 
 // The question about GitHub for the setup, with more answers in `later`.
@@ -204,9 +206,10 @@ export function useGitHubSetup(view: BackupsView | undefined, later: ReactNode):
   const login = useGitHub();
   const state = login.status?.state;
   if (view === undefined || state === undefined || state === "not-ready" || !offersGitHub(view, login.status))
-    return { screen: null, joining: false };
+    return { screen: null, joining: false, login };
   return {
     screen: <GitHubConnect login={login} title={t("title")} later={later} />,
     joining: state !== "idle",
+    login,
   };
 }
