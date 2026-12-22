@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import logo from "../assets/icons/favicon.svg";
-import { connectionWords, isLocalPage } from "./connection.ts";
+import { connectionWords, isLocalPage, openAgainText } from "./connection.ts";
 import { useConnected } from "./events.tsx";
 import type { WebFeature } from "./feature.ts";
 import { useT, useText } from "./i18n/index.ts";
@@ -118,7 +118,7 @@ function Unreachable(): ReactNode {
       <Icon name="wifi-off" />
       <div>
         <p className="shell__unreachable-title">{t(here ? "unreachableHereTitle" : "unreachableTitle")}</p>
-        <p>{t(here ? "unreachableHereText" : "unreachableText")}</p>
+        <p>{t(here ? openAgainText(navigator.userAgent) : "unreachableText")}</p>
       </div>
     </div>
   );

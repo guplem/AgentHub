@@ -1,15 +1,14 @@
 // `bun scripts/smoke-install.ts`: the install path of a person, on this computer, with no GitHub.
 // It builds Agent Hub 0.0.1 into a local release folder, runs the install script of this system
-// on it, checks that Agent Hub runs, then updates it to a signed 0.0.2 with `agenthub update`,
-// and uninstalls it. The CI runs it on windows-latest and ubuntu-latest.
+// on it, checks that Agent Hub runs and opens from the Start menu or the apps, then updates it to a
+// signed 0.0.2 with `agenthub update`, and uninstalls it. The CI runs it on windows-latest and ubuntu-latest.
 import { generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startTerminal } from "../src/server/platform/terminal.ts";
 import { checksumsText, sha256Hex } from "../src/server/platform/release-files.ts";
-
-class SmokeFailure extends Error {}
+import { entrySmoke, SmokeFailure } from "./lib/smoke-entry.ts";
 
 const windows = process.platform === "win32";
 const target = windows ? "windows-x64" : `linux-${process.arch}`;
@@ -23,6 +22,8 @@ const installed = windows
       "agenthub.exe",
     )
   : join(homedir(), ".local", "bin", "agenthub");
+const config = join(root, "config");
+const home = join(config, windows ? "AgentHub" : "agenthub");
 const keys = generateKeyPairSync("ed25519");
 // A person runs the script in their own PowerShell; PowerShell 7 here would hand Windows PowerShell
 // a module path that breaks it.
@@ -31,7 +32,10 @@ const inherited = Object.fromEntries(
 );
 const env = {
   ...inherited,
-  AGENTHUB_HOME: join(root, "home"),
+  // The usual data home of the person, moved: with AGENTHUB_HOME, it would be a second home, which
+  // gets no entry in the Start menu.
+  ...(windows ? { APPDATA: config } : { XDG_CONFIG_HOME: config }),
+  AGENTHUB_HOME: "",
   AGENTHUB_LANG: "en",
   AGENTHUB_INSTALL_NO_OPEN: "1",
   AGENTHUB_UNINSTALL_YES: "1",
@@ -130,7 +134,7 @@ function expectIn(text: string, part: string, step: string): void {
 // Agent Hub looks for updates by itself after a minute. The real release on GitHub is newer than
 // 0.0.1, so a slow run would replace the program in the middle of the test.
 function turnOffAutomaticUpdates(): void {
-  const state = join(root, "home", "state");
+  const state = join(home, "state");
   mkdirSync(state, { recursive: true });
   writeFileSync(join(state, "updates.settings.json"), JSON.stringify({ auto: false }));
 }
@@ -152,6 +156,13 @@ async function smoke(): Promise<void> {
   // A second run while Agent Hub runs: the update path of the install line.
   await installInTerminal(first);
   expectIn(run([installed, "status"]).out, "running at", "the status after a second install");
+
+  const entry = entrySmoke({ installed, home, root, env });
+  const file = await entry.entryFile();
+  if (!existsSync(file)) throw new SmokeFailure(`the install made no entry at ${file}`);
+  await entry.checkContent(file);
+  await entry.opens(file);
+  await entry.explainsTakenPort(file);
   expectIn(run([installed, "stop"]).out, "stopped", "the stop");
 
   const second = release("0.0.2", true);
@@ -162,6 +173,7 @@ async function smoke(): Promise<void> {
   });
   expectIn(update.out, "updated to 0.0.2", "the update");
   expectIn(run([installed, "version"]).out, "0.0.2", "the version after the update");
+  await entry.makesItself(file);
 
   const uninstall = windows
     ? run([
@@ -174,8 +186,8 @@ async function smoke(): Promise<void> {
       ])
     : run(["sh", resolve("install", "uninstall.sh")]);
   if (existsSync(installed)) throw new SmokeFailure(`the uninstall left ${installed}: ${uninstall.out}`);
-  if (!existsSync(join(root, "home")))
-    throw new SmokeFailure("the uninstall removed the data, though the answer was no");
+  if (existsSync(file)) throw new SmokeFailure(`the uninstall left ${file}: ${uninstall.out}`);
+  if (!existsSync(home)) throw new SmokeFailure("the uninstall removed the data, though the answer was no");
 }
 
 try {
@@ -183,7 +195,7 @@ try {
   console.log("The install smoke test passed.");
 } catch (error) {
   console.error(`The install smoke test failed: ${error instanceof Error ? error.message : String(error)}`);
-  const log = join(root, "home", "logs", "agenthub.log");
+  const log = join(home, "logs", "agenthub.log");
   if (existsSync(log)) console.error(`--- ${log}\n${readFileSync(log, "utf8").slice(-8_000)}`);
   process.exitCode = 1;
 } finally {
