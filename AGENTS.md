@@ -206,6 +206,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - A server feature writes its example data in its optional `demo(services)` hook, which runs only for the demo, before `start`.
 - `bun run e2e` runs the Playwright specs against the demo. Wait for what the page shows (`await expect(locator).toBeVisible()`), never for a time. In a cloud session Chromium is pre-installed: never run `playwright install`.
 - `bun run capture` writes `captures/<screen>-<phone|desktop>-<light|dark>.png` for every screen in `test/e2e/screens/*.ts`. Options: `--only <screen>` (repeatable), `--lang en|es|ca`, `--out <folder>`. Add the screens of your area in its own file there; its `prepare` waits for what the data shows, and its `after` undoes what `prepare` left in the demo.
+- `bun run readme-image` makes the pictures of `README.md` in `docs/images/` from those captures (`scripts/lib/readme-pages.ts` picks the screens). Run it again when one of those screens changes.
 
 ## Web
 

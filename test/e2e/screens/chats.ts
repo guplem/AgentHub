@@ -64,7 +64,7 @@ export const screens: readonly Screen[] = [
     name: "chat-approval",
     path: "/",
     prepare: async (page: Page): Promise<void> => {
-      await writeNew(page, "Save the exam in my Documents (this shows an approval)");
+      await writeNew(page, "Save the exam in my Documents, with my approval");
       await page.getByRole("button", { name: "Allow", exact: true }).waitFor();
     },
     after: deleteChat,
