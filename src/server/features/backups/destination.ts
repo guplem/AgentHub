@@ -11,7 +11,8 @@ export interface CopyJob {
   readonly signal: AbortSignal;
   readonly onProgress: (done: number, total: number) => void;
   // Called when the live copy is whole and current, before slower work such as the daily copy.
-  readonly onCurrent: (skipped: readonly SkippedFile[]) => void;
+  // `again` asks for one more pass soon, such as for an old file that another program held.
+  readonly onCurrent: (skipped: readonly SkippedFile[], again?: boolean) => void;
 }
 
 // Something that keeps copies of agents: a folder now, and GitHub.
@@ -111,13 +112,14 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       done.delete(agent.id);
       if (own !== null) await dropOldDays(options.path, own, now, options.historyDays());
       const result = await copyLive(options.path, agent, scan, now, { signal, onProgress });
-      onCurrent(result.skipped);
+      onCurrent(result.skipped, result.held > 0);
       const today = dayOf(now);
       if (noDaily.get(agent.id) !== today) {
         const made = await keepHistory(options.path, result.folder, now, signal);
         if (!made) noDaily.set(agent.id, today);
       }
-      if (result.skipped.length === 0) done.set(agent.id, mark);
+      // With an old file still there, the next pass must look again.
+      if (result.skipped.length === 0 && result.held === 0) done.set(agent.id, mark);
     },
   };
 }

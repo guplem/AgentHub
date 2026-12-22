@@ -44,7 +44,7 @@ test("copies every file, with accents, spaces and empty folders, and leaves no w
   });
   await mkdir(join(source, "exports"));
   const result = await run();
-  expect(result).toEqual({ copied: 4, removed: 0, skipped: [] });
+  expect(result).toEqual({ copied: 4, removed: 0, held: 0, skipped: [] });
   expect(await read(target)).toEqual(await read(source));
   expect((await scanFolder(target)).folders.has("exports")).toBe(true);
   expect(await readdir(join(root, "disco"))).toEqual(["copia"]);
@@ -180,7 +180,7 @@ test("a linked folder on a disk that is away keeps its copy", async () => {
   await run();
   await rename(join(root, "other disk"), join(root, "unplugged"));
   await put(source, { "a.md": "A" });
-  expect(await run()).toEqual({ copied: 1, removed: 0, skipped: [] });
+  expect(await run()).toEqual({ copied: 1, removed: 0, held: 0, skipped: [] });
   expect(await read(target)).toEqual({ "Docs/thesis.doc": "years of work", "a.md": "A" });
 });
 
@@ -378,4 +378,14 @@ test("a disk with coarse times does not copy everything again", () => {
   expect(sameFile(file, { ...file, mtimeMs: 1_700_000_009_000 })).toBe(false);
   expect(sameFile(file, { ...file, size: 6 })).toBe(false);
   expect(sameFile(file, undefined)).toBe(false);
+});
+
+test("an old file that another program holds is told, and the next pass removes it", async () => {
+  await put(source, { "a.md": "a", "b.md": "b" });
+  await run();
+  await rm(join(source, "b.md"));
+  expect(await run({ remove: () => failWith("EBUSY") })).toMatchObject({ removed: 0, held: 1, skipped: [] });
+  expect((await readdir(target)).sort()).toEqual(["a.md", "b.md"]);
+  expect(await run()).toMatchObject({ removed: 1, held: 0 });
+  expect(await readdir(target)).toEqual(["a.md"]);
 });

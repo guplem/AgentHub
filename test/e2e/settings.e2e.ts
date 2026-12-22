@@ -22,10 +22,10 @@ test("a login that ended shows a red mark, and one tap leads to that login", asy
     // The mark comes by itself, with no reload.
     await expect(page.getByRole("img", { name: mark })).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
-    await expect(page.getByText("ChatGPT asks you to log in again")).toBeVisible();
+    await expect(page.getByText("ChatGPT asks you to sign in again")).toBeVisible();
     await expect(page.locator('[data-area="ai"]')).toHaveAttribute("data-broken", "true");
-    await page.getByRole("link", { name: "Log in" }).click();
-    await expect(page.getByRole("heading", { name: "Log in to ChatGPT" })).toBeVisible();
+    await page.getByRole("link", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Sign in to ChatGPT" })).toBeVisible();
   } finally {
     await setEngine(page, "codex", ready);
     await page.request.put("/api/engines/default", { data: { engine: null } });
@@ -39,7 +39,7 @@ test("a login problem in a chat leads to the AI that ran it", async ({ page }) =
   await page.getByRole("tab", { name: "Chat" }).click();
   await page.getByRole("textbox").last().fill("login please");
   await page.getByRole("textbox").last().press("Enter");
-  await page.getByRole("link", { name: "Log in again" }).click();
+  await page.getByRole("link", { name: "Sign in again" }).click();
   await expect(page).toHaveURL(/\/settings\/engines\/claude-code$/);
 });
 

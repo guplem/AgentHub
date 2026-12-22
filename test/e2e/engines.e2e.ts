@@ -9,13 +9,13 @@ test.afterEach(async ({ page }) => {
   for (const engine of ["claude-code", "codex", "antigravity", "pi"]) await setEngine(page, engine, ready);
 });
 
-test("install Pi, log in with a key, check, and use it", async ({ page }) => {
+test("install Pi, sign in with a key, check, and use it", async ({ page }) => {
   await setEngine(page, "pi", { installed: false, loggedIn: false });
   await page.goto("/settings/engines");
   await pickEngine(page, "pi");
   await page.getByRole("button", { name: "Install" }).click();
-  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
-  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await page.locator(".engine-option", { hasText: "OpenRouter" }).click();
   await page.getByLabel("OpenRouter key").fill("sk-or-example");
   await page.getByRole("button", { name: "Send" }).click();
@@ -29,15 +29,15 @@ test("a wrong code says what to do, and the right one logs in", async ({ page })
   await setEngine(page, "claude-code", { installed: true, loggedIn: false });
   await page.goto("/settings/engines");
   await pickEngine(page, "claude-code");
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   // The subscription comes first, then the Console.
   await expect(page.locator(".engine-option").first()).toContainText("I pay for Claude: Pro or Max");
   await page.locator(".engine-option").first().click();
-  await expect(page.getByRole("link", { name: "Open the login page" })).toBeVisible();
-  await page.getByLabel("Code from the login page").fill("wrong");
+  await expect(page.getByRole("link", { name: "Open the sign-in page" })).toBeVisible();
+  await page.getByLabel("Code from the sign-in page").fill("wrong");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("That code or key did not work.", { exact: false })).toBeVisible();
-  await page.getByLabel("Code from the login page").fill("abc123");
+  await page.getByLabel("Code from the sign-in page").fill("abc123");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
 });
@@ -49,7 +49,7 @@ test("a failed install says what happened, and the retry works", async ({ page }
   await page.getByRole("button", { name: "Install" }).click();
   await expect(page.getByRole("alert")).toContainText("could not reach the internet");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
 test("a picked AI shows only its own steps, and the way back shows the list", async ({ page }) => {
@@ -65,7 +65,7 @@ test("the usual account comes first, and the other ways wait behind one line", a
   await setEngine(page, "claude-code", { installed: true, loggedIn: false });
   await page.goto("/settings/engines");
   await pickEngine(page, "claude-code");
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator(".engine-option:visible")).toHaveCount(1);
   await page.getByText("More ways to sign in").click();
   await expect(page.getByRole("button", { name: "I pay Anthropic by use" })).toBeVisible();

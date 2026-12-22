@@ -10,6 +10,7 @@ import "./setup.css";
 import { SetupPage } from "./SetupPage.tsx";
 
 const path = "/setup";
+const askAgainMs = 1_000;
 
 // Opens the setup by itself on a visit that starts at the first page, until it is finished. A person
 // who leaves it stays out for the rest of the visit.
@@ -19,15 +20,27 @@ function SetupStarter(): ReactNode {
   const connected = useConnected();
   const waiting = useRef(location.pathname === "/");
   useEffect(() => {
-    if (!waiting.current) return;
-    readSetup().then(
-      (state) => {
-        if (!waiting.current) return;
-        waiting.current = false;
-        if (!state.finished && location.pathname === "/") navigate(path, { replace: true });
-      },
-      () => undefined,
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let current = true;
+    // The connection may be back before the first question fails, so a failure also asks again.
+    const ask = (): void => {
+      if (!waiting.current) return;
+      readSetup().then(
+        (state) => {
+          if (!waiting.current) return;
+          waiting.current = false;
+          if (!state.finished && location.pathname === "/") navigate(path, { replace: true });
+        },
+        () => {
+          if (current) timer = setTimeout(ask, askAgainMs);
+        },
+      );
+    };
+    ask();
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [navigate, connected]);
   return null;
 }

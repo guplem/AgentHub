@@ -24,9 +24,9 @@ test("a person goes from the install to the first chat", async ({ page }) => {
 
   await pickEngine(page, "claude-code");
   await press(page, "Install");
-  await press(page, "Log in");
+  await press(page, "Sign in");
   await page.getByRole("button", { name: "I pay for Claude: Pro or Max" }).click();
-  await page.getByLabel("Code from the login page").fill("abc123");
+  await page.getByLabel("Code from the sign-in page").fill("abc123");
   await press(page, "Send");
   await press(page, "Check");
   await press(page, "Use for my agents");
@@ -42,7 +42,7 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await expect(page.getByText("Setup bracelets is here")).toBeVisible();
   await press(page, "Continue");
 
-  await title(page, "Use it on your other devices");
+  await title(page, "Use it on other devices");
   await press(page, "Set up my phone");
   await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
   await fake(page, "needs_login");
@@ -93,7 +93,7 @@ test("what is left for later shows on the map, and another visit goes on at the 
   await other.close();
 
   await map.getByRole("button", { name: /Other devices/ }).click();
-  await title(page, "Use it on your other devices");
+  await title(page, "Use it on other devices");
 });
 
 test("a failed install says what to do, and the retry goes on", async ({ page }) => {
@@ -109,7 +109,7 @@ test("a failed install says what to do, and the retry goes on", async ({ page })
   await page.getByText("What the program said").click();
   await expect(page.getByText("Could not resolve host")).toBeVisible();
   await press(page, "Try again");
-  await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await press(page, "Choose another AI");
   await expect(page.locator(".engine-card")).toHaveCount(4);
 });
@@ -138,7 +138,7 @@ test("on a phone the ideas wait behind one line, only where they help", async ({
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
-  await title(page, "Use it on your other devices");
+  await title(page, "Use it on other devices");
   await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeHidden();
 });
 
@@ -182,7 +182,7 @@ test("a step on the phone does not close what the person fills in on the compute
   await expect(page.getByLabel("Name")).toHaveValue("Half written");
 });
 
-test("the setup opens although the first question to the computer failed", async ({ page }) => {
+test("the setup opens although the first questions to the computer failed", async ({ page }) => {
   let failed = 0;
   await page.route(
     "**/api/setup",
@@ -190,9 +190,10 @@ test("the setup opens although the first question to the computer failed", async
       failed += 1;
       return route.abort();
     },
-    { times: 1 },
+    // More than the changes of the connection, so the page must ask again by itself.
+    { times: 3 },
   );
   await page.goto("/");
   await title(page, "Choose your AI");
-  expect(failed).toBe(1);
+  expect(failed).toBe(3);
 });

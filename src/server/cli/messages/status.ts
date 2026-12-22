@@ -14,11 +14,11 @@ export const messages = defineMessages({
     stopped: "Agent Hub is not running. To start it, run: agenthub start",
   },
   es: {
-    running: "Agent Hub funciona en {url} (versión {version}).",
+    running: "Agent Hub está en marcha en {url} (versión {version}).",
     idle: "Ningún agente está trabajando ahora.",
     working: "Un agente está trabajando.",
     needsYou: "Un agente te necesita. Abre Agent Hub para responder.",
-    starting: "Agent Hub está arrancando. Vuelve a probar en un momento.",
+    starting: "Agent Hub está arrancando. Vuelve a intentarlo en un momento.",
     portTaken:
       "Agent Hub no está en marcha: otro programa usa el puerto {port}.\nPara usar otro puerto, ejecuta: agenthub port next",
     portTakenEnv:
@@ -27,7 +27,7 @@ export const messages = defineMessages({
   },
   ca: {
     running: "Agent Hub funciona a {url} (versió {version}).",
-    idle: "Cap agent no treballa ara.",
+    idle: "Ara no treballa cap agent.",
     working: "Un agent està treballant.",
     needsYou: "Un agent et necessita. Obre Agent Hub per respondre.",
     starting: "Agent Hub s'està engegant. Torna-ho a provar d'aquí a un moment.",

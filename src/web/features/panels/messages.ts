@@ -24,8 +24,8 @@ export const messages = defineMessages({
     fixText:
       "Algo de tu panel no funciona. Busca el problema en index.html y arréglalo, por favor. El error es: {detail}",
     failed: "El panel no se ha cargado",
-    failedText: "Comprueba que tu ordenador está encendido y vuelve a probar.",
-    tryAgain: "Volver a probar",
+    failedText: "Comprueba que tu ordenador está encendido y vuelve a intentarlo.",
+    tryAgain: "Volver a intentar",
   },
   ca: {
     tab: "Panell",
@@ -33,7 +33,7 @@ export const messages = defineMessages({
     gone: "Aquest panell ja no hi és",
     goneText: "Demana al teu agent en un xat que el torni a fer.",
     problem: "Hi ha alguna cosa d'aquest panell que no funciona.",
-    askFix: "Demanar a l'agent que ho arregli",
+    askFix: "Demana a l'agent que ho arregli",
     fixText:
       "Hi ha alguna cosa del teu panell que no funciona. Busca el problema a index.html i arregla'l, si us plau. L'error és: {detail}",
     failed: "El panell no s'ha carregat",

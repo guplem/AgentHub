@@ -19,10 +19,10 @@ export const messages = defineMessages({
     agent2:
       "An agent remembers. It lives in a folder on your computer. There it keeps who it is, what it knows about you, and what it has made for you.",
     agent3:
-      "The AI program is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
+      "The AI is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
     agentPicture: "The brain and the folder together make an agent",
     brain: "The brain",
-    brainText: "the AI program",
+    brainText: "the AI",
     home: "The folder",
     homeText: "its home and its memory",
     result: "Your agent",
@@ -57,7 +57,7 @@ export const messages = defineMessages({
     phoneLink: "Open “Other devices”",
 
     backups1:
-      "A backup is a second copy of your agents in another place. If the computer breaks, or you delete something, you bring them back.",
+      "A backup is a second copy of your agents in another place. If the computer breaks, or you delete something, you restore them.",
     backupsPicture: "Each change goes from the computer to your backup places",
     backupsDisk: "Another disk",
     backupsCloud: "The internet",
@@ -65,7 +65,7 @@ export const messages = defineMessages({
       "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks.",
     backups3: "Good places: another disk, or your folder of Google Drive, OneDrive or Dropbox.",
     backupsLink: "See my backups",
-    restoreLink: "Bring back an agent",
+    restoreLink: "Restore an agent",
 
     red1: "Do not worry. Your agents and their files are still there. Red means that something needs you.",
     redStep1: "Open Settings. The problem is at the top.",
@@ -82,7 +82,7 @@ export const messages = defineMessages({
     redUpdateText: "Install it again, the same way as the first time. Your agents and your settings stay.",
     installLink: "How to install (opens a new tab)",
 
-    ai1: "The AI program is the brain of your agents. Agent Hub is free. The AI program belongs to another company, with its own account and its own price.",
+    ai1: "The AI is the brain of your agents. Agent Hub is free. The AI belongs to another company, with its own account and its own price.",
     ai2: "You can change it whenever you want. Your agents stay the same.",
     ai3: "If it says that you reached your limit, wait until later. In an account that you pay by use, you can also add credit.",
     aiLink: "Choose or change the AI",
@@ -90,7 +90,7 @@ export const messages = defineMessages({
     privacy1:
       "Your agents, their files and your chats are on your computer. Agent Hub has no place of its own on the internet, and nobody at Agent Hub sees them.",
     privacy2:
-      "To answer you, the AI has to read. What you write, and the files that the agent reads, go to the company of your AI program: Anthropic for Claude, OpenAI for ChatGPT, Google for Antigravity. With Pi, they go to the service that you chose.",
+      "To answer you, the AI has to read. What you write, and the files that the agent reads, go to the company of your AI: Anthropic for Claude, OpenAI for ChatGPT, Google for Antigravity. With Pi, they go to the service that you chose.",
     privacy3:
       "So do not give an agent things that you may not share, such as data about pupils or patients. Ask at work first. Initials instead of names help a little, but people may still guess who it is.",
     privacy4: "Your copies go only to the places that you choose.",
@@ -107,14 +107,14 @@ export const messages = defineMessages({
     intro: "Respuestas cortas. Elige una pregunta.",
     all: "Todas las preguntas",
 
-    agent1: "Un chat de IA normal olvida. Cada vez tienes que explicar lo mismo.",
+    agent1: "Un chat de IA normal se olvida de todo. Cada vez tienes que explicarle lo mismo.",
     agent2:
       "Un agente se acuerda. Vive en una carpeta de tu ordenador. Ahí guarda quién es, lo que sabe de ti y lo que ha hecho para ti.",
     agent3:
-      "El programa de IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
+      "La IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
     agentPicture: "El cerebro y la carpeta juntos forman un agente",
     brain: "El cerebro",
-    brainText: "el programa de IA",
+    brainText: "la IA",
     home: "La carpeta",
     homeText: "su casa y su memoria",
     result: "Tu agente",
@@ -128,7 +128,7 @@ export const messages = defineMessages({
     rowPanel: "Una página propia. No todos los agentes la tienen.",
     folder2: "No hace falta que toques nada de esto. Pídeselo al agente y él cambia sus propios archivos.",
 
-    good1: "Dale una sola tarea. «La clase 4B» funciona mejor que «todo».",
+    good1: "Dale una sola tarea. «La clase de 4.º B» funciona mejor que «todo».",
     good2: "Dile quién eres y qué quieres, como se lo dirías a un ayudante nuevo el primer día.",
     good3: "Dale ejemplos de verdad: un examen que te guste o una factura antigua.",
     good4: "Cuando haga algo mal, dile cómo lo quieres y añade: «acuérdate de esto».",
@@ -161,7 +161,7 @@ export const messages = defineMessages({
     backupsLink: "Ver mis copias de seguridad",
     restoreLink: "Recuperar un agente",
 
-    red1: "No te preocupes. Tus agentes y sus archivos siguen ahí. El rojo quiere decir que hay una cosa que necesita tu atención.",
+    red1: "No te preocupes. Tus agentes y sus archivos siguen ahí. El rojo quiere decir que algo necesita tu atención.",
     redStep1: "Abre Ajustes. El problema aparece arriba del todo.",
     redStep2: "Pulsa su botón. Te lleva al sitio correcto.",
     redStep3: "Sigue el paso que veas allí.",
@@ -171,20 +171,20 @@ export const messages = defineMessages({
       "En Windows, busca el icono de Agent Hub cerca del reloj. Puede estar detrás de la flecha pequeña. Haz clic en él con el botón derecho. Elige «Usar otra dirección» si aparece. Si no, elige «Reiniciar». Si no hay ningún icono, apaga el ordenador y vuelve a encenderlo.",
     redPhoneTitle: "El móvil no se conecta",
     redPhoneText:
-      "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale dice Connected en los dos.",
+      "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale indica «Connected» en los dos.",
     redUpdateTitle: "Agent Hub lleva una semana sin actualizarse",
-    redUpdateText: "Instálalo otra vez, igual que la primera. Tus agentes y tus ajustes se quedan.",
+    redUpdateText: "Instálalo otra vez, igual que la primera vez. Tus agentes y tus ajustes se quedan.",
     installLink: "Cómo instalarlo (se abre en otra pestaña)",
 
-    ai1: "El programa de IA es el cerebro de tus agentes. Agent Hub es gratis. El programa de IA es de otra empresa, con su propia cuenta y su propio precio.",
-    ai2: "Puedes cambiarlo cuando quieras. Tus agentes siguen igual.",
+    ai1: "La IA es el cerebro de tus agentes. Agent Hub es gratis. La IA es de otra empresa, con su propia cuenta y su propio precio.",
+    ai2: "Puedes cambiarla cuando quieras. Tus agentes siguen igual.",
     ai3: "Si te dice que has llegado al límite, espera un tiempo. Si en esa cuenta pagas por lo que usas, también puedes añadir saldo.",
     aiLink: "Elegir o cambiar la IA",
 
     privacy1:
       "Tus agentes, sus archivos y tus chats están en tu ordenador. Agent Hub no tiene un sitio propio en internet y nadie de Agent Hub los ve.",
     privacy2:
-      "Para responderte, la IA tiene que leer. Lo que escribes y los archivos que lee el agente van a la empresa de tu programa de IA: Anthropic si usas Claude, OpenAI si usas ChatGPT y Google si usas Antigravity. Con Pi, van al servicio que hayas elegido.",
+      "Para responderte, la IA tiene que leer. Lo que escribes y los archivos que lee el agente van a la empresa de tu IA: Anthropic si usas Claude, OpenAI si usas ChatGPT y Google si usas Antigravity. Con Pi, van al servicio que hayas elegido.",
     privacy3:
       "Por eso, no le des a un agente nada que no puedas compartir, como datos de alumnos o pacientes. Pregunta antes en tu trabajo. Poner iniciales en lugar de nombres ayuda un poco, pero aun así alguien puede adivinar quién es.",
     privacy4: "Tus copias van solo a los lugares que tú elijas.",
@@ -205,10 +205,10 @@ export const messages = defineMessages({
     agent2:
       "Un agent se'n recorda. Viu en una carpeta del teu ordinador. Allà guarda qui és, el que sap de tu i el que ha fet per a tu.",
     agent3:
-      "El programa d'IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
+      "La IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
     agentPicture: "El cervell i la carpeta junts fan un agent",
     brain: "El cervell",
-    brainText: "el programa d'IA",
+    brainText: "la IA",
     home: "La carpeta",
     homeText: "casa seva i la seva memòria",
     result: "El teu agent",
@@ -225,10 +225,10 @@ export const messages = defineMessages({
     good1: "Dona-li una sola feina. «La classe 4B» funciona millor que «tot».",
     good2: "Digues-li qui ets i què vols, com ho faries amb un ajudant nou el primer dia.",
     good3: "Dona-li exemples de veritat: un examen que t'agradi o una factura antiga.",
-    good4: "Quan faci alguna cosa malament, digues-li com la vols i afegeix: «recorda això».",
+    good4: "Quan faci alguna cosa malament, digues-li com ho vols i afegeix: «recorda això».",
     good5:
       "Quan demanis el mateix sovint, digues-li: «converteix això en una habilitat». La pròxima vegada n'hi haurà prou amb un toc.",
-    goodLink: "Crear un agent",
+    goodLink: "Crea un agent",
 
     phone1:
       "El teu ordinador fa la feina i el mòbil és una finestra per veure-la. Per això l'ordinador ha d'estar engegat i connectat a internet.",
@@ -238,7 +238,7 @@ export const messages = defineMessages({
     phoneComputer: "El teu ordinador",
     phoneStep1: "A l'ordinador, obre «Altres dispositius» i segueix els passos.",
     phoneStep2:
-      "Al mòbil, instal·la l'app de Tailscale. Inicia la sessió amb el mateix compte que a l'ordinador.",
+      "Al mòbil, instal·la l'app de Tailscale. Inicia sessió amb el mateix compte que a l'ordinador.",
     phoneStep3: "Amb la càmera del mòbil, escaneja el codi quadrat que mostra l'ordinador.",
     phoneStep4:
       "El mòbil mostra quatre lletres. A l'ordinador, Agent Hub te les demana: escriu-les i prem «Permet».",
@@ -257,8 +257,8 @@ export const messages = defineMessages({
 
     red1: "No pateixis. Els teus agents i els seus fitxers continuen allà. El vermell vol dir que hi ha una cosa que necessita la teva atenció.",
     redStep1: "Obre Configuració. El problema surt a dalt de tot.",
-    redStep2: "Prem el seu botó. Et porta al lloc correcte.",
-    redStep3: "Segueix el pas que hi vegis.",
+    redStep2: "Prem el botó del problema. Et porta on cal.",
+    redStep3: "Fes el pas que hi veuràs.",
     redLink: "Obre Configuració",
     redPageTitle: "La pàgina no s'obre a l'ordinador",
     redPageText:
@@ -266,12 +266,12 @@ export const messages = defineMessages({
     redPhoneTitle: "El mòbil no es connecta",
     redPhoneText:
       "Comprova que l'ordinador està engegat i no està en repòs. Després, comprova que l'app de Tailscale diu Connected a tots dos.",
-    redUpdateTitle: "Agent Hub fa una setmana que no s'actualitza",
+    redUpdateTitle: "Fa una setmana que Agent Hub no s'actualitza",
     redUpdateText:
       "Torna'l a instal·lar, igual que la primera vegada. Els teus agents i la teva configuració es conserven.",
     installLink: "Com s'instal·la (s'obre en una altra pestanya)",
 
-    ai1: "El programa d'IA és el cervell dels teus agents. Agent Hub és gratuït. El programa d'IA és d'una altra empresa, amb el seu compte i el seu preu.",
+    ai1: "La IA és el cervell dels teus agents. Agent Hub és gratuït. La IA és d'una altra empresa, amb el seu compte i el seu preu.",
     ai2: "El pots canviar quan vulguis. Els teus agents continuen igual.",
     ai3: "Si et diu que has arribat al límit, espera una estona. Si en aquell compte pagues pel que fas servir, també hi pots afegir saldo.",
     aiLink: "Tria o canvia la IA",
@@ -279,9 +279,9 @@ export const messages = defineMessages({
     privacy1:
       "Els teus agents, els seus fitxers i els teus xats són al teu ordinador. Agent Hub no té cap lloc propi a internet i ningú d'Agent Hub els veu.",
     privacy2:
-      "Per respondre't, la IA ha de llegir. El que escrius i els fitxers que llegeix l'agent van a l'empresa del teu programa d'IA: Anthropic si fas servir Claude, OpenAI si fas servir ChatGPT i Google si fas servir Antigravity. Amb Pi, van al servei que hagis triat.",
+      "Per respondre't, la IA ha de llegir. El que escrius i els fitxers que llegeix l'agent van a l'empresa de la teva IA: Anthropic si fas servir Claude, OpenAI si fas servir ChatGPT i Google si fas servir Antigravity. Amb Pi, van al servei que hagis triat.",
     privacy3:
       "Per això, no donis a un agent res que no puguis compartir, com dades d'alumnes o pacients. Pregunta-ho abans a la feina. Posar inicials en lloc de noms ajuda una mica, però tot i així algú pot endevinar qui és.",
-    privacy4: "Les teves còpies només van als llocs que tu triïs.",
+    privacy4: "Les teves còpies només van als llocs que tries.",
   },
 });

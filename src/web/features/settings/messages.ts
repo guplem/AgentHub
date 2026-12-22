@@ -3,7 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // Language names stay in their own language in every catalogue, so each person finds their own.
 export const messages = defineMessages({
   en: {
-    openOnDevice: "Open on another device",
+    openOnDevice: "Connect another device",
     devices: "Other devices and notifications",
     devicesText: "Phones and computers that can open Agent Hub from other places.",
     nav: "Settings",
@@ -21,25 +21,25 @@ export const messages = defineMessages({
     deviceNote: "These choices apply to this device only.",
   },
   es: {
-    openOnDevice: "Abrir en otro dispositivo",
+    openOnDevice: "Conectar otro dispositivo",
     devices: "Otros dispositivos y notificaciones",
     devicesText: "Móviles y ordenadores que pueden abrir Agent Hub desde otros lugares.",
     nav: "Ajustes",
     title: "Ajustes",
     appearance: "Aspecto",
     theme: "Colores",
-    themeSystem: "Como mi dispositivo",
+    themeSystem: "Según el dispositivo",
     themeLight: "Claro",
     themeDark: "Oscuro",
     language: "Idioma",
-    languageDevice: "Como mi dispositivo",
+    languageDevice: "Según el dispositivo",
     english: "English",
     spanish: "Español",
     catalan: "Català",
     deviceNote: "Estas opciones solo cambian este dispositivo.",
   },
   ca: {
-    openOnDevice: "Obre en un altre dispositiu",
+    openOnDevice: "Connecta un altre dispositiu",
     devices: "Altres dispositius i notificacions",
     devicesText: "Mòbils i ordinadors que poden obrir Agent Hub des d'altres llocs.",
     nav: "Configuració",

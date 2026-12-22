@@ -173,10 +173,10 @@ export class PlaceWorker {
           this.copying = { agent: agent.name, done, total };
           this.#options.onChange();
         },
-        onCurrent: (skipped) => {
+        onCurrent: (skipped, again = false) => {
           this.results.set(id, { problem: null, skipped });
           this.#options.onCopied(id, this.#options.now().toISOString());
-          if (skipped.some((file) => file.reason === "busy")) this.#comeBack(id);
+          if (again || skipped.some((file) => file.reason === "busy")) this.#comeBack(id);
         },
       });
     } catch (error) {

@@ -1,13 +1,13 @@
 import { defineMessages } from "../../app/i18n/index.ts";
 
-// The texts of "Open on another device" and of its guided setup.
+// The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
     operatorWhy:
       "Tailscale does not let Agent Hub use it yet. It needs your permission once, on this computer. If somebody helps you with the computer, show them this page.",
     operatorLabel: "For Linux: the exact step",
     nav: "Other devices",
-    title: "Open on another device",
+    title: "Other devices",
     loadFailed: "Agent Hub could not read the state of Tailscale. Try again.",
     addressTitle: "On your phone or another computer",
     addressText: "Open this address, or scan the code with the phone's camera.",
@@ -18,7 +18,7 @@ export const connectMessages = defineMessages({
     copyFailed: "The address could not be copied. Select it and copy it by hand.",
     share: "Share",
     qrLabel: "QR code of the address",
-    devices: "Your devices",
+    devices: "Connected devices",
     setupIntro:
       "Agent Hub uses Tailscale, a free app that links your phone and your computer privately. Only your own devices can open Agent Hub.",
     onComputer: "On this computer",
@@ -62,19 +62,19 @@ export const connectMessages = defineMessages({
       "Tailscale todavía no deja que Agent Hub lo use. Necesita tu permiso una sola vez, en este ordenador. Si alguien te ayuda con el ordenador, enséñale esta página.",
     operatorLabel: "Para Linux: el paso exacto",
     nav: "Otros dispositivos",
-    title: "Abrir en otro dispositivo",
+    title: "Otros dispositivos",
     loadFailed: "Agent Hub no ha podido leer el estado de Tailscale. Vuelve a intentarlo.",
     addressTitle: "En tu móvil o en otro ordenador",
     addressText: "Abre esta dirección o escanea el código con la cámara del móvil.",
     notOpening:
-      "Si la dirección no se abre, comprueba que la app de Tailscale de ese dispositivo dice Connected.",
+      "Si la dirección no se abre, comprueba que la app de Tailscale de ese dispositivo indica «Connected».",
     localTitle: "Dirección en este ordenador",
     copy: "Copiar",
     copied: "Se ha copiado la dirección.",
     copyFailed: "No se ha podido copiar la dirección. Selecciónala y cópiala a mano.",
     share: "Compartir",
     qrLabel: "Código QR de la dirección",
-    devices: "Tus dispositivos",
+    devices: "Dispositivos conectados",
     setupIntro:
       "Agent Hub usa Tailscale, una app gratuita que une tu móvil y tu ordenador de forma privada. Solo tus propios dispositivos podrán abrir Agent Hub.",
     onComputer: "En este ordenador",
@@ -101,7 +101,7 @@ export const connectMessages = defineMessages({
     httpsDone: "Ya lo he pulsado",
     failedTitle: "Falta un paso en Tailscale",
     failedText:
-      "Tailscale no ha dejado terminar a Agent Hub. Cierra Tailscale, vuelve a abrirlo y pulsa Volver a intentar.",
+      "Tailscale no ha dejado terminar a Agent Hub. Cierra Tailscale, vuelve a abrirlo y pulsa «Volver a intentar».",
     failedDetail: "Lo que ha dicho Tailscale (en inglés)",
     operatorText:
       "Abre la aplicación Terminal. Pega esta línea, pulsa Intro y escribe la contraseña del ordenador. Después vuelve a esta página e inténtalo otra vez.",
@@ -110,7 +110,7 @@ export const connectMessages = defineMessages({
     phoneInstall: "Instala la app de Tailscale desde App Store o Google Play y ábrela.",
     phoneSignIn: "Inicia sesión con la misma cuenta que en este ordenador.",
     phoneSignInAccount: "Inicia sesión con la misma cuenta: {account}",
-    phoneConnected: "Comprueba que la app de Tailscale dice Connected.",
+    phoneConnected: "Comprueba que la app de Tailscale indica «Connected».",
     phoneOpen: "Abre en el móvil la dirección de abajo o escanea su código con la cámara.",
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
@@ -119,9 +119,9 @@ export const connectMessages = defineMessages({
       "Tailscale encara no deixa que Agent Hub el faci servir. Necessita el teu permís una sola vegada, en aquest ordinador. Si algú t'ajuda amb l'ordinador, ensenya-li aquesta pàgina.",
     operatorLabel: "Per a Linux: el pas exacte",
     nav: "Altres dispositius",
-    title: "Obre en un altre dispositiu",
+    title: "Altres dispositius",
     loadFailed: "Agent Hub no ha pogut llegir l'estat de Tailscale. Torna-ho a provar.",
-    addressTitle: "Al teu mòbil o en un altre ordinador",
+    addressTitle: "Al mòbil o en un altre ordinador",
     addressText: "Obre aquesta adreça o escaneja el codi amb la càmera del mòbil.",
     notOpening: "Si l'adreça no s'obre, comprova que l'app de Tailscale d'aquell dispositiu diu Connected.",
     localTitle: "Adreça en aquest ordinador",
@@ -130,7 +130,7 @@ export const connectMessages = defineMessages({
     copyFailed: "No s'ha pogut copiar l'adreça. Selecciona-la i copia-la a mà.",
     share: "Comparteix",
     qrLabel: "Codi QR de l'adreça",
-    devices: "Els teus dispositius",
+    devices: "Dispositius connectats",
     setupIntro:
       "Agent Hub fa servir Tailscale, una app gratuïta que uneix el teu mòbil i el teu ordinador de manera privada. Només els teus propis dispositius podran obrir Agent Hub.",
     onComputer: "En aquest ordinador",
@@ -142,17 +142,17 @@ export const connectMessages = defineMessages({
     startText:
       "Obre l'app de Tailscale en aquest ordinador. Cerca la seva icona a prop del rellotge o a la part de dalt de la pantalla. A Windows també és al menú Inici.",
     startDone: "Ja l'he obert",
-    signInTitle: "Inicia la sessió a Tailscale",
+    signInTitle: "Inicia sessió a Tailscale",
     signInText:
-      "Inicia la sessió amb un compte que també tinguis al mòbil, com Google o Apple. Faràs servir el mateix compte al mòbil. Quan acabis, torna a aquesta pàgina.",
-    signInGetLink: "Obtén la pàgina d'inici de sessió",
-    signInOpen: "Inicia la sessió",
-    signInDone: "Ja he iniciat la sessió",
+      "Inicia sessió amb un compte que també tinguis al mòbil, com Google o Apple. Faràs servir el mateix compte al mòbil. Quan acabis, torna a aquesta pàgina.",
+    signInGetLink: "Demana la pàgina d'inici de sessió",
+    signInOpen: "Inicia sessió",
+    signInDone: "Ja he iniciat sessió",
     signInFailed:
-      "Agent Hub no ha pogut obtenir la pàgina d'inici de sessió. Prem el botó per tornar-ho a provar.",
+      "Agent Hub no ha pogut aconseguir la pàgina d'inici de sessió. Prem el botó per tornar-ho a provar.",
     httpsTitle: "Activa les connexions segures",
     httpsText:
-      "Tailscale necessita el teu permís una sola vegada. Obre la pàgina (és en anglès), baixa fins al botó «Enable HTTPS», prem-lo i torna aquí.",
+      "Tailscale necessita el teu permís una sola vegada. Obre la pàgina (és en anglès), desplaça't cap avall fins al botó «Enable HTTPS», prem-lo i torna aquí.",
     httpsOpen: "Obre la pàgina",
     httpsDone: "Ja l'he premut",
     failedTitle: "Falta un pas a Tailscale",
@@ -164,8 +164,8 @@ export const connectMessages = defineMessages({
     retry: "Torna-ho a provar",
     phoneTitle: "Ara al teu mòbil",
     phoneInstall: "Instal·la l'app de Tailscale des de l'App Store o Google Play i obre-la.",
-    phoneSignIn: "Inicia la sessió amb el mateix compte que en aquest ordinador.",
-    phoneSignInAccount: "Inicia la sessió amb el mateix compte: {account}",
+    phoneSignIn: "Inicia sessió amb el mateix compte que en aquest ordinador.",
+    phoneSignInAccount: "Inicia sessió amb el mateix compte: {account}",
     phoneConnected: "Comprova que l'app de Tailscale diu Connected.",
     phoneOpen: "Obre al mòbil l'adreça de sota o escaneja el seu codi amb la càmera.",
     live: "Aquesta pàgina avança sola quan acabes cada pas.",

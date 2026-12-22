@@ -2,7 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
-    healthText: "The newest changes of your agents have no second copy.",
+    healthText: "The newest changes of your agents are not in a backup yet.",
     healthFix: "See what to do",
     title: "Backups",
     back: "Settings",
@@ -87,7 +87,7 @@ export const messages = defineMessages({
     days: "{count} days",
 
     restoreTitle: "Restore an agent",
-    restoreText: "Bring an agent back from a backup, on this computer or on a new one.",
+    restoreText: "Get an agent from a backup, on this computer or on a new one.",
     restoreButton: "Choose a backup",
     seeBackups: "See my backups",
   },
@@ -108,10 +108,10 @@ export const messages = defineMessages({
     "state-problem": "Hay un problema con tu copia de seguridad",
     "state-no-place": "Tus agentes aún no tienen copia de seguridad",
     "state-nothing": "Aún no hay ningún agente que copiar",
-    "state-off": "Las copias de seguridad están apagadas",
+    "state-off": "Las copias de seguridad están desactivadas",
     "text-copying": "Puedes seguir usando Agent Hub.",
     "text-offline": "No pasa nada durante unos días. La copia se pone al día cuando lo conectes otra vez.",
-    "text-problem": "El sitio con la marca roja te dice qué hacer.",
+    "text-problem": "El lugar con la marca roja te dice qué hacer.",
     "text-no-place": "Elige uno o más lugares para guardar una segunda copia.",
     "text-nothing": "Los agentes nuevos se copian solos.",
     "text-off": "Los cambios de tus agentes no se copian en ningún lugar.",
@@ -122,7 +122,7 @@ export const messages = defineMessages({
 
     places: "Tus lugares de copia",
     placesHint:
-      "Buenos lugares: otro disco, un USB que se quede conectado o una carpeta que otro programa también guarde en internet.",
+      "Buenos lugares: otro disco, una memoria USB que esté siempre conectada o una carpeta que otro programa también guarde en internet.",
     addPlace: "Añadir un lugar",
     addFirst: "Elegir un lugar",
     pickTitle: "¿Dónde guardamos la copia?",
@@ -157,7 +157,7 @@ export const messages = defineMessages({
     agents: "Qué se copia",
     general: "Copiar mis agentes automáticamente",
     aChat: "Uno de tus chats",
-    generalText: "Unos segundos después de cada cambio, y una vez al día una copia que se guarda.",
+    generalText: "Unos segundos después de cada cambio, y además una copia al día que se conserva.",
     agentCopied: "Última copia: {when}",
     agentNever: "Aún sin copia",
     agentOff: "No se copia",
@@ -183,7 +183,7 @@ export const messages = defineMessages({
   },
   ca: {
     healthText: "Els últims canvis dels teus agents no tenen una segona còpia.",
-    healthFix: "Veure què cal fer",
+    healthFix: "Mira què has de fer",
     title: "Còpies de seguretat",
     back: "Configuració",
     explain:
@@ -192,13 +192,13 @@ export const messages = defineMessages({
     retry: "Torna-ho a provar",
     failed: "No ha funcionat. Torna-ho a provar.",
 
-    "state-safe": "Tots els teus agents estan fora de perill",
+    "state-safe": "Tots els teus agents estan protegits",
     "state-copying": "S'estan copiant els teus agents",
     "state-offline": "Un lloc de còpia no està connectat",
     "state-problem": "Hi ha un problema amb la teva còpia de seguretat",
     "state-no-place": "Els teus agents encara no tenen còpia de seguretat",
     "state-nothing": "Encara no hi ha cap agent per copiar",
-    "state-off": "Les còpies de seguretat estan apagades",
+    "state-off": "Les còpies de seguretat estan desactivades",
     "text-copying": "Pots continuar fent servir Agent Hub.",
     "text-offline": "No passa res durant uns dies. La còpia es posa al dia quan el tornis a connectar.",
     "text-problem": "El lloc amb la marca vermella et diu què has de fer.",
@@ -252,10 +252,9 @@ export const messages = defineMessages({
     agentNever: "Encara sense còpia",
     agentOff: "No es copia",
     "agent-missing": "La seva carpeta no hi és. La pots recuperar d'una còpia de seguretat.",
-    "agent-empty":
-      "La seva carpeta és buida. La teva còpia anterior està fora de perill i la pots recuperar.",
+    "agent-empty": "La seva carpeta és buida. La còpia anterior es conserva i la pots recuperar.",
     "agent-half-restored":
-      "La recuperació d'aquest agent va quedar a mitges, així que la seva còpia bona no es toca. Recupera'l una altra vegada.",
+      "La recuperació d'aquest agent va quedar a mitges, així que la còpia bona no es toca. Recupera'l una altra vegada.",
     "agent-inside-place": "Viu dins de la mateixa còpia de seguretat, així que no es copia.",
     skippedSecret: "Els fitxers amb contrasenyes es queden només en aquest ordinador",
     "skipped-secret": "{path}: conté una contrasenya, així que no va a internet.",
@@ -268,7 +267,7 @@ export const messages = defineMessages({
     days: "{count} dies",
 
     restoreTitle: "Recupera un agent",
-    restoreText: "Torna a tenir un agent des d'una còpia, en aquest ordinador o en un de nou.",
+    restoreText: "Recupera un agent d'una còpia de seguretat, en aquest ordinador o en un de nou.",
     restoreButton: "Tria una còpia",
     seeBackups: "Mostra les meves còpies de seguretat",
   },

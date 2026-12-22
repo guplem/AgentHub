@@ -20,8 +20,8 @@ export const messages = defineMessages({
     restarting: "Agent Hub se ha actualizado a {version} y vuelve a arrancar ahora.",
     waiting: "Agent Hub {version} se instala en cuanto ningún agente esté trabajando.",
     restartNeeded:
-      "Agent Hub se ha actualizado a {version}. Vuelve a arrancarlo para usarla: agenthub restart",
-    failed: "La actualización no ha funcionado y no ha cambiado nada. Vuelve a probar más tarde.",
+      "Agent Hub se ha actualizado a {version}. Para usar la versión nueva, ejecuta: agenthub restart",
+    failed: "La actualización no ha funcionado y no ha cambiado nada. Vuelve a intentarlo más tarde.",
     failedLater: "La actualización no ha funcionado. Agent Hub lo volverá a intentar solo más tarde.",
     development: "Esta copia funciona desde el código fuente, así que no se actualiza sola.",
     noKey: "Las actualizaciones aún no están listas: esta versión no tiene clave de publicación.",
@@ -31,7 +31,7 @@ export const messages = defineMessages({
     upToDate: "Agent Hub {version} és la versió més nova.",
     updated: "Agent Hub s'ha actualitzat a {version}.",
     restarting: "Agent Hub s'ha actualitzat a {version} i es torna a engegar ara.",
-    waiting: "Agent Hub {version} s'instal·la tan aviat com cap agent no estigui treballant.",
+    waiting: "Agent Hub {version} s'instal·larà quan cap agent no estigui treballant.",
     restartNeeded:
       "Agent Hub s'ha actualitzat a {version}. Torna a engegar-lo per fer-la servir: agenthub restart",
     failed: "L'actualització no ha funcionat i no ha canviat res. Torna-ho a provar més tard.",

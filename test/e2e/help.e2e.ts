@@ -14,7 +14,7 @@ test("the help lists the questions, and each one has a page", async ({ page }) =
 
 test("the privacy page says where the words go", async ({ page }) => {
   await page.goto("/help/privacy");
-  await expect(page.getByText("go to the company of your AI program", { exact: false })).toBeVisible();
+  await expect(page.getByText("go to the company of your AI", { exact: false })).toBeVisible();
 });
 
 test("a screen where a person may be lost leads to its page", async ({ page }) => {

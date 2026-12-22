@@ -47,7 +47,8 @@ export const githubMessages = defineMessages({
   es: {
     title: "Guardar también una copia en internet",
     what: "GitHub es una web gratuita donde la gente guarda archivos. Agent Hub crea ahí un lugar privado que solo ves tú.",
-    notReady: "Aún no está listo en esta versión de Agent Hub. Por ahora, guarda la copia en un disco.",
+    notReady:
+      "Esto aún no está disponible en esta versión de Agent Hub. Por ahora, usa un disco como lugar de copia.",
     haveAccount: "Tengo cuenta de GitHub",
     noAccount: "No tengo cuenta",
     makeTitle: "Crea tu cuenta",
@@ -55,11 +56,11 @@ export const githubMessages = defineMessages({
     makeOpen: "Abrir GitHub para crear la cuenta",
     makeDone: "Ya tengo mi cuenta",
     codeTitle: "Escribe este código en GitHub",
-    codeText: "Abre GitHub, escribe el código y pulsa «Continue». Luego pulsa el botón verde, «Authorize».",
+    codeText: "Abre GitHub, escribe el código y pulsa «Continue». Luego pulsa el botón verde «Authorize».",
     codeAccess:
       "GitHub pregunta si Agent Hub puede entrar en tus lugares privados. Agent Hub solo usa el que crea para tu copia.",
     openGitHub: "Abrir GitHub",
-    waiting: "Esperando a que lo hagas en GitHub",
+    waiting: "Esperando a que termines en GitHub",
     starting: "Pidiendo tu código",
     finishing: "Creando tu lugar privado",
     cancel: "Cancelar",
@@ -67,7 +68,7 @@ export const githubMessages = defineMessages({
     retry: "Volver a intentar",
     failedTitle: "GitHub no está conectado",
     "problem-offline":
-      "No se ha podido llegar a GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
+      "No se ha podido conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
     "problem-refused": "Has dicho que no en la página de GitHub. Puedes volver a intentarlo.",
     "problem-expired": "El código ha caducado. Vuelve a intentarlo para tener uno nuevo.",
     "problem-failed": "Algo no ha funcionado en GitHub. Vuelve a intentarlo en unos minutos.",
@@ -76,18 +77,18 @@ export const githubMessages = defineMessages({
     open: "Verlo en GitHub",
     signIn: "Iniciar sesión otra vez",
     ownCopy:
-      "Sus archivos tienen su propia copia en internet. Tus chats con él solo van a una carpeta de copia",
+      "Sus archivos tienen su propia copia en internet. Tus chats con este agente solo se copian en carpetas",
     "place-offline":
-      "Ahora no se puede llegar a GitHub. La copia continuará automáticamente cuando vuelva la conexión. Última copia: {when}",
+      "Ahora no se puede conectar con GitHub. La copia seguirá sola cuando vuelva la conexión. Última copia: {when}",
     "place-offline-never":
-      "Ahora no se puede llegar a GitHub. La copia continuará automáticamente cuando vuelva la conexión.",
-    "place-slow": "GitHub pide esperar un poco. La copia continuará automáticamente.",
+      "Ahora no se puede conectar con GitHub. La copia seguirá sola cuando vuelva la conexión.",
+    "place-slow": "GitHub pide esperar un poco. La copia seguirá sola.",
     "place-signed-out": "GitHub te pide que inicies sesión otra vez.",
     "place-public":
       "Ahora todo el mundo puede ver este lugar en GitHub, así que ya no se copia nada. Abre sus ajustes, pulsa «Change visibility» y elige que sea privado.",
     "place-changed": "Tu lugar privado ya no está en GitHub. Inicia sesión otra vez para crear uno nuevo.",
-    "place-cannot-write": "GitHub no ha aceptado la copia. Agent Hub lo vuelve a intentar pronto.",
-    removeText: "Las copias que ya hay en GitHub se quedan ahí. Agent Hub olvida tu sesión.",
+    "place-cannot-write": "GitHub no ha aceptado la copia. Agent Hub lo volverá a intentar pronto.",
+    removeText: "Las copias que ya hay en GitHub se quedan ahí. Agent Hub olvida tu inicio de sesión.",
     restoreText: "Tu lugar privado en internet",
   },
   ca: {
@@ -105,7 +106,7 @@ export const githubMessages = defineMessages({
     codeAccess:
       "GitHub pregunta si Agent Hub pot entrar als teus llocs privats. Agent Hub només fa servir el que crea per a la teva còpia.",
     openGitHub: "Obre GitHub",
-    waiting: "Esperant que ho facis a GitHub",
+    waiting: "T'esperem a GitHub",
     starting: "S'està demanant el teu codi",
     finishing: "S'està creant el teu lloc privat",
     cancel: "Cancel·la",
@@ -119,7 +120,7 @@ export const githubMessages = defineMessages({
     name: "GitHub",
     openSettings: "Obre'n la configuració a GitHub",
     open: "Mostra-ho a GitHub",
-    signIn: "Torna a iniciar la sessió",
+    signIn: "Torna a iniciar sessió",
     ownCopy:
       "Els seus fitxers tenen la seva pròpia còpia a internet. Els teus xats amb ell només van a una carpeta de còpia",
     "place-offline":
@@ -127,13 +128,12 @@ export const githubMessages = defineMessages({
     "place-offline-never":
       "Ara no es pot arribar a GitHub. La còpia continuarà automàticament quan torni la connexió.",
     "place-slow": "GitHub demana esperar una mica. La còpia continuarà automàticament.",
-    "place-signed-out": "GitHub et demana que tornis a iniciar la sessió.",
+    "place-signed-out": "GitHub et demana que tornis a iniciar sessió.",
     "place-public":
       "Ara tothom pot veure aquest lloc a GitHub, així que ja no s'hi copia res. Obre'n la configuració, prem «Change visibility» i tria que sigui privat.",
-    "place-changed":
-      "El teu lloc privat ja no és a GitHub. Torna a iniciar la sessió per crear-ne un de nou.",
+    "place-changed": "El teu lloc privat ja no és a GitHub. Torna a iniciar sessió per crear-ne un de nou.",
     "place-cannot-write": "GitHub no ha acceptat la còpia. Agent Hub ho torna a provar aviat.",
-    removeText: "Les còpies que ja hi ha a GitHub s'hi queden. Agent Hub oblida la teva sessió.",
+    removeText: "Les còpies que ja hi ha a GitHub s'hi queden. Agent Hub oblidarà el teu inici de sessió.",
     restoreText: "El teu lloc privat a internet",
   },
 });

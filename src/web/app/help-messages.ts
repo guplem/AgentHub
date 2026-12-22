@@ -9,7 +9,7 @@ export const helpTitles = defineMessages({
     phone: "How do I use it from my phone?",
     backups: "What do backups do?",
     red: "Something is red. What do I do?",
-    ai: "What is the AI program, and what does it cost?",
+    ai: "What is the AI, and what does it cost?",
     privacy: "Who can see my things?",
   },
   es: {
@@ -19,7 +19,7 @@ export const helpTitles = defineMessages({
     phone: "¿Cómo lo uso desde el móvil?",
     backups: "¿Para qué sirven las copias de seguridad?",
     red: "Hay algo en rojo. ¿Qué hago?",
-    ai: "¿Qué es el programa de IA y cuánto cuesta?",
+    ai: "¿Qué es la IA y cuánto cuesta?",
     privacy: "¿Quién puede ver mis cosas?",
   },
   ca: {
@@ -29,7 +29,7 @@ export const helpTitles = defineMessages({
     phone: "Com el faig servir des del mòbil?",
     backups: "Per a què serveixen les còpies de seguretat?",
     red: "Hi ha una cosa en vermell. Què faig?",
-    ai: "Què és el programa d'IA i quant costa?",
+    ai: "Què és la IA i quant costa?",
     privacy: "Qui pot veure les meves coses?",
   },
 });

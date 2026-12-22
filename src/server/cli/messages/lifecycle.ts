@@ -25,19 +25,19 @@ export const messages = defineMessages({
     alreadyRunning: "Agent Hub ya está en marcha. Abre {url} en el navegador.",
     starting: "Arrancando Agent Hub. Puede tardar un minuto…",
     stopping: "Deteniendo Agent Hub…",
-    started: "Agent Hub funciona en {url}",
+    started: "Agent Hub está en marcha en {url}",
     portTaken:
       "Agent Hub no puede arrancar: otro programa usa el puerto {port}.\nCierra ese programa, o ejecuta: agenthub port next",
     portTakenEnv:
       "Agent Hub no puede arrancar: otro programa usa el puerto {port}.\nCierra ese programa, o pon otro número en la variable AGENTHUB_PORT.",
     notStarted:
-      "Agent Hub no ha arrancado. Vuelve a probar: agenthub start\nSi vuelve a fallar, reinicia el ordenador.",
+      "Agent Hub no ha arrancado. Vuelve a intentarlo con: agenthub start\nSi vuelve a fallar, reinicia el ordenador.",
     notRestarted:
-      "Agent Hub no ha vuelto a arrancar. Vuelve a probar: agenthub restart\nSi vuelve a fallar, reinicia el ordenador.",
+      "Agent Hub no ha vuelto a arrancar. Vuelve a intentarlo con: agenthub restart\nSi vuelve a fallar, reinicia el ordenador.",
     notRunning: "Agent Hub no está en marcha.",
     stopped: "Agent Hub está detenido.",
     notStopped:
-      "Agent Hub no se ha detenido. Vuelve a probar: agenthub stop\nSi vuelve a fallar, reinicia el ordenador.",
+      "Agent Hub no se ha detenido. Vuelve a intentarlo con: agenthub stop\nSi vuelve a fallar, reinicia el ordenador.",
     restarted: "Agent Hub ha vuelto a arrancar en {url}",
     opened: "Agent Hub está abierto en el navegador: {url}",
     openByHand: "Abre esta dirección en el navegador: {url}",
