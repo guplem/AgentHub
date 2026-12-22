@@ -1,0 +1,40 @@
+name: macOS facts
+
+# Temporary: asks real Macs what the plan has to know. It goes away before the merge.
+on:
+  push:
+    branches: [182-macos-program]
+
+permissions:
+  contents: read
+
+jobs:
+  facts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bash .github/macos-facts/facts.sh 2>&1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun test
