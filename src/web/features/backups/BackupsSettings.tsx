@@ -10,6 +10,7 @@ import { messages } from "./messages.ts";
 import { BackupPlaces } from "./Places.tsx";
 import { safeMessages } from "./safe-messages.ts";
 import { hasPicked, homeKey, programName } from "./words.ts";
+import type { GitHubLogin } from "./use-github.ts";
 import { StateCard, StateLine } from "./StateCard.tsx";
 
 function Loading({ backups }: { readonly backups: Backups }): ReactNode {
@@ -88,11 +89,11 @@ function HomeCard({ view }: { readonly view: BackupsView }): ReactNode {
 }
 
 // The places alone, with what each one needs, for a page that adds them in its own way.
-export function BackupsPlaces(): ReactNode {
+export function BackupsPlaces({ login }: { readonly login?: GitHubLogin }): ReactNode {
   const backups = useBackups();
   const { view } = backups;
   if (view === undefined) return <Loading backups={backups} />;
-  return <BackupPlaces view={view} onChange={backups.set} more={false} />;
+  return <BackupPlaces view={view} onChange={backups.set} more={false} login={login} />;
 }
 
 // One card for the settings page: how the backups are, and the way to them.

@@ -10,7 +10,9 @@ import { systemLanguage, translate } from "../../platform/texts.ts";
 import { agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
+import { endLaunches } from "../launch.ts";
 import { startAgentHub, stopAgentHub } from "../lifecycle.ts";
+import { menuEntry } from "../menu-entry.ts";
 import { messages } from "../messages/service.ts";
 import { reportStart, sayLifecycle } from "../say-start.ts";
 
@@ -39,13 +41,17 @@ async function install(context: CliContext, config: AppConfig): Promise<number> 
   const chosen = await choosePort(context, config);
   const { saved, lingers } = await autostart(context).turnOn();
   if (!lingers) context.out(say(context, "noLinger"));
+  // Agent Hub also works without the entry, and tries again at each start.
+  await menuEntry(context)
+    .ensure("install")
+    .catch(() => undefined);
   // An Agent Hub of another version, such as before an update, stops so the new program starts.
   // The same version keeps running, with its chats.
   const running = await readLocalStatus(chosen.port);
   if (running !== null && running.version !== context.build.version) {
     if ((await stopAgentHub(context, chosen)) === "failed") {
       context.err(sayLifecycle(context, "notStopped"));
-      return exitCodes.crash;
+      return exitCodes.notStopped;
     }
   }
   const code = reportStart(context, chosen, await startAgentHub(context, chosen), {
@@ -54,7 +60,7 @@ async function install(context: CliContext, config: AppConfig): Promise<number> 
   });
   if (saved) context.out(say(context, "installed"));
   else context.err(say(context, "notSaved"));
-  return saved ? code : exitCodes.crash;
+  return saved || code !== exitCodes.clean ? code : exitCodes.notSaved;
 }
 
 // The entry goes first: a stop of the supervisor must not cut this command off before it.
@@ -68,7 +74,10 @@ async function remove(context: CliContext, config: AppConfig): Promise<number> {
       .catch(() => 0);
   }
   const stopped = await stopAgentHub(context, config);
-  if (!removed || stopped === "failed") {
+  // After the stop: a server that starts makes the entry.
+  endLaunches(context.env);
+  const entryGone = await menuEntry(context).remove();
+  if (!removed || !entryGone || stopped === "failed") {
     context.err(say(context, "notRemoved"));
     return exitCodes.crash;
   }

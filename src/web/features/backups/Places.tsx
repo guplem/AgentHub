@@ -7,7 +7,7 @@ import { GitHubOffer } from "./GitHub.tsx";
 import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
 import { needsSignIn, PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
-import { useGitHub } from "./use-github.ts";
+import { useGitHub, type GitHubLogin } from "./use-github.ts";
 import { hasPicked } from "./words.ts";
 
 interface PartProps {
@@ -81,12 +81,16 @@ export function BackupPlaces({
   view,
   onChange,
   more = true,
+  login,
 }: PartProps & {
   // False shows only the places that are there.
   readonly more?: boolean;
+  // The sign-in to GitHub of the page around it, which shows its steps.
+  readonly login?: GitHubLogin | undefined;
 }): ReactNode {
   const t = useT(messages);
-  const github = useGitHub();
+  const own = useGitHub();
+  const github = login ?? own;
   const tasks = usePlaceTasks(onChange);
   const first = !hasPicked(view);
   return (

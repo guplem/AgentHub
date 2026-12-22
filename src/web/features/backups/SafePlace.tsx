@@ -5,7 +5,7 @@ import { api, useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { AgentAvatar, Button, Spinner, useToast } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Spinner, StepTitle, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 import { Question, type Choice } from "./Question.tsx";
 import { mark, Option } from "./RestoreSteps.tsx";
@@ -17,17 +17,19 @@ import { errorKey, folderName, programName } from "./words.ts";
 export interface SafePlaceProps {
   // How the agents came, for the setup, which goes on with one of them.
   readonly onAgent?: (id: string, how: "added" | "restored") => void;
-  // The choice is saved. More questions about the folder may come.
-  readonly onSaved?: () => void;
+  // The choice is saved, and this is what it changed. More questions about the folder may come.
+  readonly onSaved?: (view: BackupsView | null) => void;
   // The place is chosen, and nothing in it waits for an answer.
   readonly onDone: () => void;
   // True when the person has agents already.
   readonly hasAgents: boolean;
+  // The way out of the first question, such as "Not now".
+  readonly later?: ReactNode;
 }
 
 // "Where should your agents live?": a cloud folder, another disk or any folder, one question at a
 // time. What waits in the chosen folder, such as the agents of an old computer, comes last.
-export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProps): ReactNode {
+export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePlaceProps): ReactNode {
   const t = useT(safeMessages);
   const tBackups = useT(messages);
   const way = useFolderWay();
@@ -90,15 +92,16 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProp
   const save = (to: "home" | "places"): void => {
     void run(async () => {
       if (look === null) return;
+      let saved: BackupsView | null = null;
       const said = answer === undefined ? {} : { online: answer };
       try {
         const copies = to === "places" ? { onlyCopies: true } : {};
-        await api.post(`/api/backups/${to}`, { path: look.path, ...said, ...copies }, BackupsView);
+        saved = await api.post(`/api/backups/${to}`, { path: look.path, ...said, ...copies }, BackupsView);
       } catch (failure) {
         // The place is there already, which is what the person wants.
         if (to === "home" || errorKey(failure) !== "error-already-added") throw failure;
       }
-      onSaved?.();
+      onSaved?.(saved);
       goOn(new Set());
     });
   };
@@ -198,12 +201,16 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProp
     );
   }
 
-  const back: Choice = { label: t("back"), run: start };
+  const back: Choice = { label: t("back"), run: start, back: true };
   if (path !== null && look === null)
     return error === null ? (
-      <p className="backups-looking" role="status">
-        <Spinner decorative /> {t("looking")}
-      </p>
+      <div className="stack">
+        <StepTitle>{t("looking")}</StepTitle>
+        <Spinner />
+        <Button variant="ghost" onClick={start}>
+          {t("back")}
+        </Button>
+      </div>
     ) : (
       <Question
         title={folderName(path)}
@@ -327,9 +334,12 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProp
   // All the answers come at once, so none moves under the finger. Without the list, the person can still
   // pick any folder.
   if (clouds.data === undefined && clouds.error === null) return <Spinner />;
+  // Two folders of one program differ only by their place.
+  const twice = (program: string): boolean =>
+    (clouds.data ?? []).filter((cloud) => cloud.program === program).length > 1;
   return (
     <div className="stack">
-      <h2 className="page__heading">{t("question")}</h2>
+      <StepTitle>{t("question")}</StepTitle>
       <p>{t("text")}</p>
       <div className="backups-options">
         {(clouds.data ?? []).map((cloud) => {
@@ -339,7 +349,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProp
               key={cloud.path}
               icon={mark("cloud")}
               title={t("cloud", { program })}
-              note={`${t("cloudText", { program })} ${way(cloud.path)}`}
+              note={twice(cloud.program) ? way(cloud.path) : t("cloudText")}
               onClick={() => {
                 open(cloud.path);
               }}
@@ -355,6 +365,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents }: SafePlaceProp
           }}
         />
       </div>
+      {later}
       <FolderPickerDialog
         open={picking}
         start={null}

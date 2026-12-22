@@ -16,15 +16,18 @@ export { Disclosure, type DisclosureProps } from "./Disclosure.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, iconNames, type IconName, type IconProps } from "./Icon.tsx";
 export { Markdown, type MarkdownProps } from "./Markdown.tsx";
+export { Progress, type ProgressProps } from "./Progress.tsx";
+export { Spinner, type SpinnerProps } from "./Spinner.tsx";
 export {
-  Progress,
+  Meanwhile,
+  StepCard,
   Steps,
   StepsHost,
-  type ProgressProps,
+  StepTitle,
   type StepPlace,
+  type StepsHostApi,
   type StepsProps,
-} from "./Progress.tsx";
-export { Spinner, type SpinnerProps } from "./Spinner.tsx";
+} from "./Steps.tsx";
 export { TabPanel, Tabs, type TabItem, type TabPanelProps, type TabsProps } from "./Tabs.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";
 export { ToastProvider, useToast, type ToastApi, type ToastKind } from "./Toast.tsx";

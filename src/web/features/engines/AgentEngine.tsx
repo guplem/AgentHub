@@ -5,6 +5,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Button, Icon } from "../../app/ui/index.ts";
 import { useEngines } from "./data.ts";
+import { EngineLogo } from "./EngineLogo.tsx";
 import { engineKeys, engineOrder } from "./flow.ts";
 import { enginePath, engineProducts, isReady } from "./health.ts";
 import { messages } from "./messages.ts";
@@ -95,6 +96,7 @@ export function AgentEngine({
                   }}
                 />
               )}
+              {row.setup !== null && <EngineLogo engine={row.setup} size={40} />}
               <span className="engine-row__words">
                 <span id={`${key}-name`} className="engine-row__name">
                   {row.name}

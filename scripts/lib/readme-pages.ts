@@ -13,7 +13,7 @@ export const readmeShots = {
   chat: { screen: "chat-answer", viewport: "desktop" },
   agents: { screen: "my-agents", viewport: "phone" },
   panel: { screen: "panel-gym", viewport: "phone" },
-  setup: { screen: "setup-agent-choose", viewport: "phone", file: "setup" },
+  setup: { screen: "setup-agent-ideas", viewport: "phone", file: "setup" },
   question: { screen: "chat-approval", viewport: "phone", file: "chat" },
   classPanel: { screen: "panel-class", viewport: "phone", file: "panel" },
 } as const satisfies Record<string, ReadmeShot>;
