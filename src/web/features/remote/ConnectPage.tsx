@@ -67,7 +67,8 @@ function Connect(): ReactNode {
       <OpenOnDevice address={status.address}>
         {local ? <PhoneList status={status} /> : undefined}
       </OpenOnDevice>
-      <p className="page__note">{t("notOpening")}</p>
+      {/* On the computer, the third step says it already. */}
+      {!local && <p className="page__note">{t("notOpening")}</p>}
       <DeviceListRow />
       {local ? (
         <>
@@ -77,8 +78,10 @@ function Connect(): ReactNode {
             </Disclosure>
           </Card>
           <Card>
-            <h2 className="page__heading">{t("localTitle")}</h2>
-            <SmallAddress address={status.localAddress} />
+            <div className="stack">
+              <h2 className="page__heading">{t("localTitle")}</h2>
+              <SmallAddress address={status.localAddress} />
+            </div>
           </Card>
         </>
       ) : (
