@@ -189,7 +189,7 @@ function Ending({
         </p>
       )}
       <p>{t(words.text)}</p>
-      <div className="chats-card__actions">
+      <div className="chats-card__actions chats-card__actions--stack">
         {words.fix === "other-ai" && (
           <Link
             to={agentAiPath(agent.id)}
@@ -284,7 +284,7 @@ export const Turn = memo(function Turn({
                 ))}
               </div>
             )}
-            {!running && said !== "" && (
+            {turn.state !== "failed" && !running && said !== "" && (
               <div className="chats-answer__copy">
                 <CopyButton quiet text={said} label={t("copyAnswer")} />
               </div>

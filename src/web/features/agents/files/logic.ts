@@ -95,7 +95,7 @@ export function encodePath(path: string): string {
 // The name of a note of the agent without the technical part: "class-notes.md" reads as "Class notes".
 // Other files keep their name, because the person knows them by it.
 export function plainName(name: string): string {
-  const note = /^(.+)\.(?:md|markdown)$/i.exec(name)?.[1];
+  const note = /^(.+)\.(?:md|markdown|txt|json|ya?ml|log)$/i.exec(name)?.[1];
   if (note === undefined) return name;
   const words = note.replace(/[-_]+/g, " ").trim();
   return words === "" ? name : words.charAt(0).toUpperCase() + words.slice(1);
@@ -124,9 +124,9 @@ export function shownName(path: string, layout: AgentLayout | null): Shown {
 // The way from the top of the files to a place, without the place itself.
 export function crumbsOf(path: string, layout: AgentLayout | null): Crumb[] {
   const parts = path.split("/");
-  const area = layout === null ? null : areaOfFolder(parts[0] ?? "", layout);
+  // The skills stand in the first page of the tab, so there is no folder to open.
   if (layout?.skills.some((skill) => skill.path === path) === true)
-    return [{ shown: { t: "skills" }, path: area === "skills" ? "skills" : null }];
+    return [{ shown: { t: "skills" }, path: null }];
   return parts.slice(0, -1).map((_, index) => {
     const at = parts.slice(0, index + 1).join("/");
     return { shown: folderName(at, layout), path: at };

@@ -209,7 +209,7 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
   const { navigate } = useRouter();
   const room = useKeyboardRoom();
   const hasSkills = (layout?.skills.length ?? 0) > 0;
-  const { prepared } = useDraft(newChatDraft(agent.id));
+  const { prepared, skill } = useDraft(newChatDraft(agent.id));
   return (
     <div ref={room} className="chats-room">
       <RoomHeader agentId={agent.id} chat={null} />
@@ -221,7 +221,7 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
         </h3>
         <p>
           {prepared === null
-            ? t(hasSkills ? "helloText" : "helloPlain", { name: agent.name })
+            ? t(hasSkills && skill === null ? "helloText" : "helloPlain", { name: agent.name })
             : t(prepared === "first" ? "firstText" : "preparedText")}
         </p>
       </div>

@@ -203,7 +203,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## Folders
 
 - The page cannot open the computer's file dialog, so the `folders` feature browses folders on the server: `GET /api/folders?path=` (home when empty) and `POST /api/folders` to make one. Any feature that needs the person to pick a folder uses it. The demo starts it in `Computer` inside the temporary home.
-- `<FolderPicker existing />` is for a folder that must be there already: it offers no new one. The way to the open folder is one line, and each part goes there (`waySteps`).
+- `<FolderPicker existing />` is for a folder that must be there already: it offers no new one. At the start of the way, "The folder above" leads higher (`folderAbove`), because Linux has its other disks there. The way to the open folder is one line, and each part goes there (`waySteps`).
 - Never show a raw path to a person. `<FolderWay path />` (`src/web/app/folders/FolderWay.tsx`) says it from the nearest known folder ("Documents › Agents › Class helper"), in the person's language, and shows the whole path on a tap. `useFolderWay()` gives the same words for a sentence or a button.
 
 ## Desktop

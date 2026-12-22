@@ -149,6 +149,7 @@ describe("words for times and sizes", () => {
 
 test("a note shows without its technical name, and other files keep theirs", () => {
   expect(plainName("class-notes.md")).toBe("Class notes");
+  expect(plainName("lessons.json")).toBe("Lessons");
   expect(plainName("Term 2 marks.xlsx")).toBe("Term 2 marks.xlsx");
   expect(plainName(".md")).toBe(".md");
 });
@@ -198,7 +199,7 @@ test("the way to a file names its folders, and never the folders of another app"
     { shown: { t: "exports" }, path: "exports" },
     { shown: { name: "2026" }, path: "exports/2026" },
   ]);
-  expect(crumbsOf("skills/a/SKILL.md", at)).toEqual([{ shown: { t: "skills" }, path: "skills" }]);
+  expect(crumbsOf("skills/a/SKILL.md", at)).toEqual([{ shown: { t: "skills" }, path: null }]);
   expect(crumbsOf(".claude/commands/b.md", at)).toEqual([{ shown: { t: "skills" }, path: null }]);
   expect(crumbsOf("notes.md", at)).toEqual([]);
 });

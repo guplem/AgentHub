@@ -149,7 +149,7 @@ export function Composer({
   return (
     <div
       ref={place}
-      className="chats-composer"
+      className={draft.prepared === "first" ? "chats-composer chats-composer--first" : "chats-composer"}
       onDragOver={(event) => {
         event.preventDefault();
       }}
@@ -159,7 +159,7 @@ export function Composer({
       }}
     >
       <Skills
-        skills={showSkills && draft.prepared === null ? (layout?.skills ?? []) : []}
+        skills={showSkills && draft.prepared === null && draft.skill === null ? (layout?.skills ?? []) : []}
         onPick={(skill) => {
           change((before) => ({ ...before, skill: { name: skill.name, path: skill.path } }));
           // On a phone the keyboard would cover the chat, and the button to send is right there.

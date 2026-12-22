@@ -106,8 +106,24 @@ a {
   background: var(--bg);
 }
 
+/* What scrolls under the bar fades, so it does not look cut. */
+.page .page__actions::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--space-4);
+  background: linear-gradient(to top, var(--bg), transparent);
+  pointer-events: none;
+}
+
 .page .ui-card .page__actions {
   background: var(--surface);
+}
+
+.page .ui-card .page__actions::before {
+  background: linear-gradient(to top, var(--surface), transparent);
 }
 
 .page__heading {

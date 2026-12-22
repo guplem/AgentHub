@@ -114,6 +114,11 @@
   overflow-y: auto;
 }
 
+/* A dialog scrolls its content by itself. */
+.ui-dialog .folder-picker__list {
+  max-height: none;
+}
+
 .folder-picker__list > li + li {
   border-top: 1px solid var(--border);
 }
