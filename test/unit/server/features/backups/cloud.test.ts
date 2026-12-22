@@ -9,13 +9,14 @@ import { Agent } from "../../../../../src/shared/agents.ts";
 import { RestoreStatus, type BackupsView } from "../../../../../src/shared/backups.ts";
 import { FolderAbout } from "../../../../../src/shared/protection.ts";
 import { put, read, tempFolder } from "./disk.ts";
-import { startHub, type Hub } from "./hub.ts";
+import { startHub, twoDisks, type Hub } from "./hub.ts";
 
 let root = "";
 let remove: () => Promise<void>;
 let hub: Hub;
 let cloud = "";
 let answers = true;
+let disks = true;
 
 const start = async (): Promise<void> => {
   hub = await startHub(root, {}, [chats], {
@@ -23,11 +24,13 @@ const start = async (): Promise<void> => {
       answers
         ? Promise.resolve([{ program: "google-drive", path: cloud }])
         : Promise.reject(new Error("no answer")),
+    diskOf: (path) => (disks ? twoDisks(root).diskOf(path) : Promise.reject(new Error("no answer"))),
   });
 };
 beforeEach(async () => {
   ({ path: root, remove } = await tempFolder());
   answers = true;
+  disks = true;
   cloud = join(await realpath(root), "Mi unidad");
   await mkdir(cloud);
   await start();
@@ -160,11 +163,51 @@ test("what a link brings from outside the cloud folder is copied whole", async (
   expect(await read(join(cloud, "Agent Hub Backup", "Clase"))).toMatchObject({ "fotos/a.txt": "photo" });
 });
 
+test("a link that goes through the cloud folder and then out of it counts too", async () => {
+  const outside = join(root, "Fotos");
+  await put(outside, { "a.txt": "photo" });
+  await put(join(cloud, "Compartido"), { "b.txt": "b" });
+  await symlink(outside, join(cloud, "Compartido", "fotos"), "junction");
+  // A link back up must not go round for ever.
+  await symlink(cloud, join(cloud, "Compartido", "arriba"), "junction");
+  const folder = join(cloud, "Agents", "Clase");
+  await put(folder, { "AGENTS.md": "one" });
+  await symlink(join(cloud, "Compartido"), join(folder, "compartido"), "junction");
+  await hub.call("POST", "/api/agents/add", { folder });
+  const view = await hub.until((now) => now.agents.length === 1);
+  expect(view.agents[0]?.protection.by).not.toBe("online");
+});
+
+test("a place that hangs does not hold the copies of the others back", async () => {
+  await hub.app.stop();
+  const lost = join(root, "Red");
+  await mkdir(lost);
+  const usual = twoDisks(root);
+  let hangs = false;
+  hub = await startHub(root, {}, [chats], {
+    diskOf: (path) => (hangs && path === lost ? new Promise(() => undefined) : usual.diskOf(path)),
+    answerMs: 50,
+  });
+  await hub.addPlace();
+  await hub.addPlace(lost);
+  hangs = true;
+  await hub.addAgent("Cocina");
+  const view = await hub.until(safe);
+  expect(view.agents[0]?.protection.by).toBe("copied");
+  expect(existsSync(join(hub.backup, "Cocina", "AGENTS.md"))).toBe(true);
+});
+
 test("the chats come back to the place when somebody removes them there", async () => {
-  await inCloud("Clase", { "AGENTS.md": "one" });
+  const agent = await inCloud("Clase", { "AGENTS.md": "one" });
+  const file = `${await say(agent)}.json`;
   await hub.addPlace(cloud);
-  await hub.until(safe);
   const kept = join(cloud, "Agent Hub Backup", ".agent-hub", "lives-here");
+  const chat = join(kept, agent.id, ".agent-hub-chats", file);
+  await hub.until((now) => safe(now) && existsSync(chat));
+  // Only the chats go, and their record stays.
+  await rm(join(kept, agent.id), { recursive: true });
+  await hub.call("PATCH", "/api/backups", { historyDays: 30 });
+  await hub.until(() => existsSync(chat));
   await rm(kept, { recursive: true });
   await hub.call("PATCH", "/api/backups", { historyDays: 7 });
   await hub.until(async () => (await readdir(kept).catch(() => [])).length > 0);
@@ -182,6 +225,15 @@ test("a computer that does not answer for a moment changes nothing", async () =>
   expect(await readdir(join(cloud, "Agent Hub Backup"))).not.toContain("Clase");
 });
 
+test("a disk that nobody can tell for a moment keeps its last answer", async () => {
+  await hub.addAgent("Cocina");
+  await hub.addPlace();
+  await hub.until(safe);
+  disks = false;
+  await hub.call("PATCH", "/api/backups", { historyDays: 7 });
+  expect((await hub.view()).agents[0]?.protection.by).toBe("copied");
+});
+
 test("tells at once what a folder means for an agent in it", async () => {
   const about = async (path: string): Promise<FolderAbout> =>
     FolderAbout.parse(
@@ -195,6 +247,10 @@ test("tells at once what a folder means for an agent in it", async () => {
     enabled: true,
   });
   expect((await about(join(cloud, "x"))).protection.by).toBe("online");
+  // A link out of the cloud folder: no place takes a copy yet, so the page must offer one.
+  await mkdir(join(cloud, "Enlace"));
+  await symlink(plain, join(cloud, "Enlace", "fuera"), "junction");
+  expect(await about(join(cloud, "Enlace"))).toMatchObject({ protection: { by: "none" }, copies: [] });
   await hub.addPlace();
   const place = await realpath(hub.place);
   expect(await about(plain)).toMatchObject({

@@ -16,6 +16,7 @@ import {
   type SyncedRoot,
 } from "./protection.ts";
 import { realOf } from "./scan.ts";
+import { mayBeOneDisk } from "../../platform/windows-facts.ts";
 import type { StoredPlace } from "./settings.ts";
 
 // The computer around Agent Hub. A test and the demo bring their own.
@@ -24,6 +25,8 @@ export interface Surroundings {
   readonly synced: () => Promise<readonly SyncedRoot[]>;
   // Which disk holds a path. Null when nobody can tell.
   readonly diskOf: (path: string) => Promise<string | null>;
+  // How long one folder may take to answer. Only a test sets it.
+  readonly answerMs?: number;
 }
 
 export interface GuardPlace {
@@ -64,6 +67,9 @@ interface Known {
   >;
 }
 
+// A lost network folder can hang for ever. The other places must not wait for it.
+const answerMs = 5_000;
+
 const windows = process.platform === "win32";
 const unprotected: Protection = { by: "none", program: null, chatsHere: true };
 
@@ -74,9 +80,15 @@ export class Guard {
   readonly #computer: string;
   // Agent Hub's own data, which is on the main disk of the computer.
   readonly #data: string;
+  readonly #answerMs: number;
+  // The last answer for each folder.
+  readonly #agentSpots = new Map<string, AgentSpot>();
+  readonly #paths = new Map<string, string>();
+  readonly #disks = new Map<string, string | null>();
   #known: Known;
 
   constructor(around: Surroundings, computer: string, data: string) {
+    this.#answerMs = around.answerMs ?? answerMs;
     this.#around = around;
     this.#data = data;
     this.#known = {
@@ -137,14 +149,23 @@ export class Guard {
   }
 
   async #spotAt(path: string, synced: readonly SyncedRoot[]): Promise<FolderSpot> {
-    const real = await realOrGiven(path);
-    const root = syncedRootOf(real, synced, windows);
-    const [mine, main] = await Promise.all([this.#diskOf(real), this.#diskOf(await realOrGiven(this.#data))]);
-    return {
-      program: root?.program ?? null,
-      root: root?.path ?? null,
-      sameDisk: mine === null || main === null || mine === main,
+    const spot = (real: string, mine: string | null, main: string | null): FolderSpot => {
+      const root = syncedRootOf(real, synced, windows);
+      return {
+        program: root?.program ?? null,
+        root: root?.path ?? null,
+        sameDisk: mayBeOneDisk(mine, main),
+      };
     };
+    const ask = async (): Promise<FolderSpot> => {
+      const real = await realOrGiven(path);
+      const data = await realOrGiven(this.#data);
+      return spot(real, ...(await Promise.all([this.#diskOf(real), this.#diskOf(data)])));
+    };
+    return this.#inTime(ask(), () => {
+      const real = resolve(path);
+      return spot(real, this.#disks.get(real) ?? null, this.#disks.get(resolve(this.#data)) ?? null);
+    });
   }
 
   // True when a place is in this cloud folder already.
@@ -183,31 +204,70 @@ export class Guard {
         ? []
         : [{ kind: place.kind, path: place.path }],
     );
-    return { protection: protectionOf(spot, around), copies, enabled };
+    // The daily copies on this computer come only once the agent is there, and alone they are no backup.
+    const picked = { ...around, places: places.filter((place) => place.kind !== "computer") };
+    return { protection: protectionOf(spot, picked), copies, enabled };
   }
 
   async #agentSpot(folder: string, synced: readonly SyncedRoot[]): Promise<AgentSpot> {
-    const path = await realOrGiven(folder);
-    const root = syncedRootOf(path, synced, windows);
-    const [disk, ownRemote, linksOut] = await Promise.all([
-      this.#diskOf(path),
-      hasOwnRemote(path).catch(() => false),
-      root === null ? false : hasLinkOut(path, root.path),
-    ]);
-    return { path, disk, ownRemote, linksOut };
+    const ask = async (): Promise<AgentSpot> => {
+      const path = await realOrGiven(folder);
+      const root = syncedRootOf(path, synced, windows);
+      const [disk, ownRemote, linksOut] = await Promise.all([
+        this.#diskOf(path),
+        hasOwnRemote(path).catch(() => false),
+        root === null ? false : hasLinkOut(path, root.path),
+      ]);
+      const spot: AgentSpot = { path, disk, ownRemote, linksOut };
+      this.#agentSpots.set(folder, spot);
+      return spot;
+    };
+    return this.#inTime(ask(), () => {
+      const path = resolve(folder);
+      return (
+        this.#agentSpots.get(folder) ?? {
+          path,
+          disk: this.#disks.get(path) ?? null,
+          ownRemote: false,
+          linksOut: false,
+        }
+      );
+    });
   }
 
   async #spotOf(place: StoredPlace): Promise<PlaceSpot> {
     if (place.kind === "github") return { kind: "github", path: `${place.owner}/${place.name}`, disk: null };
-    const path = await realOrGiven(place.path);
-    return {
-      kind: place.id === this.#computer ? "computer" : "folder",
-      path,
-      disk: await this.#diskOf(path),
+    const kind = place.id === this.#computer ? "computer" : "folder";
+    const ask = async (): Promise<PlaceSpot> => {
+      const path = await realOrGiven(place.path);
+      this.#paths.set(place.path, path);
+      return { kind, path, disk: await this.#diskOf(path) };
     };
+    return this.#inTime(ask(), () => {
+      const path = this.#paths.get(place.path) ?? resolve(place.path);
+      return { kind, path, disk: this.#disks.get(path) ?? null };
+    });
   }
 
-  #diskOf(path: string): Promise<string | null> {
-    return this.#around.diskOf(path).catch(() => null);
+  async #inTime<T>(work: Promise<T>, last: () => T): Promise<T> {
+    const late = Promise.withResolvers<T>();
+    const timer = setTimeout(() => {
+      late.resolve(last());
+    }, this.#answerMs);
+    try {
+      return await Promise.race([work, late.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async #diskOf(path: string): Promise<string | null> {
+    try {
+      const disk = await this.#around.diskOf(path);
+      this.#disks.set(path, disk);
+      return disk;
+    } catch {
+      return this.#disks.get(path) ?? null;
+    }
   }
 }

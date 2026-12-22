@@ -2,9 +2,7 @@ import { z } from "zod";
 import { CreateFolderBody, type FolderListing } from "../../../shared/folders.ts";
 import { get, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
-import { homedir } from "node:os";
-import { join } from "node:path";
-import { createFolder, listFolder, placesOf, type FolderRoots } from "./browse.ts";
+import { createFolder, listFolder, type FolderRoots } from "./browse.ts";
 import { demoComputer } from "./demo.ts";
 
 const FoldersState = z.object({
@@ -12,11 +10,7 @@ const FoldersState = z.object({
   home: z.string().nullable(),
 });
 
-// The person's Documents, as the system names it: OneDrive may have moved it into the cloud.
-export async function documentsFolder(): Promise<string> {
-  const places = await placesOf({ home: null });
-  return places.find((place) => place.kind === "documents")?.path ?? join(homedir(), "Documents");
-}
+export { documentsFolder } from "./browse.ts";
 
 function rootsOf(services: Services): () => Promise<FolderRoots> {
   const store = services.store("folders", FoldersState, () => ({ home: null }));

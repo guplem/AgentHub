@@ -2,7 +2,7 @@
 // made. It also opens the destination of each place.
 import { join } from "node:path";
 import { z } from "zod";
-import type { BackupPlace } from "../../../shared/backups.ts";
+import type { BackupPlace, BackupsChange } from "../../../shared/backups.ts";
 import type { Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
 import { samePath } from "../agents/index.ts";
@@ -13,6 +13,7 @@ import { githubDestination } from "./github/destination.ts";
 import { commitMessage } from "./github/index.ts";
 import type { GitHubService } from "./github/service.ts";
 import { rootOf } from "./place.ts";
+import { within } from "./scan.ts";
 
 // The first versions kept folders only, with no `kind`.
 const FolderPlace = z.object({
@@ -43,6 +44,8 @@ const PlaceStatus = z.object({
   opened: z.boolean(),
   // When each agent last had a current copy, by agent id.
   copies: z.record(z.string(), z.string()),
+  // The same for an agent that has only its chats here.
+  chats: z.record(z.string(), z.string()).default({}),
 });
 export type PlaceStatus = z.infer<typeof PlaceStatus>;
 export const Status = z.object({ places: z.record(z.string(), PlaceStatus) });
@@ -79,6 +82,21 @@ export const computerStored = (services: Services): z.infer<typeof FolderPlace> 
   kind: "folder",
   id: computerPlace,
   path: join(services.paths.state, "daily"),
+});
+
+export const withChange = (settings: Settings, change: BackupsChange): Settings => ({
+  ...settings,
+  ...(change.enabled === undefined ? {} : { enabled: change.enabled }),
+  ...(change.historyDays === undefined ? {} : { historyDays: change.historyDays }),
+});
+
+// The person said whether a program keeps `path` online. "No" also takes back a "yes" for a folder
+// around it.
+export const withAnswer = (settings: Settings, path: string, online: boolean): Settings => ({
+  ...settings,
+  online: online
+    ? [...settings.online.filter((folder) => folder !== path), path]
+    : settings.online.filter((folder) => !within(folder, path)),
 });
 
 // How the page names a place.

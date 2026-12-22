@@ -101,7 +101,7 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       if (options.chatsOnly(agent.id)) {
         const scan = await scanChats(options.chats(), agent.id);
         const mark = `chats\0${fingerprint(scan)}\0${aboutOf(agent)}\0${real}`;
-        if (done.get(agent.id) === mark && (await hasResident(options.path, agent.id))) {
+        if (done.get(agent.id) === mark && (await hasResident(options.path, agent.id, scan))) {
           onCurrent([]);
           return;
         }

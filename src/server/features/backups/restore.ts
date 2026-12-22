@@ -65,6 +65,8 @@ export class Restorer {
   readonly #replacing;
   #saying: ReturnType<typeof setTimeout> | null = null;
   #running: Promise<void> | null = null;
+  // Ends once the start has put things right. A restore that the person asks for waits for it.
+  #recovered: Promise<void> = Promise.resolve();
   #cancel = new AbortController();
 
   constructor(services: Services, manager: BackupManager) {
@@ -78,10 +80,9 @@ export class Restorer {
   async recover(): Promise<void> {
     const left = await this.#replacing.read();
     this.#manager.halfRestored = left?.agentId ?? null;
-    this.#running = this.#recoverNow(left)
+    this.#recovered = this.#recoverNow(left)
       .catch(() => undefined)
       .finally(() => {
-        this.#running = null;
         void this.#manager.refresh().catch(() => undefined);
       });
   }
@@ -113,6 +114,7 @@ export class Restorer {
 
   // Starts a restore and answers at once. The status tells how it goes.
   async start(body: RestoreBody): Promise<RestoreStatus> {
+    await this.#recovered;
     if (this.#running !== null) throw backupError("busy");
     const work = Promise.withResolvers<undefined>();
     this.#running = work.promise;
@@ -164,6 +166,7 @@ export class Restorer {
 
   async stop(): Promise<void> {
     if (this.status.canCancel) this.#cancel.abort();
+    await this.#recovered;
     await this.#running;
     if (this.#saying !== null) clearTimeout(this.#saying);
   }

@@ -32,8 +32,13 @@ const nothing: Scan = { files: new Map(), folders: new Set(), unread: [], away: 
 export const scanChats = (archive: ChatArchive | null, agentId: string): Promise<Scan> =>
   withChats(nothing, archive, agentId);
 
-export const hasResident = async (place: string, agentId: string): Promise<boolean> =>
-  (await stat(fullPath(`${join(folderOf(place), agentId)}.json`)).catch(() => null)) !== null;
+// True while the place still holds the record and each of these chats.
+export async function hasResident(place: string, agentId: string, scan: Scan): Promise<boolean> {
+  const target = join(folderOf(place), agentId);
+  const files = [fullPath(`${target}.json`), ...[...scan.files.keys()].map((path) => fullPath(target, path))];
+  const found = await Promise.all(files.map((file) => stat(file).catch(() => null)));
+  return !found.includes(null);
+}
 
 // Brings the chats of an agent in step. Writes only what changed: the cloud program sends each write.
 export async function copyChats(

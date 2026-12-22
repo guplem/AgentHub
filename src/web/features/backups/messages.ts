@@ -61,7 +61,7 @@ export const messages = defineMessages({
       "One of your agents is in the “Agent Hub Backup” folder inside that one. Choose another folder.",
     "error-inside-agent": "That folder is inside one of your agents. Choose a folder somewhere else.",
     "error-cannot-write": "Agent Hub may not save files there. Choose another folder.",
-    "error-inside-backup": "That folder is inside a backup. Choose a folder outside it.",
+    "error-inside-backup": "That folder belongs to a backup, or to Agent Hub itself. Choose another folder.",
     "error-busy": "An agent is being restored. Wait until it is done.",
     "error-working": "An agent is working in a chat. Wait until it is done, then try again.",
 
@@ -181,7 +181,7 @@ export const messages = defineMessages({
     "error-inside-agent": "Esa carpeta está dentro de uno de tus agentes. Elige una carpeta en otro sitio.",
     "error-cannot-write": "Agent Hub no puede guardar archivos ahí. Elige otra carpeta.",
     "error-inside-backup":
-      "Esa carpeta está dentro de una copia de seguridad. Elige una carpeta que esté fuera.",
+      "Esa carpeta es de una copia de seguridad o del propio Agent Hub. Elige otra carpeta.",
     "error-busy": "Se está recuperando un agente. Espera a que termine.",
     "error-working": "Un agente está trabajando en un chat. Espera a que termine y vuelve a intentarlo.",
 
@@ -301,7 +301,7 @@ export const messages = defineMessages({
     "error-inside-agent": "Aquesta carpeta és dins d'un dels teus agents. Tria una carpeta en un altre lloc.",
     "error-cannot-write": "Agent Hub no hi pot desar fitxers. Tria una altra carpeta.",
     "error-inside-backup":
-      "Aquesta carpeta és dins d'una còpia de seguretat. Tria una carpeta que en sigui fora.",
+      "Aquesta carpeta és d'una còpia de seguretat o del mateix Agent Hub. Tria una altra carpeta.",
     "error-busy": "S'està recuperant un agent. Espera que acabi.",
     "error-working": "Un agent està treballant en un xat. Espera que acabi i torna-ho a provar.",
 

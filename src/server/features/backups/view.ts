@@ -21,6 +21,8 @@ export interface PlaceFacts {
   readonly waiting: boolean;
   // When each agent last had a current copy here.
   readonly copies: Readonly<Record<string, string>>;
+  // When each agent last had only its chats here.
+  readonly chats: Readonly<Record<string, string>>;
   readonly results: ReadonlyMap<string, AgentResult>;
   readonly online: SyncProgram | null;
   // What it takes of each agent.
@@ -58,12 +60,20 @@ function agentView(
 ): BackupAgent {
   // A place that takes only the chats says nothing about the agent's files.
   const whole = places.filter((place) => place.role(agent.id) === "whole");
+  const timed = whole.filter((place) => {
+    // The page says "on this computer" for an agent that is online.
+    if (protection.by === "online") return place.kind === "computer";
+    // A newer copy on the agent's own disk must not hide that the better one is old.
+    return protection.by !== "copied" || place.elsewhere(agent.id);
+  });
   const results = whole.map((place) => place.results.get(agent.id)).filter((result) => result !== undefined);
   const problems = results.map((result) => result.problem).filter((problem) => problem !== null);
   // A file counts only when no place has it. A place on the agent's own disk does not count beside a
   // better one, unless a cloud program keeps the file online anyway.
-  const away = protection.by === "online" ? [] : whole.filter((place) => place.elsewhere(agent.id));
-  const copied = (away.length > 0 ? away : whole)
+  const away = whole.filter(
+    (place) => place.elsewhere(agent.id) && place.results.get(agent.id)?.problem === null,
+  );
+  const copied = (away.length > 0 && protection.by !== "online" ? away : whole)
     .map((place) => place.results.get(agent.id))
     .filter((result) => result?.problem === null);
   const skipped = new Map<string, SkippedFile>();
@@ -79,7 +89,7 @@ function agentView(
     color: agent.color,
     icon: agent.icon,
     backup: agent.backup,
-    lastCopyAt: newest(whole.map((place) => place.copies[agent.id])),
+    lastCopyAt: newest(timed.map((place) => place.copies[agent.id])),
     problem: halfRestored
       ? "half-restored"
       : agent.backup
@@ -95,7 +105,8 @@ function agentView(
 export function needsPerson(place: BackupPlace, now: Date): boolean {
   if (place.problem === null) return false;
   if (place.problem !== "offline" && place.problem !== "slow") return true;
-  return place.lastCopyAt === null || now.getTime() - Date.parse(place.lastCopyAt) > awayLimitMs;
+  const last = newest([place.lastCopyAt ?? undefined, place.lastChatsAt ?? undefined]);
+  return last === null || now.getTime() - Date.parse(last) > awayLimitMs;
 }
 
 function stateOf(
@@ -146,6 +157,11 @@ export function backupsView(facts: BackupFacts): BackupsView {
     lastCopyAt: newest(
       Object.entries(place.copies).map(([id, at]) =>
         (ids.has(id) && place.role(id) === "whole") || place.kind === "computer" ? at : undefined,
+      ),
+    ),
+    lastChatsAt: newest(
+      Object.entries(place.chats).map(([id, at]) =>
+        ids.has(id) && place.role(id) === "chats" ? at : undefined,
       ),
     ),
     online: place.online,

@@ -53,6 +53,8 @@ export const BackupPlace = z.object({
   waiting: z.boolean(),
   // When this place last had a full and current copy of an agent.
   lastCopyAt: z.string().nullable(),
+  // When this place last had the chats of an agent whose files are in the same cloud.
+  lastChatsAt: z.string().nullable(),
   // The program that keeps the folder online.
   online: SyncProgram.nullable(),
   // True when every agent here lives in the same cloud, so this place keeps only their chats.
