@@ -5,8 +5,9 @@
 }
 
 .scene {
+  display: flow-root;
   position: relative;
-  height: 616px;
+  min-height: 616px;
 }
 
 .computer {
@@ -97,10 +98,11 @@
   margin: 0;
 }
 
+/* The sheet is in the flow, so the scene grows with its words and what follows stays clear of it.
+   The space under it is for the corner that the tilt lowers. */
 .scene__paper {
-  position: absolute;
-  top: 262px;
-  left: 3%;
+  position: relative;
+  margin: 262px 0 12px 3%;
   width: 292px;
   transform: rotate(-4deg);
 }
@@ -269,7 +271,7 @@
 
 .scene__control {
   position: absolute;
-  bottom: -38px;
+  top: calc(100% + 4px);
   left: 0;
   min-height: 44px;
   padding: 0 4px;
@@ -295,7 +297,7 @@
 /* On a phone the three stand one after the other: the computer, the phone, and the paper in front. */
 @container (max-width: 480px) {
   .scene {
-    height: 916px;
+    min-height: 916px;
   }
 
   .computer {
@@ -343,8 +345,7 @@
   }
 
   .scene__paper {
-    top: 604px;
-    left: 0;
+    margin: 604px 0 12px;
     width: 284px;
   }
 }

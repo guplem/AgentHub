@@ -14,7 +14,7 @@ const onlyTheScene = `
   html, body { overflow: hidden }
   .hero { grid-template-columns: 500px 1fr; gap: 36px; max-width: none; height: 630px; padding: 0 24px 0 60px }
   .hero h1 { font-size: 66px }
-  .scene { height: 610px }
+  .scene { height: 610px; min-height: 0 }
   .hero__words::before { content: "Agent Hub"; display: block; margin-bottom: 22px; color: var(--muted); font-size: 30px; font-weight: 850 }
 `;
 
