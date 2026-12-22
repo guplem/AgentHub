@@ -72,6 +72,7 @@ export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): R
       </StepTitle>
       {result === null && (
         <>
+          {inUse && <p>{t("using", { name })}</p>}
           <p>{t("checkText", { name })}</p>
           <Button variant="primary" onClick={() => void run()}>
             {t("check")}

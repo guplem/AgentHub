@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { Button, StepCard, Steps } from "../../app/ui/index.ts";
@@ -31,12 +31,14 @@ export function EngineSetup({
   logo = true,
 }: EngineSetupProps): ReactNode {
   const part = partOf(engine);
+  // An AI that was ready when the person opened its page has no steps left. The setup always counts.
+  const [wasReady] = useState(part === "check" && onReady === undefined);
   if (part === "unavailable") return null;
   return (
     // A key per engine: another engine starts its steps fresh, with no answer of the last one.
     <StepCard key={engine.name}>
       <div className="stack">
-        <Steps current={order.indexOf(part) + 1} total={order.length} />
+        {!(wasReady && part === "check") && <Steps current={order.indexOf(part) + 1} total={order.length} />}
         {logo && <EngineLogo engine={engine.name} />}
         {part === "install" && <InstallPart engine={engine} />}
         {part === "login" && <LoginPart engine={engine} cancels={other === undefined} />}

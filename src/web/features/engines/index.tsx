@@ -91,6 +91,7 @@ function EnginesPage({ rest }: PageProps): ReactNode {
         <List engines={engines} />
       ) : (
         <EngineSetup
+          key={engine.name}
           engine={engine}
           defaultEngine={engineInUse(engines.list, engines.defaultEngine)}
           logo={false}

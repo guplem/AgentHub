@@ -62,6 +62,9 @@ test("a picked AI shows only its own steps, and the way back shows the list", as
   await expect(page.locator(".engine-card")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Check" })).toBeInViewport();
   await expect(page).toHaveURL(/\/settings\/engines\/claude-code$/);
+  // It is ready and in use, so nothing says that a step is missing.
+  await expect(page.getByText("Your agents use Claude.")).toBeVisible();
+  await expect(page.locator(".ui-steps")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Claude" })).toBeFocused();
   await page.getByRole("link", { name: "AI", exact: true }).click();
   // Pi is for experts, so it waits behind one line.
