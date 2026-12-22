@@ -55,7 +55,7 @@ The install stops with calm words, and says what to do. Your agents and your cha
 
 | Message | What to do |
 | --- | --- |
-| A line in red letters, and nothing from Agent Hub | Windows could not get the install itself. Check the internet, then paste the same line again. |
+| A line in red letters, and nothing from Agent Hub | Windows could not get the install itself. Check the internet. Then copy the line from the web page, paste it here and press Enter. |
 | The download did not work. The internet may be off or weak, or something blocks it. | Check the internet. Then copy the line from the web page, paste it here and press Enter. |
 | The download stopped before the end. | Check the internet. Then copy the line from the web page, paste it here and press Enter. |
 | The place that keeps Agent Hub does not answer well right now. It is not your computer. | Wait a few minutes. Then copy the line from the web page, paste it here and press Enter. |

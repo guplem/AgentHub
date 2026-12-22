@@ -55,7 +55,7 @@ La instal·lació s'atura amb paraules tranquil·les i diu què has de fer. Els 
 
 | Missatge | Què fer |
 | --- | --- |
-| Unes lletres vermelles, i res d'Agent Hub | Windows no ha pogut portar la instal·lació. Comprova internet i torna a enganxar la mateixa línia. |
+| Unes lletres vermelles, i res d'Agent Hub | Windows no ha pogut portar la instal·lació. Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | No s'ha pogut baixar. Potser internet falla, o alguna cosa ho bloqueja. | Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | La baixada s'ha tallat abans d'acabar. | Comprova la connexió a internet. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador. | Espera uns minuts. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |

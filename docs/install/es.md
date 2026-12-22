@@ -55,7 +55,7 @@ La instalación se para con palabras tranquilas y dice qué hacer. Tus agentes y
 
 | Mensaje | Qué hacer |
 | --- | --- |
-| Unas letras rojas, y nada de Agent Hub | Windows no ha podido traer la instalación. Comprueba internet y pega otra vez la misma línea. |
+| Unas letras rojas, y nada de Agent Hub | Windows no ha podido traer la instalación. Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
 | No se ha podido descargar. Puede que internet falle, o que algo lo bloquee. | Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
 | La descarga se ha cortado antes de terminar. | Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
 | El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |

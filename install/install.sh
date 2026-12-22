@@ -76,7 +76,7 @@ text() {
     en.guide) msg='If it happens again, this page helps you:' ;;
     en.detail) msg='If you ask for help, show this too: {0}' ;;
     en.noTool) msg='This computer lacks a small tool that the install needs.' ;;
-    en.noToolDo) msg='Install curl and sha256sum with the program store of your system. Then paste the same line again.' ;;
+    en.noToolDo) msg='Install curl and sha256sum with the program store of your system. Then copy the line from the web page, paste it here and press Enter.' ;;
 
     es.hello) msg='¡Hola! Vamos a poner Agent Hub en tu ordenador.' ;;
     es.helloAgain) msg='¡Hola de nuevo! Vamos a poner al día tu Agent Hub.\nTus agentes y tus chats se quedan como están.' ;;
@@ -122,7 +122,7 @@ text() {
     es.guide) msg='Si vuelve a pasar, esta página te ayuda:' ;;
     es.detail) msg='Si pides ayuda, enseña también esto: {0}' ;;
     es.noTool) msg='A este ordenador le falta una pequeña herramienta que la instalación necesita.' ;;
-    es.noToolDo) msg='Instala curl y sha256sum con la tienda de programas de tu sistema. Luego pega otra vez la misma línea.' ;;
+    es.noToolDo) msg='Instala curl y sha256sum con la tienda de programas de tu sistema. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
 
     ca.hello) msg='Hola! Posarem Agent Hub al teu ordinador.' ;;
     ca.helloAgain) msg='Hola de nou! Posarem al dia el teu Agent Hub.\nEls teus agents i els teus xats es queden com estan.' ;;
@@ -168,7 +168,7 @@ text() {
     ca.guide) msg="Si torna a passar, aquesta pàgina t'ajuda:" ;;
     ca.detail) msg='Si demanes ajuda, ensenya també això: {0}' ;;
     ca.noTool) msg='A aquest ordinador li falta una petita eina que la instal·lació necessita.' ;;
-    ca.noToolDo) msg='Instal·la curl i sha256sum amb la botiga de programes del teu sistema. Després torna a enganxar la mateixa línia.' ;;
+    ca.noToolDo) msg='Instal·la curl i sha256sum amb la botiga de programes del teu sistema. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
 
     *) msg="$1" ;;
   esac
