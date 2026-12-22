@@ -14,3 +14,8 @@ export function connectionWords(now: {
   if (now.connected) return "connected";
   return now.tried ? "reconnecting" : "connecting";
 }
+
+// Which text says how to open a stopped Agent Hub, for the computer that shows the page.
+export function openAgainText(userAgent: string): "openFromStartMenu" | "openFromApps" {
+  return userAgent.includes("Windows") ? "openFromStartMenu" : "openFromApps";
+}

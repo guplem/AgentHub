@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { exitCodes } from "../../../../src/server/platform/exit-codes.ts";
 import { readStoredPort } from "../../../../src/server/platform/port.ts";
-import type { System } from "../../../../src/server/platform/system.ts";
+import { realSystem, type System } from "../../../../src/server/platform/system.ts";
 import { cli, runningUrl, startCli, type CliRun } from "./harness.ts";
 
 let home = "";
@@ -159,7 +159,28 @@ test("on Linux, a failed re-install keeps the unit that worked before", async ()
   expect(readFileSync(unit, "utf8")).toBe(before);
 });
 
+test("install puts Agent Hub among the apps, and remove takes it away", async () => {
+  // The usual home of a person, on the system of this test too. No fake engine: it makes no entry.
+  const own = {
+    APPDATA: join(home, "config"),
+    XDG_CONFIG_HOME: join(home, "config"),
+    XDG_DATA_HOME: join(home, "data"),
+  };
+  const { system } = fakeSystem("linux", (command) => (command.join(" ").includes(" start ") ? 1 : 0));
+  // The start itself is not part of this test.
+  const quiet = { ...system, spawn: () => Promise.resolve(1) };
+  const entry = join(home, "data", "applications", "agenthub.desktop");
+  await cli(["service", "install"], own, quiet);
+  expect(readFileSync(entry, "utf8")).toContain('"/opt/agenthub/agenthub" launch');
+  await cli(["service", "remove"], own, quiet);
+  expect(existsSync(entry)).toBe(false);
+});
+
 test("an older Agent Hub that does not stop has its own exit code, so an install never calls it ready", async () => {
+  // It holds the lock of this home: only then it is the person's own.
+  const { pid, bootId } = realSystem();
+  mkdirSync(join(home, "state"), { recursive: true });
+  writeFileSync(join(home, "state", "instance.lock"), `${String(pid)}\n${bootId ?? ""}\nheartbeat\n`);
   const old = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
@@ -171,7 +192,7 @@ test("an older Agent Hub that does not stop has its own exit code, so an install
             port: Number(new URL(request.url).port),
             activity: "idle",
             supervised: false,
-            pid: 1,
+            pid,
             startedAt: "2026-01-01T00:00:00Z",
           })
         : new Response(null, { status: 500 }),
