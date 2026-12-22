@@ -3,9 +3,26 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
-    operatorWhy:
-      "Tailscale does not let Agent Hub use it yet. It needs your permission once, on this computer. If somebody helps you with the computer, show them this page.",
-    operatorLabel: "For Linux: the exact step",
+    permissionTitle: "Give Agent Hub permission",
+    permissionWhy:
+      "Tailscale is ready, but it does not let Agent Hub use it yet. It needs your permission once.",
+    permissionHelp: "If somebody helps you with the computer, show them this page.",
+    operatorOpen: "Open the app called Terminal on this computer.",
+    operatorPaste: "Paste this line and press Enter:",
+    operatorPassword: "Type the password of the computer and press Enter. Nothing shows while you type.",
+    accountOpen: "Open Tailscale. Its icon is near the clock.",
+    accountOut: "Sign out there. Another account of this computer may be using it.",
+    accountIn: "Sign in again from this account of the computer.",
+    permissionDone: "I did it",
+    looking: "Looking…",
+    "same-install":
+      "Agent Hub does not find Tailscale yet. If it is still installing, wait until it ends. If the installer asks to restart the computer, do it.",
+    "same-start": "Tailscale is not running yet. Open it from the list of apps, and wait a few seconds.",
+    "same-sign_in": "Tailscale is not signed in yet. Finish the steps on its page, then come back here.",
+    "same-https":
+      "Secure connections are still off. On the page of Tailscale, press Enable HTTPS and confirm it.",
+    "same-failed": "It does not work yet. Follow the steps again, or restart the computer.",
+    lookFailed: "Agent Hub does not answer now. Wait a moment and try again.",
     nav: "Other devices",
     title: "Other devices",
     loadFailed: "Agent Hub could not read the state of Tailscale. Try again.",
@@ -46,8 +63,6 @@ export const connectMessages = defineMessages({
     failedText:
       "Tailscale did not let Agent Hub finish. Close Tailscale, open it again, and press Try again.",
     failedDetail: "What Tailscale said (in English)",
-    operatorText:
-      "Open the app called Terminal. Paste this line, press Enter, and type the password of the computer. Then come back to this page and try again.",
     retry: "Try again",
     phoneTitle: "Now on your phone",
     phoneInstall: "Install the Tailscale app from the App Store or Google Play, and open it.",
@@ -58,9 +73,27 @@ export const connectMessages = defineMessages({
     live: "This page moves on by itself when you finish a step.",
   },
   es: {
-    operatorWhy:
-      "Tailscale todavía no deja que Agent Hub lo use. Necesita tu permiso una sola vez, en este ordenador. Si alguien te ayuda con el ordenador, enséñale esta página.",
-    operatorLabel: "Para Linux: el paso exacto",
+    permissionTitle: "Da permiso a Agent Hub",
+    permissionWhy:
+      "Tailscale está listo, pero aún no deja que Agent Hub lo use. Necesita tu permiso una sola vez.",
+    permissionHelp: "Si alguien te ayuda con el ordenador, enséñale esta página.",
+    operatorOpen: "Abre la aplicación Terminal en este ordenador.",
+    operatorPaste: "Pega esta línea y pulsa Intro:",
+    operatorPassword: "Escribe la contraseña del ordenador y pulsa Intro. No verás nada mientras escribes.",
+    accountOpen: "Abre Tailscale. Su icono está cerca del reloj.",
+    accountOut: "Cierra la sesión ahí. Puede que otra cuenta de este ordenador lo esté usando.",
+    accountIn: "Inicia sesión otra vez desde esta cuenta del ordenador.",
+    permissionDone: "Ya lo he hecho",
+    looking: "Buscando…",
+    "same-install":
+      "Agent Hub aún no encuentra Tailscale. Si todavía se está instalando, espera a que termine. Si el instalador te pide reiniciar el ordenador, hazlo.",
+    "same-start":
+      "Tailscale aún no está en marcha. Ábrelo desde la lista de aplicaciones y espera unos segundos.",
+    "same-sign_in": "Aún no has iniciado sesión en Tailscale. Termina los pasos en su página y vuelve aquí.",
+    "same-https":
+      "Las conexiones seguras siguen desactivadas. En la página de Tailscale, pulsa «Enable HTTPS» y confírmalo.",
+    "same-failed": "Aún no funciona. Sigue los pasos otra vez o reinicia el ordenador.",
+    lookFailed: "Agent Hub no responde ahora. Espera un momento y vuelve a intentarlo.",
     nav: "Otros dispositivos",
     title: "Otros dispositivos",
     loadFailed: "Agent Hub no ha podido leer el estado de Tailscale. Vuelve a intentarlo.",
@@ -103,8 +136,6 @@ export const connectMessages = defineMessages({
     failedText:
       "Tailscale no ha dejado terminar a Agent Hub. Cierra Tailscale, vuelve a abrirlo y pulsa «Volver a intentar».",
     failedDetail: "Lo que ha dicho Tailscale (en inglés)",
-    operatorText:
-      "Abre la aplicación Terminal. Pega esta línea, pulsa Intro y escribe la contraseña del ordenador. Después vuelve a esta página e inténtalo otra vez.",
     retry: "Volver a intentar",
     phoneTitle: "Ahora en tu móvil",
     phoneInstall: "Instala la app de Tailscale desde App Store o Google Play y ábrela.",
@@ -115,9 +146,28 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
-    operatorWhy:
-      "Tailscale encara no deixa que Agent Hub el faci servir. Necessita el teu permís una sola vegada, en aquest ordinador. Si algú t'ajuda amb l'ordinador, ensenya-li aquesta pàgina.",
-    operatorLabel: "Per a Linux: el pas exacte",
+    permissionTitle: "Dona permís a Agent Hub",
+    permissionWhy:
+      "Tailscale està a punt, però encara no deixa que Agent Hub el faci servir. Necessita el teu permís una sola vegada.",
+    permissionHelp: "Si algú t'ajuda amb l'ordinador, ensenya-li aquesta pàgina.",
+    operatorOpen: "Obre l'aplicació Terminal en aquest ordinador.",
+    operatorPaste: "Enganxa aquesta línia i prem Retorn:",
+    operatorPassword: "Escriu la contrasenya de l'ordinador i prem Retorn. No veuràs res mentre escrius.",
+    accountOpen: "Obre Tailscale. La seva icona és a prop del rellotge.",
+    accountOut: "Tanca-hi la sessió. Potser un altre compte d'aquest ordinador el fa servir.",
+    accountIn: "Torna a iniciar sessió des d'aquest compte de l'ordinador.",
+    permissionDone: "Ja ho he fet",
+    looking: "S'està buscant…",
+    "same-install":
+      "Agent Hub encara no troba Tailscale. Si encara s'està instal·lant, espera que acabi. Si l'instal·lador et demana reiniciar l'ordinador, fes-ho.",
+    "same-start":
+      "Tailscale encara no està en marxa. Obre'l des de la llista d'aplicacions i espera uns segons.",
+    "same-sign_in":
+      "Encara no has iniciat sessió a Tailscale. Acaba els passos a la seva pàgina i torna aquí.",
+    "same-https":
+      "Les connexions segures continuen desactivades. A la pàgina de Tailscale, prem «Enable HTTPS» i confirma-ho.",
+    "same-failed": "Encara no funciona. Segueix els passos un altre cop o reinicia l'ordinador.",
+    lookFailed: "Agent Hub no respon ara. Espera un moment i torna-ho a provar.",
     nav: "Altres dispositius",
     title: "Altres dispositius",
     loadFailed: "Agent Hub no ha pogut llegir l'estat de Tailscale. Torna-ho a provar.",
@@ -159,8 +209,6 @@ export const connectMessages = defineMessages({
     failedText:
       "Tailscale no ha deixat acabar Agent Hub. Tanca Tailscale, torna'l a obrir i prem Torna-ho a provar.",
     failedDetail: "El que ha dit Tailscale (en anglès)",
-    operatorText:
-      "Obre l'aplicació Terminal. Enganxa aquesta línia, prem Retorn i escriu la contrasenya de l'ordinador. Després torna a aquesta pàgina i prova-ho un altre cop.",
     retry: "Torna-ho a provar",
     phoneTitle: "Ara al teu mòbil",
     phoneInstall: "Instal·la l'app de Tailscale des de l'App Store o Google Play i obre-la.",

@@ -19,6 +19,13 @@ export function stepNumber(step: RemoteStep): number {
   return order[step];
 }
 
+// What a press on "I did it" shows. "same": Agent Hub looked, and the step is still not done.
+export type Look = "idle" | "looking" | "same" | "failed";
+
+export function lookAfter(before: RemoteStep | undefined, after: RemoteStep): Look {
+  return before === after ? "same" : "idle";
+}
+
 // The page asks Tailscale again on its own only while the person does a step. A failure waits
 // for "Try again", and so does a page that nobody sees.
 export function shouldPoll(step: RemoteStep | undefined, hidden: boolean): boolean {

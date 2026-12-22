@@ -2,6 +2,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    devicesBack: "Other devices",
+    devicesMore: "Connect another device",
     healthTitle: "Your phone cannot connect to this computer",
     healthText: "It worked before. One step is needed on the computer.",
     healthFix: "Fix it",
@@ -52,6 +54,8 @@ export const messages = defineMessages({
     devicesLoadFailed: "The list of devices did not load.",
   },
   es: {
+    devicesBack: "Otros dispositivos",
+    devicesMore: "Conectar otro dispositivo",
     healthTitle: "Tu móvil no se puede conectar a este ordenador",
     healthText: "Antes funcionaba. Falta un paso en el ordenador.",
     healthFix: "Arreglarlo",
@@ -104,6 +108,8 @@ export const messages = defineMessages({
     devicesLoadFailed: "No se ha podido cargar la lista de dispositivos.",
   },
   ca: {
+    devicesBack: "Altres dispositius",
+    devicesMore: "Connecta un altre dispositiu",
     healthTitle: "El teu mòbil no es pot connectar a aquest ordinador",
     healthText: "Abans funcionava. Falta un pas a l'ordinador.",
     healthFix: "Arregla-ho",

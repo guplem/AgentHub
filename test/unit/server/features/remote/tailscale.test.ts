@@ -83,13 +83,17 @@ test("the real client reads a missing program as not installed, and finds the HT
       stdout: "",
       stderr: "Access denied: serve config denied. Use --operator",
     });
-  expect(await realTailscale(denied, () => "tailscale").serve(7460)).toMatchObject({
+  expect(await realTailscale(denied, () => "tailscale", "linux").serve(7460)).toMatchObject({
     ok: false,
     hint: "operator",
   });
-  expect(await realTailscale(denied, () => "tailscale").signIn()).toMatchObject({
+  expect(await realTailscale(denied, () => "tailscale", "linux").signIn()).toMatchObject({
     link: null,
     hint: "operator",
+  });
+  // On Windows and macOS there is no operator: another account of the computer holds Tailscale.
+  expect(await realTailscale(denied, () => "tailscale", "win32").serve(7460)).toMatchObject({
+    hint: "account",
   });
   const vanished: RunCommand = () => Promise.reject(new CommandMissingError("tailscale"));
   expect((await realTailscale(vanished, () => "tailscale").serve(7460)).ok).toBe(false);
