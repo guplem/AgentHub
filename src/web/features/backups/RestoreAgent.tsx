@@ -10,6 +10,7 @@ import { api } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
 import {
@@ -160,6 +161,7 @@ export function RestoreAgent({
 }): ReactNode {
   const t = useT(restoreMessages);
   const tBackups = useT(messages);
+  const noAnswer = useNoAnswer();
   const { language } = usePreferences();
   const ago = useAgo();
   const { view } = useBackups();
@@ -217,7 +219,7 @@ export function RestoreAgent({
     return failed ? (
       <div className="stack" role="alert">
         <StepTitle>{t("lookFailedTitle")}</StepTitle>
-        <p>{t("loadFailed")}</p>
+        <p>{noAnswer}</p>
         <Button variant="primary" icon="refresh" onClick={load}>
           {t("retry")}
         </Button>

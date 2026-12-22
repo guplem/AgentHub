@@ -3,6 +3,7 @@ import type { AgentEntry } from "../../../shared/agents.ts";
 import { useAgentBadge } from "../../app/agents-context.tsx";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { useRouter } from "../../app/router.tsx";
 import { AgentTile, Button, EmptyState, NewAgentTile, Spinner } from "../../app/ui/index.ts";
@@ -47,6 +48,7 @@ function Tile({ entry }: { readonly entry: AgentEntry }): ReactNode {
 // "My agents": a tile for each agent, then a tile to create one and a tile to add a folder.
 export function MyAgents({ state }: { readonly state: AgentsState }): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const { navigate } = useRouter();
   const create = (): void => {
     navigate("/agents/new");
@@ -60,6 +62,7 @@ export function MyAgents({ state }: { readonly state: AgentsState }): ReactNode 
       <EmptyState
         icon="wifi-off"
         title={t("loadError")}
+        text={noAnswer}
         actions={
           <Button variant="secondary" icon="refresh" onClick={state.reload}>
             {t("tryAgain")}

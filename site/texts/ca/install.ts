@@ -2,10 +2,6 @@
 export const install = {
   installTitle: "Instal·la'l en uns 5 minuts",
   installLead: "Només s'ha de fer una vegada. No et cal la contrasenya d'administrador.",
-  soonTitle: "La primera versió surt molt aviat",
-  soonLead: "L'estem enllestint. El dia que estigui a punt, l'instal·laràs des d'aquí.",
-  soonKeep: "Envia't l'enllaç d'aquesta pàgina, per trobar-la després.",
-  soonFollow: "Mira la pàgina pública del projecte",
   installSystem: "El teu ordinador",
   windows: "Windows",
   linux: "Linux",

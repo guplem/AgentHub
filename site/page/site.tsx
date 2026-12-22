@@ -6,8 +6,8 @@ import { texts, type TextKey } from "../texts/index.ts";
 // plain HTML, so no component here may use state or effects.
 export interface Site {
   readonly language: Language;
-  // The version of the latest release, or null before the first one.
-  readonly release: string | null;
+  // The version of the latest release.
+  readonly release: string;
 }
 
 // The names of the languages, each in its own language.

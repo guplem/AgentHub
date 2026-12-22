@@ -54,7 +54,6 @@ export const restoreMessages = defineMessages({
     halfDone: "It is half restored. Try again, or take the files from the folder below.",
     stop: "Stop",
     lookFailedTitle: "This place could not be opened",
-    loadFailed: "This could not be loaded. Check that Agent Hub is running on your computer.",
     "problem-no-internet": "GitHub could not be reached. Check your internet connection and try again.",
     "problem-signed-out": "GitHub asks you to sign in again. Do it in Backups, then try again.",
     leftOut: "Files with passwords and very large files were never on GitHub, so they are not here.",
@@ -118,7 +117,6 @@ export const restoreMessages = defineMessages({
     halfDone: "Se ha quedado a medias. Vuelve a intentarlo, o coge los archivos de la carpeta de abajo.",
     stop: "Parar",
     lookFailedTitle: "No se ha podido abrir este lugar",
-    loadFailed: "No se ha podido cargar. Comprueba que Agent Hub está en marcha en tu ordenador.",
     "problem-no-internet":
       "No se ha podido conectar con GitHub. Comprueba tu conexión a internet y vuelve a intentarlo.",
     "problem-signed-out":
@@ -186,7 +184,6 @@ export const restoreMessages = defineMessages({
     halfDone: "Ha quedat a mitges. Torna-ho a provar, o agafa els fitxers de la carpeta de sota.",
     stop: "Atura",
     lookFailedTitle: "No s'ha pogut obrir aquest lloc",
-    loadFailed: "No s'ha pogut carregar. Comprova que Agent Hub està en marxa al teu ordinador.",
     "problem-no-internet":
       "No s'ha pogut arribar a GitHub. Comprova la connexió a internet i torna-ho a provar.",
     "problem-signed-out":

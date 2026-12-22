@@ -9,23 +9,21 @@ import { languages } from "../../../src/web/app/i18n/define.ts";
 
 const root = join(import.meta.dir, "../../..");
 const folder = mkdtempSync(join(tmpdir(), "agenthub-site-"));
-const soon = join(folder, "soon");
 const ready = join(folder, "ready");
 const page = (site: string, path: string): string => readFileSync(join(site, path), "utf8");
 
 beforeAll(async () => {
-  await Promise.all([buildSite({ out: soon, release: null }), buildSite({ out: ready, release: "0.3.1" })]);
+  await buildSite({ out: ready, release: "0.3.1" });
 });
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 test("every link inside the site leads to a page, a file or a part that exists", () => {
-  expect(brokenLinks(soon)).toEqual([]);
   expect(brokenLinks(ready)).toEqual([]);
 });
 
 test("every link to a file of the repository names a file that exists", () => {
   const start = `${links.repository}/blob/main/`;
-  const files = [...new Set([...outsideAddresses(soon), ...outsideAddresses(ready)])]
+  const files = [...new Set(outsideAddresses(ready))]
     .filter((address) => address.startsWith(start))
     .map((address) => address.slice(start.length));
   expect(files.length).toBeGreaterThan(0);
@@ -43,10 +41,10 @@ for (const language of languages) {
     expect(existsSync(join(ready, `share-${language}.png`))).toBe(true);
   });
 
-  test(`"${language}" shows the install lines only when a release exists`, () => {
+  test(`"${language}" shows the install lines and the version`, () => {
     const line = "releases/latest/download/install.ps1 | iex";
     expect(page(ready, `${language}/index.html`)).toContain(line);
-    expect(page(soon, `${language}/index.html`)).not.toContain("releases/latest/download");
+    expect(page(ready, `${language}/index.html`)).toContain("0.3.1");
   });
 
   test(`"${language}" may load nothing from another site`, () => {
@@ -65,7 +63,7 @@ for (const language of languages) {
 }
 
 test("the root leads to a language, also with no script", () => {
-  const html = page(soon, "index.html");
+  const html = page(ready, "index.html");
   expect(html).toContain('<noscript><meta http-equiv="refresh" content="0;url=en/"/></noscript>');
   for (const language of languages) expect(html).toContain(`href="${language}/"`);
 });

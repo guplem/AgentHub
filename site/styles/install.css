@@ -40,14 +40,14 @@
   margin-top: 20px;
 }
 
-.install__sheet--soon {
+.install__sheet--phone {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 36px 64px;
   align-items: center;
 }
 
-.install__sheet--soon p + p {
+.install__sheet--phone p + p {
   margin-top: 20px;
 }
 
@@ -209,7 +209,7 @@
     margin-inline: calc(var(--gap) * -0.5);
   }
 
-  .install__sheet--soon {
+  .install__sheet--phone {
     grid-template-columns: minmax(0, 1fr);
   }
 

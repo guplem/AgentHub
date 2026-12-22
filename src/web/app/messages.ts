@@ -2,6 +2,9 @@ import { defineMessages } from "./i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    noAnswerHere:
+      "Agent Hub does not answer now. Wait a moment, then try again. If that does not help, restart the computer.",
+    noAnswerAway: "Check that your computer is on, then try again.",
     unreachableTitle: "Your computer cannot be reached",
     unreachableText:
       "Check that it is on and connected to the internet. On a phone, check that the Tailscale app says Connected. This page connects again by itself.",
@@ -23,6 +26,9 @@ export const messages = defineMessages({
     navAlert: "Something needs your attention",
   },
   es: {
+    noAnswerHere:
+      "Agent Hub no responde ahora. Espera un momento y vuelve a intentarlo. Si no funciona, reinicia el ordenador.",
+    noAnswerAway: "Comprueba que tu ordenador está encendido y vuelve a intentarlo.",
     unreachableTitle: "No se puede conectar con tu ordenador",
     unreachableText:
       "Comprueba que está encendido y conectado a internet. En un móvil, comprueba que la app de Tailscale indica «Connected». Esta página se vuelve a conectar sola.",
@@ -44,6 +50,9 @@ export const messages = defineMessages({
     navAlert: "Algo necesita tu atención",
   },
   ca: {
+    noAnswerHere:
+      "Agent Hub no respon ara. Espera un moment i torna-ho a provar. Si no funciona, reinicia l'ordinador.",
+    noAnswerAway: "Comprova que l'ordinador està engegat i torna-ho a provar.",
     unreachableTitle: "No es pot connectar amb el teu ordinador",
     unreachableText:
       "Comprova que està engegat i connectat a internet. En un mòbil, comprova que l'app de Tailscale diu Connected. Aquesta pàgina es torna a connectar sola.",
