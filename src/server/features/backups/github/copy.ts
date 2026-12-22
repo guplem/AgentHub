@@ -5,7 +5,8 @@ import type { Agent } from "../../../../shared/agents.ts";
 import type { SkippedFile } from "../../../../shared/backups.ts";
 import { pickFolder, type CopyRecord } from "../place.ts";
 import { AgentFailure, codeOf, Stopped } from "../problems.ts";
-import { fullPath, isGone, type Scan, type ScannedFile } from "../scan.ts";
+import { isGoneFrom } from "../chats.ts";
+import { fullPath, sourceOf, type Scan, type ScannedFile } from "../scan.ts";
 import { folderNameFor } from "../../agents/index.ts";
 import { Behind, type TreeChange } from "./api.ts";
 import { largestFile } from "./config.ts";
@@ -53,13 +54,14 @@ async function nameOf(
   agent: Agent,
   path: string,
   file: ScannedFile,
+  source: string,
   names: Map<string, string>,
 ): Promise<string> {
   const key = `${agent.id}\0${path}\0${String(file.size)}\0${String(file.mtimeMs)}`;
   const known = names.get(key);
   if (known !== undefined) return known;
   const hash = new Bun.CryptoHasher("sha1").update(`blob ${String(file.size)}\0`);
-  for await (const chunk of createReadStream(fullPath(agent.folder, path))) hash.update(chunk as Uint8Array);
+  for await (const chunk of createReadStream(source)) hash.update(chunk as Uint8Array);
   const name = hash.digest("hex");
   names.set(key, name);
   return name;
@@ -109,7 +111,7 @@ async function planOf(
       const mode =
         process.platform === "win32" ? (before?.mode ?? "100644") : file.mode & 0o111 ? "100755" : "100644";
       try {
-        const name = await nameOf(agent, path, file, options.names);
+        const name = await nameOf(agent, path, file, sourceOf(agent.folder, scan, path), options.names);
         if (before?.sha !== name || before.mode !== mode) changed.push({ path, mode, name });
         keep.add(path);
       } catch (error) {
@@ -132,7 +134,7 @@ async function planOf(
     const left = skipped.find((file) => file.path === path);
     if (stays || waits || left?.reason === "busy") continue;
     const renamed = !scan.files.has(path) && keptNames.has(path.toLowerCase());
-    if (keep.has(path) || left !== undefined || renamed || (await isGone(agent.folder, path)))
+    if (keep.has(path) || left !== undefined || renamed || (await isGoneFrom(agent.folder, scan, path)))
       removed.push(at);
   }
   if (old !== undefined && old.folder !== folder) removed.push(recordPath(old.folder));
@@ -201,7 +203,7 @@ async function copyOnce(
     const at = `${folder}/${path}`;
     if (have.has(name) || remote.sent.has(name)) batch.push({ path: at, mode, sha: name });
     else {
-      const content = await readFile(fullPath(agent.folder, path)).catch(() => null);
+      const content = await readFile(sourceOf(agent.folder, scan, path)).catch(() => null);
       const steady = content !== null && blobName(content) === name;
       // It changed since the scan. The next pass takes it.
       if (!steady) skipped.push({ path, reason: "busy" });

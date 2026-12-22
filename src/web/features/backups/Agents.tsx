@@ -6,6 +6,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Choice, Toggle, useToast } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { githubMessages } from "./github-messages.ts";
+import { fileLabel } from "./words.ts";
 import { messages } from "./messages.ts";
 
 // Files with passwords stay here on purpose, which is not the same as "not yet".
@@ -51,7 +52,9 @@ function AgentRow({
             <summary>{t(skippedKey(agent.skipped), { count: agent.skipped.length })}</summary>
             <ul>
               {agent.skipped.map((file) => (
-                <li key={file.path}>{t(`skipped-${file.reason}`, { path: file.path })}</li>
+                <li key={file.path}>
+                  {t(`skipped-${file.reason}`, { path: fileLabel(file.path, t("aChat")) })}
+                </li>
               ))}
             </ul>
           </details>

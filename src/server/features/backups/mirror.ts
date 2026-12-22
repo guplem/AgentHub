@@ -6,7 +6,8 @@ import { join } from "node:path";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import { busyCodes, renameRetrying } from "../../state/files.ts";
 import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
-import { fullPath, isGone, scanFolder, type Scan, type ScannedFile } from "./scan.ts";
+import { fullPath, scanFolder, sourceOf, type Scan, type ScannedFile } from "./scan.ts";
+import { isGoneFrom } from "./chats.ts";
 
 export interface MirrorOptions {
   // Where a file is written before it takes its place. Must be on the disk of the target.
@@ -126,13 +127,12 @@ async function takesFiles(folder: string): Promise<boolean> {
 }
 
 async function copyOne(
-  source: string,
+  from: string,
   target: string,
   path: string,
   firstCopy: boolean,
   options: MirrorOptions,
 ): Promise<Copied> {
-  const from = fullPath(source, path);
   const to = fullPath(target, path);
   const temporary = fullPath(join(options.work, crypto.randomUUID()));
   try {
@@ -208,7 +208,7 @@ async function removeLeftovers(
     if (want.files.has(path) || unreadHolds(path) || skippedSizes.has(file.size)) continue;
     if (await renamed(path)) continue;
     // The list may be older than the disk, or have holes. Look once more before removing a copy.
-    if (!(await isGone(source, path))) continue;
+    if (!(await isGoneFrom(source, want, path))) continue;
     try {
       await removeAny(fullPath(target, path));
       removed += 1;
@@ -267,7 +267,8 @@ export async function mirror(
     for (const [path] of changed) {
       if (options.signal?.aborted === true) throw new Stopped();
       if (have.folders.has(path)) await removeAny(fullPath(target, path));
-      const one = (): Promise<Copied> => copyOne(source, target, path, !have.files.has(path), options);
+      const one = (): Promise<Copied> =>
+        copyOne(sourceOf(source, want, path), target, path, !have.files.has(path), options);
       const outcome = await one().catch(async (error: unknown) => {
         if (!fullCodes.has(codeOf(error)) || room.freed) throw error;
         // The copies of files that the person removed may take the room that the new ones need.
@@ -280,7 +281,7 @@ export async function mirror(
       if (outcome === "copied") copied += 1;
       else if (outcome === "gone") {
         // A source that went away as a whole throws here. It must not look like removed files.
-        if (!(await isGone(source, path))) skipped.push({ path, reason: "busy" });
+        if (!(await isGoneFrom(source, want, path))) skipped.push({ path, reason: "busy" });
       } else skipped.push({ path, reason: outcome === "torn" ? "busy" : outcome });
       done += 1;
       options.onProgress?.(done, changed.length);
