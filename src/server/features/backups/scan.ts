@@ -21,6 +21,8 @@ export interface Scan {
   readonly away: readonly string[];
   // Files that a copy takes from another place on this computer: their real paths, by path in the copy.
   readonly elsewhere?: ReadonlyMap<string, string>;
+  // Of those, the ones that may leave the copy.
+  readonly dropped?: ReadonlySet<string>;
 }
 
 // Where the file of a scan of `root` really is.

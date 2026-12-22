@@ -14,11 +14,11 @@ import type {
   TurnFailure,
 } from "../../../shared/chats.ts";
 import type { JsonStore } from "../../state/store.ts";
-import { holdChats, isHeld, type HeldChats } from "./archive.ts";
+import { chatAtStart, holdChats, type ChatsTarget, type HeldChats } from "./archive.ts";
 import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { promptOf, titleOf } from "./prompt.ts";
-import { newTurn, readPatiently, recoverChat } from "./recover.ts";
+import { newTurn, readPatiently } from "./recover.ts";
 import { RunningTurn, type TurnResult } from "./turn.ts";
 
 interface LiveChat {
@@ -123,6 +123,7 @@ export class ChatManager {
     // The read waits for the writes that are on their way, so none brings the file back.
     await live.file.read();
     await this.deps.files.remove(id);
+    await this.deps.deleted(id);
   }
 
   // The list of agents changed. The chats of a removed agent stop and leave the list; they come
@@ -146,24 +147,26 @@ export class ChatManager {
     }
   }
 
-  // The chats of an agent, by id.
-  async idsOf(agentId: string): Promise<string[]> {
-    await this.ready;
-    return [...this.summaries.values()].filter((each) => each.agentId === agentId).map(({ id }) => id);
-  }
-
   // Keeps chats of a backup, hidden until `show` (`archive.ts`).
-  async hold(chats: readonly Chat[], over: string | null): Promise<HeldChats> {
+  async hold(chats: readonly Chat[], target: ChatsTarget): Promise<HeldChats> {
     await this.ready;
-    return holdChats(chats, over, {
-      ownerOf: (id) => this.summaries.get(id)?.agentId ?? null,
-      open: (id) => this.deps.files.open(id),
-      remove: (id) => this.deps.files.remove(id),
+    return holdChats(chats, target, {
+      isThere: (id) => {
+        const here = this.summaries.get(id);
+        if (here === undefined) return false;
+        if (this.agentsById.has(here.agentId)) return here.agentId === target.agentId;
+        // The chats of an agent that the person removed come back by themselves with its folder.
+        return this.deps.sameFolder(here.folder, target.folder);
+      },
+      taken: new Set([...(await this.deps.files.ids()), ...this.summaries.keys()]),
+      files: this.deps.files,
       now: this.at(),
       newId: this.deps.newId,
-      show: (chat, agent) => {
+      show: (chat, file, agent) => {
         // The news of a new agent may still be on its way here.
         if (!this.agentsById.has(agent.id)) this.agentsById.set(agent.id, agent);
+        const live: LiveChat = { chat, file, turn: null, removed: false, saveTimer: null };
+        this.live.set(chat.id, Promise.resolve(live));
         const summary = summaryOf(chat);
         this.summaries.set(chat.id, { ...summary, folder: chat.folder });
         this.deps.publish.listed(summary);
@@ -193,15 +196,10 @@ export class ChatManager {
       const file = this.deps.files.open(id);
       const chat = await readPatiently(file);
       if (chat === null) continue;
-      // A restore broke off before these showed.
-      if (isHeld(chat)) {
+      const current = chatAtStart(chat, agents, this.deps.sameFolder, this.at(), this.deps.newId);
+      if (current === null) {
         await this.deps.files.remove(id).catch(() => undefined);
         continue;
-      }
-      let current = recoverChat(chat, this.at(), this.deps.newId) ?? chat;
-      if (!this.agentsById.has(current.agentId)) {
-        const heir = agents.find((agent) => this.deps.sameFolder(agent.folder, current.folder));
-        if (heir !== undefined) current = { ...current, agentId: heir.id };
       }
       if (current !== chat) await file.write(current).catch(() => undefined);
       this.summaries.set(id, { ...summaryOf(current), folder: current.folder });

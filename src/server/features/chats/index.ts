@@ -25,6 +25,7 @@ import { agentsOf, samePath } from "../agents/index.ts";
 import { approvalGate, defaultEngine, recheckEngines } from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
 import type { ChatArchive } from "./archive.ts";
+import { CopyFiles } from "./copies.ts";
 import type { ChatLimits } from "./deps.ts";
 import { demoChats } from "./demo.ts";
 import { chatError } from "./errors.ts";
@@ -44,6 +45,7 @@ const limits: ChatLimits = {
 
 interface Running {
   readonly chats: ChatManager;
+  readonly copies: CopyFiles;
   readonly undo: () => void;
 }
 const running = new WeakMap<Services, Running>();
@@ -54,18 +56,35 @@ function chatsOf(services: Services): ChatManager {
   return found.chats;
 }
 
-export type { ChatArchive, HeldChats } from "./archive.ts";
+export type { ChatArchive, ChatsTarget, HeldChats } from "./archive.ts";
 
 // The chats for a backup and a restore. Null while the chats do not run.
 export function chatArchive(services: Services): ChatArchive | null {
-  const chats = running.get(services)?.chats;
-  if (chats === undefined) return null;
+  const found = running.get(services);
+  if (found === undefined) return null;
+  const { chats, copies } = found;
   return {
-    files: async (agentId) =>
-      (await chats.idsOf(agentId)).map((id) => ({ id, path: services.paths.stateFile(`chats/${id}`) })),
-    hold: (found, over) => chats.hold(found, over),
+    copies: async (agentId) => ({
+      files: await copies.of(
+        (await chats.list()).chats
+          .filter((chat) => chat.agentId === agentId)
+          .map(({ id, state }) => ({
+            id,
+            path: services.paths.stateFile(`chats/${id}`),
+            working: state === "working" || state === "needs-you",
+          })),
+      ),
+      deleted: new Set((await deletedOf(services).read()).ids),
+    }),
+    hold: (chatsOfBackup, target) => chats.hold(chatsOfBackup, target),
   };
 }
+
+const Deleted = z.object({ ids: z.array(z.string()) });
+const mostDeleted = 5_000;
+// The chats that the person deleted, the newest last.
+const deletedOf = (services: Services): JsonStore<z.infer<typeof Deleted>> =>
+  services.store("chats.deleted", Deleted, () => ({ ids: [] }));
 
 const waiting = new WeakMap<Services, Set<() => void>>();
 
@@ -102,7 +121,7 @@ function environmentOf(services: Services): Record<string, string> {
 const fileOf = (services: Services, id: string): JsonStore<Chat | null> =>
   services.store(`chats/${id}`, Chat.nullable(), () => null);
 
-function createChats(services: Services): ChatManager {
+function createChats(services: Services, copies: CopyFiles): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
   const gate = approvalGate(services);
@@ -119,6 +138,10 @@ function createChats(services: Services): ChatManager {
       },
       open: (id) => fileOf(services, id),
       remove: (id) => rm(services.paths.stateFile(`chats/${id}`), { force: true }),
+    },
+    deleted: async (id) => {
+      await copies.remove(id);
+      await deletedOf(services).update(({ ids }) => ({ ids: [...ids, id].slice(-mostDeleted) }));
     },
     agents: () => agents.list(),
     sameFolder: samePath,
@@ -177,12 +200,13 @@ export const feature: ServerFeature = {
       await fileOf(services, chat.id).write(chat);
   },
   start: (services) => {
-    const chats = createChats(services);
+    const copies = new CopyFiles(join(services.paths.state, "chat-copies"));
+    const chats = createChats(services, copies);
     const undo = services.bus.subscribe((envelope) => {
       const changed = readEvent(agentsChanged, envelope);
       if (changed !== null) void chats.agentsChanged(changed.agents.map((entry) => entry.agent));
     });
-    running.set(services, { chats, undo });
+    running.set(services, { chats, copies, undo });
     for (const listener of waiting.get(services) ?? []) listener();
     waiting.delete(services);
   },

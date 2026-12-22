@@ -66,6 +66,7 @@ export const messages = defineMessages({
 
     agents: "What to copy",
     general: "Copy my agents automatically",
+    aChat: "One of your chats",
     generalText: "A few seconds after each change, and once a day a copy that is kept.",
     agentCopied: "Last copy: {when}",
     agentNever: "No copy yet",
@@ -155,6 +156,7 @@ export const messages = defineMessages({
 
     agents: "Qué se copia",
     general: "Copiar mis agentes automáticamente",
+    aChat: "Uno de tus chats",
     generalText: "Unos segundos después de cada cambio, y una vez al día una copia que se guarda.",
     agentCopied: "Última copia: {when}",
     agentNever: "Aún sin copia",
@@ -244,6 +246,7 @@ export const messages = defineMessages({
 
     agents: "Què es copia",
     general: "Copia els meus agents automàticament",
+    aChat: "Un dels teus xats",
     generalText: "Uns segons després de cada canvi, i un cop al dia una còpia que es conserva.",
     agentCopied: "Última còpia: {when}",
     agentNever: "Encara sense còpia",

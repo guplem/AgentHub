@@ -115,6 +115,7 @@ function build(home: string, over: Partial<ChatDeps>): Harness {
   };
   const chats = new ChatManager({
     files,
+    deleted: () => Promise.resolve(),
     agents: () => Promise.resolve([agent]),
     sameFolder: (a, b) => a === b,
     folderExists: () => Promise.resolve(true),

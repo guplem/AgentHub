@@ -14,7 +14,7 @@ import { dayText, goBack, noChoices, restoreBody, stepCount, stepOf } from "./re
 import { restoreMessages } from "./restore-messages.ts";
 import { AgentStep, CopyStep, LoadFailed, WhereStep } from "./RestoreSteps.tsx";
 import { ToStep } from "./RestoreTo.tsx";
-import { errorKey } from "./words.ts";
+import { errorKey, fileLabel } from "./words.ts";
 
 const stepTitles = { where: "stepWhere", agent: "stepAgent", copy: "stepCopy", to: "stepTo" } as const;
 
@@ -84,7 +84,7 @@ function Outcome({
           <p>{t("doneSkipped")}</p>
           <ul className="backups-files">
             {status.skipped.slice(0, 20).map((path) => (
-              <li key={path}>{path}</li>
+              <li key={path}>{fileLabel(path, t("aChat"))}</li>
             ))}
           </ul>
         </div>

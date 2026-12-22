@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fakeOf } from "../../../../../src/server/features/backups/github/index.ts";
 import { dayOf } from "../../../../../src/server/features/backups/place.ts";
@@ -54,9 +54,9 @@ const current = (ids: readonly string[]): Promise<unknown> =>
     )
       return false;
     for (const id of ids) {
-      const text = await readFile(join(live(), `${id}.json`), "utf8").catch(() => "");
-      const now = await readFile(join(root, "home", "state", "chats", `${id}.json`), "utf8").catch(() => "");
-      if (text === "" || text !== now) return false;
+      const text = await readFile(join(live(), `${id}.json`), "utf8").catch(() => "null");
+      const copy = JSON.parse(text) as Chat | null;
+      if (JSON.stringify(copy?.turns) !== JSON.stringify((await chat(id)).turns)) return false;
     }
     return true;
   });
@@ -220,4 +220,80 @@ test("GitHub holds the chats too, and gives them back", async () => {
   expect(texts(await chat(mine.id))).toEqual(["Un ejercicio de fracciones"]);
   await hub.call("DELETE", `/api/chats/${id}`);
   await hub.until(() => !(at in saved()));
+});
+
+test("a chat whose file was lost keeps its copy, until the person deletes a chat", async () => {
+  const agent = await hub.addAgent("Clase");
+  const lost = await talk(agent, "Se pierde");
+  const broken = await talk(agent, "Se rompe");
+  await hub.addPlace();
+  await current([lost, broken]);
+  await hub.app.stop();
+  await rm(join(root, "home", "state", "chats", `${lost}.json`));
+  await writeFile(join(root, "home", "state", "chats", `${broken}.json`), "half a ch");
+  hub = await startHub(root, {}, [chats]);
+  const third = await talk(agent, "Otra");
+  await hub.until(async () => (await copied()).length === 3);
+  await hub.call("DELETE", `/api/chats/${third}`);
+  await hub.until(async () => (await copied()).length === 2);
+  expect(await copied()).toEqual([lost, broken].map((id) => `${id}.json`).sort());
+  // A restore over the agent brings both back.
+  await hub.call("PATCH", "/api/backups", { enabled: false });
+  expect((await restore({ key: "Clase", to: { kind: "over", agentId: agent.id } })).state).toBe("done");
+  expect((await list()).flatMap((each) => [each.title]).sort()).toEqual(["Se pierde", "Se rompe"]);
+});
+
+test("reading a chat makes no new copy", async () => {
+  const agent = await hub.addAgent("Clase");
+  const id = await talk(agent, "Hola");
+  await hub.addPlace();
+  await current([id]);
+  const before = await stat(join(live(), `${id}.json`));
+  await hub.call("POST", `/api/chats/${id}/seen`, { news: 1 });
+  expect((await chat(id)).seen).toBe(1);
+  await hub.call("POST", "/api/backups/now", {});
+  await hub.until((view) => view.state === "safe");
+  await Bun.sleep(200);
+  expect((await stat(join(live(), `${id}.json`))).mtimeMs).toBe(before.mtimeMs);
+});
+
+test("restoring twice, or an agent that was removed, never brings a chat twice", async () => {
+  const agent = await hub.addAgent("Clase");
+  const other = await hub.addAgent("Otro");
+  const id = await talk(agent, "Hola");
+  await hub.addPlace();
+  await current([id]);
+  await hub.call("PATCH", "/api/backups", { enabled: false });
+  for (const _ of [1, 2]) await restore({ key: "Clase", to: { kind: "over", agentId: other.id } });
+  expect((await list()).filter((each) => each.agentId === other.id)).toHaveLength(1);
+  // The person takes the agent off the list, removes its folder, and restores it in the same place.
+  const parent = join(root, "same place");
+  const first = await restore({ key: "Clase", to: { kind: "new", parent } });
+  await hub.call("DELETE", `/api/agents/${first.agentId!}`);
+  await rm(join(parent, "Clase"), { recursive: true });
+  const again = await restore({ key: "Clase", to: { kind: "new", parent } });
+  expect((await list()).filter((each) => each.agentId === again.agentId)).toHaveLength(1);
+});
+
+test("a power cut before the chats show: the next start shows them, or removes them", async () => {
+  const agent = await hub.addAgent("Clase");
+  const id = await talk(agent, "Hola");
+  await hub.app.stop();
+  const folder = join(root, "home", "state", "chats");
+  const kept = JSON.parse(await readFile(join(folder, `${id}.json`), "utf8")) as Chat;
+  const held = (name: string, where: string): Promise<void> =>
+    writeFile(
+      join(folder, `${name}.json`),
+      JSON.stringify({ ...kept, id: name, agentId: "", folder: `restoring:${where}` }),
+    );
+  await held("shown000", agent.folder);
+  await held("gone0000", join(root, "never made"));
+  hub = await startHub(root, {}, [chats]);
+  expect((await list()).map((each) => [each.id, each.agentId]).sort()).toEqual(
+    [
+      ["shown000", agent.id],
+      [id, agent.id],
+    ].sort(),
+  );
+  expect(await readdir(folder)).not.toContain("gone0000.json");
 });

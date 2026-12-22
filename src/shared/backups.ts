@@ -117,6 +117,9 @@ export type BackupError = (typeof backupErrors)[number];
 
 export const backupsChanged = defineEvent("backups.changed", BackupsView);
 
+// The chats of an agent in its copy, beside its files. The page names one of them "a chat".
+export const chatsFolder = ".agent-hub-chats";
+
 // Bringing an agent back.
 
 // Where the copies are. The path is the folder that the person picked, or the backup folder itself.

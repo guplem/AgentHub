@@ -22,6 +22,8 @@ export interface ChatDeps {
     readonly open: (id: string) => JsonStore<Chat | null>;
     readonly remove: (id: string) => Promise<void>;
   };
+  // The person deleted a chat, so it goes from the backups too.
+  readonly deleted: (id: string) => Promise<void>;
   readonly agents: () => Promise<readonly Agent[]>;
   readonly sameFolder: (a: string, b: string) => boolean;
   readonly folderExists: (folder: string) => Promise<boolean>;
