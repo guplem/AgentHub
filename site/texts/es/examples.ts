@@ -1,11 +1,11 @@
 // The examples that a visitor picks. Every name and number is invented. Never a medical diagnosis.
 export const examples = {
   examplesTitle: "¿Cuál crearías primero?",
-  examplesLead: "Abre una carpeta. Los nombres y los números son inventados.",
+  examplesLead: "Abre una carpeta y mira qué hace cada ayudante. Los nombres y los números son inventados.",
   examplesYou: "Tú",
   examplesLeaves: "Lo que te deja",
   examplesRemembers: "Se acuerda de esto",
-  examplesOwn: "¿No está el tuyo? Crea un agente para cualquier cosa que hagas una y otra vez.",
+  examplesOwn: "¿No está el tuyo? Crea un ayudante para cualquier cosa que hagas una y otra vez.",
 
   teacherTab: "Docente",
   teacherName: "Ayudante de clase",

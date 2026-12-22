@@ -10,22 +10,19 @@ import { languageNames, Logo, SiteProvider } from "./site.tsx";
 
 const locales: Readonly<Record<Language, string>> = { en: "en_US", es: "es_ES", ca: "ca_ES" };
 
-// Tells the styles that a script runs, before the first paint. Without it, the page stays whole and still.
-const markScript = 'document.documentElement.classList.add("js")';
-
 // Leads to the first language of the browser that the site speaks. Nothing is stored.
 const pickScript = `(function(){var l=navigator.languages||[navigator.language||""],k=${JSON.stringify(languages)},r="en";for(var i=0;i<l.length;i++){var p=String(l[i]).toLowerCase().split("-")[0];if(k.indexOf(p)>=0){r=p;break}}location.replace(r+"/"+location.search+location.hash)})()`;
 
 const hashOf = (script: string): string => `'sha256-${createHash("sha256").update(script).digest("base64")}'`;
 
 // The browser itself refuses anything from another site: no fonts, no statistics, no pictures.
-function policy(inlineScript: string): string {
+function policy(inlineScript: string | undefined): string {
   return [
     "default-src 'none'",
     "img-src 'self' data:",
     "font-src 'self'",
     "style-src 'unsafe-inline'",
-    `script-src 'self' ${hashOf(inlineScript)}`,
+    `script-src 'self'${inlineScript === undefined ? "" : ` ${hashOf(inlineScript)}`}`,
     "base-uri 'none'",
     "form-action 'none'",
   ].join("; ");
@@ -46,7 +43,7 @@ function Head({
   readonly up: string;
   readonly path: string;
   readonly title: string;
-  readonly script: string;
+  readonly script?: string;
   readonly assets: Assets;
 }): ReactNode {
   const { metaDescription, shareAlt } = texts[language];
@@ -89,7 +86,7 @@ function Head({
       <style
         dangerouslySetInnerHTML={{ __html: `${fontFace(`${up}assets/${assets.font.name}`)}${assets.css}` }}
       />
-      <script dangerouslySetInnerHTML={{ __html: script }} />
+      {script !== undefined && <script dangerouslySetInnerHTML={{ __html: script }} />}
     </head>
   );
 }
@@ -111,7 +108,6 @@ export function renderLanguagePage({ language, release, assets }: LanguagePage):
         up="../"
         path={`${language}/`}
         title={texts[language].metaTitle}
-        script={markScript}
         assets={assets}
       />
       <body>

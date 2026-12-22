@@ -14,6 +14,7 @@ const tutorial = {
 export const links = {
   repository,
   issues: `${repository}/issues/new`,
+  maker: "https://triunitystudios.com/",
   license: `${repository}/blob/main/LICENSE`,
   installGuide: (language: Language): string => `${repository}/blob/main/docs/install/${language}.md`,
   // The tutorial has no Catalan version, so Catalan leads to the Spanish one.

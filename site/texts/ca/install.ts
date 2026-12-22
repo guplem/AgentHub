@@ -4,8 +4,8 @@ export const install = {
   installLead: "Només s'ha de fer una vegada. No et cal la contrasenya d'administrador.",
   soonTitle: "La primera versió surt molt aviat",
   soonLead: "L'estem enllestint. El dia que estigui a punt, l'instal·laràs des d'aquí.",
-  soonKeep: "Guarda l'enllaç d'aquesta pàgina i torna-hi d'aquí a uns dies.",
-  soonFollow: "Mira com avança a GitHub",
+  soonKeep: "Envia't l'enllaç d'aquesta pàgina, per trobar-la després.",
+  soonFollow: "Mira la pàgina pública del projecte",
   installSystem: "El teu ordinador",
   windows: "Windows",
   linux: "Linux",
@@ -31,18 +31,18 @@ export const install = {
   copy: "Copia",
   copyLine: "Copia la línia",
   copied: "Copiat",
-  copyFailed: "Selecciona-la i copia-la a mà",
-  whyLine: "Per què una línia i no un botó?",
+  copyFailed: "Prem ara Ctrl i C",
+  whyLine: "Una línia estranya? Fas bé de dubtar",
   whyLineText:
-    "La línia baixa Agent Hub de la seva pàgina pública, comprova que ha arribat sencer i l'engega. Pots llegir tot el que fa.",
-  whyLineLink: "Llegeix què fa la línia",
+    "No enganxis mai una línia que t'enviï algú que no coneixes. Aquesta ve de la pàgina pública d'Agent Hub. Baixa el programa, comprova que ha arribat sencer, l'engega i fa que s'obri amb l'ordinador. Si no ho veus clar, ensenya-la abans a algú que hi entengui.",
+  whyLineLink: "Tot el que fa la línia",
   warn: "I si Windows mostra un avís?",
   warnText:
     "Normalment no en mostra cap. Si te'n surt un, prem «Més informació» i després «Executa igualment». Pot ser que l'antivirus es miri el programa nou durant un minut: espera que acabi.",
   needs: "Què necessito?",
   needsText:
-    "Un ordinador amb Windows 10 o 11 de 64 bits, com gairebé tots els dels últims deu anys, i internet.",
-  linuxNeedsText: "Un ordinador de 64 bits amb Linux (Intel, AMD o ARM) i internet.",
+    "Un ordinador amb Windows 10 o 11 de 64 bits, com gairebé tots els dels últims deu anys, internet i un compte d'una IA.",
+  linuxNeedsText: "Un ordinador de 64 bits amb Linux (Intel, AMD o ARM), internet i un compte d'una IA.",
   remove: "Com el trec?",
   removeText:
     "Obre la mateixa finestra i enganxa-hi aquesta línia. Pregunta abans d'esborrar res, i les carpetes dels teus agents es queden sempre.",
@@ -52,7 +52,7 @@ export const install = {
   macTitle: "Per a Mac, encara no",
   macText:
     "El volem portar al Mac, però encara no està a punt. Avui et cal un ordinador amb Windows o Linux.",
-  phoneHereTitle: "Ets en un mòbil",
+  phoneHereTitle: "Fas servir un mòbil",
   phoneHereText:
     "Agent Hub s'instal·la en un ordinador, i després també el fas servir des del mòbil. Envia't aquesta pàgina i obre-la a l'ordinador.",
   share: "Envia aquesta pàgina",

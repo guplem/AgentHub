@@ -11,8 +11,8 @@ export function Header(): ReactNode {
         <span>Agent Hub</span>
       </a>
       <nav className="header__nav" aria-label={t("menu")}>
-        <a href="#agent">{t("navAgent")}</a>
         <a href="#examples">{t("navExamples")}</a>
+        <a href="#agent">{t("navAgent")}</a>
         <a href="#trust">{t("navTrust")}</a>
         <a href="#install">{t("navInstall")}</a>
       </nav>

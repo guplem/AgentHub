@@ -4,43 +4,43 @@
  */
 
 /* The tabs of the examples and of the systems. All folders share one place, so the page never jumps. */
-.js .folders__stack {
+.has-tabs .folders__stack {
   gap: 0;
 }
 
-.js .folder {
+.has-tabs .folder {
   grid-area: 1 / 1;
 }
 
-.js .folder.is-away {
+.has-tabs .folder.is-away {
   visibility: hidden;
 }
 
-.js .install__sheet.is-away {
+.has-tabs .install__sheet.is-away {
   display: none;
 }
 
-.js .install__sheet + .install__sheet {
+.has-tabs .install__sheet + .install__sheet {
   margin-top: 0;
 }
 
 @media (min-width: 900px) {
-  .js .tab {
+  .has-tabs .tab {
     transform: translateY(8px);
     transition: transform 0.25s var(--glide);
   }
 
-  .js .tab:hover {
+  .has-tabs .tab:hover {
     transform: translateY(3px);
   }
 
-  .js .tab[aria-selected="true"] {
+  .has-tabs .tab[aria-selected="true"] {
     transform: none;
   }
 }
 
 @media (max-width: 899px) {
-  .js .tab[aria-selected="true"] {
+  .has-tabs .tab[aria-selected="true"] {
     background: var(--tint-ink);
     color: var(--surface);
   }
@@ -67,7 +67,7 @@
   }
 
   .scene.is-ready .scene__paper {
-    transform: translate(26%, -46%) rotate(5deg) scale(0.55);
+    transform: translate(22%, -42%) rotate(5deg) scale(0.55);
   }
 
   .scene.is-ready [data-at].is-in {
@@ -102,27 +102,27 @@
   }
 
   /* The open folder: the talk comes line by line, and then the paper and the note land. */
-  .js .folder.is-shown .bubble {
+  .has-tabs .folder.is-shown .bubble {
     animation: rise 0.45s var(--glide) backwards;
   }
 
-  .js .folder.is-shown .bubble:nth-of-type(2) {
+  .has-tabs .folder.is-shown .bubble:nth-of-type(2) {
     animation-delay: 0.18s;
   }
 
-  .js .folder.is-shown .bubble:nth-of-type(3) {
+  .has-tabs .folder.is-shown .bubble:nth-of-type(3) {
     animation-delay: 0.36s;
   }
 
-  .js .folder.is-shown .bubble:nth-of-type(4) {
+  .has-tabs .folder.is-shown .bubble:nth-of-type(4) {
     animation-delay: 0.54s;
   }
 
-  .js .folder.is-shown .paper {
+  .has-tabs .folder.is-shown .paper {
     animation: land 0.7s var(--glide) 0.3s backwards;
   }
 
-  .js .folder.is-shown .note {
+  .has-tabs .folder.is-shown .note {
     animation: stick 0.5s var(--glide) 0.75s backwards;
   }
 

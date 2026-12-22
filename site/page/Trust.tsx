@@ -53,7 +53,9 @@ export function Trust(): ReactNode {
               </li>
             ))}
           </ul>
-          <p className="honest__maker">{t("maker")}</p>
+          <p className="honest__maker">
+            {t("maker")} <Outside href={links.maker}>{t("makerLink")}</Outside>
+          </p>
         </div>
       </div>
     </section>
@@ -83,9 +85,13 @@ function AskFirst(): ReactNode {
             </button>
           </p>
         </div>
-        <div className="ask__done" data-ask-part="done" aria-live="polite" hidden>
-          <p data-said="yes">{t("askYesDone")}</p>
-          <p data-said="no">{t("askNoDone")}</p>
+        <div className="ask__done" data-ask-part="done" hidden>
+          <p id="ask-yes" data-said="yes">
+            {t("askYesDone")}
+          </p>
+          <p id="ask-no" data-said="no">
+            {t("askNoDone")}
+          </p>
           <button className="link" type="button" data-answer="again">
             {t("askAgain")}
           </button>

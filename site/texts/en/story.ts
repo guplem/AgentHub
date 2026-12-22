@@ -20,7 +20,8 @@ export const story = {
   heroInstall: "Install it, free",
   heroSoon: "Coming very soon",
   heroExamples: "See what they do",
-  heroNote: "Free. For Windows and Linux. No need to know about computers.",
+  heroNote:
+    "For Windows and Linux. The program is free. The AI is separate, and you can start without paying.",
 
   sceneLabel:
     "An example: a teacher asks for an exercise from the phone, and the computer at home makes the worksheet.",
@@ -43,7 +44,7 @@ export const story = {
 
   agentTitle: "Each helper lives in a folder",
   agentLead:
-    "A normal AI chat forgets, and you explain it all again. Our helpers write things down, in a folder on your computer. We call them agents.",
+    "In a normal AI chat, you often have to explain it all again. Our helpers write things down, in a folder on your computer. We call them agents.",
   agentBrain: "The brain",
   agentBrainText: "An AI that you choose, such as Claude or ChatGPT.",
   agentFolder: "The folder",
@@ -53,7 +54,7 @@ export const story = {
   agentSkills: "The skills",
   agentSkillsText: "How you like each thing done, step by step.",
   agentResults: "The results",
-  agentResultsText: "What it makes for you, ready to print or send.",
+  agentResultsText: "What it makes for you, in files that you can open, print and send.",
   slipMemory1: "Class 4B: 23 pupils",
   slipMemory2: "Short instructions",
   slipSkills1: "Prepare an exam",
@@ -67,7 +68,8 @@ export const story = {
   phonePrivate: "private",
   phonePhone: "Your phone, anywhere",
   phoneNeed1: "The computer must be on and connected to the internet.",
-  phoneNeed2: "You install one more app, Tailscale, on both. Agent Hub guides you step by step.",
+  phoneNeed2:
+    "You install one more app, Tailscale, on both, and you make an account there. Agent Hub guides you step by step.",
   phoneNeed3: "If you want, the phone tells you when an answer is ready.",
   phoneNotice: "Your worksheet is ready",
 };

@@ -20,7 +20,7 @@ export const story = {
   heroInstall: "Instalar gratis",
   heroSoon: "Llega muy pronto",
   heroExamples: "Ver lo que hacen",
-  heroNote: "Gratis. Para Windows y Linux. No hace falta saber de informática.",
+  heroNote: "Para Windows y Linux. El programa es gratis. La IA va aparte, y puedes empezar sin pagar.",
 
   sceneLabel:
     "Un ejemplo: una profesora pide un ejercicio desde el móvil, y el ordenador de casa prepara la ficha.",
@@ -43,7 +43,7 @@ export const story = {
 
   agentTitle: "Cada ayudante vive en una carpeta",
   agentLead:
-    "Un chat de IA normal se olvida, y tienes que explicárselo todo otra vez. Nuestros ayudantes lo apuntan en una carpeta de tu ordenador. Los llamamos agentes.",
+    "En un chat de IA normal, muchas veces tienes que explicarlo todo otra vez. Nuestros ayudantes lo apuntan en una carpeta de tu ordenador. Los llamamos agentes.",
   agentBrain: "El cerebro",
   agentBrainText: "La IA que tú elijas, como Claude o ChatGPT.",
   agentFolder: "La carpeta",
@@ -53,7 +53,7 @@ export const story = {
   agentSkills: "Las habilidades",
   agentSkillsText: "Cómo te gusta cada cosa, paso a paso.",
   agentResults: "Los resultados",
-  agentResultsText: "Lo que hace para ti, listo para imprimir o enviar.",
+  agentResultsText: "Lo que hace para ti, en archivos que puedes abrir, imprimir y enviar.",
   slipMemory1: "4.º B: 23 alumnos",
   slipMemory2: "Instrucciones cortas",
   slipSkills1: "Preparar un examen",
@@ -67,7 +67,8 @@ export const story = {
   phonePrivate: "privada",
   phonePhone: "Tu móvil, donde estés",
   phoneNeed1: "El ordenador tiene que estar encendido y conectado a internet.",
-  phoneNeed2: "Instalas una aplicación más, Tailscale, en los dos. Agent Hub te guía paso a paso.",
+  phoneNeed2:
+    "Instalas una aplicación más, Tailscale, en los dos, y creas una cuenta allí. Agent Hub te guía paso a paso.",
   phoneNeed3: "Si quieres, el móvil te avisa cuando hay una respuesta.",
   phoneNotice: "Tu ficha está lista",
 };

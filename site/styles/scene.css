@@ -91,8 +91,8 @@
 
 .scene__caption--phone {
   position: absolute;
+  top: 544px;
   right: 0;
-  bottom: 0;
   width: 258px;
   margin: 0;
 }
@@ -292,9 +292,10 @@
   display: none;
 }
 
+/* On a phone the three stand one after the other: the computer, the phone, and the paper in front. */
 @container (max-width: 480px) {
   .scene {
-    height: 648px;
+    height: 916px;
   }
 
   .computer {
@@ -302,11 +303,7 @@
   }
 
   .computer__screen {
-    height: 272px;
-  }
-
-  .computer .scene__caption {
-    position: absolute;
+    height: 246px;
   }
 
   .computer__body {
@@ -322,38 +319,32 @@
   }
 
   .handset {
-    top: 212px;
-    width: 224px;
-    height: 398px;
+    top: 220px;
+    width: 236px;
+    height: 396px;
   }
 
   .handset__top {
     padding-inline: 14px;
-    font-size: 14.5px;
     white-space: nowrap;
   }
 
-  .handset .bubble {
-    font-size: 14px;
+  .handset__write {
+    display: none;
   }
 
   .scene__caption--phone {
-    width: 224px;
+    top: 290px;
+    right: auto;
+    left: 0;
+    width: calc(100% - 250px);
     font-size: 15px;
+    text-align: left;
   }
 
   .scene__paper {
-    top: 292px;
-    left: -6px;
-    width: 236px;
-  }
-
-  .rome {
-    padding: 14px 14px 16px;
-    font-size: 12px;
-  }
-
-  .rome__head strong {
-    font-size: 17px;
+    top: 604px;
+    left: 0;
+    width: 284px;
   }
 }

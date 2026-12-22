@@ -20,7 +20,7 @@ export const story = {
   heroInstall: "Instal·la'l, és gratis",
   heroSoon: "Arriba molt aviat",
   heroExamples: "Mira què fan",
-  heroNote: "Gratis. Per a Windows i Linux. No cal entendre d'ordinadors.",
+  heroNote: "Per a Windows i Linux. El programa és gratis. La IA va a part, i pots començar sense pagar.",
 
   sceneLabel:
     "Un exemple: una mestra demana un exercici des del mòbil, i l'ordinador de casa prepara la fitxa.",
@@ -43,7 +43,7 @@ export const story = {
 
   agentTitle: "Cada ajudant viu en una carpeta",
   agentLead:
-    "Un xat d'IA normal s'oblida de tot i li ho has de tornar a explicar. Els nostres ajudants s'ho apunten, en una carpeta del teu ordinador. En diem agents.",
+    "En un xat d'IA normal, sovint ho has de tornar a explicar tot. Els nostres ajudants s'ho apunten, en una carpeta del teu ordinador. En diem agents.",
   agentBrain: "El cervell",
   agentBrainText: "Una IA que tries tu, com ara Claude o ChatGPT.",
   agentFolder: "La carpeta",
@@ -53,7 +53,7 @@ export const story = {
   agentSkills: "Les habilitats",
   agentSkillsText: "Com t'agrada que es faci cada cosa, pas a pas.",
   agentResults: "Els resultats",
-  agentResultsText: "El que fa per a tu, a punt per imprimir o enviar.",
+  agentResultsText: "El que fa per a tu, en fitxers que pots obrir, imprimir i enviar.",
   slipMemory1: "4t B: 23 alumnes",
   slipMemory2: "Enunciats curts",
   slipSkills1: "Preparar un examen",
@@ -67,7 +67,8 @@ export const story = {
   phonePrivate: "privada",
   phonePhone: "El teu mòbil, allà on siguis",
   phoneNeed1: "L'ordinador ha d'estar engegat i connectat a internet.",
-  phoneNeed2: "Cal instal·lar una app més, Tailscale, a tots dos. Agent Hub t'hi acompanya pas a pas.",
+  phoneNeed2:
+    "Cal instal·lar una app més, Tailscale, a tots dos, i fer-hi un compte. Agent Hub t'hi acompanya pas a pas.",
   phoneNeed3: "Si vols, el mòbil t'avisa quan tens una resposta a punt.",
   phoneNotice: "Ja tens la fitxa a punt",
 };

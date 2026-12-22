@@ -6,7 +6,7 @@
 .folders__tabs {
   display: flex;
   gap: 4px;
-  padding: 0 20px;
+  padding: 0 34px;
 }
 
 .tab {
@@ -133,5 +133,13 @@
     margin: 0 calc(var(--gap) * -0.5);
     padding: 24px 18px 30px;
     border-radius: 28px;
+  }
+}
+
+@media (max-width: 379px) {
+  .tab {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 14px;
   }
 }

@@ -62,6 +62,7 @@ function SendPage(): ReactNode {
         <Copy size={18} aria-hidden="true" />
         <span aria-live="polite">{t("copyLink")}</span>
       </button>
+      <output className="send__address" data-address="" hidden />
     </p>
   );
 }
@@ -142,13 +143,13 @@ function Steps({ system }: { readonly system: InstallSystem }): ReactNode {
           </li>
         ))}
       </ol>
+      <div className="doubt">
+        <h4>{t("whyLine")}</h4>
+        <p>
+          {t("whyLineText")} <Outside href={lines.script}>{t("whyLineLink")}</Outside>
+        </p>
+      </div>
       <div className="answers">
-        <Answer question="whyLine">
-          <p>{t("whyLineText")}</p>
-          <p>
-            <Outside href={lines.script}>{t("whyLineLink")}</Outside>
-          </p>
-        </Answer>
         {system === "windows" && (
           <Answer question="warn">
             <p>{t("warnText")}</p>

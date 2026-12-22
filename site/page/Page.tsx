@@ -20,8 +20,8 @@ export function Page(): ReactNode {
       <Header />
       <main id="content">
         <Hero />
-        <Agent />
         <Examples />
+        <Agent />
         <Phone />
         <Trust />
         <Cost />

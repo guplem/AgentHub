@@ -6,6 +6,8 @@ export function makeTabs(row: Element | null, first: string): void {
     const panel = document.getElementById(tab.hash.slice(1));
     return panel === null ? [] : [{ tab, panel }];
   });
+  // Only now may the styles show one part at a time: with a script that did not load, all parts show.
+  row.parentElement?.classList.add("has-tabs");
   row.setAttribute("role", "tablist");
   row.setAttribute("aria-label", row.dataset["label"] ?? "");
   const show = (chosen: string): void => {
@@ -27,7 +29,7 @@ export function makeTabs(row: Element | null, first: string): void {
       show(panel.id);
     });
     tab.addEventListener("keydown", (event) => {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      const step = { ArrowRight: 1, ArrowLeft: -1, Home: -index, End: -index - 1 }[event.key];
       if (event.key === " ") {
         event.preventDefault();
         show(panel.id);

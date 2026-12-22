@@ -46,6 +46,10 @@ const colours: Readonly<Record<string, string>> = {
   "#F1F5F9": "var(--surface-soft)",
   "#CCFBF1": "var(--accent-soft)",
   "#0F766E": "var(--accent)",
+  // The three buttons of the browser window: no colours of another system.
+  "#F87171": "var(--border-strong)",
+  "#FBBF24": "var(--border-strong)",
+  "#4ADE80": "var(--border-strong)",
 };
 
 const escape = (text: string): string =>
@@ -58,8 +62,12 @@ export function pictureSvg(name: PictureName, language: Language): string {
     if (!svg.includes(whole)) throw new Error(`${name}.svg no longer says "${english}".`);
     svg = svg.replaceAll(whole, `>${escape(texts[language][key])}<`);
   }
-  // White letters on the dark blue window stay white in both themes.
-  svg = svg.replace(/(<text[^>]*)fill="#fff"/g, '$1fill="white"');
+  // White letters stand on a fixed dark blue, and stay white in both themes. In the browser, they
+  // stand on the accent, which is light in the dark theme.
+  svg = svg.replace(
+    /(<text[^>]*)fill="#fff"/g,
+    `$1fill="${name === "browser" ? "var(--accent-ink)" : "white"}"`,
+  );
   for (const [colour, token] of Object.entries(colours)) svg = svg.replaceAll(`"${colour}"`, `"${token}"`);
   return svg
     .replace('font-family="Segoe UI, Arial, sans-serif"', 'font-family="inherit"')

@@ -10,7 +10,13 @@ const states = { soon: `${root}/AgentHub/`, ready: `${root}/released/AgentHub/` 
 const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 const phone = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36";
 const devices = {
-  phone: { viewport: { width: 360, height: 780 }, userAgent: phone, hasTouch: true },
+  // As narrow as a small phone, and as a computer at 400% zoom. In the dark theme.
+  phone: {
+    viewport: { width: 320, height: 720 },
+    userAgent: phone,
+    hasTouch: true,
+    colorScheme: "dark" as const,
+  },
   computer: { viewport: { width: 1280, height: 800 }, userAgent: windows },
 };
 
@@ -144,6 +150,26 @@ for (const [name, options] of Object.entries({
     await expect(page.locator("#linux code").first()).toBeVisible();
     await page.close();
   });
+
+test("the page is whole when its script does not arrive", async ({ page }) => {
+  await page.route("**/assets/site-*.js", (route) => route.abort());
+  await page.goto(`${states.ready}en/`);
+  const tops = await page
+    .locator(".folder")
+    .evaluateAll((all) => all.map((each) => each.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(6);
+  await expect(page.locator("#linux code").first()).toBeVisible();
+});
+
+test("a browser that refuses the clipboard gets the line selected", async ({ browser }) => {
+  const { page } = await open(browser, "about:blank", devices.computer);
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.goto(`${states.ready}en/`);
+  await page.locator("#windows").getByRole("button", { name: texts.en.copyLine }).click();
+  await expect(page.getByRole("button", { name: texts.en.copyFailed })).toBeVisible();
+  expect(await page.evaluate(() => getSelection()?.toString())).toContain("install.ps1 | iex");
+  await page.close();
+});
 
 test("an unknown address leads back", async ({ page }) => {
   const answer = await page.goto(`${states.soon}nowhere/at/all`);

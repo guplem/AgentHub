@@ -1,5 +1,6 @@
 .systems {
   display: inline-flex;
+  max-width: 100%;
   gap: 4px;
   margin: 32px 0 20px;
   padding: 6px;
@@ -11,9 +12,8 @@
 .systems a {
   display: grid;
   place-items: center;
-  min-width: 96px;
   min-height: 48px;
-  padding: 0 18px;
+  padding: 0 clamp(12px, 4vw, 24px);
   border-radius: 17px;
   color: var(--muted);
   text-decoration: none;
@@ -119,7 +119,7 @@
 
 .guide li {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 0 24px;
   align-items: start;
   counter-increment: number;
@@ -170,8 +170,26 @@
   color: #062320;
 }
 
+.doubt {
+  margin-top: 40px;
+  padding: 24px 28px;
+  border-radius: 24px;
+  background: var(--agent-yellow-bg);
+}
+
+.doubt p {
+  max-width: 44em;
+  margin-top: 6px;
+}
+
+.send__address {
+  flex: 1 1 100%;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .install .answers {
-  margin-top: 36px;
+  margin-top: 20px;
 }
 
 .answers .line {

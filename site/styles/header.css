@@ -64,3 +64,19 @@
     display: none;
   }
 }
+
+@media (max-width: 379px) {
+  .header {
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  .header__home {
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .languages a {
+    min-width: 36px;
+  }
+}

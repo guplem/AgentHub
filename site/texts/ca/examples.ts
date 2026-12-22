@@ -1,17 +1,17 @@
 // The examples that a visitor picks. Every name and number is invented. Never a medical diagnosis.
 export const examples = {
   examplesTitle: "Quin faries primer?",
-  examplesLead: "Obre una carpeta. Els noms i les xifres són inventats.",
+  examplesLead: "Obre una carpeta i mira què fa cada ajudant. Els noms i les xifres són inventats.",
   examplesYou: "Tu",
   examplesLeaves: "El que et deixa fet",
   examplesRemembers: "Recorda això",
-  examplesOwn: "No hi trobes el teu? Fes un agent per a qualsevol cosa que facis una vegada i una altra.",
+  examplesOwn: "No hi trobes el teu? Fes un ajudant per a qualsevol cosa que facis una vegada i una altra.",
 
   teacherTab: "Mestres",
   teacherName: "Ajudant de classe",
-  teacherAsk1: "Dijous anem al museu. Canvia de lloc les mates d'aquell dia.",
+  teacherAsk1: "Dijous anem al museu. Passa les mates a un altre dia.",
   teacherAnswer1:
-    "Fet. Les fraccions passen a divendres a primera hora, que és quan tenen el cap fresc. L'estona de lectura se'n va a dilluns.",
+    "Fet. Les fraccions passen a divendres a primera hora, que és quan tenen el cap fresc. L'estona de lectura passa a dilluns.",
   teacherAsk2: "Perfecte. Passa-m'ho per imprimir.",
   teacherAnswer2: "Aquí el tens, en una sola pàgina.",
   teacherRemembers: "Divendres a última hora no fas mates.",

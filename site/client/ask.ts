@@ -12,9 +12,10 @@ export function startAsk(): void {
     done.hidden = again;
     for (const said of done.querySelectorAll<HTMLElement>("[data-said]"))
       said.hidden = said.dataset["said"] !== answer;
-    // The pressed button is gone, so the keyboard goes on from the button that took its place.
-    card
-      .querySelector<HTMLElement>(again ? '[data-answer="yes"]' : '[data-answer="again"]')
-      ?.focus({ preventScroll: true });
+    // The pressed button is gone, so the keyboard goes on from the button that took its place. A
+    // screen reader reads what happened as the description of that button.
+    const next = card.querySelector<HTMLElement>(again ? '[data-answer="yes"]' : '[data-answer="again"]');
+    if (!again) next?.setAttribute("aria-describedby", `ask-${answer}`);
+    next?.focus({ preventScroll: true });
   });
 }
