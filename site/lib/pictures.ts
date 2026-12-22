@@ -8,7 +8,7 @@ import { texts, type TextKey } from "../texts/index.ts";
 // colours, so they also fit the dark theme.
 const folder = join(import.meta.dir, "../../docs/install/pictures");
 
-export const pictureNames = ["start-menu", "powershell-paste", "browser"] as const;
+export const pictureNames = ["start-menu", "powershell-paste", "powershell-working", "browser"] as const;
 export type PictureName = (typeof pictureNames)[number];
 
 const words: Readonly<Record<PictureName, Readonly<Record<string, TextKey>>>> = {
@@ -27,6 +27,16 @@ const words: Readonly<Record<PictureName, Readonly<Record<string, TextKey>>>> = 
     "then press Enter": "picThenEnter",
     "Copy the line first, then paste it here.": "picCopyFirst",
     "Nothing is installed until you press Enter.": "picNothing",
+  },
+  // The lines of the install script (install/install.ps1), in the language of the page.
+  "powershell-working": {
+    "PowerShell window with the download on its way": "picWorkingAlt",
+    "Hello! This puts Agent Hub on your computer.": "picHello",
+    "It takes a minute or two, and you do not have to do anything.": "picCalm",
+    "You need no administrator password.": "picNoPassword",
+    Downloading: "picDownloading",
+    "59%": "picPercent",
+    "70 of 118 MB": "picAmount",
   },
   browser: {
     "Browser showing the Agent Hub page": "picBrowserAlt",

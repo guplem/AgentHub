@@ -114,7 +114,8 @@ const steps: Readonly<
   windows: [
     { name: "win1", text: "win1Text", picture: "start-menu" },
     { name: "win2", text: "win2Text", picture: "powershell-paste" },
-    { name: "win3", text: "win3Text", picture: "browser" },
+    { name: "win3", text: "win3Text", picture: "powershell-working" },
+    { name: "win4", text: "win4Text", picture: "browser" },
   ],
   linux: [
     { name: "linux1", text: "linux1Text" },
