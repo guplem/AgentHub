@@ -6,6 +6,7 @@ import type { Agent } from "../../../../../src/shared/agents.ts";
 test("a copy that left an old file comes back for it, and then rests", async () => {
   let copies = 0;
   const destination: Destination = {
+    id: "disk",
     check: () => Promise.resolve(),
     forget: () => undefined,
     copy: ({ onCurrent }) => {
