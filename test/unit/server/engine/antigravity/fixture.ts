@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -14,14 +14,15 @@ const own = Object.fromEntries(
   Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
 );
 
+// The real path: the temporary folder of a Mac is a link, and the program names the real one.
 export function newFolder(): string {
-  return mkdtempSync(join(tmpdir(), "agenthub-agy-"));
+  return realpathSync(mkdtempSync(join(tmpdir(), "agenthub-agy-")));
 }
 
 export function engine(options = "", overrides: Partial<AntigravityDependencies> = {}): EnginePort {
   return createAntigravityEngine({
     environment: { ...own, FAKE_AGY: options },
-    platform: process.platform === "win32" ? "win32" : "linux",
+    platform: process.platform,
     homeFolder: tmpdir(),
     locate: () => [process.execPath, join(import.meta.dir, "fake-agy.ts")],
     run: runCommand,

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createCodexEngine, type CodexDependencies } from "../../../../../src/server/engine/codex/index.ts";
@@ -13,14 +13,15 @@ const own = Object.fromEntries(
 
 export const fakeCommand = [process.execPath, join(import.meta.dir, "fake-codex.ts")];
 
+// The real path: the temporary folder of a Mac is a link, and the program names the real one.
 export function newFolder(): string {
-  return mkdtempSync(join(tmpdir(), "agenthub-codex-"));
+  return realpathSync(mkdtempSync(join(tmpdir(), "agenthub-codex-")));
 }
 
 export function engine(options = "", overrides: Partial<CodexDependencies> = {}): EnginePort {
   return createCodexEngine({
     environment: { ...own, DISPLAY: ":0", FAKE_CODEX: options },
-    platform: process.platform === "win32" ? "win32" : "linux",
+    platform: process.platform,
     homeFolder: tmpdir(),
     locate: () => fakeCommand,
     run: runCommand,

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { createUpdatesFeature } from "../../../../../src/server/features/updates/index.ts";
+import { assetNameFor } from "../../../../../src/server/platform/release-files.ts";
 import type { ExitReason } from "../../../../../src/server/services.ts";
 import { UpdatesStatus } from "../../../../../src/shared/updates.ts";
 import { testPublicKey, writeRelease } from "../../platform/release-fixture.ts";
@@ -12,7 +13,7 @@ import { testPublicKey, writeRelease } from "../../platform/release-fixture.ts";
 let root = "";
 let app: RunningApp | null = null;
 let exits: ExitReason[] = [];
-const asset = process.platform === "win32" ? "agenthub-windows-x64.exe" : `agenthub-linux-${process.arch}`;
+const asset = assetNameFor(process.platform, process.arch) ?? "";
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "agenthub-updates-"));
