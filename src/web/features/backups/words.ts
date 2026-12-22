@@ -79,13 +79,16 @@ export type PlaceKey =
   | "computer-cannot-write"
   | "computer-changed";
 
+// When something last went to a place. For the agents of the same cloud, that is their chats.
+export const lastAt = (place: BackupPlace): string | null => place.lastCopyAt ?? place.lastChatsAt;
+
 export function placeKey(place: BackupPlace): PlaceKey {
   if (place.kind === "computer" && place.copying === null) {
     if (place.problem === "full" || place.problem === "changed") return `computer-${place.problem}`;
     if (place.problem !== null) return "computer-cannot-write";
     if (place.lastCopyAt !== null) return "computer-ok";
   }
-  if (place.problem === "offline") return place.lastCopyAt === null ? "place-offline-never" : "place-offline";
+  if (place.problem === "offline") return lastAt(place) === null ? "place-offline-never" : "place-offline";
   if (place.problem === "full" || place.problem === "changed") return `place-${place.problem}`;
   if (place.problem !== null) return "place-cannot-write";
   if (place.copying !== null && place.copying.total > 0) return "place-copying";

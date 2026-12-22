@@ -41,6 +41,8 @@ const PlaceStatus = z.object({
   opened: z.boolean(),
   // When each agent last had a current copy, by agent id.
   copies: z.record(z.string(), z.string()),
+  // The same for an agent that has only its chats here.
+  chats: z.record(z.string(), z.string()).default({}),
 });
 export type PlaceStatus = z.infer<typeof PlaceStatus>;
 export const Status = z.object({ places: z.record(z.string(), PlaceStatus) });

@@ -44,6 +44,7 @@ function place(change: Partial<BackupPlace> = {}): BackupPlace {
     copying: null,
     waiting: false,
     lastCopyAt: "2026-12-21T11:00:00.000Z",
+    lastChatsAt: null,
     online: null,
     home: false,
     ...change,
@@ -128,6 +129,9 @@ test("each agent says what protects it", () => {
 test("a place for agents of the same cloud, and the one on this computer, have their own words", () => {
   expect(placeKey(place({ home: true, online: "dropbox" }))).toBe("place-home");
   expect(placeKey(place({ home: true, online: "dropbox", problem: "full" }))).toBe("place-full");
+  const away = place({ home: true, problem: "offline", lastCopyAt: null });
+  expect(placeKey(away)).toBe("place-offline-never");
+  expect(placeKey({ ...away, lastChatsAt: "2026-12-21T11:00:00.000Z" })).toBe("place-offline");
   expect(placeKey(place({ kind: "computer" }))).toBe("computer-ok");
   expect(placeKey(place({ kind: "computer", problem: "full" }))).toBe("computer-full");
   expect(placeKey(place({ kind: "computer", lastCopyAt: null }))).toBe("place-waiting");

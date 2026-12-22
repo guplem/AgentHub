@@ -183,6 +183,7 @@ export class BackupManager {
         copying: place.worker.copying,
         waiting: place.worker.waiting,
         copies: place.status.copies,
+        chats: place.status.chats,
         online: this.#guard.online(place.stored.id),
         role: (id) => this.#guard.role(place.stored.id, id),
         elsewhere: (id) => this.#guard.isElsewhere(place.stored.id, id),
@@ -338,7 +339,7 @@ export class BackupManager {
   }
 
   #open(stored: StoredPlace, saved: PlaceStatus | undefined): Place {
-    const status: PlaceStatus = saved ?? { opened: false, copies: {} };
+    const status: PlaceStatus = saved ?? { opened: false, copies: {}, chats: {} };
     const destination = openDestination(stored, {
       services: this.#services,
       github: this.github,
@@ -362,7 +363,8 @@ export class BackupManager {
       onCopied: (id, at) => {
         status.opened = true;
         // A copy of the chats is no copy of the agent.
-        if (this.#guard.role(stored.id, id) === "whole") status.copies[id] = at;
+        const kept = this.#guard.role(stored.id, id) === "whole" ? status.copies : status.chats;
+        kept[id] = at;
       },
     });
     return { stored, status, worker, forget: destination.forget };

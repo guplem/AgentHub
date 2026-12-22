@@ -10,7 +10,7 @@ import { messages } from "./messages.ts";
 import { githubMessages } from "./github-messages.ts";
 import { GitHubOffer } from "./GitHub.tsx";
 import { useGitHub } from "./use-github.ts";
-import { errorKey, folderName, githubKey, hasPicked, placeKey, programName } from "./words.ts";
+import { errorKey, folderName, githubKey, hasPicked, lastAt, placeKey, programName } from "./words.ts";
 
 interface PartProps {
   readonly view: BackupsView;
@@ -51,7 +51,7 @@ function PlaceRow({
   const name = online ? tGitHub("name") : here ? t("thisComputer") : folderName(place.path);
   const calm = place.problem === null || place.problem === "offline" || place.problem === "slow";
   const when = {
-    when: place.lastCopyAt === null ? "" : ago(place.lastCopyAt),
+    when: ago(lastAt(place) ?? new Date().toISOString()),
     program: programName(place.online, t("otherProgram")),
   };
   const words = githubKey(place);

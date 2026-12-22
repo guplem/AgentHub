@@ -23,6 +23,8 @@ export interface Surroundings {
   readonly synced: () => Promise<readonly SyncedRoot[]>;
   // Which disk holds a path. Null when nobody can tell.
   readonly diskOf: (path: string) => Promise<string | null>;
+  // How long one folder may take to answer. Only a test sets it.
+  readonly answerMs?: number;
 }
 
 export interface GuardPlace {
@@ -44,6 +46,9 @@ interface Known {
   >;
 }
 
+// A lost network folder can hang for ever. The other places must not wait for it.
+const answerMs = 5_000;
+
 const windows = process.platform === "win32";
 const unprotected: Protection = { by: "none", program: null, chatsHere: true };
 
@@ -52,9 +57,15 @@ export const realOrGiven = (path: string): Promise<string> => realOf(path).catch
 export class Guard {
   readonly #around: Surroundings;
   readonly #computer: string;
+  readonly #answerMs: number;
+  // The last answer for each folder.
+  readonly #agentSpots = new Map<string, AgentSpot>();
+  readonly #paths = new Map<string, string>();
+  readonly #disks = new Map<string, string | null>();
   #known: Known = { synced: [], places: [], agents: new Map() };
 
   constructor(around: Surroundings, computer: string) {
+    this.#answerMs = around.answerMs ?? answerMs;
     this.#around = around;
     this.#computer = computer;
   }
@@ -112,31 +123,70 @@ export class Guard {
         ? []
         : [{ kind: place.kind, path: place.path }],
     );
-    return { protection: protectionOf(spot, around), copies, enabled };
+    // The daily copies on this computer come only once the agent is there, and alone they are no backup.
+    const picked = { ...around, places: places.filter((place) => place.kind !== "computer") };
+    return { protection: protectionOf(spot, picked), copies, enabled };
   }
 
   async #agentSpot(folder: string, synced: readonly SyncedRoot[]): Promise<AgentSpot> {
-    const path = await realOrGiven(folder);
-    const root = syncedRootOf(path, synced, windows);
-    const [disk, ownRemote, linksOut] = await Promise.all([
-      this.#diskOf(path),
-      hasOwnRemote(path).catch(() => false),
-      root === null ? false : hasLinkOut(path, root.path),
-    ]);
-    return { path, disk, ownRemote, linksOut };
+    const ask = async (): Promise<AgentSpot> => {
+      const path = await realOrGiven(folder);
+      const root = syncedRootOf(path, synced, windows);
+      const [disk, ownRemote, linksOut] = await Promise.all([
+        this.#diskOf(path),
+        hasOwnRemote(path).catch(() => false),
+        root === null ? false : hasLinkOut(path, root.path),
+      ]);
+      const spot: AgentSpot = { path, disk, ownRemote, linksOut };
+      this.#agentSpots.set(folder, spot);
+      return spot;
+    };
+    return this.#inTime(ask(), () => {
+      const path = resolve(folder);
+      return (
+        this.#agentSpots.get(folder) ?? {
+          path,
+          disk: this.#disks.get(path) ?? null,
+          ownRemote: false,
+          linksOut: false,
+        }
+      );
+    });
   }
 
   async #spotOf(place: StoredPlace): Promise<PlaceSpot> {
     if (place.kind === "github") return { kind: "github", path: `${place.owner}/${place.name}`, disk: null };
-    const path = await realOrGiven(place.path);
-    return {
-      kind: place.id === this.#computer ? "computer" : "folder",
-      path,
-      disk: await this.#diskOf(path),
+    const kind = place.id === this.#computer ? "computer" : "folder";
+    const ask = async (): Promise<PlaceSpot> => {
+      const path = await realOrGiven(place.path);
+      this.#paths.set(place.path, path);
+      return { kind, path, disk: await this.#diskOf(path) };
     };
+    return this.#inTime(ask(), () => {
+      const path = this.#paths.get(place.path) ?? resolve(place.path);
+      return { kind, path, disk: this.#disks.get(path) ?? null };
+    });
   }
 
-  #diskOf(path: string): Promise<string | null> {
-    return this.#around.diskOf(path).catch(() => null);
+  async #inTime<T>(work: Promise<T>, last: () => T): Promise<T> {
+    const late = Promise.withResolvers<T>();
+    const timer = setTimeout(() => {
+      late.resolve(last());
+    }, this.#answerMs);
+    try {
+      return await Promise.race([work, late.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async #diskOf(path: string): Promise<string | null> {
+    try {
+      const disk = await this.#around.diskOf(path);
+      this.#disks.set(path, disk);
+      return disk;
+    } catch {
+      return this.#disks.get(path) ?? null;
+    }
   }
 }
