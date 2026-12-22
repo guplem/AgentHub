@@ -46,12 +46,15 @@ function Ideas({ onPick }: { readonly onPick: (idea: Idea) => void }): ReactNode
 
 // "Create an agent" in three short steps: what it is for, how it looks, where it lives. A later
 // feature may then open a chat that finishes the agent (`agent.afterCreate`).
-export function CreatePage(): ReactNode {
+export function CreateAgent({
+  onCreated,
+}: {
+  // The agent exists. `purpose` is what the person wrote.
+  readonly onCreated: (agent: Agent, purpose: string) => void;
+}): ReactNode {
   const t = useT(messages);
   const toast = useToast();
-  const features = useFeatures();
   const { language } = usePreferences();
-  const { navigate } = useRouter();
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -111,10 +114,7 @@ export function CreatePage(): ReactNode {
     try {
       const agent = await api.post("/api/agents/create", body, Agent);
       toast.show("success", t("created", { name: agent.name }));
-      const after = features
-        .map((feature) => feature.agent?.afterCreate?.(agent, purpose) ?? null)
-        .find(Boolean);
-      navigate(after ?? agentPath(agent.id));
+      onCreated(agent, purpose);
     } catch (failure) {
       setBusy(false);
       setError(t(errorKey(failure)));
@@ -122,12 +122,7 @@ export function CreatePage(): ReactNode {
   };
 
   return (
-    <section className="page agents-create">
-      <Link to="/" className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {t("back")}
-      </Link>
-      <h1 className="page__title">{t("createTitle")}</h1>
+    <div className="stack agents-create">
       <Steps current={step} total={3} />
       <div className="agents-create__body">
         <Card>
@@ -232,7 +227,6 @@ export function CreatePage(): ReactNode {
         </Card>
         {step === 1 && <Ideas onPick={pick} />}
       </div>
-      <HelpLink topic="good" />
       <FolderPickerDialog
         open={picking}
         start={parent}
@@ -245,6 +239,30 @@ export function CreatePage(): ReactNode {
           setPicking(false);
         }}
       />
+    </div>
+  );
+}
+
+// The page of "Create an agent". A feature may name the next address, such as the first chat.
+export function CreatePage(): ReactNode {
+  const t = useT(messages);
+  const features = useFeatures();
+  const { navigate } = useRouter();
+  const open = (agent: Agent, purpose: string): void => {
+    const after = features
+      .map((feature) => feature.agent?.afterCreate?.(agent, purpose) ?? null)
+      .find(Boolean);
+    navigate(after ?? agentPath(agent.id));
+  };
+  return (
+    <section className="page">
+      <Link to="/" className="agent-page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
+      <h1 className="page__title">{t("createTitle")}</h1>
+      <CreateAgent onCreated={open} />
+      <HelpLink topic="good" />
     </section>
   );
 }

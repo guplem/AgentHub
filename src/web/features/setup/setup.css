@@ -1,0 +1,259 @@
+/* The first-run setup. On a phone: the map as a row, the part, then the ideas. */
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.setup__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.setup__main h1:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.setup__count {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.setup__leave,
+.setup-start {
+  align-self: flex-start;
+}
+
+/* A quiet button starts where the text starts. */
+.setup__leave,
+.setup-start.ui-button--ghost {
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.setup-hint {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+  font-weight: 700;
+}
+
+/* The map. */
+.setup-map__list {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-1);
+  max-width: 420px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-map__part {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.setup-map__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.setup-map__part[data-state="done"] .setup-map__mark {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.setup-map__part[data-state="skipped"] .setup-map__mark {
+  border: 2px dashed var(--muted);
+  background: none;
+}
+
+.setup-map__part[aria-current="step"] .setup-map__mark {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* On a phone the names are only for a screen reader: the title below names the part. */
+.setup-map__words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The choices of a step. */
+.setup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.setup-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.setup-choice__icon,
+.setup-good__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.setup-choice__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.setup-good {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* The last screen. */
+.setup-ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 460px;
+  margin: var(--space-8) auto 0;
+  text-align: center;
+}
+
+.setup-ready .setup-actions {
+  justify-content: center;
+}
+
+/* The example agents. */
+.setup-ideas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.setup-ideas__title {
+  font-size: var(--text-lg);
+}
+
+.setup-ideas__list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.setup-ideas .ui-agent-tile {
+  min-height: 0;
+}
+
+.setup-ideas .ui-agent-tile__status {
+  font-size: var(--text-sm);
+}
+
+/* The ideas of "Create an agent" stay above the form, because the setup has its own side column. */
+.setup .agents-create__body {
+  display: flex;
+  align-items: stretch;
+}
+
+.setup .agents-create__ideas {
+  order: -1;
+}
+
+.setup .agents-create__idea-list {
+  flex-flow: row wrap;
+}
+
+@media (min-width: 900px) {
+  .setup {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 230px;
+    align-items: start;
+    gap: var(--space-8);
+  }
+
+  .setup-map,
+  .setup-ideas {
+    position: sticky;
+    top: var(--space-5);
+  }
+
+  .setup-map__list {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .setup-map__part {
+    justify-content: flex-start;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .setup-map__part:hover {
+    background: var(--surface-soft);
+  }
+
+  .setup-map__part[aria-current="step"] {
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .setup-map__words {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .setup-map__name {
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .setup-map__state {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+}

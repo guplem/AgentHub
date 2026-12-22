@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    goOn: "Continue",
     healthNone: "No AI is ready for your agents",
     agentAi: "AI that runs it",
     agentSame: "The same as all my agents",
@@ -38,9 +39,6 @@ export const messages = defineMessages({
     needsSetup: "Needs setup",
     soon: "Coming soon",
     inUse: "Your agents use it",
-    stepInstall: "Install",
-    stepLogin: "Log in",
-    stepCheck: "Check",
     installTitle: "Install {name}",
     installText: "Agent Hub installs {name} on this computer. It takes a few minutes.",
     install: "Install",
@@ -92,6 +90,7 @@ export const messages = defineMessages({
     problemFailed: "Something went wrong. Try again.",
   },
   es: {
+    goOn: "Continuar",
     healthNone: "No hay ninguna IA lista para tus agentes",
     agentAi: "IA que lo hace funcionar",
     agentSame: "La misma que usan todos mis agentes",
@@ -129,9 +128,6 @@ export const messages = defineMessages({
     needsSetup: "Falta prepararlo",
     soon: "Muy pronto",
     inUse: "Lo usan tus agentes",
-    stepInstall: "Instalar",
-    stepLogin: "Iniciar sesión",
-    stepCheck: "Comprobar",
     installTitle: "Instalar {name}",
     installText: "Agent Hub instala {name} en este ordenador. Tarda unos minutos.",
     install: "Instalar",
@@ -183,6 +179,7 @@ export const messages = defineMessages({
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
   ca: {
+    goOn: "Continuar",
     healthNone: "No hi ha cap IA a punt per als teus agents",
     agentAi: "IA que el fa funcionar",
     agentSame: "La mateixa que fan servir tots els meus agents",
@@ -220,9 +217,6 @@ export const messages = defineMessages({
     needsSetup: "Cal preparar-lo",
     soon: "Properament",
     inUse: "El fan servir els teus agents",
-    stepInstall: "Instal·lar",
-    stepLogin: "Iniciar sessió",
-    stepCheck: "Comprovar",
     installTitle: "Instal·la {name}",
     installText: "Agent Hub instal·la {name} en aquest ordinador. Triga uns minuts.",
     install: "Instal·lar",

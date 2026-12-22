@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { setupParts, type SetupChange, type SetupPart } from "../../../shared/setup.ts";
+import { useT } from "../../app/i18n/index.ts";
+import { useRouter } from "../../app/router.tsx";
+import { Button, EmptyState, Spinner, useToast } from "../../app/ui/index.ts";
+import { AgentPart } from "./AgentPart.tsx";
+import { AiPart } from "./AiPart.tsx";
+import { useSetup } from "./data.ts";
+import { Ideas } from "./Ideas.tsx";
+import { messages } from "./messages.ts";
+import { BackupsPart, ComputerPart, PhonePart } from "./OtherParts.tsx";
+import type { PartProps } from "./parts.tsx";
+import { Ready } from "./Ready.tsx";
+import { SetupMap } from "./SetupMap.tsx";
+
+const panels: Readonly<Record<SetupPart, ComponentType<PartProps>>> = {
+  ai: AiPart,
+  agent: AgentPart,
+  phone: PhonePart,
+  backups: BackupsPart,
+  computer: ComputerPart,
+};
+
+// The first-run setup: one part at a time, with the map of all parts and some ideas for agents.
+export function SetupPage(): ReactNode {
+  const t = useT(messages);
+  const toast = useToast();
+  const { navigate } = useRouter();
+  const { state, failed, reload, act: save } = useSetup();
+  const act = useCallback(
+    (change: SetupChange): void => {
+      void save(change).then((saved) => {
+        if (!saved) toast.show("error", t("saveFailed"));
+      });
+    },
+    [save, toast, t],
+  );
+  // A new part replaces the button that was pressed, so the focus and the eye go to its title.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const part = state?.part;
+  const shown = useRef(part);
+  useEffect(() => {
+    if (shown.current !== undefined && shown.current !== part) {
+      heading.current?.focus({ preventScroll: true });
+      scrollTo({ top: 0 });
+    }
+    shown.current = part;
+  }, [part]);
+  if (state === undefined)
+    return failed ? (
+      <EmptyState
+        icon="wifi-off"
+        title={t("loadFailed")}
+        actions={
+          <Button variant="primary" onClick={reload}>
+            {t("retry")}
+          </Button>
+        }
+      />
+    ) : (
+      <Spinner />
+    );
+  if (state.part === "ready") return <Ready state={state} act={act} />;
+  const current = state.part;
+  const Panel = panels[current];
+  const number = setupParts.indexOf(current) + 1;
+  return (
+    <div className="setup">
+      <SetupMap
+        state={state}
+        onOpen={(open) => {
+          act({ do: "open", part: open });
+        }}
+      />
+      <section className="setup__main">
+        <header>
+          <p className="setup__count">{t("count", { number, total: setupParts.length })}</p>
+          <h1 ref={heading} tabIndex={-1} className="page__title">
+            {t(`${current}Title`)}
+          </h1>
+        </header>
+        <Panel
+          key={current}
+          state={state}
+          act={act}
+          settle={(as) => {
+            act({ do: "settle", part: current, as });
+          }}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="setup__leave"
+          onClick={() => {
+            navigate("/");
+          }}
+        >
+          {t("leave")}
+        </Button>
+      </section>
+      <Ideas turn={number - 1} />
+    </div>
+  );
+}

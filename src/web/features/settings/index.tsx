@@ -12,6 +12,7 @@ import { BackupsSummary } from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { EnginesSummary } from "../engines/index.tsx";
 import { DevicesList, NotificationsSwitch } from "../remote/index.tsx";
+import { SetupCard } from "../setup/index.tsx";
 import { messages } from "./messages.ts";
 import { Problems } from "./Problems.tsx";
 import "./settings.css";
@@ -98,6 +99,7 @@ function SettingsPage(): ReactNode {
         </div>
       ))}
       <Appearance />
+      <SetupCard />
     </section>
   );
 }

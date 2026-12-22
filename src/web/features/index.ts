@@ -8,3 +8,4 @@ export { feature as help } from "./help/index.tsx";
 export { feature as kit } from "./kit/index.tsx";
 export { feature as remote } from "./remote/index.tsx";
 export { feature as settings } from "./settings/index.tsx";
+export { feature as setup } from "./setup/index.tsx";

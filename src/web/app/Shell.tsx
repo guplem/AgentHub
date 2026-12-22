@@ -138,8 +138,9 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
     )
     .sort((a, b) => a.nav.order - b.nav.order);
   const Page = match?.feature.Page;
+  const focus = match?.feature.focus === true;
   return (
-    <div className="shell">
+    <div className={focus ? "shell shell--focus" : "shell"}>
       <header className="shell__top">
         <p className="shell__brand">
           <img src={logo} alt="" width={32} height={32} />
@@ -147,11 +148,13 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
         </p>
         <Connection />
       </header>
-      <nav className="shell__nav" aria-label={t("navigation")}>
-        {navItems.map((item) => (
-          <NavItem key={item.id} path={item.path} nav={item.nav} active={match?.feature.id === item.id} />
-        ))}
-      </nav>
+      {!focus && (
+        <nav className="shell__nav" aria-label={t("navigation")}>
+          {navItems.map((item) => (
+            <NavItem key={item.id} path={item.path} nav={item.nav} active={match?.feature.id === item.id} />
+          ))}
+        </nav>
+      )}
       <main className="shell__main">
         <Unreachable />
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}

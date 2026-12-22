@@ -37,6 +37,7 @@ export interface AgentTileProps {
   readonly working?: boolean;
   // Shows a dot in the agent's colour; the status line should tell how many are new.
   readonly unread?: boolean;
+  // Without it, the tile only shows an agent, such as an example.
   readonly onClick?: () => void;
   readonly className?: string;
 }
@@ -56,13 +57,12 @@ export function AgentTile({
     "--ui-agent-bg": `var(--agent-${color}-bg)`,
     "--ui-agent-ink": `var(--agent-${color}-ink)`,
   };
-  return (
-    <button
-      type="button"
-      className={cx("ui-agent-tile", unread && "ui-agent-tile--unread", className)}
-      style={style as CSSProperties}
-      {...(onClick === undefined ? {} : { onClick })}
-    >
+  const look = {
+    className: cx("ui-agent-tile", unread && "ui-agent-tile--unread", className),
+    style: style as CSSProperties,
+  };
+  const inside = (
+    <>
       <span className="ui-agent-tile__top">
         <AgentAvatar color={color} icon={icon} />
         {unread && <span className="ui-agent-tile__unread" role="img" aria-label={t("unread")} />}
@@ -72,6 +72,12 @@ export function AgentTile({
         {working && <span className="ui-agent-tile__pulse" role="img" aria-label={t("working")} />}
         <span>{status}</span>
       </span>
+    </>
+  );
+  if (onClick === undefined) return <div {...look}>{inside}</div>;
+  return (
+    <button type="button" {...look} onClick={onClick}>
+      {inside}
     </button>
   );
 }
