@@ -1,5 +1,6 @@
 mkdir -p shots
 s() { echo "=== $*"; }
+build() {
 s system; sw_vers; uname -m; csrutil status; launchctl managername; echo "LANG=${LANG:-} LC_ALL=${LC_ALL:-}"; which sha256sum shasum curl wget; defaults read -g AppleLanguages; locale
 s build
 case $(uname -m) in arm64) a=arm64 ;; *) a=x64 ;; esac
@@ -10,6 +11,8 @@ codesign --force --sign - --identifier com.triunitystudios.agenthub --requiremen
 s curl-gatekeeper
 (cd out && exec python3 -m http.server 8123 --bind 127.0.0.1 >/dev/null 2>&1) & web=$!
 sleep 2; curl -fsSL -o dl http://127.0.0.1:8123/signed; kill $web; xattr -l dl; echo "xattr end"; spctl --assess -vv -t exec dl; chmod +x dl; ./dl version; echo "exit $?"
+}
+desktop() {
 s app; app="$HOME/Applications/Agent Hub.app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 printf '#!/bin/sh\n{ echo ran; arch; env; } > /tmp/app-ran\n' > "$app/Contents/MacOS/agenthub-launch"; chmod +x "$app/Contents/MacOS/agenthub-launch"
 cat > "$app/Contents/Info.plist" <<'P'
@@ -42,11 +45,15 @@ function run() {
 }
 J
 osascript -l JavaScript /tmp/tray.js > /tmp/tray.out 2>&1 & t=$!; sleep 5; screencapture -x shots/screen.png; echo "shot $?"; cat /tmp/tray.out; kill $t
+}
+launchd() {
 s launchd; mkdir -p ~/Library/LaunchAgents; cat > ~/Library/LaunchAgents/com.probe.plist <<'P'
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>Label</key><string>com.probe</string><key>RunAtLoad</key><true/><key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>env > /tmp/la.out; launchctl managername >> /tmp/la.out; sleep 100</string></array></dict></plist>
 P
 g=gui/$(id -u); launchctl bootstrap $g ~/Library/LaunchAgents/com.probe.plist; echo "bootstrap $?"; sleep 2; cat /tmp/la.out; launchctl print $g/com.probe | head -30; launchctl disable $g/com.probe; echo "disable $?"; launchctl print-disabled $g | grep probe; launchctl enable $g/com.probe; launchctl print-disabled $g | grep probe; launchctl kickstart -p $g/com.probe; launchctl bootout $g/com.probe; echo "bootout $?"; launchctl print $g/com.probe; echo "print gone $?"
+}
+disks() {
 s disks; df -P / "$HOME" /Volumes/*; mount; diskutil info -plist / | plutil -convert json -o - - 2>&1 | head -c 3000; echo
 hdiutil create -size 40m -fs HFS+ -volname ProbeDisk /tmp/p.dmg >/dev/null; hdiutil attach /tmp/p.dmg; diskutil info -plist /Volumes/ProbeDisk | plutil -convert json -o - - | head -c 3000; echo; diskutil list
 s names; cat > /tmp/n.ts <<'T'
@@ -61,8 +68,25 @@ console.log(process.platform, Intl.DateTimeFormat().resolvedOptions().locale, Bu
 const t = Bun.spawn(["sh","-c","stty size; echo hi"], { terminal: { cols: 100, rows: 20, data: (_t: unknown, d: Uint8Array) => process.stdout.write(d) } } as never); console.log(await t.exited);
 T
 bun /tmp/n.ts
-s ai; for u in https://claude.ai/install.sh https://chatgpt.com/codex/install.sh https://antigravity.google/cli/install.sh https://pi.dev/install.sh; do echo "--- $u"; curl -fsSL $u -o /tmp/x.sh; echo "curl $?"; env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin CODEX_NON_INTERACTIVE=1 bash /tmp/x.sh </dev/null 2>&1 | tail -8; done
-for p in claude codex agy pi; do echo "$p: $(ls -l ~/.local/bin/$p 2>&1)"; env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin ~/.local/bin/$p --version 2>&1 | head -2; done
+}
+rest() {
 s cloud; ls -la ~/Library/CloudStorage "$HOME/Library/Mobile Documents" 2>&1; defaults read MobileMeAccounts 2>&1 | head; ls -lde@ ~/Documents ~/Desktop
 s caffeinate; sleep 5 & p=$!; caffeinate -i -w $p & sleep 1; pmset -g assertions | grep -i caffeinate; wait $p; sleep 1; pgrep caffeinate; echo "gone $?"
+}
+ai() {
+s ai
+one() {
+  echo "--- $1"; curl -fsSL "$1" -o "/tmp/$2.sh"; echo "curl $?"
+  env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin CODEX_NON_INTERACTIVE=1 bash "/tmp/$2.sh" </dev/null 2>&1 | tail -8
+  ls -l ~/.local/bin/$2; env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin ~/.local/bin/$2 --version 2>&1 | head -2
+}
+one https://claude.ai/install.sh claude > /tmp/ai1 2>&1 &
+one https://chatgpt.com/codex/install.sh codex > /tmp/ai2 2>&1 &
+one https://antigravity.google/cli/install.sh agy > /tmp/ai3 2>&1 &
+one https://pi.dev/install.sh pi > /tmp/ai4 2>&1 &
+wait; cat /tmp/ai[1-4]
+}
+for part in build desktop launchd disks rest ai; do ( $part ) > /tmp/part-$part 2>&1 & done
+wait
+cat /tmp/part-*
 exit 0
