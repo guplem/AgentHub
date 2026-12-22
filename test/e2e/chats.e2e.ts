@@ -186,3 +186,17 @@ test("on a phone, the conversation covers the screen and goes back to the list",
   await expect(page.getByRole("link", { name: /^Ideas for the spring trip/ })).toBeVisible();
   await page.close();
 });
+
+test("an AI at its limit says so calmly, with the time, and one with no credit says what to do", async ({
+  page,
+}) => {
+  await startChat(page, "Reach the limit");
+  await expect(
+    page.getByRole("heading", { name: "You have used all that this AI gives you for now" }),
+  ).toBeVisible();
+  await expect(page.getByText(/^It works again (tomorrow|on \w+) at/)).toBeVisible();
+  await startChat(page, "No credit");
+  await expect(
+    page.getByRole("heading", { name: "The account of this AI has no credit left" }),
+  ).toBeVisible();
+});

@@ -213,3 +213,20 @@ test("pi never gets a Claude or Anthropic login from the environment", async () 
   await run(engine({}, started), request("Hello", { environment: { ANTHROPIC_API_KEY: "x", PATH: "/bin" } }));
   expect(started.environments?.[0]).toEqual({ PATH: "/bin" });
 });
+
+test.each([
+  ["429 Rate limit exceeded: free-models-per-day", "wait"],
+  ["402 Insufficient credits. Check your API key at openrouter.ai", "credit"],
+])("a limit of the service is no login problem: %p", async (errorMessage, kind) => {
+  const events = await run(
+    engine({
+      reply: (_prompt, send) => {
+        send({ type: "agent_end", messages: [{ role: "assistant", stopReason: "error", errorMessage }] });
+      },
+    }),
+    request("Hello"),
+  );
+  const last = events.at(-1);
+  expect(last).toMatchObject({ kind: "turn_failed", limit: { kind } });
+  expect(last?.kind === "turn_failed" && last.loginExpired).toBeUndefined();
+});

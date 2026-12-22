@@ -49,6 +49,7 @@ export const problemKeys = {
   expired: "problemExpired",
   login: "problemLogin",
   "usage-limit": "problemUsageLimit",
+  "no-credit": "problemNoCredit",
   timeout: "problemTimeout",
   failed: "problemFailed",
 } as const satisfies Record<SetupProblem, string>;

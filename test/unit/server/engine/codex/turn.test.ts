@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { failureOf, resetOf } from "../../../../../src/server/engine/codex/map.ts";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { ApprovalRequest } from "../../../../../src/shared/engine-port.ts";
@@ -269,4 +270,25 @@ test("a stop asks Codex to interrupt its turn", async () => {
   );
   expect(events.at(-1)).toMatchObject({ kind: "turn_failed", stopped: true });
   while (sent(log, "turn/interrupt") === undefined) await Bun.sleep(20);
+});
+
+test("a used-up plan says when it opens again, from the program's own numbers or its words", () => {
+  const now = new Date(2026, 11, 22, 9, 30);
+  const seconds = (hours: number): number => now.getTime() / 1000 + hours * 3600;
+  const iso = (hours: number): string => new Date(seconds(hours) * 1000).toISOString();
+  const error = { message: "You've hit your usage limit.", codexErrorInfo: "usageLimitExceeded" };
+  const reset = resetOf({
+    rateLimits: {
+      primary: { usedPercent: 100, resetsAt: seconds(2) },
+      secondary: { usedPercent: 40, resetsAt: seconds(90) },
+    },
+  });
+  expect(failureOf(error, reset, now).limit).toEqual({ kind: "wait", until: iso(2) });
+  const words = { ...error, message: "You've hit your usage limit. Try again in 3 hours." };
+  expect(failureOf(words, null, now).limit).toEqual({ kind: "wait", until: iso(3) });
+  expect(failureOf(error, null, now).limit).toEqual({ kind: "wait" });
+  expect(resetOf({ rateLimits: { primary: { usedPercent: 12, resetsAt: 5 }, secondary: null } })).toBeNull();
+  const spent = failureOf({ message: "no", codexErrorInfo: "organizationSpendLimitExceeded" }, null, now);
+  expect(spent.limit).toEqual({ kind: "credit" });
+  expect(failureOf({ message: "Hi", codexErrorInfo: "other" }, null, now).limit).toBeUndefined();
 });
