@@ -1,9 +1,21 @@
 // One turn of an engine whose program sends messages when it wants: the adapter pushes events, and
 // asks the person through `approve` and `ask`. A stop closes the open questions, names the
 // conversation, and ends the turn at once.
-import type { ActionKind, EngineEvent, EngineQuestion, QuestionAnswer } from "../../shared/engine-events.ts";
+import type {
+  ActionKind,
+  EngineEvent,
+  EngineLimit,
+  EngineQuestion,
+  QuestionAnswer,
+} from "../../shared/engine-events.ts";
 import type { TurnRequest } from "../../shared/engine-port.ts";
 import { createChannel } from "./channel.ts";
+
+// What the page can do about a failure.
+export interface FailureHint {
+  readonly loginExpired?: true;
+  readonly limit?: EngineLimit;
+}
 
 export interface PushTurn {
   readonly emit: (event: EngineEvent) => void;
@@ -17,7 +29,7 @@ export interface PushTurn {
     questions: readonly EngineQuestion[],
   ) => Promise<readonly QuestionAnswer[] | null>;
   // Ends the turn as failed, with a line that a person understands.
-  readonly fail: (reason: string, extra?: { loginExpired?: true }) => void;
+  readonly fail: (reason: string, extra?: FailureHint) => void;
 }
 
 export async function* pushTurn(

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { createBackupsFeature } from "../../../../../src/server/features/backups/index.ts";
 import type { BackupTimes } from "../../../../../src/server/features/backups/manager.ts";
+import type { ServerFeature } from "../../../../../src/server/services.ts";
 import { feature as agents } from "../../../../../src/server/features/agents/index.ts";
 import { Agent } from "../../../../../src/shared/agents.ts";
 import { BackupsView } from "../../../../../src/shared/backups.ts";
@@ -29,7 +30,11 @@ export interface Hub {
   readonly addPlace: (path?: string) => Promise<BackupsView>;
 }
 
-export async function startHub(root: string, times: Partial<BackupTimes> = {}): Promise<Hub> {
+export async function startHub(
+  root: string,
+  times: Partial<BackupTimes> = {},
+  more: readonly ServerFeature[] = [],
+): Promise<Hub> {
   const app = await startApp({
     env: {
       AGENTHUB_HOME: join(root, "home"),
@@ -38,7 +43,7 @@ export async function startHub(root: string, times: Partial<BackupTimes> = {}): 
       AGENTHUB_GITHUB: "fake",
       AGENTHUB_LANG: "en",
     },
-    features: [agents, createBackupsFeature({ ...fast, ...times })],
+    features: [agents, createBackupsFeature({ ...fast, ...times }), ...more],
   });
   const place = join(root, "Disco de seguridad");
   await mkdir(place, { recursive: true });

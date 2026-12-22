@@ -1,36 +1,18 @@
 // Turns the Agent SDK's messages into engine events. Pure, so recorded streams can test it.
 // Adapted from Eva (guplem/eva, MIT).
-import type { SDKMessage, SDKRateLimitInfo } from "@anthropic-ai/claude-agent-sdk";
-import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
+import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { EngineEvent, EngineLimit, TurnUsage } from "../../../shared/engine-events.ts";
+import { limitOf, untilSeconds } from "../limits.ts";
 import { describeTool } from "./tools.ts";
 
 const loginFailed = "The Claude login no longer works. Log in again.";
-const noCredit =
-  "Claude could not charge this account: a payment failed, or it is out of credits. Check it on Anthropic's page, then try again.";
 // The program's own lines, such as "run /login", which needs a terminal. Our words replace them.
 const syntheticModel = "<synthetic>";
 
-function windowWords(window: SDKRateLimitInfo["rateLimitType"]): string {
-  if (window === "five_hour") return " for these five hours";
-  return window?.startsWith("seven_day") === true ? " for this week" : "";
-}
-
-// When the person can go on, in the time of this computer. The program gives Unix seconds.
-function resetWords(resetsAt: number | undefined, timeZone?: string): string | null {
-  const date = new Date((resetsAt ?? Number.NaN) * 1000);
-  if (Number.isNaN(date.getTime())) return null;
-  const zone = timeZone === undefined ? {} : { timeZone };
-  const day = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", ...zone });
-  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...zone });
-  return `${day.replace(",", "")}, ${time}`;
-}
-
-// Why a limit ended the turn, and when the person can go on.
-export function limitReason(info: SDKRateLimitInfo, timeZone?: string): string {
-  const when = resetWords(info.resetsAt, timeZone);
-  const next = when === null ? "Try again later." : `You can go on after ${when}.`;
-  return `Claude reached its usage limit${windowWords(info.rateLimitType)}. ${next}`;
-}
+const limitLines = {
+  wait: "Claude reached its usage limit. Try again later.",
+  credit: "The Anthropic account has no credit left.",
+} as const;
 
 // A failed end in plain words; the program's own words follow for help.
 function plainEnd(subtype: string, errors: readonly string[]): string {
@@ -72,8 +54,7 @@ export async function* mapSdkMessages(
 ): AsyncGenerator<EngineEvent> {
   let session: string | null = null;
   let authFailed = false;
-  // Why the account cannot answer now: its limit, or no credit.
-  let refused: string | null = null;
+  let limit: EngineLimit | null = null;
   for await (const message of messages) {
     if (session === null && "session_id" in message && typeof message.session_id === "string") {
       session = message.session_id;
@@ -84,9 +65,9 @@ export async function* mapSdkMessages(
         if (message.parent_tool_use_id !== null) break;
         if (message.error === "authentication_failed" || message.error === "oauth_org_not_allowed")
           authFailed = true;
-        if (message.error === "rate_limit") refused ??= limitReason({ status: "rejected" });
-        if (message.error === "billing_error") refused = noCredit;
-        const known = authFailed || refused !== null;
+        if (message.error === "billing_error") limit = { kind: "credit" };
+        if (message.error === "rate_limit") limit ??= { kind: "wait" };
+        const known = authFailed || limit !== null;
         if (known && message.error !== undefined && message.message.model === syntheticModel) break;
         for (const block of message.message.content) {
           if (block.type === "text" && block.text !== "") {
@@ -132,19 +113,28 @@ export async function* mapSdkMessages(
         break;
       }
       case "rate_limit_event": {
+        const { status, resetsAt, errorCode, isUsingOverage, overageInUse } = message.rate_limit_info;
         // With extra use turned on, the turn goes on after the limit.
-        const info = message.rate_limit_info;
-        const ends = info.status === "rejected" && info.isUsingOverage !== true && info.overageInUse !== true;
-        refused = ends ? limitReason(info) : null;
+        if (status !== "rejected" || isUsingOverage === true || overageInUse === true) limit = null;
+        else if (errorCode === "credits_required") limit = { kind: "credit" };
+        else limit = { kind: "wait", ...untilSeconds(resetsAt, new Date()) };
         break;
       }
       case "result": {
         const id = message.session_id;
         const failed = message.subtype !== "success" || message.is_error;
+        const words = (message.subtype === "success" ? message.result : message.errors.join("; ")).slice(
+          0,
+          300,
+        );
+        // The words can tell more, such as an account with no credit behind a refused request.
+        const read = failed ? limitOf(words) : null;
+        const found: EngineLimit | null = read?.kind === "credit" ? read : (limit ?? read);
         if (failed && authFailed) {
           yield { kind: "turn_failed", reason: loginFailed, loginExpired: true, engineSessionId: id };
-        } else if (failed && refused !== null) {
-          yield { kind: "turn_failed", reason: refused, engineSessionId: id };
+        } else if (failed && found !== null) {
+          const reason = words === "" ? limitLines[found.kind] : `${limitLines[found.kind]} (${words})`;
+          yield { kind: "turn_failed", reason, limit: found, engineSessionId: id };
         } else if (message.subtype !== "success") {
           yield {
             kind: "turn_failed",

@@ -78,6 +78,15 @@ export const screens: readonly Screen[] = [
     },
     after: deleteChat,
   },
+  ...["limit", "credit"].map((word): Screen => ({
+    name: `chat-${word}`,
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      await writeNew(page, `Prepare the fractions test (this shows the ${word})`);
+      await page.getByRole("button", { name: "Try again" }).waitFor();
+    },
+    after: deleteChat,
+  })),
   {
     name: "chat-delete",
     path: "/",

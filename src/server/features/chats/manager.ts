@@ -14,10 +14,11 @@ import type {
   TurnFailure,
 } from "../../../shared/chats.ts";
 import type { JsonStore } from "../../state/store.ts";
+import { chatAtStart, holdChats, type ChatsTarget, type HeldChats } from "./archive.ts";
 import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { promptOf, titleOf } from "./prompt.ts";
-import { newTurn, readPatiently, recoverChat } from "./recover.ts";
+import { newTurn, readPatiently } from "./recover.ts";
 import { RunningTurn, type TurnResult } from "./turn.ts";
 
 interface LiveChat {
@@ -116,6 +117,8 @@ export class ChatManager {
     live.removed = true;
     if (live.saveTimer !== null) clearTimeout(live.saveTimer);
     live.turn?.stop("person");
+    // First, so a backup never sees a chat that is missing and not deleted.
+    await this.deps.deleted(id).catch(() => undefined);
     this.live.delete(id);
     this.summaries.delete(id);
     this.deps.publish.removed(id);
@@ -145,6 +148,33 @@ export class ChatManager {
     }
   }
 
+  // Keeps chats of a backup, hidden until `show` (`archive.ts`).
+  async hold(chats: readonly Chat[], target: ChatsTarget): Promise<HeldChats> {
+    await this.ready;
+    return holdChats(chats, target, {
+      isThere: (id) => {
+        const here = this.summaries.get(id);
+        if (here === undefined) return false;
+        if (this.agentsById.has(here.agentId)) return here.agentId === target.agentId;
+        // The chats of an agent that the person removed come back by themselves with its folder.
+        return this.deps.sameFolder(here.folder, target.folder);
+      },
+      taken: new Set([...(await this.deps.files.ids()), ...this.summaries.keys()]),
+      files: this.deps.files,
+      now: this.at(),
+      newId: this.deps.newId,
+      show: (chat, file, agent) => {
+        // The news of a new agent may still be on its way here.
+        if (!this.agentsById.has(agent.id)) this.agentsById.set(agent.id, agent);
+        const live: LiveChat = { chat, file, turn: null, removed: false, saveTimer: null };
+        this.live.set(chat.id, Promise.resolve(live));
+        const summary = summaryOf(chat);
+        this.summaries.set(chat.id, { ...summary, folder: chat.folder });
+        this.deps.publish.listed(summary);
+      },
+    });
+  }
+
   // Stops the running turns, which then show as interrupted, and waits until all is saved.
   async close(): Promise<void> {
     this.closed = true;
@@ -167,10 +197,10 @@ export class ChatManager {
       const file = this.deps.files.open(id);
       const chat = await readPatiently(file);
       if (chat === null) continue;
-      let current = recoverChat(chat, this.at(), this.deps.newId) ?? chat;
-      if (!this.agentsById.has(current.agentId)) {
-        const heir = agents.find((agent) => this.deps.sameFolder(agent.folder, current.folder));
-        if (heir !== undefined) current = { ...current, agentId: heir.id };
+      const current = chatAtStart(chat, agents, this.deps.sameFolder, this.at(), this.deps.newId);
+      if (current === null) {
+        await this.deps.files.remove(id).catch(() => undefined);
+        continue;
       }
       if (current !== chat) await file.write(current).catch(() => undefined);
       this.summaries.set(id, { ...summaryOf(current), folder: current.folder });

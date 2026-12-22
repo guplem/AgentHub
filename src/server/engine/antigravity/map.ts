@@ -9,6 +9,8 @@ import type {
 } from "../../../shared/engine-events.ts";
 import { listOf, recordOf, textOf, type RpcRecord } from "../../platform/json-rpc.ts";
 import { commandStaysInside, isInside, type ToolAction } from "../permissions.ts";
+import { limitOf } from "../limits.ts";
+import type { FailureHint } from "../push-turn.ts";
 import { short, shownPath, type FolderView } from "../words.ts";
 
 const questionTool = "ask_question";
@@ -87,9 +89,8 @@ export function describeCall(call: RpcRecord, view: FolderView): ToolAction {
 // if all went well.
 const errorStart = /^\s*⚠\s*agent executor error:\s*/;
 
-export interface Failure {
+export interface Failure extends FailureHint {
   readonly reason: string;
-  readonly loginExpired?: true;
 }
 
 export const loginFailed = "The Antigravity login does not work. Log in again.";
@@ -98,8 +99,8 @@ export function failureOf(message: string): Failure {
   const words = short(message, 300);
   if (/\b401\b|UNAUTHENTICATED|authentication required|sign in|invalid_grant/i.test(message))
     return { reason: loginFailed, loginExpired: true };
-  if (/\b429\b|RESOURCE_EXHAUSTED|quota|rate limit|usage limit/i.test(message))
-    return { reason: `Antigravity reached its usage limit. Try again later. (${words})` };
+  const limit = limitOf(message);
+  if (limit !== null) return { reason: `Antigravity reached its usage limit. (${words})`, limit };
   if (/\b503\b|UNAVAILABLE|overloaded/i.test(message))
     return { reason: `Antigravity is very busy now. Try again in some minutes. (${words})` };
   return { reason: `Antigravity stopped before it finished. Try again. (${words})` };

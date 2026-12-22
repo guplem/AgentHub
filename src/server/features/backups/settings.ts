@@ -5,6 +5,7 @@ import type { BackupPlace } from "../../../shared/backups.ts";
 import type { Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
 import { samePath } from "../agents/index.ts";
+import { chatArchive, type ChatArchive } from "../chats/index.ts";
 import { folderDestination, type Destination } from "./destination.ts";
 import type { RepositoryName } from "./github/api.ts";
 import { githubDestination } from "./github/destination.ts";
@@ -77,14 +78,16 @@ export interface OpenOptions {
 
 export function openDestination(place: StoredPlace, options: OpenOptions): Destination {
   const { services } = options;
-  // Agent Hub's own data holds logins, so it never goes to a backup.
+  // Agent Hub's own data holds logins, so it never goes to a backup. The chats go by themselves.
   const own = services.paths.state;
+  const chats = (): ChatArchive | null => chatArchive(services);
   if (place.kind === "github") {
     return githubDestination({
       id: place.id,
       remote: options.github.remote(place),
       now: services.now,
       exclude: [own],
+      chats,
       message: commitMessage(services.env),
     });
   }
@@ -94,5 +97,6 @@ export function openDestination(place: StoredPlace, options: OpenOptions): Desti
     historyDays: options.historyDays,
     hadCopies: options.hadCopies,
     exclude: [own, rootOf(place.path)],
+    chats,
   });
 }

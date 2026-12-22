@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { limitReason, mapSdkMessages } from "../../../../../src/server/engine/claude-code/map.ts";
+import { mapSdkMessages } from "../../../../../src/server/engine/claude-code/map.ts";
 import type { EngineEvent } from "../../../../../src/shared/engine-events.ts";
 import { message } from "./scripted.ts";
 
@@ -42,7 +42,6 @@ test("a failed login ends the turn as a login to redo", async () => {
   expect(last?.kind === "turn_failed" && last.loginExpired).toBe(true);
 });
 
-const resetsAt = Date.UTC(2026, 11, 22, 15, 0) / 1000;
 const rejected = (info: Record<string, unknown>): Record<string, unknown> => ({
   type: "rate_limit_event",
   session_id: "s1",
@@ -57,31 +56,16 @@ const synthetic = (text: string, error?: string): Record<string, unknown> => ({
   message: { model: "<synthetic>", content: [{ type: "text", text }] },
 });
 
-test("the five-hour and the weekly limit say when the person can go on", () => {
-  const five = limitReason({ status: "rejected", rateLimitType: "five_hour", resetsAt }, "UTC");
-  expect(five).toBe(
-    "Claude reached its usage limit for these five hours. You can go on after Tuesday 22 December, 15:00.",
-  );
-  const week = limitReason({ status: "rejected", rateLimitType: "seven_day_opus", resetsAt }, "UTC");
-  expect(week).toContain("usage limit for this week");
-  expect(week).toContain("22 December, 15:00");
-});
-
-test("a limit with no time, or a time that is no date, still says what to do", () => {
-  expect(limitReason({ status: "rejected" }, "UTC")).toBe("Claude reached its usage limit. Try again later.");
-  expect(limitReason({ status: "rejected", resetsAt: 9e15 }, "UTC")).toContain("Try again later.");
-});
-
 test("a limit ends the turn once, in our words, not in the program's", async () => {
   const events = await map([
     init,
-    rejected({ rateLimitType: "five_hour", resetsAt }),
+    rejected({ rateLimitType: "five_hour" }),
     synthetic("You've hit your limit · resets 3pm (UTC)", "rate_limit"),
     failed,
   ]);
   expect(events.map((event) => event.kind)).toEqual(["session_started", "turn_failed"]);
   const last = events.at(-1);
-  expect(last?.kind === "turn_failed" && last.reason).toContain("usage limit for these five hours");
+  expect(last).toMatchObject({ limit: { kind: "wait" } });
 });
 
 test("a limit that ended before the turn did is no reason for a later failure", async () => {
@@ -92,7 +76,7 @@ test("a limit that ended before the turn did is no reason for a later failure", 
     failed,
   ]);
   const last = events.at(-1);
-  expect(last?.kind === "turn_failed" && last.reason).not.toContain("usage limit");
+  expect(last?.kind === "turn_failed" && last.limit).toBeUndefined();
 });
 
 test("extra use that goes on after the limit loses no words and is no reason to fail", async () => {
@@ -104,13 +88,13 @@ test("extra use that goes on after the limit loses no words and is no reason to 
   ]);
   expect(events.map((event) => event.kind)).toContain("text");
   const last = events.at(-1);
-  expect(last?.kind === "turn_failed" && last.reason).not.toContain("usage limit");
+  expect(last?.kind === "turn_failed" && last.limit).toBeUndefined();
 });
 
 test("an account with no credit says to add some", async () => {
   const events = await map([init, synthetic("Credit balance is too low", "billing_error"), failed]);
   const last = events.at(-1);
-  expect(last?.kind === "turn_failed" && last.reason).toContain("out of credits");
+  expect(last).toMatchObject({ limit: { kind: "credit" } });
 });
 
 test("a program with no login hides its /login line and asks to log in", async () => {
@@ -159,4 +143,26 @@ test("tools and their results become tool events; a subagent's are left out", as
     "turn_finished",
   ]);
   expect(events[1]).toMatchObject({ summary: "Read /a/notes.md" });
+});
+
+test("a limit tells the page what it is, and until when", async () => {
+  const resetsAt = Math.round(Date.now() / 1000) + 3600;
+  const info = { status: "rejected", resetsAt };
+  const waits = await map([
+    init,
+    { type: "rate_limit_event", session_id: "s1", rate_limit_info: info },
+    failed,
+  ]);
+  expect(waits.at(-1)).toMatchObject({
+    kind: "turn_failed",
+    limit: { kind: "wait", until: new Date(resetsAt * 1000).toISOString() },
+  });
+  // The words of the result can tell more than the code.
+  const words = { ...failed, result: "Your credit balance is too low to access the Anthropic API." };
+  const broke = await map([
+    init,
+    { type: "rate_limit_event", session_id: "s1", rate_limit_info: info },
+    words,
+  ]);
+  expect(broke.at(-1)).toMatchObject({ limit: { kind: "credit" } });
 });

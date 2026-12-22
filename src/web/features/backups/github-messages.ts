@@ -33,7 +33,7 @@ export const githubMessages = defineMessages({
     openSettings: "Open its settings on GitHub",
     open: "See it on GitHub",
     signIn: "Sign in again",
-    ownCopy: "It already has its own copy on the internet",
+    ownCopy: "Its files have their own copy on the internet. Your chats with it go only to a backup folder",
     "place-offline":
       "GitHub cannot be reached now. The copy goes on when the connection is back. Last copy: {when}",
     "place-offline-never": "GitHub cannot be reached now. The copy goes on when the connection is back.",
@@ -79,7 +79,8 @@ export const githubMessages = defineMessages({
     openSettings: "Abrir sus ajustes en GitHub",
     open: "Verlo en GitHub",
     signIn: "Iniciar sesión otra vez",
-    ownCopy: "Ya tiene su propia copia en internet",
+    ownCopy:
+      "Sus archivos tienen su propia copia en internet. Tus chats con él solo van a una carpeta de copia",
     "place-offline":
       "Ahora no se puede llegar a GitHub. La copia continuará automáticamente cuando vuelva la conexión. Última copia: {when}",
     "place-offline-never":
@@ -125,7 +126,8 @@ export const githubMessages = defineMessages({
     openSettings: "Obre'n la configuració a GitHub",
     open: "Mostra-ho a GitHub",
     signIn: "Torna a iniciar la sessió",
-    ownCopy: "Ja té la seva pròpia còpia a internet",
+    ownCopy:
+      "Els seus fitxers tenen la seva pròpia còpia a internet. Els teus xats amb ell només van a una carpeta de còpia",
     "place-offline":
       "Ara no es pot arribar a GitHub. La còpia continuarà automàticament quan torni la connexió. Última còpia: {when}",
     "place-offline-never":

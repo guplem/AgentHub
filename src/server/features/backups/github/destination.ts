@@ -1,4 +1,6 @@
 import type { SkippedFile } from "../../../../shared/backups.ts";
+import type { ChatArchive } from "../../chats/index.ts";
+import { withChats } from "../chats.ts";
 import type { Destination } from "../destination.ts";
 import { readAgent } from "../destination.ts";
 import { AgentFailure, PlaceFailure } from "../problems.ts";
@@ -12,6 +14,7 @@ export interface GitHubDestinationOptions {
   readonly remote: Remote;
   readonly now: () => Date;
   readonly exclude: readonly string[];
+  readonly chats: () => ChatArchive | null;
   readonly message: (agent: string, files: number) => string;
 }
 
@@ -33,15 +36,16 @@ export function githubDestination(options: GitHubDestinationOptions): Destinatio
       if (!found.private) throw new PlaceFailure("public");
     },
     copy: async ({ agent, signal, onProgress, onCurrent }) => {
-      const scan = await readAgent(agent, options.exclude);
+      const read = await readAgent(agent, options.exclude);
       if (await hasOwnRemote(agent.folder)) throw new AgentFailure("own-copy");
       const known = await remote.now();
-      if (scan.files.size === 0) {
+      if (read.files.size === 0) {
         const copies = await remote.copies(known);
         if (copies.some((copy) => copy.record?.id === agent.id)) throw new AgentFailure("empty");
         onCurrent([]);
         return;
       }
+      const scan = await withChats(read, options.chats(), agent.id);
       const about = [agent.name, agent.color, agent.icon, agent.engine ?? ""].join("\0");
       const mark = `${fingerprint(scan)}\0${about}`;
       const last = done.get(agent.id);

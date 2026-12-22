@@ -579,3 +579,11 @@ test("a notice in the middle of a text does not repeat the text", async () => {
     { t: "notice" },
   ]);
 });
+
+test("a limit of the AI ends the turn with its kind and its time", async () => {
+  await h.send(chatA, "message-1", "Hello", true);
+  const at = "2026-12-22T18:00:00.000Z";
+  (await turn(0)).send({ kind: "turn_failed", reason: "Limit.", limit: { kind: "wait", until: at } });
+  await idle();
+  expect((await h.chat(chatA)).turns[0]?.failure).toEqual({ kind: "limit", detail: "Limit.", until: at });
+});

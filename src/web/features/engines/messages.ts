@@ -91,8 +91,8 @@ export const messages = defineMessages({
     problemLogin: "The login does not work. Log in again.",
     problemNewCode:
       "That code did not work, and it cannot be used again. Open the login page again, then paste the new code.",
-    problemUsageLimit:
-      "The account reached its limit. Try again later. If you pay for what you use, you can also add credit.",
+    problemUsageLimit: "The account reached its limit for now. Try later.",
+    problemNoCredit: "The account has no credit left. Add credit on the website of the AI, then try again.",
     problemTimeout: "The program did not answer in time. Try again.",
     problemFailed: "Something went wrong. Try again.",
   },
@@ -187,8 +187,8 @@ export const messages = defineMessages({
     problemLogin: "El inicio de sesión no funciona. Inicia sesión otra vez.",
     problemNewCode:
       "Ese código no ha funcionado y ya no sirve. Abre otra vez la página de inicio de sesión y pega el código nuevo.",
-    problemUsageLimit:
-      "La cuenta ha llegado a su límite. Inténtalo más tarde. Si pagas por lo que usas, también puedes añadir saldo.",
+    problemUsageLimit: "La cuenta ha llegado a su límite por ahora. Inténtalo más tarde.",
+    problemNoCredit: "La cuenta no tiene saldo. Añade saldo en la página web de la IA e inténtalo otra vez.",
     problemTimeout: "El programa no ha respondido a tiempo. Vuelve a intentarlo.",
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
@@ -283,8 +283,8 @@ export const messages = defineMessages({
     problemLogin: "L'inici de sessió no funciona. Torna a iniciar sessió.",
     problemNewCode:
       "Aquest codi no ha funcionat i ja no serveix. Torna a obrir la pàgina d'inici de sessió i enganxa el codi nou.",
-    problemUsageLimit:
-      "El compte ha arribat al seu límit. Prova-ho més tard. Si pagues pel que fas servir, també hi pots afegir saldo.",
+    problemUsageLimit: "El compte ha arribat al seu límit per ara. Prova-ho més tard.",
+    problemNoCredit: "El compte no té saldo. Afegeix saldo al lloc web de la IA i torna-ho a provar.",
     problemTimeout: "El programa no ha respost a temps. Torna-ho a provar.",
     problemFailed: "Alguna cosa ha fallat. Torna-ho a provar.",
   },
