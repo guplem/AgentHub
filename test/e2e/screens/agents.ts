@@ -42,7 +42,7 @@ export const screens: readonly Screen[] = [
     prepare: async (page: Page): Promise<void> => {
       const t = await classHelper(page);
       await row(page, t("memory")).click();
-      await row(page, "class.md").click();
+      await row(page, "Class").click();
       await page.getByRole("heading", { name: "Class 4B" }).waitFor();
     },
   },
@@ -88,7 +88,7 @@ export const screens: readonly Screen[] = [
     path: "/agents/add",
     prepare: async (page: Page): Promise<void> => {
       const t = await wordsOf(page, folderMessages);
-      await page.getByRole("button", { name: t("open", { name: "Documents" }) }).click();
+      await page.getByRole("button", { name: t("open", { name: t("documents") }) }).click();
       await page.getByRole("button", { name: t("open", { name: "School" }) }).waitFor();
     },
   },

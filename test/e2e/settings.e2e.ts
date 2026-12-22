@@ -42,3 +42,15 @@ test("a login problem in a chat leads to the AI that ran it", async ({ page }) =
   await page.getByRole("link", { name: "Log in again" }).click();
   await expect(page).toHaveURL(/\/settings\/engines\/claude-code$/);
 });
+
+test("a backup problem shows once, with one button to its fix", async ({ page }) => {
+  await page.goto("/settings");
+  try {
+    await page.request.post("/api/backups/demo", { data: { scene: "full" } });
+    await expect(page.getByText("There is a problem with your backup")).toHaveCount(1);
+    await page.getByRole("link", { name: "See what to do" }).click();
+    await expect(page.getByText("It is full.", { exact: false })).toBeVisible();
+  } finally {
+    await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  }
+});

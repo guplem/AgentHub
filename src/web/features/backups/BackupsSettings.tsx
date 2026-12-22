@@ -82,7 +82,8 @@ export function BackupsSummary(): ReactNode {
     <Card>
       <div className="stack">
         <h2 className="page__heading">{t("title")}</h2>
-        {view !== undefined && <StateLine view={view} />}
+        {/* Settings tells a problem at the top of the page, with the way to its fix. */}
+        {view !== undefined && view.state !== "problem" && <StateLine view={view} />}
         {view === undefined && failed && <p className="page__note">{t("loadFailed")}</p>}
         <Link to="/settings/backups" className="ui-button ui-button--secondary ui-button--md">
           <Icon name="shield" size={20} />

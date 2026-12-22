@@ -139,6 +139,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - An engine that does not hold the conversation (the agent changed its AI, or the engine lost it) gets the earlier conversation as text (`prompt.ts`).
 - The backups reach the chats only through `chatArchive(services)` (`archive.ts`). `copies` gives a file per chat in `state/chat-copies/`, without what belongs to this computer (`forBackup`), so reading a chat or a running turn makes no new copy. `hold` keeps the chats of a backup hidden, with a mark in their folder, until `show` or `drop`; after a power cut, the next start shows them when their agent is there, and else removes them. A chat from a backup starts a new conversation with the AI, with the earlier one as text.
 - A chat takes its name from its first message by simple rules (`title.ts`). Never ask an AI for it: that would use up the person's plan, or cost money.
+- An engine describes a step with an English line of a fixed form ("Read memory/class.md", "Run: ..."). `steps.ts` on the page turns it into plain words in the person's language, with the file or the command as small text. Keep a new engine to those forms.
 - News (`news` ahead of `seen`) makes a chat unread. A page that shows the chat, with a sign of the person in the last 3 minutes (`src/web/app/somebody-there.ts`), calls `POST /api/chats/:id/seen`; when no page does so within 4 seconds, a notification goes out.
 - Attached files go to `attachments/` in the agent's folder (`POST /api/agents/:id/attachments?name=`, the bytes as the body). The files that a turn made come from comparing the folder before and after it.
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
@@ -167,6 +168,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## Folders
 
 - The page cannot open the computer's file dialog, so the `folders` feature browses folders on the server: `GET /api/folders?path=` (home when empty) and `POST /api/folders` to make one. Any feature that needs the person to pick a folder uses it. The demo starts it in `Computer` inside the temporary home.
+- Never show a raw path to a person. `<FolderWay path />` (`src/web/app/folders/FolderWay.tsx`) says it from the nearest known folder ("Documents › Agents › Class helper"), in the person's language, and shows the whole path on a tap. `useFolderWay()` gives the same words for a sentence or a button.
 
 ## Desktop
 
@@ -240,8 +242,9 @@ The help pages (`src/web/features/help/`) each answer one question. `src/web/app
 ### Report what is broken
 
 - A feature reports its problems with the optional `useHealth` hook of its `WebFeature`. It returns a list of `HealthProblem` (`src/web/app/feature.ts`): what happened, what to do, the label of one button and the page that guides the fix. Return the same list while nothing changes.
+- Say an error in plain words first: what happened, and the simplest thing to do. Put a command, or the program's own words, behind one line (`Disclosure` of the kit).
 - Report only what the person must fix. A part that they never set up, or a disk that is away for a day, is no problem.
-- `useProblems()` (`src/web/app/health.tsx`) gives every problem. The settings entry of the navigation shows a red mark (`nav.useAlert`), and `/settings` lists each problem and marks its area.
+- `useProblems()` (`src/web/app/health.tsx`) gives every problem. The settings entry of the navigation shows a red mark (`nav.useAlert`), and `/settings` lists each problem and marks its area. The card of the area does not tell the problem again.
 - Remote access is `broken` (`RemoteStatus`) only when it worked before and has been away for 5 minutes. The `remote.access` store remembers that it worked; `POST /api/remote/forget` clears it.
 - `recheckEngines(services)` tells the pages about a login that ended. The chats call it after a turn whose login was refused. `/settings/engines/<name>` opens the steps of one AI (`enginePath`).
 

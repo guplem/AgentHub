@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { UpdatesStatus } from "../../../shared/updates.ts";
 import { api, useApi } from "../../app/api.ts";
+import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { usePreferences } from "../../app/preferences.tsx";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
 import { computerChanged } from "./health.ts";
 import { messages } from "./messages.ts";
@@ -11,13 +13,24 @@ import { updateLine } from "./update-text.ts";
 const busyPollMs = 3_000;
 const quietPollMs = 60_000;
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+function formatDate(iso: string, language: string): string {
+  return new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
+}
+
+function formatDay(iso: string, language: string): string {
+  return new Date(iso).toLocaleDateString(language, { day: "numeric", month: "long" });
 }
 
 // The updates part of the "This computer" card.
-export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode {
+export function UpdatesSettings({
+  here,
+  problems,
+}: {
+  readonly here: boolean;
+  readonly problems: boolean;
+}): ReactNode {
   const t = useT(messages);
+  const { language } = usePreferences();
   const toast = useToast();
   const loaded = useApi("/api/updates/status", UpdatesStatus);
   const [busy, setBusy] = useState(false);
@@ -65,14 +78,18 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
           }}
         />
       )}
-      {line !== null && (
-        <p className="page__note">{t(line, { version, when: formatDate(status.failingSince ?? "") })}</p>
+      {line === "failing" && problems && (
+        <div className="stack" role="alert">
+          <p>{t("failing", { when: formatDay(status.failingSince ?? "", language) })}</p>
+          <HelpLink topic="red" />
+        </div>
       )}
+      {line !== null && line !== "failing" && <p className="page__note">{t(line, { version })}</p>}
       {status.unavailable === null && (
         <p className="page__note">
           {status.lastCheckAt === null
             ? t("neverChecked")
-            : t("lastCheck", { when: formatDate(status.lastCheckAt) })}
+            : t("lastCheck", { when: formatDate(status.lastCheckAt, language) })}
         </p>
       )}
       {usable && (

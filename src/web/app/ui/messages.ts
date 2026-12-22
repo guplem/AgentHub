@@ -3,6 +3,8 @@ import { defineMessages } from "../i18n/define.ts";
 // The texts that the UI kit itself shows. Everything else comes from the feature that uses a component.
 export const messages = defineMessages({
   en: {
+    copied: "Copied",
+    copy: "Copy",
     taskDone: "Done",
     taskTodo: "Not done",
     close: "Close",
@@ -13,6 +15,8 @@ export const messages = defineMessages({
     unread: "New messages",
   },
   es: {
+    copied: "Copiado",
+    copy: "Copiar",
     taskDone: "Hecho",
     taskTodo: "Sin hacer",
     close: "Cerrar",
@@ -23,6 +27,8 @@ export const messages = defineMessages({
     unread: "Mensajes nuevos",
   },
   ca: {
+    copied: "Copiat",
+    copy: "Copiar",
     taskDone: "Fet",
     taskTodo: "Sense fer",
     close: "Tanca",

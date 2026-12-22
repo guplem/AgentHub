@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import type { RemoteStatus } from "../../../shared/remote.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, Icon, Spinner, Steps } from "../../app/ui/index.ts";
+import { Button, Card, CopyButton, Disclosure, Icon, Spinner, Steps } from "../../app/ui/index.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { messages } from "./messages.ts";
 import { phoneStepNumber, setupTotal, stepNumber } from "./setup-steps.ts";
@@ -20,19 +20,24 @@ function LinkButton({ href, children }: { readonly href: string; readonly childr
   );
 }
 
-// What Tailscale said, small, under a plain text in the person's language.
+// The help for one failure, behind one line each: the exact step on Linux, and what Tailscale said.
 function Problem({ status }: { readonly status: RemoteStatus }): ReactNode {
   const t = useT(connectMessages);
   return (
     <>
       {status.hint === "operator" && (
-        <>
+        <Disclosure label={t("operatorLabel")}>
           <p>{t("operatorText")}</p>
           <code className="remote-command">{operatorCommand}</code>
-        </>
+          <div>
+            <CopyButton text={operatorCommand} size="sm" />
+          </div>
+        </Disclosure>
       )}
       {status.problem !== null && (
-        <p className="page__note">{t("failedDetail", { problem: status.problem })}</p>
+        <Disclosure label={t("failedDetail")}>
+          <p className="page__note">{status.problem}</p>
+        </Disclosure>
       )}
     </>
   );
@@ -144,13 +149,13 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         )}
         {step === "failed" && (
           <div className="stack" role="alert">
-            <p>{t("failedText")}</p>
-            <Problem status={status} />
+            <p>{t(status.hint === "operator" ? "operatorWhy" : "failedText")}</p>
             <div className="remote-actions">
               <Button variant="primary" onClick={remote.check}>
                 {t("retry")}
               </Button>
             </div>
+            <Problem status={status} />
           </div>
         )}
         {step !== "failed" && (

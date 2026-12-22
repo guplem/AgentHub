@@ -10,7 +10,14 @@ import { UpdatesSettings } from "./UpdatesSettings.tsx";
 
 // The settings of Agent Hub as a program on this computer. A change comes only from the computer
 // itself: a phone that turned keep-awake off could not reach the sleeping computer again.
-export function ComputerSettings({ heading = true }: { readonly heading?: boolean }): ReactNode {
+export function ComputerSettings({
+  heading = true,
+  problems = true,
+}: {
+  readonly heading?: boolean;
+  // False where the page around it tells the problems already.
+  readonly problems?: boolean;
+}): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const loaded = useApi("/api/desktop/settings", DesktopSettingsView);
@@ -68,7 +75,7 @@ export function ComputerSettings({ heading = true }: { readonly heading?: boolea
         {settings !== undefined && !settings.keepAwakeAvailable && (
           <p className="page__note">{settings.keepAwake ? t("keepAwakeStopped") : t("keepAwakeMissing")}</p>
         )}
-        <UpdatesSettings here={here} />
+        <UpdatesSettings here={here} problems={problems} />
         {settings !== undefined && !here && <p className="page__note">{t("onlyHere")}</p>}
       </div>
     </Card>

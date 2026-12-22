@@ -36,7 +36,7 @@ export const messages = defineMessages({
     restartNeeded: "Version {version} is installed. To use it, restart the computer.",
     upToDate: "This is the newest version.",
     failing:
-      "Agent Hub could not update since {when}. It keeps trying by itself. If this stays for a week, run the install line again.",
+      "Agent Hub has not updated since {when}. It keeps trying by itself. If it goes on for a week, install it again, the same way as the first time. Your agents and your settings stay.",
     updateFailed: "The update did not start. Check the connection and try again.",
     development: "This copy runs from the source code, so it does not update itself.",
     noKey: "Updates are not ready yet.",
@@ -77,7 +77,7 @@ export const messages = defineMessages({
     restartNeeded: "La versión {version} está instalada. Para usarla, reinicia el ordenador.",
     upToDate: "Es la versión más nueva.",
     failing:
-      "Agent Hub no se ha podido actualizar desde {when}. Lo sigue intentando solo. Si sigue así una semana, vuelve a ejecutar la línea de instalación.",
+      "Agent Hub no se actualiza desde el {when}. Lo sigue intentando solo. Si pasa una semana así, instálalo otra vez, igual que la primera. Tus agentes y tus ajustes se quedan.",
     updateFailed: "La actualización no ha empezado. Comprueba la conexión e inténtalo de nuevo.",
     development: "Esta copia funciona desde el código fuente, así que no se actualiza sola.",
     noKey: "Las actualizaciones aún no están listas.",
@@ -118,7 +118,7 @@ export const messages = defineMessages({
     restartNeeded: "La versió {version} està instal·lada. Per fer-la servir, reinicia l'ordinador.",
     upToDate: "És la versió més nova.",
     failing:
-      "Agent Hub no s'ha pogut actualitzar des de {when}. Ho continua provant sol. Si continua així una setmana, torna a executar la línia d'instal·lació.",
+      "Agent Hub no s'actualitza des del {when}. Ho continua provant sol. Si passa una setmana així, torna'l a instal·lar, igual que la primera vegada. Els teus agents i la teva configuració es queden.",
     updateFailed: "L'actualització no ha començat. Comprova la connexió i torna-ho a provar.",
     development: "Aquesta còpia funciona des del codi font, així que no s'actualitza sola.",
     noKey: "Les actualitzacions encara no estan a punt.",
