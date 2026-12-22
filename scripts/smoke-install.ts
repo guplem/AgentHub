@@ -138,6 +138,8 @@ try {
   console.log("The install smoke test passed.");
 } catch (error) {
   console.error(`The install smoke test failed: ${error instanceof Error ? error.message : String(error)}`);
+  const log = join(root, "home", "logs", "agenthub.log");
+  if (existsSync(log)) console.error(`--- ${log}\n${readFileSync(log, "utf8").slice(-8_000)}`);
   process.exitCode = 1;
 } finally {
   rmSync(root, { recursive: true, force: true });

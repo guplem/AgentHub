@@ -37,6 +37,18 @@ test("a broken request is dropped, and a clear removes the old ones", async () =
   expect(requestReader(folder).take()).toEqual([]);
 });
 
+test("a request that cannot be read yet counts once it can", () => {
+  const path = join(folder, "1-held.json");
+  // A folder in its place refuses the read, as a file does that Windows holds for a moment.
+  mkdirSync(join(path, "inside"), { recursive: true });
+  const reader = requestReader(folder);
+  expect(reader.take()).toEqual([]);
+  rmSync(path, { recursive: true });
+  writeFileSync(path, JSON.stringify({ action: "stop", at: "now" }));
+  expect(reader.take()).toEqual(["stop"]);
+  expect(reader.take()).toEqual([]);
+});
+
 test("the parked mark comes and goes", () => {
   expect(isParked(folder)).toBe(false);
   markParked(folder, true);
