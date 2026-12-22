@@ -53,6 +53,11 @@
   color: var(--agent-ink, var(--accent));
 }
 
+.agent-files__icon svg {
+  width: 60%;
+  height: 60%;
+}
+
 .agent-files__text {
   display: flex;
   flex: 1;

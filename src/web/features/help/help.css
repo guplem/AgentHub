@@ -40,6 +40,11 @@
   color: var(--accent-soft-ink);
 }
 
+.help-list__icon svg {
+  width: 55%;
+  height: 55%;
+}
+
 .help-page {
   max-width: 640px;
   font-size: calc(var(--text-base) * 1.06);
