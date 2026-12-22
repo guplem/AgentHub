@@ -64,6 +64,12 @@ export class PlaceWorker {
     return this.#running !== null;
   }
 
+  // What the page shows of its work.
+  facts(): Pick<PlaceWorker, "problem" | "copying" | "waiting" | "trying" | "results"> {
+    const { problem, copying, waiting, trying, results } = this;
+    return { problem, copying, waiting, trying, results };
+  }
+
   // Asks for a copy of these agents. A place with a problem is tried at once only with `now`.
   mark(ids: Iterable<string>, now = false): void {
     for (const id of ids) this.#waiting.add(id);

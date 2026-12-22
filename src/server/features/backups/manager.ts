@@ -191,16 +191,12 @@ export class BackupManager {
       home: this.guard.home,
       places: this.#places.map((place): PlaceFacts => ({
         ...shownPlace(place.stored),
-        problem: place.worker.problem,
-        copying: place.worker.copying,
-        waiting: place.worker.waiting,
-        trying: place.worker.trying,
+        ...place.worker.facts(),
         copies: place.status.copies,
         chats: place.status.chats,
         online: this.guard.online(place.stored.id),
         role: (id) => this.guard.role(place.stored.id, id),
         elsewhere: (id) => this.guard.isElsewhere(place.stored.id, id),
-        results: place.worker.results,
       })),
     });
   }
