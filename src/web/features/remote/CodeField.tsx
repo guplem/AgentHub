@@ -1,4 +1,4 @@
-import { useId, type Ref, type ReactNode } from "react";
+import { useId, useState, type Ref, type ReactNode } from "react";
 import { cleanCode, codeLength } from "./code.ts";
 
 // The code of a new device in four large boxes. It is one field, so typing, paste, a screen reader and
@@ -18,6 +18,8 @@ export function CodeField({
 }): ReactNode {
   const id = useId();
   const errorId = `${id}-error`;
+  // Where the cursor or the selection of the field is. The boxes draw it.
+  const [[from, to], setPlace] = useState<readonly [number, number]>([0, 0]);
   return (
     <div className="ui-field remote-code-field">
       <label htmlFor={id} className="ui-field__label">
@@ -39,12 +41,8 @@ export function CodeField({
           onChange={(event) => {
             onChange(cleanCode(event.target.value));
           }}
-          // The letters are pictures, so the cursor always stands after the last one.
-          onSelect={(event) => {
-            const field = event.currentTarget;
-            const end = field.value.length;
-            if (field.selectionStart === field.selectionEnd && field.selectionEnd !== end)
-              field.setSelectionRange(end, end);
+          onSelect={({ currentTarget: field }) => {
+            setPlace([field.selectionStart ?? 0, field.selectionEnd ?? 0]);
           }}
         />
         {Array.from({ length: codeLength }, (_, index) => (
@@ -52,7 +50,7 @@ export function CodeField({
             key={index}
             aria-hidden="true"
             className="remote-code-field__box"
-            data-next={index === Math.min(value.length, codeLength - 1)}
+            data-next={from === to ? index === Math.min(from, codeLength - 1) : index >= from && index < to}
           >
             {value[index] ?? ""}
           </span>

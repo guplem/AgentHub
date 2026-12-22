@@ -170,7 +170,7 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
-    addIcon: "Posa la icona de Agent Hub al teu mòbil",
+    addIcon: "Posa la icona d'Agent Hub al teu mòbil",
     countMany: "{count} dispositius",
     countOne: "1 dispositiu",
     rowReady: "A punt per a un altre dispositiu",

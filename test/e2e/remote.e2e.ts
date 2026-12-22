@@ -28,6 +28,13 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await expect(prompt.getByLabel("Code")).toBeFocused();
     await computer.keyboard.type("zz zz");
     await expect(prompt.getByLabel("Code")).toHaveValue("ZZZZ");
+    // One letter in the middle can change, and the box of the cursor shows where.
+    await computer.keyboard.press("ArrowLeft");
+    await computer.keyboard.press("ArrowLeft");
+    await expect(prompt.locator(".remote-code-field__box").nth(2)).toHaveAttribute("data-next", "true");
+    await computer.keyboard.press("Backspace");
+    await computer.keyboard.type("Q");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ZQZZ");
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(prompt.getByText("This code does not match")).toBeVisible();
     await prompt.getByLabel("Code").fill(` ${code.toLowerCase()} `);

@@ -218,38 +218,29 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
   font: inherit;
   font-size: 1rem;
-}
-
-.remote-code-field .remote-code-field__input:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.remote-code-field__input::selection {
-  background: transparent;
+  opacity: 0;
 }
 
 .remote-code-field__box {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 64px;
+  width: var(--row-height);
+  height: var(--row-height-lg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
-  font-size: 1.75rem;
+  font-size: var(--text-title);
   font-weight: 800;
 }
 
 .remote-code-field__input:focus ~ .remote-code-field__box[data-next="true"] {
   border-color: var(--accent);
   box-shadow: var(--focus-ring);
+  /* Shows only with the forced colours of a high contrast theme, which take the shadow away. */
+  outline: 3px solid transparent;
 }
 
 .remote-code-field__boxes[data-wrong="true"] .remote-code-field__box {
