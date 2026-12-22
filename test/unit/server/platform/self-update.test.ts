@@ -146,3 +146,15 @@ test("a release with no Mac files is no update for a Mac, and shows no error", (
   checksums.set("agenthub-macos-arm64", "b");
   expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(true);
 });
+
+// A timer that stays behind kept Agent Hub from ending: it was away for a minute after each update.
+test("the check of a new program leaves nothing behind that keeps Agent Hub alive", async () => {
+  const module = JSON.stringify(join(import.meta.dir, "../../../../src/server/platform/self-update.ts"));
+  const program = `
+    const { systemVersionProbe } = await import(${module});
+    console.log(await systemVersionProbe(process.execPath));`;
+  const child = Bun.spawn([process.execPath, "-e", program], { stdout: "ignore", stderr: "inherit" });
+  const ended = await Promise.race([child.exited, Bun.sleep(8_000).then(() => "still waiting")]);
+  child.kill();
+  expect(ended).toBe(0);
+}, 20_000);

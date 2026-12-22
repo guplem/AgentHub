@@ -6,7 +6,7 @@ import { isProcessAlive, readBootId } from "./instance-lock.ts";
 export interface System {
   readonly platform: NodeJS.Platform;
   readonly pid: number;
-  // This boot's id on Linux, else null.
+  // This boot's id on Linux and macOS, else null.
   readonly bootId: string | null;
   readonly isProcessAlive: (pid: number) => boolean;
   readonly sleep: (ms: number) => Promise<void>;

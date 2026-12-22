@@ -1,9 +1,9 @@
 import { statSync } from "node:fs";
 import { readConfig } from "../../config.ts";
-import { startSupervisorInBackground } from "../../platform/background.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
 import { acquireInstanceLock, InstanceLockedError } from "../../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../../platform/local-server.ts";
+import { launchdExitCode, launchdVariable } from "../../platform/launchd.ts";
 import { openLogFile, type LogFile } from "../../platform/log-file.ts";
 import { systemLongProcessStarter } from "../../platform/long-process.ts";
 import {
@@ -17,6 +17,8 @@ import { readStartProblem } from "../../platform/start-problem.ts";
 import type { TrayPhase } from "../../platform/tray/view.ts";
 import { agenthubHome, agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
+import { handOver } from "../hand-over.ts";
+import { orphanLook, stopOrphan } from "../orphan.ts";
 import { startSupervisorTray } from "../supervise-tray.ts";
 
 // How long the server gets to stop by itself before a hard stop.
@@ -83,7 +85,7 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
     quit: boolean;
     wake: PromiseWithResolvers<SupervisorAction>;
   } = { supervisor: null, quit: false, wake: Promise.withResolvers() };
-  // Windows only: the start at login has no window, so the icon is the only sign of life.
+  // Windows and macOS: the start at login has no window, so the icon is the only sign of life.
   const tray = startSupervisorTray(context, {
     restart: () => {
       onRequest("restart");
@@ -171,57 +173,59 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
   }
 }
 
+const isLaunchd = (context: CliContext): boolean => context.env[launchdVariable] === "1";
+
+async function supervise(context: CliContext): Promise<number> {
+  // The log opens first: the start at login has no window, so even a settings error goes there.
+  const paths = agenthubPaths(agenthubHome(context.env));
+  const log = openLogFile(paths.logFile);
+  try {
+    readConfig(context.env);
+  } catch (error) {
+    log.line(`The settings are wrong: ${error instanceof Error ? error.message : String(error)}`);
+    log.close();
+    return exitCodes.badConfig;
+  }
+  const system = context.system;
+  // One supervisor per home: a second one would only start a server that stops at once.
+  const lock = await acquireInstanceLock(paths.supervisorLockFile, {
+    pid: system.pid,
+    bootId: system.bootId,
+    isProcessAlive: system.isProcessAlive,
+    sleep: system.sleep,
+  }).catch((error: unknown) => {
+    if (error instanceof InstanceLockedError) return null;
+    throw error;
+  });
+  if (lock === null) {
+    log.line("Another supervisor runs for this home, so this one ends.");
+    log.close();
+    return exitCodes.secondInstance;
+  }
+  try {
+    if (isLaunchd(context) && (await stopOrphan(orphanLook(context))))
+      log.line("The server of a supervisor that crashed stopped.");
+    const code = await superviseUntilDone(context, log);
+    log.line(`The supervisor ends with code ${String(code)}.`);
+    if (code !== exitCodes.restart) return code;
+    // An update replaced the program: a new supervisor runs it. systemd starts one by itself
+    // on this code; elsewhere this supervisor starts it, once its lock is free.
+    if (context.env["AGENTHUB_SYSTEMD"] === "1") return code;
+    lock.release();
+    const started = await handOver(system, context.env).catch(() => false);
+    log.line(started ? "A new supervisor starts the updated program." : "The new supervisor did not start.");
+    return started ? exitCodes.clean : exitCodes.crash;
+  } finally {
+    lock.release();
+    log.close();
+  }
+}
+
 export const command: Command = {
   name: "supervise",
   summary: "Run Agent Hub and start it again after a crash. The start at login uses it.",
   run: async (context) => {
-    // The log opens first: the start at login has no window, so even a settings error goes there.
-    const paths = agenthubPaths(agenthubHome(context.env));
-    const log = openLogFile(paths.logFile);
-    try {
-      readConfig(context.env);
-    } catch (error) {
-      log.line(`The settings are wrong: ${error instanceof Error ? error.message : String(error)}`);
-      log.close();
-      return exitCodes.badConfig;
-    }
-    const system = context.system;
-    // One supervisor per home: a second one would only start a server that stops at once.
-    const lock = await acquireInstanceLock(paths.supervisorLockFile, {
-      pid: system.pid,
-      bootId: system.bootId,
-      isProcessAlive: system.isProcessAlive,
-      sleep: system.sleep,
-    }).catch((error: unknown) => {
-      if (error instanceof InstanceLockedError) return null;
-      throw error;
-    });
-    if (lock === null) {
-      log.line("Another supervisor runs for this home, so this one ends.");
-      log.close();
-      return exitCodes.secondInstance;
-    }
-    try {
-      const code = await superviseUntilDone(context, log);
-      log.line(`The supervisor ends with code ${String(code)}.`);
-      if (code !== exitCodes.restart) return code;
-      // An update replaced the program: a new supervisor runs it. systemd starts one by itself on
-      // this code; elsewhere this supervisor starts it, once its lock is free.
-      if (context.env["AGENTHUB_SYSTEMD"] === "1") return code;
-      lock.release();
-      const started = await startSupervisorInBackground(
-        system.self,
-        system.platform,
-        context.env,
-        system.spawn,
-      ).catch(() => false);
-      log.line(
-        started ? "A new supervisor starts the updated program." : "The new supervisor did not start.",
-      );
-      return started ? exitCodes.clean : exitCodes.crash;
-    } finally {
-      lock.release();
-      log.close();
-    }
+    const code = await supervise(context);
+    return isLaunchd(context) ? launchdExitCode(code) : code;
   },
 };

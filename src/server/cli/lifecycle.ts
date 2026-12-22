@@ -3,6 +3,7 @@
 import { readConfig, type AppConfig } from "../config.ts";
 import { hasSystemdUnit, systemdUnitName } from "../platform/autostart.ts";
 import { startSupervisorInBackground } from "../platform/background.ts";
+import { hasLaunchAgent, launchctlCommands, programPath } from "../platform/launchd.ts";
 import { isLockFresh, runningInstancePid } from "../platform/instance-lock.ts";
 import { readLocalStatus, requestLocal } from "../platform/local-server.ts";
 import { readStartProblem } from "../platform/start-problem.ts";
@@ -12,6 +13,7 @@ import type { DesktopStatus } from "../../shared/desktop.ts";
 import type { CliContext } from "./command.ts";
 
 const pollMs = 250;
+const loadAttempts = 8;
 // A first start on a slow computer, with an antivirus that checks the new program, takes a while.
 const startWaitMs = 90_000;
 // The supervisor's own stop of the server is bounded by 15 s, then a hard stop.
@@ -76,12 +78,15 @@ async function waitForStart(
       await sendSupervisorRequest(paths.supervisorRequests, "restart");
     }
     const gone = !supervisorRuns(paths, context) && !heldNow(paths.lockFile, context);
-    // systemd counts a service that is still ending as started, and does nothing: it gets the start
-    // again. Elsewhere, a second launch would only make a second supervisor.
-    const again = launchedAt === null || (hasUnit(context) && Date.now() - launchedAt > unitRelaunchMs);
+    // systemd and launchd count a service that is still ending as started, and do nothing: they get the
+    // start again. Elsewhere, a second launch would only make a second supervisor.
+    const again =
+      launchedAt === null ||
+      ((hasUnit(context) || hasAgent(context)) && Date.now() - launchedAt > unitRelaunchMs);
     if (gone && again) {
+      const first = launchedAt === null;
+      await launchSupervisor(context, first).catch(() => false);
       launchedAt = Date.now();
-      await launchSupervisor(context).catch(() => false);
     }
     if (gone && Date.now() - since > launchGraceMs) return { kind: "failed" };
     await context.system.sleep(pollMs);
@@ -93,14 +98,35 @@ function hasUnit({ system }: CliContext): boolean {
   return system.platform === "linux" && hasSystemdUnit(system.userHome);
 }
 
-// With a systemd unit, systemd starts the supervisor, so that it keeps track of it.
-async function launchSupervisor(context: CliContext): Promise<boolean> {
+function hasAgent({ system }: CliContext): boolean {
+  return system.platform === "darwin" && hasLaunchAgent(system.userHome);
+}
+
+// With a systemd unit or a LaunchAgent, the system starts the supervisor, so that it keeps track of it.
+// `fresh`: the first launch of this start. A later one must not end a supervisor that is only slow.
+async function launchSupervisor(context: CliContext, fresh: boolean): Promise<boolean> {
   const { system, env } = context;
   if (hasUnit(context)) {
     const command = ["systemctl", "--user", "start", systemdUnitName];
     return (await system.spawn(command, { detached: false, env })) === 0;
   }
-  return startSupervisorInBackground(system.self, system.platform, env, system.spawn);
+  if (hasAgent(context)) {
+    // Nothing runs now. launchd forgets what it holds from before, so that a changed entry counts. It
+    // needs a moment for that, and refuses the entry meanwhile.
+    const { unload, load, start } = launchctlCommands(system.userHome);
+    if (fresh) await system.spawn(unload, { detached: false, env });
+    else if ((await system.spawn(start, { detached: false, env })) === 0) return true;
+    for (let attempt = 0; attempt < loadAttempts; attempt += 1) {
+      if ((await system.spawn(load, { detached: false, env })) === 0) return true;
+      await system.sleep(pollMs);
+    }
+    if ((await system.spawn(start, { detached: false, env })) === 0) return true;
+    // Such as over SSH, with nobody signed in at the screen.
+  }
+  // An app that Spotlight opens gets only the folders of the system.
+  const full =
+    system.platform === "darwin" ? { ...env, PATH: programPath(env["PATH"] ?? "", system.userHome) } : env;
+  return startSupervisorInBackground(system.self, system.platform, full, system.spawn);
 }
 
 // Starts Agent Hub in the background with no window. A supervisor that runs already, maybe
@@ -114,7 +140,7 @@ export async function startAgentHub(context: CliContext, config: AppConfig): Pro
   // waitForStart sends.
   const ranBefore = supervisorRuns(paths, context) || heldNow(paths.lockFile, context);
   if (!ranBefore) {
-    const launched = await launchSupervisor(context).catch(() => false);
+    const launched = await launchSupervisor(context, true).catch(() => false);
     if (!launched) return { kind: "failed" };
   }
   return waitForStart(context, since, () => true, ranBefore);

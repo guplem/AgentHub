@@ -10,6 +10,8 @@ import { messages } from "../messages/update.ts";
 
 // A slow line and a 100 MB download.
 const followWaitMs = 15 * 60_000;
+// The old version ends its work first, and the new one starts slowly the first time.
+const restartWaits = 90;
 
 type Text = keyof (typeof messages)["en"];
 
@@ -18,11 +20,17 @@ function say(context: CliContext, key: Text, values?: Record<string, string | nu
 }
 
 // Asks for the update, then follows it until it waits, restarts or ends: a download takes minutes.
-async function followUpdate(context: CliContext, port: number): Promise<UpdatesStatus | null> {
+// "updated" when the new version runs already.
+async function followUpdate(
+  context: CliContext,
+  port: number,
+): Promise<UpdatesStatus | { readonly updated: string } | null> {
+  let before: string | null = null;
   const read = async (response: Response): Promise<UpdatesStatus | null> =>
     response.ok ? (UpdatesStatus.safeParse(await response.json()).data ?? null) : null;
   try {
     let status = await read(await fetch(`${localUrl(port)}/api/updates/now`, { method: "POST" }));
+    before = status?.current ?? null;
     const deadline = Date.now() + followWaitMs;
     while (
       status !== null &&
@@ -34,8 +42,22 @@ async function followUpdate(context: CliContext, port: number): Promise<UpdatesS
     }
     return status;
   } catch {
-    return null;
+    // It answered, and then went away: it starts the new version.
+    return before === null ? null : comesBack(context, port, before);
   }
+}
+
+async function comesBack(
+  context: CliContext,
+  port: number,
+  before: string,
+): Promise<{ readonly updated: string } | null> {
+  for (let wait = 0; wait < restartWaits; wait += 1) {
+    await context.system.sleep(1_000);
+    const now = await readLocalStatus(port, 2_000);
+    if (now !== null && now.version !== before) return { updated: now.version };
+  }
+  return null;
 }
 
 // A running Agent Hub updates itself, so the update waits for its agents.
@@ -45,6 +67,10 @@ async function askRunning(context: CliContext, port: number): Promise<number> {
   if (status === null) {
     context.err(say(context, "failedLater"));
     return exitCodes.crash;
+  }
+  if ("updated" in status) {
+    context.out(say(context, "updated", { version: status.updated }));
+    return exitCodes.clean;
   }
   const version = status.latest ?? status.current;
   if (status.unavailable !== null) {

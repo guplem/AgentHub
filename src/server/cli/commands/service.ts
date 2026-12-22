@@ -3,6 +3,7 @@ import { readConfig, type AppConfig } from "../../config.ts";
 import { autostartControl, type Autostart } from "../../platform/autostart-control.ts";
 import { hasSystemdUnit, systemdUnitPath } from "../../platform/autostart.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
+import { launchctlCommands } from "../../platform/launchd.ts";
 import { runningInstancePid } from "../../platform/instance-lock.ts";
 import { readLocalStatus } from "../../platform/local-server.ts";
 import { defaultPort, nextFreePort, storePort } from "../../platform/port.ts";
@@ -67,13 +68,18 @@ async function install(context: CliContext, config: AppConfig): Promise<number> 
 async function remove(context: CliContext, config: AppConfig): Promise<number> {
   const { system } = context;
   const removed = await autostart(context).turnOff();
-  if (system.platform !== "win32" && hasSystemdUnit(system.userHome)) {
+  if (system.platform === "linux" && hasSystemdUnit(system.userHome)) {
     rmSync(systemdUnitPath(system.userHome), { force: true });
     await system
       .spawn(["systemctl", "--user", "daemon-reload"], { detached: false, env: context.env })
       .catch(() => 0);
   }
   const stopped = await stopAgentHub(context, config);
+  // It fails when launchd never loaded the entry, which is as good.
+  if (system.platform === "darwin")
+    await system
+      .spawn(launchctlCommands(system.userHome).unload, { detached: false, env: context.env })
+      .catch(() => 0);
   // After the stop: a server that starts makes the entry.
   endLaunches(context.env);
   const entryGone = await menuEntry(context).remove();

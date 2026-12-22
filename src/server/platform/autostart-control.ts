@@ -9,6 +9,7 @@ import {
   systemdUnitPath,
   windowsRunKeyCommands,
 } from "./autostart.ts";
+import { hasLaunchAgent, launchAgent, launchAgentPath, launchctlCommands } from "./launchd.ts";
 import type { System } from "./system.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -55,6 +56,34 @@ export function autostartControl(system: System, env: Env): Autostart {
       turnOff: async () => {
         const found = await run(commands.query);
         return found === 0 ? (await run(commands.remove)) === 0 : found === regValueMissing;
+      },
+    };
+  }
+
+  if (system.platform === "darwin") {
+    const file = launchAgentPath(system.userHome);
+    const commands = launchctlCommands(system.userHome);
+    return {
+      // The person can also switch it off in the settings of macOS.
+      isOn: async () => hasLaunchAgent(system.userHome) && (await run(commands.isBlocked)) !== 0,
+      turnOn: async () => {
+        try {
+          mkdirSync(dirname(file), { recursive: true });
+          writeFileSync(file, launchAgent(system.self, env, system.userHome));
+        } catch {
+          return { saved: false, lingers: true };
+        }
+        await run(commands.allow);
+        return { saved: true, lingers: true };
+      },
+      // An Agent Hub that launchd runs now stays loaded, so an update still starts again.
+      turnOff: () => {
+        try {
+          rmSync(file, { force: true });
+          return Promise.resolve(true);
+        } catch {
+          return Promise.resolve(false);
+        }
       },
     };
   }
