@@ -1,6 +1,6 @@
 // File names and hidden files of a Mac, in the copies.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isJunkFile } from "../../../../../src/server/features/backups/junk.ts";
 import { hasLinkOut } from "../../../../../src/server/features/backups/links.ts";
@@ -15,6 +15,8 @@ let root = "";
 let remove: () => Promise<void>;
 beforeEach(async () => {
   ({ path: root, remove } = await tempFolder());
+  // The temporary folder of a Mac is a link, and the backups work with real paths only.
+  root = await realpath(root);
 });
 afterEach(() => remove());
 
