@@ -157,3 +157,20 @@ test("on Linux, a failed re-install keeps the unit that worked before", async ()
   );
   expect(readFileSync(unit, "utf8")).toBe(before);
 });
+
+test("install puts Agent Hub among the apps, and remove takes it away", async () => {
+  // The usual home of a person, on the system of this test too. No fake engine: it makes no entry.
+  const own = {
+    APPDATA: join(home, "config"),
+    XDG_CONFIG_HOME: join(home, "config"),
+    XDG_DATA_HOME: join(home, "data"),
+  };
+  const { system } = fakeSystem("linux", (command) => (command.join(" ").includes(" start ") ? 1 : 0));
+  // The start itself is not part of this test.
+  const quiet = { ...system, spawn: () => Promise.resolve(1) };
+  const entry = join(home, "data", "applications", "agenthub.desktop");
+  await cli(["service", "install"], own, quiet);
+  expect(readFileSync(entry, "utf8")).toContain('"/opt/agenthub/agenthub" launch');
+  await cli(["service", "remove"], own, quiet);
+  expect(existsSync(entry)).toBe(false);
+});

@@ -8,6 +8,7 @@ import { systemLanguage, translate } from "../../platform/texts.ts";
 import { agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
+import { menuEntry } from "../menu-entry.ts";
 import { messages } from "../messages/run.ts";
 
 function portInUse(error: unknown): boolean {
@@ -129,6 +130,12 @@ async function runServer(
     if (typeof app === "number") return app;
     clearStartProblem(paths.startProblemFile);
     context.out(`${say("running", { url: app.url })}\n`);
+    // An installed copy that updated itself gets its entry in the Start menu here.
+    void menuEntry(context)
+      .ensure()
+      .catch((error: unknown) => {
+        context.err(`The entry in the Start menu was not made: ${String(error)}\n`);
+      });
     const code = await end.promise;
     await app.stop();
     return code;
