@@ -29,7 +29,7 @@ Haz clic dentro de la ventana de PowerShell. Pulsa Ctrl y V. Si no aparece nada,
 
 ## 3. Qué verás
 
-PowerShell primero descarga Agent Hub. Tarda uno o dos minutos y no tienes que hacer nada:
+PowerShell primero descarga Agent Hub. Tarda uno o dos minutos y solo tienes que esperar, sin cerrar la ventana:
 
 ![PowerShell con la descarga en marcha](pictures/powershell-working.svg)
 
@@ -56,18 +56,20 @@ La instalación se para con palabras tranquilas y dice qué hacer. Tu ordenador 
 | Mensaje | Qué hacer |
 | --- | --- |
 | Unas letras rojas, y nada de Agent Hub | Windows no ha podido traer la instalación. Comprueba internet y pega otra vez la misma línea. |
-| No hay conexión a internet, o es muy débil. | Comprueba internet. Luego pega otra vez la misma línea. |
-| La descarga se ha parado antes de terminar. | Comprueba internet. Luego pega otra vez la misma línea. |
-| El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego pega otra vez la misma línea. |
-| La descarga no ha llegado como debía, así que no se ha usado. | Pega otra vez la misma línea. |
-| No queda espacio en el disco de este ordenador. | Vacía la papelera o borra algo grande. Luego pega otra vez la misma línea. |
-| Agent Hub está abierto, y antes hay que cerrarlo. | Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego pega otra vez la misma línea. |
-| Otro programa tiene cogido el archivo. Suele ser el antivirus, que mira primero los programas nuevos. | Espera dos minutos. Luego pega otra vez la misma línea. |
-| Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Agent Hub arranca solo al iniciar sesión. |
-| Ha pasado algo inesperado. | Pega otra vez la misma línea. |
-| Agent Hub necesita Windows 10 u 11 de 64 bits, y este ordenador tiene otro. | Este ordenador no puede usar Agent Hub. |
+| No se ha podido llegar a Agent Hub. Puede que no haya internet, que sea débil o que un filtro no lo deje pasar. | Comprueba tu conexión a internet. Luego copia otra vez la misma línea y pégala aquí. |
+| La descarga se ha cortado antes de terminar. | Comprueba tu conexión a internet. Luego copia otra vez la misma línea y pégala aquí. |
+| El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego copia otra vez la misma línea y pégala aquí. |
+| El archivo no ha llegado bien. Se ha descartado y no se ha instalado nada. | Copia otra vez la misma línea y pégala aquí. |
+| No queda espacio en el disco de este ordenador. | Vacía la papelera o borra algo grande. Luego copia otra vez la misma línea y pégala aquí. |
+| Agent Hub está abierto, y antes hay que cerrarlo. | Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego copia otra vez la misma línea y pégala aquí. |
+| Otro programa tiene cogido el archivo. Suele ser el antivirus, que mira primero los programas nuevos. | Espera dos minutos. Luego copia otra vez la misma línea y pégala aquí. |
+| Windows o el antivirus no ha dejado que Agent Hub se abra. | Si sale un aviso, permite Agent Hub. Luego copia otra vez la misma línea y pégala aquí. |
+| Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Luego copia otra vez la misma línea y pégala aquí. |
+| Agent Hub está instalado, pero otro programa usa su dirección. | Haz clic derecho en el icono de Agent Hub, junto al reloj, y elige Usar otra dirección. |
+| Ha pasado algo inesperado. | Copia otra vez la misma línea y pégala aquí. |
+| Agent Hub necesita Windows 10 u 11 de 64 bits, y este ordenador tiene otro sistema. | Este ordenador no puede usar Agent Hub. |
 
-Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «Para quien te ayude», a alguien que sepa de ordenadores.
+Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «Si pides ayuda», a alguien que sepa de ordenadores.
 
 ### Agent Hub no se abre
 

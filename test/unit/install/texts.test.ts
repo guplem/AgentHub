@@ -28,7 +28,7 @@ test("each problem of the install says the next thing to do", () => {
   for (const name of ["install.ps1", "install.sh"])
     for (const problem of ["offline", "cutOff", "away", "damaged", "diskFull", "notStarted", "other"])
       expect(scripts[name]!.en).toContainKeys([problem, `${problem}Do`]);
-  expect(scripts["install.ps1"]!.en).toContainKeys(["stillOpen", "stillOpenDo", "held", "heldDo"]);
+  expect(scripts["install.ps1"]!.en).toContainKeys(["stillOpen", "portTaken", "held", "blocked"]);
 });
 
 test("the normal course of the install names no path, port or technical thing", () => {

@@ -1,10 +1,11 @@
 // What the tests of the install scripts share: their texts, a release on a local address, and a way
 // to run them as a person does.
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
 import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { exitCodes } from "../../../src/server/platform/exit-codes.ts";
 import { checksumsText, sha256Hex } from "../../../src/server/platform/release-files.ts";
 
 export const languages = ["en", "es", "ca"] as const;
@@ -40,17 +41,31 @@ export function shellTexts(name: string): Texts {
   return texts;
 }
 
-export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow";
+export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | Ending;
+// A release that arrives well, and whose program ends `service install` in this way.
+export type Ending = "not-saved" | "not-stopped" | "port-taken" | "second-start";
 
-const program = `#!/bin/sh
-if [ "$1" = "service" ]; then echo "Agent Hub is running at http://127.0.0.1:7461"; fi
+const endings: Readonly<Record<Ending, number>> = {
+  "not-saved": exitCodes.notSaved,
+  "not-stopped": exitCodes.notStopped,
+  "port-taken": exitCodes.portTaken,
+  "second-start": exitCodes.crash,
+};
+
+// `start` always works, as it does when an older Agent Hub still runs.
+const program = (code: number): string => `#!/bin/sh
+echo "Agent Hub is running at http://127.0.0.1:7461"
+[ "$1" = "service" ] && exit ${code}
 exit 0
 `;
 
 /** A release on a local address. The path picks how well it answers: `<address>/<mode>`. */
 export async function serveRelease(): Promise<{ readonly address: string; readonly stop: () => void }> {
-  const file = new Uint8Array(3_000_000);
-  file.set(new TextEncoder().encode(program));
+  const release = (mode: string): Uint8Array => {
+    const file = new Uint8Array(3_000_000);
+    file.set(new TextEncoder().encode(program(mode in endings ? endings[mode as Ending] : 0)));
+    return file;
+  };
   const assets = ["agenthub-linux-x64", "agenthub-linux-arm64", "agenthub-windows-x64.exe"];
   const sums = (hash: string): string =>
     checksumsText(
@@ -62,6 +77,7 @@ export async function serveRelease(): Promise<{ readonly address: string; readon
     socket.on("error", () => undefined);
     socket.once("data", (request) => {
       const [, mode, name] = (/^GET (\S+)/.exec(request.toString())?.[1] ?? "").split("/");
+      const file = release(mode ?? "");
       const send = (status: string, body: Uint8Array, length = body.length): void => {
         socket.write(`HTTP/1.1 ${status}\r\nContent-Length: ${length}\r\nConnection: close\r\n\r\n`);
         // The slow one sends its part, and then stays silent.
@@ -124,6 +140,6 @@ export function addOlderProgram(home: string): void {
   const bin = join(home, ".local", "bin");
   mkdirSync(bin, { recursive: true });
   const target = join(bin, "agenthub");
-  void Bun.write(target, "old");
+  writeFileSync(target, "old");
   chmodSync(target, 0o755);
 }

@@ -29,7 +29,7 @@ Click inside the PowerShell window. Press Ctrl and V. If nothing appears, right-
 
 ## 3. What you will see
 
-PowerShell first downloads Agent Hub. It takes a minute or two, and you do not have to do anything:
+PowerShell first downloads Agent Hub. It takes a minute or two, and you only have to wait, with the window open:
 
 ![PowerShell with the download on its way](pictures/powershell-working.svg)
 
@@ -56,18 +56,20 @@ The install stops with calm words, and says what to do. Your computer stays as i
 | Message | What to do |
 | --- | --- |
 | A line in red letters, and nothing from Agent Hub | Windows could not get the install itself. Check the internet, then paste the same line again. |
-| There is no internet connection, or it is very weak. | Check the internet. Then paste the same line again. |
-| The download stopped before the end. | Check the internet. Then paste the same line again. |
-| The place that keeps Agent Hub does not answer well right now. It is not your computer. | Wait a few minutes. Then paste the same line again. |
-| The download did not arrive as it should, so it was not used. | Paste the same line again. |
-| There is no room left on the disk of this computer. | Empty the recycle bin, or delete something big. Then paste the same line again. |
-| Agent Hub is open, and it has to close first. | Right-click its icon near the clock and choose Quit Agent Hub. Then paste the same line again. |
-| Another program holds the file. Often it is the antivirus, which looks at new programs first. | Wait two minutes. Then paste the same line again. |
-| Agent Hub is installed, but it did not start. | Restart the computer. Agent Hub starts by itself when you sign in. |
-| Something unexpected happened. | Paste the same line again. |
-| Agent Hub needs Windows 10 or 11 of 64 bits, and this computer has another one. | This computer cannot run Agent Hub. |
+| Agent Hub could not be reached. The internet may be off or weak, or a filter does not let it through. | Check the internet. Then copy the same line again and paste it here. |
+| The download stopped before the end. | Check the internet. Then copy the same line again and paste it here. |
+| The place that keeps Agent Hub does not answer well right now. It is not your computer. | Wait a few minutes. Then copy the same line again and paste it here. |
+| The file did not arrive well. It was thrown away, and nothing was installed. | Copy the same line again and paste it here. |
+| There is no room left on the disk of this computer. | Empty the recycle bin, or delete something big. Then copy the same line again and paste it here. |
+| Agent Hub is open, and it has to close first. | Right-click its icon near the clock and choose Quit Agent Hub. Then copy the same line again and paste it here. |
+| Another program holds the file. Often it is the antivirus, which looks at new programs first. | Wait two minutes. Then copy the same line again and paste it here. |
+| Windows or the antivirus did not let Agent Hub open. | If a notice shows, allow Agent Hub. Then copy the same line again and paste it here. |
+| Agent Hub is installed, but it did not start. | Restart the computer. Then copy the same line again and paste it here. |
+| Agent Hub is installed, but another program uses its address. | Right-click the icon of Agent Hub near the clock and choose Use another address. |
+| Something unexpected happened. | Copy the same line again and paste it here. |
+| Agent Hub needs 64-bit Windows 10 or 11, and this computer has another system. | This computer cannot run Agent Hub. |
 
-If it stops again, come back to this guide. Send the grey line at the end, "For the person who helps you", to somebody who knows computers.
+If it stops again, come back to this guide. Send the grey line at the end, "If you ask for help", to somebody who knows computers.
 
 ### Agent Hub does not open
 

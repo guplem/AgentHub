@@ -1,24 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 418" font-family="Segoe UI, Arial, sans-serif" role="img"><title>PowerShell window when Agent Hub is ready</title>
-<rect width="640" height="418" rx="18" fill="#E6F2F1"/>
-<rect x="30" y="24" width="580" height="370" rx="12" fill="#012456"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 434" font-family="Segoe UI, Arial, sans-serif" role="img"><title>PowerShell window when Agent Hub is ready</title>
+<rect width="640" height="434" rx="18" fill="#E6F2F1"/>
+<rect x="30" y="24" width="580" height="386" rx="12" fill="#012456"/>
 <rect x="30" y="24" width="580" height="30" rx="12" fill="#E2E8F0"/>
 <text x="46" y="44" font-size="13" fill="#0F172A">Windows PowerShell</text>
-<g font-size="14" fill="#FFFFFF" font-family="Consolas, monospace">
+<g font-size="12" fill="#FFFFFF" font-family="Consolas, monospace">
 <path d="M46 74h70v36h-46v9h-8v-9h-16z" fill="#12A594"/><circle cx="68" cy="92" r="2.6"/><circle cx="81" cy="92" r="2.6"/><circle cx="94" cy="92" r="2.6"/>
 <text x="138" y="97" font-weight="bold">Agent Hub</text>
 <path d="M50 137l4 5 8-10" fill="none" stroke="#3CCB7F" stroke-width="2"/>
 <text x="80" y="146">Downloaded</text>
 <path d="M50 159l4 5 8-10" fill="none" stroke="#3CCB7F" stroke-width="2"/>
-<text x="80" y="168">Checked: it is the real one</text>
+<text x="80" y="168">Checked: it is the original, with no changes</text>
 <path d="M50 181l4 5 8-10" fill="none" stroke="#3CCB7F" stroke-width="2"/>
-<text x="80" y="190">In its place</text>
+<text x="80" y="190">Saved on your computer</text>
 <path d="M50 203l4 5 8-10" fill="none" stroke="#3CCB7F" stroke-width="2"/>
 <text x="80" y="212">Started</text>
 <text x="46" y="248" fill="#3CCB7F" font-weight="bold">Agent Hub is ready!</text>
-<text x="46" y="278">Your browser opens it now. You can close this window.</text>
-<text x="46" y="300">If the browser does not open, write this address in it:</text>
-<text x="46" y="322" fill="#5EEAD4">http://127.0.0.1:7460</text>
-<text x="46" y="352">From now on, it starts by itself with the computer.</text>
-<text x="46" y="374">Its icon is near the clock.</text>
+<text x="46" y="278">It opens in your browser now. You can close this window.</text>
+<text x="46" y="300">If the browser does not open, type this address in it.</text>
+<text x="46" y="320">It works only on this computer:</text>
+<text x="46" y="340" fill="#5EEAD4">http://127.0.0.1:7460</text>
+<text x="46" y="370">From now on, it starts by itself with the computer. You open or close it</text>
+<text x="46" y="390">with its icon near the clock, maybe behind the small arrow ^.</text>
 </g>
 </svg>

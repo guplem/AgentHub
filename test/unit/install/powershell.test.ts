@@ -35,6 +35,9 @@ describe.skipIf(shell === null)("install.ps1", () => {
     const probe = `
   foreach ($done in 0, 41, 100, 130) { $bar = Measure-Bar $done 100 28; "bar $done $($bar.Full) $($bar.Percent)" }
   "lines " + ((Split-Text "one two three\`nfour five" 9) -join '|')
+  "disk $(Get-FileProblem (New-Object AggregateException 'x', (New-Object IO.IOException 'x', 0x80070070)))"
+  "virus $(Get-FileProblem (New-Object ComponentModel.Win32Exception 225))"
+  "other [$(Get-FileProblem (New-Object IO.IOException 'x'))]"
   "long " + ((Split-Text 'see http://127.0.0.1:7460/abcdef now' 10) -join '|')
 }
 "left " + @(Get-Command Start-Install, Get-Text -ErrorAction SilentlyContinue).Count + " $ErrorActionPreference"`;
@@ -49,6 +52,9 @@ describe.skipIf(shell === null)("install.ps1", () => {
       "bar 100 28 100",
       "bar 130 28 100",
       "lines one two|three|four five",
+      "disk diskFull",
+      "virus held",
+      "other []",
       "long see|http://127.0.0.1:7460/abcdef|now",
       "left 0 Continue",
     ]);

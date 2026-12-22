@@ -65,7 +65,8 @@
 
   function Get-Language {
     $language = $env:AGENTHUB_LANG
-    if (-not $language) { $language = [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName }
+    if ($language) { $language = ($language -split '[-_.]')[0].ToLowerInvariant() }
+    else { $language = [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName }
     if ($texts.ContainsKey($language)) { return $language }
     return 'en'
   }

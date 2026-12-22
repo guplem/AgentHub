@@ -29,7 +29,7 @@ Fes clic dins la finestra de PowerShell. Prem Ctrl i V. Si no apareix res, prem 
 
 ## 3. Què veuràs
 
-PowerShell primer baixa Agent Hub. Triga un o dos minuts i no has de fer res:
+PowerShell primer baixa Agent Hub. Triga un o dos minuts i només has d'esperar, sense tancar la finestra:
 
 ![PowerShell amb la baixada en marxa](pictures/powershell-working.svg)
 
@@ -56,18 +56,20 @@ La instal·lació s'atura amb paraules tranquil·les i diu què has de fer. El t
 | Missatge | Què fer |
 | --- | --- |
 | Unes lletres vermelles, i res d'Agent Hub | Windows no ha pogut portar la instal·lació. Comprova internet i torna a enganxar la mateixa línia. |
-| No hi ha connexió a internet, o és molt feble. | Comprova internet. Després torna a enganxar la mateixa línia. |
-| La baixada s'ha aturat abans d'acabar. | Comprova internet. Després torna a enganxar la mateixa línia. |
-| El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador. | Espera uns minuts. Després torna a enganxar la mateixa línia. |
-| La baixada no ha arribat com calia, així que no s'ha fet servir. | Torna a enganxar la mateixa línia. |
-| No queda espai al disc d'aquest ordinador. | Buida la paperera o esborra alguna cosa grossa. Després torna a enganxar la mateixa línia. |
-| Agent Hub és obert, i abans s'ha de tancar. | Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Després torna a enganxar la mateixa línia. |
-| Un altre programa té agafat el fitxer. Sovint és l'antivirus, que primer es mira els programes nous. | Espera dos minuts. Després torna a enganxar la mateixa línia. |
-| Agent Hub està instal·lat, però no s'ha engegat. | Reinicia l'ordinador. Agent Hub s'engega sol en iniciar sessió. |
-| Ha passat una cosa inesperada. | Torna a enganxar la mateixa línia. |
-| Agent Hub necessita Windows 10 o 11 de 64 bits, i aquest ordinador en té un altre. | Aquest ordinador no pot fer servir Agent Hub. |
+| No s'ha pogut arribar a Agent Hub. Potser no hi ha internet, és feble o un filtre no el deixa passar. | Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| La baixada s'ha tallat abans d'acabar. | Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador. | Espera uns minuts. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| El fitxer no ha arribat bé. S'ha descartat i no s'ha instal·lat res. | Torna a copiar la mateixa línia i enganxa-la aquí. |
+| No queda espai al disc d'aquest ordinador. | Buida la paperera o esborra alguna cosa grossa. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub és obert, i abans s'ha de tancar. | Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Un altre programa té agafat el fitxer. Sovint és l'antivirus, que primer es mira els programes nous. | Espera dos minuts. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Windows o l'antivirus no ha deixat que Agent Hub s'obri. | Si surt un avís, permet Agent Hub. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub està instal·lat, però no s'ha engegat. | Reinicia l'ordinador. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub està instal·lat, però un altre programa fa servir la seva adreça. | Fes clic dret a la icona d'Agent Hub, al costat del rellotge, i tria Fes servir una altra adreça. |
+| Ha passat una cosa inesperada. | Torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub necessita Windows 10 o 11 de 64 bits, i aquest ordinador té un altre sistema. | Aquest ordinador no pot fer servir Agent Hub. |
 
-Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, "Per a qui t'ajudi", a algú que hi entengui d'ordinadors.
+Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, "Si demanes ajuda", a algú que hi entengui d'ordinadors.
 
 ### Agent Hub no s'obre
 

@@ -65,6 +65,22 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
     expect(readdirSync(join(env["HOME"]!, ".local/bin"))).toEqual(["agenthub"]);
   });
 
+  test("the end tells the truth about how the program started", async () => {
+    const line = (key: string): string => texts.en[key]!.split("\n")[0]!;
+    const cases: readonly [Mode, string, number][] = [
+      ["not-saved", "nextByHand", 0],
+      ["second-start", "next", 0],
+      ["not-stopped", "stillOpen", 1],
+      ["port-taken", "portTaken", 1],
+    ];
+    for (const [mode, key, expected] of cases) {
+      const { code, out } = await install(mode);
+      expect([mode, code]).toEqual([mode, expected]);
+      expect(out).toContain(line(key));
+      expect(out.includes(texts.en["ready"]!)).toBe(expected === 0);
+    }
+  }, 20_000);
+
   test("a terminal gets colours and a true bar, and its cursor back", async () => {
     const env = personEnvironment(`${release.address}/ok`, "en");
     const terminal = startTerminal(command, { cwd: tmpdir(), environment: env, timeoutMs: 20_000 });
