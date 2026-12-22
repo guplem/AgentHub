@@ -1,0 +1,37 @@
+.ui-disclosure__line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ui-disclosure__line::-webkit-details-marker {
+  display: none;
+}
+
+.ui-disclosure__line svg {
+  flex: none;
+  transition: transform 0.15s;
+}
+
+.ui-disclosure[open] > .ui-disclosure__line svg {
+  transform: rotate(90deg);
+}
+
+.ui-disclosure__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-disclosure__line svg {
+    transition: none;
+  }
+}

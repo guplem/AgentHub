@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, type CSSProperties, type ReactNode } from "react";
 import { useT } from "../i18n/index.ts";
 import { cx } from "./cx.ts";
 import { Icon } from "./Icon.tsx";
@@ -40,8 +40,26 @@ export interface StepsProps {
   readonly className?: string;
 }
 
+export interface StepPlace {
+  readonly current: number;
+  readonly total: number;
+}
+
+// A screen that shows the progress itself, such as the setup, gives a function here. The steps
+// inside it then tell their place instead of drawing it, so the person sees one progress.
+export const StepsHost = createContext<((place: StepPlace | null) => void) | null>(null);
+
 export function Steps({ current, total, title, className }: StepsProps): ReactNode {
   const t = useT(messages);
+  const tell = useContext(StepsHost);
+  useLayoutEffect(() => {
+    if (tell === null) return;
+    tell({ current, total });
+    return (): void => {
+      tell(null);
+    };
+  }, [tell, current, total]);
+  if (tell !== null) return title === undefined ? null : <p className="ui-steps__title">{title}</p>;
   const dots = Array.from({ length: total }, (_, index) => index + 1);
   return (
     <div className={cx("ui-steps", className)} style={{ "--ui-steps-total": total } as CSSProperties}>
