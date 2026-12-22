@@ -1,4 +1,4 @@
-import { Check, FileText, GraduationCap, Pause, RotateCcw, Send } from "lucide-react";
+import { Check, FileText, GraduationCap, RotateCcw, Send, SkipForward } from "lucide-react";
 import type { ReactNode } from "react";
 import { RomeSheet } from "./RomeSheet.tsx";
 import { useSite } from "./site.tsx";
@@ -83,7 +83,7 @@ export function Scene(): ReactNode {
       </div>
       <button className="scene__control" type="button" data-scene-control="" hidden>
         <span data-when="playing">
-          <Pause size={15} aria-hidden="true" /> {t("scenePause")}
+          <SkipForward size={15} aria-hidden="true" /> {t("scenePause")}
         </span>
         <span data-when="still">
           <RotateCcw size={15} aria-hidden="true" /> {t("sceneAgain")}

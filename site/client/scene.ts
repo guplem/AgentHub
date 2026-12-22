@@ -3,7 +3,7 @@ import { wantsStillness, whenSeen } from "./reveal.ts";
 const tail = 1200;
 
 // Plays the scene of the first screen: each part comes in at its `data-at` and leaves at its
-// `data-until`. It plays once, and the visitor can stop it or play it again.
+// `data-until`. It plays once. The visitor can go to its end, or play it again.
 export function startScene(): void {
   const scene = document.querySelector<HTMLElement>("[data-scene]");
   const control = document.querySelector<HTMLElement>("[data-scene-control]");

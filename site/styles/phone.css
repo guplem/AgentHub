@@ -32,6 +32,7 @@
 }
 
 .away {
+  container-type: inline-size;
   position: relative;
   margin: 0;
 }
@@ -168,7 +169,10 @@
   .away {
     margin: 0 calc(var(--gap) * -0.5);
   }
+}
 
+/* The drawing gets small on a phone, and beside the words on a small computer. */
+@container (max-width: 560px) {
   .away__private {
     top: 8%;
     left: 43%;

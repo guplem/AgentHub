@@ -18,7 +18,8 @@ export const facts = {
   trustOpenLink: "Ver el código",
   trustAsk: "Antes pregunta",
   trustAskText:
-    "Un agente trabaja con libertad en su propia carpeta. Está hecho para preguntarte antes de cambiar algo de fuera. Pruébalo:",
+    "Un agente trabaja con libertad en su propia carpeta. Está hecho para preguntarte antes de cambiar algo de fuera.",
+  trustAskTry: "Pruébalo:",
   askTitle: "Ayudante de clase quiere guardar algo fuera de su carpeta",
   askWhat: "Una copia de «Un día en Roma», en el Escritorio",
   askYes: "Permitir",

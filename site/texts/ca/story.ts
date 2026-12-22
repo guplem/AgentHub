@@ -38,7 +38,7 @@ export const story = {
   scenePaperQ1: "Què és el primer que veus? Dibuixa-ho.",
   scenePaperQ2: "Un soldat t'atura. Què et pregunta?",
   sceneWrite: "Escriu al teu agent…",
-  scenePause: "Pausa",
+  scenePause: "Ves al final",
   sceneAgain: "Torna-ho a veure",
 
   agentTitle: "Cada ajudant viu en una carpeta",

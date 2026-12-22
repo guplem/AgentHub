@@ -8,7 +8,7 @@
 .cost__free {
   margin-top: 18px;
   color: var(--accent);
-  font-size: clamp(26px, 3.2vw, 36px);
+  font-size: clamp(1.625rem, 3.2vw, 2.25rem);
   font-weight: 850;
 }
 
@@ -26,7 +26,7 @@
 }
 
 .choices dt {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 850;
 }
 

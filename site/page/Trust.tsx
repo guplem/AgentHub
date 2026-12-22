@@ -62,13 +62,18 @@ export function Trust(): ReactNode {
   );
 }
 
-// The question of the app, to try. With no script it is a picture of it: the buttons do nothing.
+// The question of the app, to try. The script shows the buttons, because without it they do nothing.
 function AskFirst(): ReactNode {
   const { t } = useSite();
   return (
     <div className="ask">
       <strong className="ask__title">{t("trustAsk")}</strong>
-      <p>{t("trustAskText")}</p>
+      <p>
+        {t("trustAskText")}{" "}
+        <span data-ask-try="" hidden>
+          {t("trustAskTry")}
+        </span>
+      </p>
       <div className="ask__card tint-blue" data-ask="">
         <div data-ask-part="question">
           <p className="ask__question">
@@ -76,7 +81,7 @@ function AskFirst(): ReactNode {
             {t("askTitle")}
           </p>
           <p className="ask__what">{t("askWhat")}</p>
-          <p className="ask__buttons">
+          <p className="ask__buttons" data-ask-try="" hidden>
             <button className="button button--small" type="button" data-answer="yes">
               {t("askYes")}
             </button>

@@ -148,6 +148,8 @@ for (const [name, options] of Object.entries({
     if (!("javaScriptEnabled" in options)) return page.close();
     await expect(page.locator("#example-invoices")).toBeVisible();
     await expect(page.locator("#linux code").first()).toBeVisible();
+    // A button that needs the script does not show.
+    for (const button of await page.getByRole("button").all()) await expect(button).toBeHidden();
     await page.close();
   });
 

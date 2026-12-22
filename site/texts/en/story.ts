@@ -39,7 +39,7 @@ export const story = {
   scenePaperQ1: "What do you see first? Draw it.",
   scenePaperQ2: "A soldier stops you. What does he ask?",
   sceneWrite: "Write to your agent…",
-  scenePause: "Pause",
+  scenePause: "Skip to the end",
   sceneAgain: "Play again",
 
   agentTitle: "Each helper lives in a folder",

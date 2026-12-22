@@ -5,6 +5,7 @@
 
 .folders__tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 0 34px;
 }
@@ -20,7 +21,7 @@
   border-radius: 20px 20px 0 0;
   background: var(--tint);
   color: var(--tint-ink);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 800;
   line-height: 1.15;
   text-decoration: none;
@@ -48,6 +49,7 @@
 
 .folder__chat {
   display: grid;
+  overflow-wrap: anywhere;
   gap: 12px;
 }
 
@@ -63,14 +65,20 @@
   background: var(--surface);
 }
 
+.folder__leaves {
+  container-type: inline-size;
+}
+
 .folder__label {
   margin-bottom: 14px;
   color: var(--tint-ink);
-  font-size: 17px;
+  font-size: 1.0625rem;
   font-weight: 800;
 }
 
+/* A drawing: its letters keep their size on the paper. */
 .folder__sheet .paper {
+  font-size: 18px;
   min-height: 268px;
   padding: 20px 24px 24px;
   transform: rotate(1.5deg);
@@ -96,20 +104,20 @@
   background: #fbf0c4;
   box-shadow: 0 6px 16px rgb(31 42 40 / 18%);
   color: #4a3a08;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.35;
   transform: rotate(-2deg);
 }
 
 .note b {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 850;
 }
 
 .examples__own {
   margin-top: 28px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 700;
   text-align: center;
 }
@@ -117,7 +125,7 @@
 @media (max-width: 899px) {
   .folders__tabs {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr));
     gap: 8px;
     padding: 0 0 14px;
   }
@@ -139,7 +147,24 @@
 @media (max-width: 379px) {
   .tab {
     gap: 6px;
-    padding-inline: 10px;
-    font-size: 14px;
+    padding-inline: 10px 6px;
+    font-size: 0.8438rem;
+  }
+}
+
+/* The six tabs just fit in one row, without their icons. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .folders__tabs {
+    gap: 2px;
+  }
+
+  .tab svg {
+    display: none;
+  }
+
+  .tab {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 0.9rem;
   }
 }

@@ -4,6 +4,7 @@ export function startAsk(): void {
   const question = document.querySelector<HTMLElement>('[data-ask-part="question"]');
   const done = document.querySelector<HTMLElement>('[data-ask-part="done"]');
   if (card === null || question === null || done === null) return;
+  for (const part of document.querySelectorAll<HTMLElement>("[data-ask-try]")) part.hidden = false;
   card.addEventListener("click", (event) => {
     const answer = (event.target as Element).closest<HTMLElement>("[data-answer]")?.dataset["answer"];
     if (answer === undefined) return;

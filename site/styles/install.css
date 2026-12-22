@@ -1,5 +1,6 @@
 .systems {
   display: inline-flex;
+  flex-wrap: wrap;
   max-width: 100%;
   gap: 4px;
   margin: 32px 0 20px;
@@ -55,7 +56,7 @@
 }
 
 .install__here {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 .short {
@@ -75,7 +76,7 @@
 .numbers li {
   position: relative;
   min-height: 36px;
-  padding: 4px 0 0 52px;
+  padding: 4px 0 0 calc(2.25rem + 16px);
   line-height: 1.4;
   font-weight: 700;
   counter-increment: number;
@@ -86,8 +87,8 @@
   content: counter(number);
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-ink);
@@ -119,7 +120,7 @@
 
 .guide li {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 0 24px;
   align-items: start;
   counter-increment: number;
@@ -159,7 +160,7 @@
   flex: 1 1 100%;
   min-width: 0;
   font-family: Consolas, "SF Mono", Menlo, monospace;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   word-break: break-all;
 }
@@ -213,7 +214,7 @@
   }
 
   .guide li {
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: 2.25rem minmax(0, 1fr);
     gap: 16px;
   }
 

@@ -18,7 +18,8 @@ export const facts = {
   trustOpenLink: "See the code",
   trustAsk: "It asks first",
   trustAskText:
-    "An agent works freely in its own folder. It is made to ask you before it changes something outside. Try it:",
+    "An agent works freely in its own folder. It is made to ask you before it changes something outside.",
+  trustAskTry: "Try it:",
   askTitle: "Class helper wants to save something outside its folder",
   askWhat: "A copy of “A day in Rome”, on the Desktop",
   askYes: "Allow",

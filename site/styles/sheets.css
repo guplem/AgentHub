@@ -3,7 +3,8 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: auto repeat(3, 50px);
-  gap: 6px;
+  gap: 4px;
+  margin: 0 -12px;
   text-align: center;
 }
 
@@ -15,25 +16,13 @@
 .week span {
   display: grid;
   place-items: center;
-  padding: 2px;
   border-radius: 9px;
   background: var(--tint);
   color: var(--tint-ink);
-  font-size: 12.5px;
+  /* The longest lesson fits its hour at any width of the paper. */
+  font-size: clamp(9px, 3.2cqi, 13px);
   font-weight: 800;
   line-height: 1.1;
-}
-
-@media (max-width: 899px) {
-  .week {
-    gap: 4px;
-    margin: 0 -12px;
-  }
-
-  .week span {
-    padding: 0;
-    font-size: 11px;
-  }
 }
 
 .moves {

@@ -348,3 +348,24 @@
     width: 284px;
   }
 }
+
+/* A very narrow screen has no place beside the phone for its words. */
+@container (max-width: 330px) {
+  .scene__caption--phone {
+    display: none;
+  }
+
+  .handset {
+    top: 236px;
+    width: 224px;
+    height: 382px;
+  }
+
+  .steps li {
+    font-size: 15px;
+  }
+
+  .scene__paper {
+    width: 262px;
+  }
+}
