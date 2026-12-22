@@ -3,7 +3,7 @@
 //   Agent Hub Backup/.agent-hub/lives-here/<agent id>/       its chats
 // The agent's own files are online already. A folder of its own keeps this apart from a full copy that
 // an earlier version made: taking one for the other would remove files.
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
@@ -29,6 +29,9 @@ const nothing: Scan = { files: new Map(), folders: new Set(), unread: [], away: 
 // Reads the chats of an agent, for a copy that holds nothing else.
 export const scanChats = (archive: ChatArchive | null, agentId: string): Promise<Scan> =>
   withChats(nothing, archive, agentId);
+
+export const hasResident = async (place: string, agentId: string): Promise<boolean> =>
+  (await stat(fullPath(`${join(folderOf(place), agentId)}.json`)).catch(() => null)) !== null;
 
 // Brings the chats of an agent in step. Writes only what changed: the cloud program sends each write.
 export async function copyChats(

@@ -17,6 +17,7 @@ export { BackupsSummary } from "./BackupsSettings.tsx";
 export { BackupsSetup } from "./BackupsSettings.tsx";
 export { StateLine as BackupsState } from "./StateCard.tsx";
 export { useBackups } from "./data.ts";
+export { hasPicked } from "./words.ts";
 export { RestoreAgent } from "./RestoreAgent.tsx";
 
 function BackupsPage({ rest }: PageProps): ReactNode {

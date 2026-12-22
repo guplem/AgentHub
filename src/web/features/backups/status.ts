@@ -19,7 +19,7 @@ export function useAgentStatus(): (agent: BackupAgent) => string {
       when: agent.lastCopyAt === null ? "" : ago(agent.lastCopyAt),
       program: programName(program, t("otherProgram")),
     });
-    return by === "online" && chatsHere && agent.problem === null
+    return agent.backup && by === "online" && chatsHere && agent.problem === null
       ? `${text.replace(/\.$/, "")}. ${t("agentChatsHere")}`
       : text;
   };

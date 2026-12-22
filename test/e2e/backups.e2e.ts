@@ -59,7 +59,7 @@ test("a folder says what protects it before it becomes an agent, and the agent s
   const row = page.getByRole("listitem").filter({ hasText: "Trip planner" });
   await expect(row).toContainText("Google Drive keeps it online. Last copy on this computer: just now");
   await expect(page.locator(".backups-place", { hasText: "This computer" })).toContainText(
-    "Daily copies of the agents that are online",
+    "Daily copies of the agents that another program keeps online",
   );
   // Leaves the demo as it was.
   expect((await page.request.delete(`/api/agents/${id}`)).ok()).toBe(true);

@@ -57,9 +57,11 @@ export const messages = defineMessages({
     "error-not-found": "That place is no longer in the list.",
     "error-folder-missing": "That folder does not exist any more. Choose another one.",
     "error-already-added": "That place is already in your list.",
-    "error-holds-agent": "One of your agents lives inside the backup of that folder. Choose another folder.",
+    "error-holds-agent":
+      "One of your agents is in the “Agent Hub Backup” folder inside that one. Choose another folder.",
     "error-inside-agent": "That folder is inside one of your agents. Choose a folder somewhere else.",
     "error-cannot-write": "Agent Hub may not save files there. Choose another folder.",
+    "error-inside-backup": "That folder is inside a backup. Choose a folder outside it.",
     "error-busy": "An agent is being restored. Wait until it is done.",
     "error-working": "An agent is working in a chat. Wait until it is done, then try again.",
 
@@ -76,16 +78,17 @@ export const messages = defineMessages({
     "text-same-disk":
       "It helps when you delete something by mistake. If the disk breaks, you lose both. Add a place on another disk or online.",
     otherProgram: "Another program",
-    "place-home": "Your agents live here, and {program} keeps them online.",
+    "place-home": "{program} already keeps your agents online, so only your chats are copied here.",
     thisComputer: "This computer",
-    onlineDays: "The daily copies of the agents that are online",
-    "computer-ok": "Daily copies of the agents that are online. Last copy: {when}",
+    onlineDays: "Daily copies of the agents that another program keeps online",
+    "computer-ok": "Daily copies of the agents that another program keeps online. Last copy: {when}",
     "computer-full": "This computer is full, so there are no new daily copies. Free some space.",
     "computer-cannot-write": "The daily copies could not be saved. Try again.",
     "computer-changed": "The earlier daily copies are gone. Start new ones.",
     agentOnline: "{program} keeps it online",
     agentOnlineCopied: "{program} keeps it online. Last copy on this computer: {when}",
-    agentChatsHere: "Your chats with it are only on this computer. To copy them too, add a place.",
+    agentChatsHere:
+      "Your chats with it are only on this computer. To copy them too, add a place on another disk or online.",
     agentSameDisk: "Copied, but on the same disk. Last copy: {when}",
     agentNone: "No backup yet",
     "folder-online": "{program} already keeps this folder online.",
@@ -174,9 +177,11 @@ export const messages = defineMessages({
     "error-folder-missing": "Esa carpeta ya no existe. Elige otra.",
     "error-already-added": "Ese lugar ya está en tu lista.",
     "error-holds-agent":
-      "Uno de tus agentes vive dentro de la copia de seguridad de esa carpeta. Elige otra carpeta.",
+      "Uno de tus agentes está en la carpeta «Agent Hub Backup» que hay dentro de esa. Elige otra carpeta.",
     "error-inside-agent": "Esa carpeta está dentro de uno de tus agentes. Elige una carpeta en otro sitio.",
     "error-cannot-write": "Agent Hub no puede guardar archivos ahí. Elige otra carpeta.",
+    "error-inside-backup":
+      "Esa carpeta está dentro de una copia de seguridad. Elige una carpeta que esté fuera.",
     "error-busy": "Se está recuperando un agente. Espera a que termine.",
     "error-working": "Un agente está trabajando en un chat. Espera a que termine y vuelve a intentarlo.",
 
@@ -193,17 +198,17 @@ export const messages = defineMessages({
     "text-same-disk":
       "Te ayuda si borras algo por error. Si el disco se estropea, pierdes las dos cosas. Añade un lugar en otro disco o en internet.",
     otherProgram: "Otro programa",
-    "place-home": "Tus agentes viven aquí y {program} los guarda en internet.",
+    "place-home": "{program} ya guarda tus agentes en internet, así que aquí solo se copian tus chats.",
     thisComputer: "Este ordenador",
-    onlineDays: "Las copias diarias de los agentes que están en internet",
-    "computer-ok": "Copias diarias de los agentes que están en internet. Última copia: {when}",
+    onlineDays: "Copias diarias de los agentes que otro programa guarda en internet",
+    "computer-ok": "Copias diarias de los agentes que otro programa guarda en internet. Última copia: {when}",
     "computer-full": "Este ordenador está lleno y no hay copias diarias nuevas. Libera espacio.",
     "computer-cannot-write": "No se han podido guardar las copias diarias. Vuelve a intentarlo.",
     "computer-changed": "Las copias diarias anteriores ya no están. Empieza otras nuevas.",
     agentOnline: "{program} lo guarda en internet",
     agentOnlineCopied: "{program} lo guarda en internet. Última copia en este ordenador: {when}",
     agentChatsHere:
-      "Tus chats con este agente solo están en este ordenador. Para copiarlos también, añade un lugar.",
+      "Tus chats con este agente solo están en este ordenador. Para copiarlos también, añade un lugar en otro disco o en internet.",
     agentSameDisk: "Copiado, pero en el mismo disco. Última copia: {when}",
     agentNone: "Aún sin copia de seguridad",
     "folder-online": "{program} ya guarda esta carpeta en internet.",
@@ -292,9 +297,11 @@ export const messages = defineMessages({
     "error-folder-missing": "Aquesta carpeta ja no existeix. Tria'n una altra.",
     "error-already-added": "Aquest lloc ja és a la teva llista.",
     "error-holds-agent":
-      "Un dels teus agents viu dins de la còpia de seguretat d'aquesta carpeta. Tria una altra carpeta.",
+      "Un dels teus agents és a la carpeta «Agent Hub Backup» que hi ha dins d'aquesta. Tria una altra carpeta.",
     "error-inside-agent": "Aquesta carpeta és dins d'un dels teus agents. Tria una carpeta en un altre lloc.",
     "error-cannot-write": "Agent Hub no hi pot desar fitxers. Tria una altra carpeta.",
+    "error-inside-backup":
+      "Aquesta carpeta és dins d'una còpia de seguretat. Tria una carpeta que en sigui fora.",
     "error-busy": "S'està recuperant un agent. Espera que acabi.",
     "error-working": "Un agent està treballant en un xat. Espera que acabi i torna-ho a provar.",
 
@@ -311,17 +318,18 @@ export const messages = defineMessages({
     "text-same-disk":
       "T'ajuda si esborres alguna cosa per error. Si el disc s'espatlla, ho perds tot. Afegeix un lloc en un altre disc o a internet.",
     otherProgram: "Un altre programa",
-    "place-home": "Els teus agents viuen aquí i {program} els desa a internet.",
+    "place-home":
+      "{program} ja desa els teus agents a internet, així que aquí només es copien els teus xats.",
     thisComputer: "Aquest ordinador",
-    onlineDays: "Les còpies diàries dels agents que són a internet",
-    "computer-ok": "Còpies diàries dels agents que són a internet. Última còpia: {when}",
+    onlineDays: "Còpies diàries dels agents que un altre programa desa a internet",
+    "computer-ok": "Còpies diàries dels agents que un altre programa desa a internet. Última còpia: {when}",
     "computer-full": "Aquest ordinador és ple i no hi ha còpies diàries noves. Allibera espai.",
     "computer-cannot-write": "No s'han pogut desar les còpies diàries. Torna-ho a provar.",
     "computer-changed": "Les còpies diàries anteriors ja no hi són. Comença'n de noves.",
     agentOnline: "{program} el desa a internet",
     agentOnlineCopied: "{program} el desa a internet. Última còpia en aquest ordinador: {when}",
     agentChatsHere:
-      "Els teus xats amb aquest agent només són en aquest ordinador. Per copiar-los també, afegeix un lloc.",
+      "Els teus xats amb aquest agent només són en aquest ordinador. Per copiar-los també, afegeix un lloc en un altre disc o a internet.",
     agentSameDisk: "Copiat, però al mateix disc. Última còpia: {when}",
     agentNone: "Encara sense còpia de seguretat",
     "folder-online": "{program} ja desa aquesta carpeta a internet.",

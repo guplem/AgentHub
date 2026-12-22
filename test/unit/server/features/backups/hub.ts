@@ -3,7 +3,7 @@ import { mkdir, realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { createBackupsFeature } from "../../../../../src/server/features/backups/index.ts";
-import type { BackupTimes } from "../../../../../src/server/features/backups/manager.ts";
+import type { BackupTimes } from "../../../../../src/server/features/backups/times.ts";
 import type { ServerFeature } from "../../../../../src/server/services.ts";
 import { feature as agents } from "../../../../../src/server/features/agents/index.ts";
 import { Agent } from "../../../../../src/shared/agents.ts";

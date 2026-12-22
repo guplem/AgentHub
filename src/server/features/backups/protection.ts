@@ -21,6 +21,8 @@ export interface AgentSpot {
   readonly path: string;
   readonly disk: string | null;
   readonly ownRemote: boolean;
+  // True when a link in the folder leads out of the cloud folder. A cloud program does not follow it.
+  readonly linksOut: boolean;
 }
 
 export interface Surrounding {
@@ -52,16 +54,26 @@ export function syncedRootOf(
   );
 }
 
-export function roleOf(agent: Pick<AgentSpot, "path">, place: PlaceSpot, around: Surrounding): Role {
-  const root = syncedRootOf(agent.path, around.synced, around.windows);
+// The cloud folder that keeps the whole agent online.
+function cloudOf(agent: Pick<AgentSpot, "path" | "linksOut">, around: Surrounding): SyncedRoot | null {
+  return agent.linksOut ? null : syncedRootOf(agent.path, around.synced, around.windows);
+}
+
+export function roleOf(
+  agent: Pick<AgentSpot, "path" | "linksOut">,
+  place: PlaceSpot,
+  around: Surrounding,
+): Role {
   // The cloud program copies a mistake too, so the agent keeps its days on this computer.
-  if (place.kind === "computer") return root === null ? "none" : "whole";
+  if (place.kind === "computer")
+    return syncedRootOf(agent.path, around.synced, around.windows) === null ? "none" : "whole";
+  const root = cloudOf(agent, around);
   if (place.kind === "github" || root === null) return "whole";
   return holds(root.path, place.path, around.windows) ? "chats" : "whole";
 }
 
 // True when a broken disk of the agent does not take the copy with it.
-function isElsewhere(agent: AgentSpot, place: PlaceSpot, around: Surrounding): boolean {
+export function isElsewhere(agent: AgentSpot, place: PlaceSpot, around: Surrounding): boolean {
   if (place.kind === "computer") return false;
   if (place.kind === "github") return true;
   if (syncedRootOf(place.path, around.synced, around.windows) !== null) return true;
@@ -73,7 +85,7 @@ export function protectionOf(agent: AgentSpot, around: Surrounding): Protection 
   const places = around.places.filter((place) => !(place.kind === "github" && agent.ownRemote));
   const away = places.filter((place) => isElsewhere(agent, place, around));
   const chatsHere = away.length === 0;
-  const root = syncedRootOf(agent.path, around.synced, around.windows);
+  const root = cloudOf(agent, around);
   if (root !== null) return { by: "online", program: root.program, chatsHere };
   const by =
     away.length > 0

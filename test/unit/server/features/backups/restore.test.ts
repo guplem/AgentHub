@@ -6,6 +6,7 @@ import { FoundBackup, RestoreStatus, type FoundAgent } from "../../../../../src/
 import { rootOf } from "../../../../../src/server/features/backups/place.ts";
 import { zipFolder } from "../../../../../src/server/features/backups/zip.ts";
 import { put, read, tempFolder } from "./disk.ts";
+import { stagePrefix } from "../../../../../src/server/features/backups/restore.ts";
 import { startHub, type Hub } from "./hub.ts";
 
 let root = "";
@@ -231,7 +232,10 @@ test("a restore that the computer cut off is put back at the next start", async 
   await put(safetyCopy, { "AGENTS.md": "mine", "memory/año.md": "mine too" });
   await rm(join(agent.folder, "memory"), { recursive: true });
   await writeFile(join(agent.folder, "AGENTS.md"), "restored");
-  await mkdir(join(dirname(agent.folder), ".agent-hub-restore-1234"));
+  await mkdir(join(dirname(agent.folder), `${stagePrefix}1234`));
+  // The work of another computer that shares this cloud folder.
+  const other = join(dirname(agent.folder), ".agent-hub-restore-other-1234");
+  await mkdir(other);
   await writeFile(
     join(root, "home", "state", "backups.replacing.json"),
     JSON.stringify({ agentId: agent.id, name: agent.name, safetyCopy }),
@@ -240,7 +244,7 @@ test("a restore that the computer cut off is put back at the next start", async 
   await hub.until(async () => (await status()).state === "failed");
   expect(await status()).toMatchObject({ problem: "interrupted", halfDone: false, safetyCopy: null });
   expect(await read(agent.folder)).toEqual({ "AGENTS.md": "mine", "memory/año.md": "mine too" });
-  expect(await readdir(dirname(agent.folder))).toEqual([basename(agent.folder)]);
+  expect((await readdir(dirname(agent.folder))).sort()).toEqual([basename(other), basename(agent.folder)]);
   await hub.until(async () => (await read(join(hub.backup, "Clase de 3º")))["memory/año.md"] === "mine too");
 });
 

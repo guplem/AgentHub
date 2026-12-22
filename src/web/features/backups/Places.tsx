@@ -10,7 +10,7 @@ import { messages } from "./messages.ts";
 import { githubMessages } from "./github-messages.ts";
 import { GitHubOffer } from "./GitHub.tsx";
 import { useGitHub } from "./use-github.ts";
-import { errorKey, folderName, githubKey, placeKey, programName } from "./words.ts";
+import { errorKey, folderName, githubKey, hasPicked, placeKey, programName } from "./words.ts";
 
 interface PartProps {
   readonly view: BackupsView;
@@ -152,7 +152,7 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
       toast.show("error", t("failed"));
     }
   };
-  const first = view.places.every((place) => place.kind === "computer");
+  const first = !hasPicked(view);
   return (
     <div className="stack">
       {view.places.length > 0 && (

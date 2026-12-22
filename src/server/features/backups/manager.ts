@@ -28,27 +28,9 @@ import {
 import { openNewPlace } from "./new-place.ts";
 import { demoView, type DemoScene } from "./scenes.ts";
 import { backupsView, type PlaceFacts } from "./view.ts";
+import type { BackupTimes } from "./times.ts";
 import { FolderWatch } from "./watch.ts";
 import { PlaceWorker } from "./worker.ts";
-
-export interface BackupTimes {
-  // How long an agent's folder must be quiet before its copy starts.
-  readonly settleMs: number;
-  // A folder that never rests is copied at least this often.
-  readonly maxWaitMs: number;
-  // Every agent is compared this often, for the changes that the system did not tell.
-  readonly checkMs: number;
-  readonly awayRetryMs: number;
-  readonly retryMs: number;
-}
-
-export const usualTimes: BackupTimes = {
-  settleMs: 4_000,
-  maxWaitMs: 60_000,
-  checkMs: 10 * 60_000,
-  awayRetryMs: 30_000,
-  retryMs: 60_000,
-};
 
 interface Place {
   readonly stored: StoredPlace;
@@ -75,6 +57,7 @@ export class BackupManager {
   readonly #guard: Guard;
   // Ends once the first look at the computer is over: until then nobody knows what protects an agent.
   readonly #looked = Promise.withResolvers<undefined>();
+  readonly #stopping = Promise.withResolvers<undefined>();
   // The agent whose restore broke off, or runs now. It stays out of the copies.
   halfRestored: string | null = null;
   #ended = false;
@@ -126,11 +109,11 @@ export class BackupManager {
 
   async stop(): Promise<void> {
     this.#ended = true;
+    this.#stopping.resolve(undefined);
     await this.github.cancel();
     if (this.#check !== null) clearInterval(this.#check);
     if (this.#saying !== null) clearTimeout(this.#saying);
-    // The computer can take long to tell about its disks. What comes after that does nothing any more.
-    await Promise.race([this.#refreshing, Bun.sleep(5_000)]);
+    await this.#refreshing;
     this.#watch.close();
     await Promise.all(this.#places.map((place) => place.worker.end()));
     await this.#saveStatus();
@@ -147,11 +130,13 @@ export class BackupManager {
     if (this.#ended) return;
     const before = new Map(this.#agents.map((agent) => [agent.id, JSON.stringify(agent)]));
     const agents = await agentsOf(this.#services).list();
-    await this.#guard.look(
+    // The computer can take long to tell about its disks. The end of the app does not wait for it.
+    const look = this.#guard.look(
       agents,
       this.#places.map((place) => place.stored),
       this.#settings.enabled,
     );
+    await Promise.race([look, this.#stopping.promise]);
     if (this.#over()) return;
     this.#agents = agents;
     const wanted = this.#wanted();
@@ -200,6 +185,7 @@ export class BackupManager {
         copies: place.status.copies,
         online: this.#guard.online(place.stored.id),
         role: (id) => this.#guard.role(place.stored.id, id),
+        elsewhere: (id) => this.#guard.isElsewhere(place.stored.id, id),
         results: place.worker.results,
       })),
     });
@@ -216,8 +202,11 @@ export class BackupManager {
   }
 
   async addPlace(given: string): Promise<BackupsView> {
-    const path = await openNewPlace(given, await agentsOf(this.#services).list(), (other) =>
-      holdsFolder(this.#settings, other),
+    const path = await openNewPlace(
+      given,
+      this.#services.paths.state,
+      await agentsOf(this.#services).list(),
+      (other) => holdsFolder(this.#settings, other),
     );
     await this.#add({ kind: "folder", id: crypto.randomUUID(), path }, (settings) => {
       if (holdsFolder(settings, path)) throw backupError("already-added");
@@ -372,7 +361,8 @@ export class BackupManager {
       },
       onCopied: (id, at) => {
         status.opened = true;
-        status.copies[id] = at;
+        // A copy of the chats is no copy of the agent.
+        if (this.#guard.role(stored.id, id) === "whole") status.copies[id] = at;
       },
     });
     return { stored, status, worker, forget: destination.forget };

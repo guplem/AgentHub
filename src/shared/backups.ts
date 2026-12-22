@@ -118,6 +118,7 @@ export type AddPlaceBody = z.infer<typeof AddPlaceBody>;
 
 // The reason in an error answer of the backups API. The page shows a text for each one.
 // "holds-agent": an agent lives inside the backup of that folder. "inside-agent": the folder is inside an agent.
+// "inside-backup": the folder is a part of a backup, or of Agent Hub's own data.
 export const backupErrors = [
   "not-found",
   "folder-missing",
@@ -125,6 +126,7 @@ export const backupErrors = [
   "holds-agent",
   "inside-agent",
   "cannot-write",
+  "inside-backup",
   // A restore runs already.
   "busy",
   // An agent works in a chat now, so its files may change.
