@@ -3,6 +3,7 @@ import { fileTypeOf, fileUrl } from "../../../shared/agent-files.ts";
 import type { Agent } from "../../../shared/agents.ts";
 import type { ChatMessage, FailureKind } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
 import { AgentAvatar, Button, Icon, Markdown, useToast } from "../../app/ui/index.ts";
 import type { EngineName } from "../../../shared/engine-port.ts";
@@ -11,6 +12,7 @@ import { enginePath } from "../engines/index.tsx";
 import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
+import { untilText } from "./until.ts";
 import { currentStep, fileName, pathInFolder, skillLabel, type Part, type TurnView } from "./view.ts";
 
 type Key = keyof (typeof messages)["en"];
@@ -92,6 +94,8 @@ function StepsLine({ steps }: { readonly steps: Extract<Part, { t: "steps" }>["s
 const failures: Readonly<Record<FailureKind, { title: Key; text: Key; fix: "ai" | null }>> = {
   engine: { title: "failEngine", text: "failEngineText", fix: null },
   login: { title: "failLogin", text: "failLoginText", fix: "ai" },
+  limit: { title: "failLimit", text: "failLimitText", fix: null },
+  credit: { title: "failCredit", text: "failCreditText", fix: null },
   "no-engine": { title: "failNoEngine", text: "failNoEngineText", fix: "ai" },
   "folder-missing": { title: "failFolder", text: "failFolderText", fix: null },
   interrupted: { title: "failInterrupted", text: "failInterruptedText", fix: null },
@@ -132,6 +136,7 @@ function Ending({
   readonly view: TurnView;
 }): ReactNode {
   const t = useT(messages);
+  const { language } = usePreferences();
   const { turn, last, retried } = view;
   if (retried || (turn.state !== "failed" && turn.state !== "stopped")) return null;
   if (turn.state === "stopped" || turn.failure === null || !last) {
@@ -149,6 +154,11 @@ function Ending({
         <Icon name="warning" />
         <span>{t(words.title)}</span>
       </h3>
+      {turn.failure.until !== undefined && (
+        <p>
+          <strong>{untilText(turn.failure.until, new Date(), t, language)}</strong>
+        </p>
+      )}
       <p>{t(words.text)}</p>
       <div className="chats-card__actions">
         {words.fix !== null && (
