@@ -57,7 +57,7 @@
   font-size: var(--text-xl);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .agent-page__settings {
@@ -166,6 +166,15 @@
   .agent-page__who {
     flex-wrap: wrap;
     gap: 0 var(--space-2);
+  }
+
+  /* The name has little room beside the picture and the gear: a long word must fit. */
+  .agent-page__name {
+    font-size: var(--text-lg);
+  }
+
+  .agent-page__settings {
+    margin-right: calc(-1 * var(--space-2));
   }
 
   .agent-page__who .agent-page__back {

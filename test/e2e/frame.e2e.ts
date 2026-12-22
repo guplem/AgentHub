@@ -75,6 +75,22 @@ test.describe("on a laptop", () => {
     await expect(page.getByRole("heading", { name: "Agent settings" })).toBeVisible();
   });
 
+  test("a button and a link that looks like one answer the mouse, also when they are chosen", async ({
+    page,
+  }) => {
+    await page.goto("/settings");
+    for (const item of [
+      page.getByRole("button", { name: "Update now" }),
+      page.getByRole("link", { name: "Connect another device" }),
+      page.locator(".ui-choice__item:has(:checked)").first(),
+    ]) {
+      await expect(item).toHaveCSS("background-image", "none");
+      await item.hover();
+      await expect(item).toHaveCSS("background-image", /gradient/);
+      await page.mouse.move(0, 0);
+    }
+  });
+
   test("a button is as wide as its words", async ({ page }) => {
     await page.goto("/settings/computer");
     expect((await boxOf(page.getByRole("button", { name: "Update now" }))).width).toBeLessThan(240);
@@ -92,5 +108,33 @@ for (const width of [390, 360])
     await expect(page.getByRole("link", { name: "Agent settings" })).toBeInViewport();
     await page.getByRole("link", { name: "My agents" }).first().click();
     await expect(page.locator(".shell__brand")).toBeVisible();
+    await page.close();
+  });
+
+// The longest labels are in Spanish and Catalan.
+for (const locale of ["es-ES", "ca-ES"])
+  test(`each button label takes one line on a small phone (${locale})`, async ({ browser }) => {
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 740 },
+      hasTouch: true,
+      isMobile: true,
+      locale,
+    });
+    for (const path of ["/", "/settings", "/settings/backups", "/connect", "/help/backups", "/agents/add"]) {
+      await page.goto(path);
+      await expect(page.locator(".page__title").first()).toBeVisible();
+      await expect(page.locator(".page .ui-button, .page button").first()).toBeVisible();
+      const long = await page
+        .locator(".ui-button__text")
+        .evaluateAll((labels) =>
+          labels
+            .filter(
+              (label) =>
+                label.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(label).lineHeight),
+            )
+            .map((label) => label.textContent),
+        );
+      expect(long, path).toEqual([]);
+    }
     await page.close();
   });
