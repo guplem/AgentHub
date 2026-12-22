@@ -46,6 +46,14 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await expect(prompt.getByLabel("Code")).toHaveValue("ABCZ");
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(prompt.getByText("This code does not match")).toBeVisible();
+    // The right code then takes the place of the wrong one, with nothing to delete first.
+    await expect(prompt.getByLabel("Code")).toBeFocused();
+    await computer.keyboard.type("qwert");
+    await expect(prompt.getByLabel("Code")).toHaveValue("QWER");
+    // The letter too many changed nothing, and the next shortcut works at once.
+    await computer.keyboard.press("Control+A");
+    await computer.keyboard.type("z");
+    await expect(prompt.getByLabel("Code")).toHaveValue("Z");
     await prompt.getByLabel("Code").fill(` ${code.toLowerCase()} `);
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
 

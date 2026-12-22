@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useImperativeHandle,
   useLayoutEffect,
@@ -41,6 +42,13 @@ export function CodeField({
     if (next.current !== null) mark(next.current);
     next.current = null;
   });
+  // A wrong code is marked whole: the right one, typed or pasted, then takes its place.
+  useEffect(() => {
+    if (error === undefined || own.current === null) return;
+    own.current.focus();
+    own.current.select();
+    setPlace([0, own.current.value.length]);
+  }, [error]);
   return (
     <div className="ui-field remote-code-field">
       <label htmlFor={id} className="ui-field__label">
@@ -63,6 +71,8 @@ export function CodeField({
             const typed = event.target.value;
             const code = cleanCode(typed);
             next.current = markAfter(code, cleanCode(typed.slice(0, event.target.selectionEnd ?? 0)).length);
+            // Draws the field again also when the code is the same, so the mark never waits for later.
+            setPlace([...next.current]);
             onChange(code);
           }}
           onKeyDown={(event) => {
