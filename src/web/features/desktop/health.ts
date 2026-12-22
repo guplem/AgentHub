@@ -5,7 +5,13 @@ import { useApi } from "../../app/api.ts";
 import type { HealthProblem } from "../../app/feature.ts";
 import { text } from "../../app/i18n/define.ts";
 import { messages } from "./messages.ts";
-import { updateLine } from "./update-text.ts";
+import { failsForLong } from "./update-text.ts";
+
+// A change on this page, such as a switch or an update that worked, reads the health again at once.
+const listeners = new Set<() => void>();
+export function computerChanged(): void {
+  for (const listener of listeners) listener();
+}
 
 const pollMs = 10 * 60_000;
 const page = "/settings/computer";
@@ -27,7 +33,8 @@ export function computerProblems(
       action: text(messages, "healthFix"),
       to: page,
     });
-  if (updates !== undefined && updateLine(updates, now) === "failing")
+  // Also while it tries again. With automatic updates off, nothing tries, so nothing fails.
+  if (updates?.auto === true && updates.unavailable === null && failsForLong(updates, now))
     problems.push({
       id: "desktop.updates",
       area: "computer",
@@ -45,12 +52,15 @@ export function useComputerHealth(): readonly HealthProblem[] {
   const { reload: reloadSettings } = settings;
   const { reload: reloadUpdates } = updates;
   useEffect(() => {
-    const timer = setInterval(() => {
+    const reload = (): void => {
       reloadSettings();
       reloadUpdates();
-    }, pollMs);
+    };
+    const timer = setInterval(reload, pollMs);
+    listeners.add(reload);
     return () => {
       clearInterval(timer);
+      listeners.delete(reload);
     };
   }, [reloadSettings, reloadUpdates]);
   return useMemo(

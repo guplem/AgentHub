@@ -16,6 +16,10 @@ export type UpdateLine =
   | "upToDate"
   | null;
 
+export function failsForLong(status: UpdatesStatus, now: number): boolean {
+  return status.failingSince !== null && now - Date.parse(status.failingSince) >= failureShownAfterMs;
+}
+
 // The one line that says what the updates do now.
 export function updateLine(status: UpdatesStatus, now: number): UpdateLine {
   if (status.unavailable === "development") return "development";
@@ -25,8 +29,7 @@ export function updateLine(status: UpdatesStatus, now: number): UpdateLine {
   if (status.phase === "waiting") return "waiting";
   if (status.phase === "restarting") return "restarting";
   if (status.phase === "restart_needed") return "restartNeeded";
-  if (status.failingSince !== null && now - Date.parse(status.failingSince) >= failureShownAfterMs)
-    return "failing";
+  if (failsForLong(status, now)) return "failing";
   if (status.latest !== null && status.latest === status.current) return "upToDate";
   return null;
 }

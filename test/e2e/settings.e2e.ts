@@ -44,6 +44,6 @@ test("a login problem in a chat leads to the AI that ran it", async ({ page }) =
   await page.getByRole("button", { name: /Class helper/ }).click();
   await page.getByRole("textbox").last().fill("login please");
   await page.getByRole("textbox").last().press("Enter");
-  await page.getByRole("link", { name: "Sign in again" }).click();
+  await page.getByRole("link", { name: "Log in again" }).click();
   await expect(page).toHaveURL(/\/settings\/engines\/claude-code$/);
 });

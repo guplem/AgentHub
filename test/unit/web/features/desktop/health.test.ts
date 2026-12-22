@@ -24,4 +24,7 @@ test("a computer that cannot stay awake, and updates that fail for a day, need t
   expect(ids({ keepAwake: true, keepAwakeAvailable: false }, updates, now)).toEqual(["desktop.awake"]);
   const failing = { ...updates, failingSince: "2026-12-20T09:00:00.000Z" };
   expect(ids(undefined, failing, now)).toEqual(["desktop.updates"]);
+  // A new try does not hide it. With automatic updates off, nothing tries any more.
+  expect(ids(undefined, { ...failing, phase: "checking" }, now)).toEqual(["desktop.updates"]);
+  expect(ids(undefined, { ...failing, auto: false }, now)).toEqual([]);
 });
