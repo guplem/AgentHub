@@ -66,7 +66,9 @@ export function Steps({ current, total, title, className }: StepsProps): ReactNo
       <ol className="ui-steps__dots" aria-hidden="true">
         {dots.map((number) => (
           <li
-            key={number}
+            // A number that becomes a check mark is a new element, so the mark does not start in the
+            // colour of the number.
+            key={`${String(number)}-${String(number < current)}`}
             className={cx(
               "ui-steps__dot",
               number < current && "ui-steps__dot--done",

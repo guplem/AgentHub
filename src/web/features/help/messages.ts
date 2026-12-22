@@ -4,6 +4,12 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // "skills", "results". The titles are in `src/web/app/help.tsx`.
 export const messages = defineMessages({
   en: {
+    inFolder: "In its folder: {name}",
+    namePanel: "Its panel",
+    nameExports: "Its results",
+    nameSkills: "Its skills",
+    nameMemory: "Its memory",
+    nameInfo: "Its description",
     nav: "Help",
     title: "Help",
     intro: "Short answers. Pick a question.",
@@ -23,11 +29,11 @@ export const messages = defineMessages({
     resultText: "it knows you and helps you",
 
     folder1: "Normal files. You can open them, copy them or print them.",
-    rowInfo: "Who it is: its job, and how it behaves.",
+    rowInfo: "Its job, and how it behaves.",
     rowMemory: "What it remembers: your class, your clients, your goals.",
     rowSkills: "What it knows how to do, step by step, such as preparing an exam.",
-    rowExports: "The results: what it has made for you.",
-    rowPanel: "Its panel: a page of its own. Not every agent has one.",
+    rowExports: "What it has made for you.",
+    rowPanel: "A page of its own. Not every agent has one.",
     folder2: "You do not need to touch any of this. Ask the agent, and it changes its own files.",
 
     good1: "Give it one job. “Class 4B” works better than “everything”.",
@@ -90,6 +96,12 @@ export const messages = defineMessages({
     privacy4: "Your copies go only to the places that you choose.",
   },
   es: {
+    inFolder: "En su carpeta: {name}",
+    namePanel: "Su panel",
+    nameExports: "Sus resultados",
+    nameSkills: "Sus habilidades",
+    nameMemory: "Su memoria",
+    nameInfo: "Su descripción",
     nav: "Ayuda",
     title: "Ayuda",
     intro: "Respuestas cortas. Elige una pregunta.",
@@ -109,11 +121,11 @@ export const messages = defineMessages({
     resultText: "te conoce y te ayuda",
 
     folder1: "Archivos normales. Puedes abrirlos, copiarlos o imprimirlos.",
-    rowInfo: "Quién es: cuál es su tarea y cómo se comporta.",
+    rowInfo: "Su trabajo y cómo se comporta.",
     rowMemory: "Lo que recuerda: tu clase, tus clientes, tus objetivos.",
     rowSkills: "Lo que sabe hacer, paso a paso, como preparar un examen.",
-    rowExports: "Los resultados: lo que ha hecho para ti.",
-    rowPanel: "Su panel: una página propia. No todos los agentes tienen uno.",
+    rowExports: "Lo que ha hecho para ti.",
+    rowPanel: "Una página propia. No todos los agentes la tienen.",
     folder2: "No hace falta que toques nada de esto. Pídeselo al agente y él cambia sus propios archivos.",
 
     good1: "Dale una sola tarea. «La clase 4B» funciona mejor que «todo».",
@@ -178,6 +190,12 @@ export const messages = defineMessages({
     privacy4: "Tus copias van solo a los lugares que tú elijas.",
   },
   ca: {
+    inFolder: "A la seva carpeta: {name}",
+    namePanel: "El seu panell",
+    nameExports: "Els seus resultats",
+    nameSkills: "Les seves habilitats",
+    nameMemory: "La seva memòria",
+    nameInfo: "La seva descripció",
     nav: "Ajuda",
     title: "Ajuda",
     intro: "Respostes curtes. Tria una pregunta.",
@@ -197,11 +215,11 @@ export const messages = defineMessages({
     resultText: "et coneix i t'ajuda",
 
     folder1: "Fitxers normals. Els pots obrir, copiar o imprimir.",
-    rowInfo: "Qui és: quina feina fa i com es comporta.",
+    rowInfo: "La seva feina i com es comporta.",
     rowMemory: "El que recorda: la teva classe, els teus clients, els teus objectius.",
     rowSkills: "El que sap fer, pas a pas, com ara preparar un examen.",
-    rowExports: "Els resultats: el que ha fet per a tu.",
-    rowPanel: "El seu panell: una pàgina pròpia. No tots els agents en tenen.",
+    rowExports: "El que ha fet per a tu.",
+    rowPanel: "Una pàgina pròpia. No tots els agents en tenen.",
     folder2: "No cal que toquis res de tot això. Demana-ho a l'agent i ell mateix canvia els seus fitxers.",
 
     good1: "Dona-li una sola feina. «La classe 4B» funciona millor que «tot».",

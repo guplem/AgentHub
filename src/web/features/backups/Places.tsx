@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { BackupsView, type BackupPlace } from "../../../shared/backups.ts";
 import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
+import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Dialog, Icon, useToast } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
@@ -59,7 +60,7 @@ function PlaceRow({
       </span>
       <div className="backups-place__text">
         <p className="backups-place__name">{name}</p>
-        <p className="backups-place__path">{place.path}</p>
+        {online ? <p className="page__note">{place.path}</p> : <FolderWay path={place.path} />}
         <p className={calm ? "page__note" : "backups-place__bad"}>
           {words === null ? t(placeKey(place), when) : tGitHub(words, when)}
         </p>

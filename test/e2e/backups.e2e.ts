@@ -7,7 +7,7 @@ test("settings show that the agents are safe, and lead to the backups", async ({
   await expect(page.getByText("All your agents are safe")).toBeVisible();
   await page.getByRole("link", { name: "See my backups" }).click();
   await expect(page).toHaveURL(path);
-  await expect(page.getByText("Backup disk", { exact: true })).toBeVisible();
+  await expect(page.getByText("Backup disk", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("switch", { name: "Invoices" })).toHaveAttribute("aria-checked", "false");
 });
 
@@ -73,7 +73,7 @@ test("the person restores over an agent after a clear question, and sees the saf
   await page.getByRole("button", { name: "In place of Knot bracelets" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Restore it" }).click();
   await expect(page.getByText("Knot bracelets is back")).toBeVisible();
-  await expect(page.getByText(/\(before \d{4}-\d\d-\d\d\)$/)).toBeVisible();
+  await expect(page.getByText(/\(before \d{4}-\d\d-\d\d\)$/).first()).toBeVisible();
   await page.getByRole("button", { name: "Restore another agent" }).click();
   await expect(page.locator(".ui-steps__title", { hasText: "Where is the backup?" })).toBeVisible();
 });

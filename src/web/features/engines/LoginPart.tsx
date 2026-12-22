@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { EngineInfo, LoginInput, LoginOption, LoginStep } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, Disclosure, Icon, Spinner, TextField } from "../../app/ui/index.ts";
+import { Button, Card, CopyButton, Disclosure, Icon, Spinner, TextField } from "../../app/ui/index.ts";
 import { engineActions } from "./data.ts";
 import { engineKeys, loginChoices, optionKeys, optionNote } from "./flow.ts";
 import { messages } from "./messages.ts";
@@ -10,30 +10,11 @@ import { Problem } from "./Problem.tsx";
 type T = ReturnType<typeof useT<keyof (typeof messages)["en"]>>;
 
 function CopyCode({ code, t }: { readonly code: string; readonly t: T }): ReactNode {
-  const [copied, setCopied] = useState(false);
-  // A phone that opens Agent Hub by a plain local address has no clipboard: the code stays to read.
-  const canCopy = typeof navigator !== "undefined" && "clipboard" in navigator && window.isSecureContext;
   return (
     <div className="engine-code">
       <p className="page__note">{t("typeCode")}</p>
       <p className="engine-code__value">{code}</p>
-      {canCopy && (
-        <Button
-          variant="secondary"
-          size="sm"
-          icon={copied ? "check" : "copy"}
-          onClick={() => {
-            navigator.clipboard.writeText(code).then(
-              () => {
-                setCopied(true);
-              },
-              () => undefined,
-            );
-          }}
-        >
-          {copied ? t("copied") : t("copy")}
-        </Button>
-      )}
+      <CopyButton text={code} size="sm" />
     </div>
   );
 }

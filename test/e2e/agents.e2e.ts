@@ -33,7 +33,7 @@ test("the files of Class helper show its parts and skills, and open Markdown", a
   await expect(row(page, "create-exercise")).toBeVisible();
   await expect(row(page, "correct-exam")).toBeVisible();
   await row(page, "Memory").click();
-  await row(page, "class.md").click();
+  await row(page, "Class").click();
   await expect(page.getByRole("heading", { name: "Class 4B" })).toBeVisible();
 });
 
@@ -60,7 +60,7 @@ test("the made-for-you folder lists the files, with a download and a PDF view", 
 test("an older layout still shows its exports, with an accent in the name", async ({ page }) => {
   await openAgent(page, "Home recipes");
   await row(page, "Made for you").click();
-  await row(page, "Menú de la semana.md").click();
+  await row(page, "Menú de la semana").click();
   await expect(page.getByRole("heading", { name: "Menu of the week" })).toBeVisible();
   await expect(page.getByText("Monday: lentil stew")).toBeVisible();
 });
@@ -81,7 +81,7 @@ test("an agent can be created in three steps", async ({ page }) => {
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("radio", { name: "Green", exact: true }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.locator(".agents-create__path")).toHaveText(/E2E helper$/);
+  await expect(page.locator(".agents-create__path")).toContainText("Documents › Agents › E2E helper");
   await page.getByRole("button", { name: "Create the agent" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "E2E helper" })).toBeVisible();
   // A new chat opens, with a message that finishes the agent.
@@ -101,13 +101,16 @@ test("the settings change the name, the trust, and remove the agent", async ({ p
 
   const colour = page.getByRole("radio", { name: "Purple", exact: true });
   const picture = page.getByRole("radio", { name: "Sport", exact: true });
-  const engine = page.getByRole("group", { name: "AI that runs it" }).getByRole("radio", { name: "ChatGPT" });
+  const engine = page.getByRole("group", { name: "Its AI" }).getByRole("radio", { name: "ChatGPT" });
   const backup = page.getByRole("switch", { name: "Include in backups" });
   // Each change shows once the server saved it; wait for it, so the reload cancels nothing.
   await colour.click();
   await expect(colour).toHaveAttribute("aria-checked", "true");
   await picture.click();
   await expect(picture).toHaveAttribute("aria-checked", "true");
+  // Only the AI in use shows, until the person wants another one.
+  await expect(engine).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose another AI" }).click();
   await engine.click();
   await expect(engine).toBeChecked();
   await backup.click();
@@ -115,6 +118,7 @@ test("the settings change the name, the trust, and remove the agent", async ({ p
   await page.reload();
   await expect(colour).toHaveAttribute("aria-checked", "true");
   await expect(picture).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("button", { name: "Choose another AI" }).click();
   await expect(engine).toBeChecked();
   await expect(backup).toHaveAttribute("aria-checked", "false");
 
@@ -172,7 +176,7 @@ test("the settings show what the agent may do without asking, and it asks again 
 }) => {
   await openAgent(page, "Class helper");
   await page.getByRole("link", { name: "Agent settings" }).click();
-  await expect(page.getByText("Before it changes something outside it", { exact: false })).toBeVisible();
+  await expect(page.getByText("it asks you before each thing", { exact: false })).toBeVisible();
   await page.getByRole("link", { name: "Back to the agent" }).click();
   await page.getByRole("tab", { name: "Chat" }).click();
   await page.getByRole("textbox").last().fill("approval please");
@@ -190,6 +194,7 @@ test("an AI that is not ready can be set up from the agent settings", async ({ p
   await setEngine(page, "pi", { installed: false, loggedIn: false });
   await openAgent(page, "Class helper");
   await page.getByRole("link", { name: "Agent settings" }).click();
+  await page.getByRole("button", { name: "Choose another AI" }).click();
   await page.getByRole("link", { name: "Set up Pi" }).click();
   await expect(page.getByRole("heading", { name: "Install Pi" })).toBeVisible();
   await setEngine(page, "pi", ready);

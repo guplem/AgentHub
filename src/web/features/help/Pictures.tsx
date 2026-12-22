@@ -72,11 +72,11 @@ export function BackupsPicture(): ReactNode {
 }
 
 const rows = [
-  { icon: "id-card", name: "AGENTS.md", text: "rowInfo" },
-  { icon: "brain", name: "memory", text: "rowMemory" },
-  { icon: "sparkles", name: "skills", text: "rowSkills" },
-  { icon: "file", name: "exports", text: "rowExports" },
-  { icon: "panel", name: "index.html", text: "rowPanel" },
+  { icon: "id-card", name: "nameInfo", file: "AGENTS.md", text: "rowInfo" },
+  { icon: "brain", name: "nameMemory", file: "memory", text: "rowMemory" },
+  { icon: "sparkles", name: "nameSkills", file: "skills", text: "rowSkills" },
+  { icon: "file", name: "nameExports", file: "exports", text: "rowExports" },
+  { icon: "panel", name: "namePanel", file: "index.html", text: "rowPanel" },
 ] as const;
 
 export function FolderPicture(): ReactNode {
@@ -88,8 +88,11 @@ export function FolderPicture(): ReactNode {
           <span className="help-list__icon">
             <Icon name={row.icon} />
           </span>
-          <dt>{row.name}</dt>
-          <dd>{t(row.text)}</dd>
+          <dt>{t(row.name)}</dt>
+          <dd>
+            {t(row.text)}
+            <span className="help-rows__file">{t("inFolder", { name: row.file })}</span>
+          </dd>
         </div>
       ))}
     </dl>

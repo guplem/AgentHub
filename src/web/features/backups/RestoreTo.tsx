@@ -3,6 +3,7 @@ import { AgentDefaults, AgentList, type Agent } from "../../../shared/agents.ts"
 import type { FoundAgent, RestoreBody } from "../../../shared/backups.ts";
 import { useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
+import { FolderWay, useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Button, Dialog, Spinner } from "../../app/ui/index.ts";
 import { matchingAgent } from "./restore-flow.ts";
@@ -23,6 +24,7 @@ export function ToStep({
   readonly onStart: (to: RestoreBody["to"]) => void;
 }): ReactNode {
   const t = useT(restoreMessages);
+  const way = useFolderWay();
   const agents = useApi("/api/agents", AgentList);
   const defaults = useApi("/api/agents/defaults", AgentDefaults);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function ToStep({
       <Option
         icon={mark("plus")}
         title={t("asNew")}
-        note={t("asNewText", { parent })}
+        note={t("asNewText", { parent: way(parent) })}
         onClick={() => {
           setPlacing(true);
         }}
@@ -98,7 +100,8 @@ export function ToStep({
           </>
         }
       >
-        <p className="backups-wrap">{t("asNewText", { parent })}</p>
+        <p>{t("asNewText", { parent: way(parent) })}</p>
+        <FolderWay path={parent} />
       </Dialog>
       <FolderPickerDialog
         open={picking}

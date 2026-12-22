@@ -10,6 +10,7 @@ export {
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button.tsx";
 export { Card, type CardProps } from "./Card.tsx";
 export { Choice, type ChoiceItem, type ChoiceProps } from "./Choice.tsx";
+export { CopyButton } from "./CopyButton.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Disclosure, type DisclosureProps } from "./Disclosure.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";

@@ -21,9 +21,9 @@ async function startChat(page: Page, text: string): Promise<void> {
 test("the person writes, the agent answers, and the chat stays in the list", async ({ page }) => {
   await startChat(page, "Use a tool for a red bracelet");
   await expect(page.getByText(reply)).toBeVisible();
-  await expect(page.getByText("Reads notes.md")).toBeHidden();
+  await expect(page.getByText("notes.md")).toBeHidden();
   await page.getByText("1 step").click();
-  await expect(page.getByText("Reads notes.md")).toBeVisible();
+  await expect(page.getByText("notes.md")).toBeVisible();
   const row = page.getByRole("link", { name: /^Use a tool for a red bracelet/ });
   await expect(row).toHaveAttribute("aria-current", "page");
   // The person looks at it, so it is not unread.

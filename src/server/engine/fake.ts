@@ -59,7 +59,7 @@ export function createFakeEngine(options: FakeEngineOptions = {}): FakeEnginePor
       kind: "tool_started",
       toolUseId: id,
       name: "Read",
-      summary: "Reads notes.md",
+      summary: "Read notes.md",
       input: '{"file":"notes.md"}',
     };
     await pause();

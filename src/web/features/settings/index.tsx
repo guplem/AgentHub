@@ -80,7 +80,7 @@ const areas = [
   { id: "ai", Panel: EnginesSummary },
   { id: "devices", Panel: Devices },
   { id: "backups", Panel: BackupsSummary },
-  { id: "computer", Panel: ComputerSettings },
+  { id: "computer", Panel: () => <ComputerSettings problems={false} /> },
 ] as const satisfies readonly { readonly id: HealthProblem["area"]; readonly Panel: ComponentType }[];
 
 // Everything from the setup, changeable: what is broken first, then one card for each area.

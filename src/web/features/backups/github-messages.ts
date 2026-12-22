@@ -16,8 +16,6 @@ export const githubMessages = defineMessages({
     codeAccess:
       "GitHub asks to give Agent Hub access to your private places. Agent Hub only uses the one it makes for your backup.",
     openGitHub: "Open GitHub",
-    copy: "Copy the code",
-    copied: "Copied",
     waiting: "Waiting for you on GitHub",
     starting: "Getting your code",
     finishing: "Making your private place",
@@ -61,8 +59,6 @@ export const githubMessages = defineMessages({
     codeAccess:
       "GitHub pregunta si Agent Hub puede entrar en tus lugares privados. Agent Hub solo usa el que crea para tu copia.",
     openGitHub: "Abrir GitHub",
-    copy: "Copiar el código",
-    copied: "Copiado",
     waiting: "Esperando a que lo hagas en GitHub",
     starting: "Pidiendo tu código",
     finishing: "Creando tu lugar privado",
@@ -109,8 +105,6 @@ export const githubMessages = defineMessages({
     codeAccess:
       "GitHub pregunta si Agent Hub pot entrar als teus llocs privats. Agent Hub només fa servir el que crea per a la teva còpia.",
     openGitHub: "Obre GitHub",
-    copy: "Copia el codi",
-    copied: "Copiat",
     waiting: "Esperant que ho facis a GitHub",
     starting: "S'està demanant el teu codi",
     finishing: "S'està creant el teu lloc privat",

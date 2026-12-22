@@ -97,12 +97,6 @@
   overflow-wrap: anywhere;
 }
 
-.backups-place__path {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
 .backups-place__bad {
   color: var(--danger);
   font-weight: 700;
@@ -174,10 +168,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-}
-
-.backups-wrap {
-  overflow-wrap: anywhere;
 }
 
 /* The code to type on GitHub: large, so it reads well from another screen. */

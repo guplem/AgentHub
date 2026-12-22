@@ -11,6 +11,7 @@ import { useFeatures } from "../../../app/agents-context.tsx";
 import { api } from "../../../app/api.ts";
 import { FolderPickerDialog } from "../../../app/folders/FolderPickerDialog.tsx";
 import { HelpLink } from "../../../app/help.tsx";
+import { FolderWay } from "../../../app/folders/FolderWay.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { usePreferences } from "../../../app/preferences.tsx";
 import { Link, useRouter } from "../../../app/router.tsx";
@@ -220,9 +221,9 @@ export function CreateAgent({
                 <p>{t("placeText")}</p>
                 <div className="agents-create__place">
                   <Icon name="folder" />
-                  <span className="agents-create__path">
-                    {parent === null ? "…" : newFolderPreview(parent, name)}
-                  </span>
+                  <div className="agents-create__path">
+                    {parent === null ? "…" : <FolderWay path={newFolderPreview(parent, name)} />}
+                  </div>
                 </div>
                 <Button
                   variant="secondary"

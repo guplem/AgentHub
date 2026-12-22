@@ -22,7 +22,7 @@ test("the guided setup moves on by itself and ends with the address and a QR cod
     ["stopped", "Open Tailscale"],
     ["needs_login", "Sign in to Tailscale"],
     ["no_https", "Turn on secure connections"],
-    ["refused", "Agent Hub could not be shared yet"],
+    ["refused", "One more step in Tailscale"],
     ["ready", "Now on your phone"],
   ] as const) {
     await request.post("/api/remote/fake", { data: { stage } });
@@ -35,6 +35,20 @@ test("the guided setup moves on by itself and ends with the address and a QR cod
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
+});
+
+test("a refused step leads with plain words, and the command waits behind one line", async ({
+  page,
+  request,
+}) => {
+  await request.post("/api/remote/fake", { data: { stage: "refused" } });
+  await page.goto("/connect");
+  await expect(page.getByText("It needs your permission once", { exact: false })).toBeVisible();
+  await expect(page.getByText("sudo tailscale", { exact: false })).toBeHidden();
+  await expect(page.getByText("serve config denied", { exact: false })).toBeHidden();
+  await page.getByText("For Linux: the exact step").click();
+  await expect(page.getByText("sudo tailscale", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy" }).first()).toBeVisible();
 });
 
 test("settings lead to the screen", async ({ page }) => {

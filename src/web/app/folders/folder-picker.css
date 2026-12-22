@@ -65,13 +65,6 @@
   overflow-wrap: anywhere;
 }
 
-.folder-picker__path {
-  margin: var(--space-1) 0 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
 .folder-picker__list {
   max-height: 50vh;
   margin: 0;

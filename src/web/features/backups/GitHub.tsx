@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { BackupsView, GitHubStatus } from "../../../shared/backups.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, CopyButton, Icon, Spinner } from "../../app/ui/index.ts";
 import { githubMessages } from "./github-messages.ts";
 import type { GitHubLogin } from "./use-github.ts";
 
@@ -33,10 +33,7 @@ function Code({
   readonly onCancel: () => void;
 }): ReactNode {
   const t = useT(githubMessages);
-  const [copied, setCopied] = useState(false);
   const code = status.code ?? "";
-  // A phone that opens Agent Hub by a plain local address has no clipboard: the code stays to read.
-  const canCopy = "clipboard" in navigator && window.isSecureContext;
   return (
     <div className="stack">
       <h3 className="page__heading">{t("codeTitle")}</h3>
@@ -46,23 +43,7 @@ function Code({
       </p>
       <div className="backups-actions">
         {status.link !== null && <OpenLink to={status.link} label={t("openGitHub")} />}
-        {canCopy && (
-          <Button
-            icon={copied ? "check" : "copy"}
-            onClick={() => {
-              navigator.clipboard.writeText(code).then(
-                () => {
-                  setCopied(true);
-                },
-                () => {
-                  setCopied(false);
-                },
-              );
-            }}
-          >
-            {copied ? t("copied") : t("copy")}
-          </Button>
-        )}
+        <CopyButton text={code} />
       </div>
       <p className="page__note">{t("codeAccess")}</p>
       <Busy text={t("waiting")} />

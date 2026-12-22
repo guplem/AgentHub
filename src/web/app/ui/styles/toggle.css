@@ -70,7 +70,8 @@
   box-shadow: var(--focus-ring);
 }
 
-.ui-toggle--disabled {
+/* Only the switch fades: the words stay easy to read. */
+.ui-toggle--disabled .ui-toggle__switch {
   opacity: 0.55;
 }
 

@@ -13,6 +13,7 @@ import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
 import { untilText } from "./until.ts";
+import { stepWords } from "./steps.ts";
 import { currentStep, fileName, pathInFolder, skillLabel, type Part, type TurnView } from "./view.ts";
 
 type Key = keyof (typeof messages)["en"];
@@ -69,7 +70,26 @@ export function Bubble({
   );
 }
 
-function StepsLine({ steps }: { readonly steps: Extract<Part, { t: "steps" }>["steps"] }): ReactNode {
+// What the agent does, in plain words, and the name of the file or the command as small text.
+function StepText({ summary, folder }: { readonly summary: string; readonly folder: string }): ReactNode {
+  const t = useT(messages);
+  const { key, detail } = stepWords(summary, folder);
+  if (key === null) return detail;
+  return (
+    <>
+      {t(key)}
+      {detail !== "" && <span className="chats-steps__detail">{detail}</span>}
+    </>
+  );
+}
+
+function StepsLine({
+  steps,
+  folder,
+}: {
+  readonly steps: Extract<Part, { t: "steps" }>["steps"];
+  readonly folder: string;
+}): ReactNode {
   const t = useT(messages);
   return (
     <details className="chats-steps">
@@ -80,7 +100,7 @@ function StepsLine({ steps }: { readonly steps: Extract<Part, { t: "steps" }>["s
       <ul>
         {steps.map((step) => (
           <li key={step.id}>
-            {step.t === "notice" ? step.text : step.summary}
+            {step.t === "notice" ? step.text : <StepText summary={step.summary} folder={folder} />}
             {step.t === "step" && step.state === "failed" && (
               <span className="chats-steps__failed">{t("stepFailed")}</span>
             )}
@@ -201,6 +221,8 @@ export const Turn = memo(function Turn({
   const t = useT(messages);
   const { turn, parts } = view;
   const running = turn.state === "running";
+  const step = currentStep(turn);
+  const doing = step === null ? null : stepWords(step, agent.folder);
   const waits = parts.some((part) => part.t === "ask" && part.ask.outcome === null);
   const ending = !view.retried && (turn.state === "failed" || turn.state === "stopped");
   return (
@@ -213,7 +235,8 @@ export const Turn = memo(function Turn({
           <AgentAvatar color={agent.color} icon={agent.icon} size={32} />
           <div className="chats-answer__body">
             {parts.map((part) => {
-              if (part.t === "steps") return <StepsLine key={part.id} steps={part.steps} />;
+              if (part.t === "steps")
+                return <StepsLine key={part.id} steps={part.steps} folder={agent.folder} />;
               if (part.t === "ask")
                 return <AskCard key={part.id} chatId={chatId} agent={agent} ask={part.ask} />;
               return (
@@ -241,7 +264,7 @@ export const Turn = memo(function Turn({
             {running && !waits && (
               <p className="chats-working">
                 <span className="chats-pulse" aria-hidden="true" />
-                {currentStep(turn) ?? t("working")}
+                {doing === null ? t("working") : doing.key === null ? doing.detail : t(doing.key)}
               </p>
             )}
             <Ending chatId={chatId} engine={engine} view={view} />

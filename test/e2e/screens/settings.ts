@@ -14,7 +14,9 @@ export const screens: readonly Screen[] = [
       await demo(page, "full");
       await page.route("**/api/updates/status", async (route) => {
         const answer = (await (await route.fetch()).json()) as Record<string, unknown>;
-        await route.fulfill({ json: { ...answer, failingSince: "2026-01-10T09:00:00.000Z" } });
+        await route.fulfill({
+          json: { ...answer, failingSince: new Date(Date.now() - 8 * 86_400_000).toISOString() },
+        });
       });
       await page.reload();
       await page.locator(".settings-problem").nth(1).waitFor();
