@@ -9,7 +9,7 @@ import { useAgo } from "./data.ts";
 import { messages } from "./messages.ts";
 import { githubMessages } from "./github-messages.ts";
 import { GitHubOffer } from "./GitHub.tsx";
-import { useGitHub } from "./use-github.ts";
+import { useGitHub, type GitHubLogin } from "./use-github.ts";
 import { errorKey, folderName, githubKey, hasPicked, lastAt, placeKey, programName } from "./words.ts";
 
 interface PartProps {
@@ -124,14 +124,18 @@ export function BackupPlaces({
   view,
   onChange,
   more = true,
+  login,
 }: PartProps & {
   // False shows only the places that are there.
   readonly more?: boolean;
+  // The sign-in to GitHub of the page around it, which shows its steps.
+  readonly login?: GitHubLogin | undefined;
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
   const toast = useToast();
-  const github = useGitHub();
+  const own = useGitHub();
+  const github = login ?? own;
   const nameOf = (place: BackupPlace): string =>
     place.kind === "github" ? tGitHub("name") : folderName(place.path);
   const [picking, setPicking] = useState(false);

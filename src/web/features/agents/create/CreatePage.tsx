@@ -15,67 +15,92 @@ import { FolderWay } from "../../../app/folders/FolderWay.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { usePreferences } from "../../../app/preferences.tsx";
 import { Link, useRouter } from "../../../app/router.tsx";
-import { Button, Card, Icon, Steps, TextField, useToast } from "../../../app/ui/index.ts";
+import {
+  AgentAvatar,
+  Button,
+  Disclosure,
+  Icon,
+  StepCard,
+  Steps,
+  StepTitle,
+  TextField,
+  useToast,
+} from "../../../app/ui/index.ts";
 import { agentPath } from "../paths.ts";
 import { ColorPicker, IconPicker } from "../pickers.tsx";
 import { FolderNotes } from "./FolderNotes.tsx";
-import { errorKey, ideas, newFolderPreview, type Idea } from "./logic.ts";
+import {
+  createBack,
+  createNumber,
+  createTotal,
+  errorKey,
+  ideas,
+  newFolderPreview,
+  type CreateStep,
+  type Idea,
+} from "./logic.ts";
 import "./create.css";
 import { messages } from "./messages.ts";
 import { SuggestedAgent } from "./Suggestion.tsx";
 
-function Ideas({ onPick }: { readonly onPick: (idea: Idea) => void }): ReactNode {
+// What an agent can be for, as choices to tap.
+function Ideas({
+  onPick,
+  onOwn,
+}: {
+  readonly onPick: (idea: Idea) => void;
+  readonly onOwn: () => void;
+}): ReactNode {
   const t = useT(messages);
   return (
-    <aside className="agents-create__ideas" aria-labelledby="agents-ideas">
-      <h3 id="agents-ideas" className="agents-create__ideas-title">
-        <Icon name="sparkles" size={18} />
-        {t("ideas")}
-      </h3>
-      <p className="page__note">{t("ideasText")}</p>
-      <ul className="agents-create__idea-list">
-        {ideas.map((idea) => (
-          <li key={idea.key}>
-            <button
-              type="button"
-              className="agents-create__idea"
-              onClick={() => {
-                onPick(idea);
-              }}
-            >
-              <Icon name={idea.icon} size={18} />
-              <span>{t(`idea${idea.key}Name`)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </aside>
+    <ul className="agents-create__idea-list" aria-label={t("ideas")}>
+      {ideas.map((idea) => (
+        <li key={idea.key}>
+          <button
+            type="button"
+            className="agents-create__idea"
+            onClick={() => {
+              onPick(idea);
+            }}
+          >
+            <AgentAvatar color={idea.color} icon={idea.icon} />
+            <span>{t(`idea${idea.key}Name`)}</span>
+          </button>
+        </li>
+      ))}
+      <li>
+        <button type="button" className="agents-create__idea agents-create__idea--own" onClick={onOwn}>
+          <span className="agents-create__pencil">
+            <Icon name="pencil" />
+          </span>
+          <span>{t("own")}</span>
+        </button>
+      </li>
+    </ul>
   );
 }
 
-// "Create an agent" in three short steps: what it is for, how it looks, where it lives. A later
+// "Create an agent" in three short steps: what it is for, its name, where it lives. A later
 // feature may then open a chat that finishes the agent (`agent.afterCreate`).
 export function CreateAgent({
   onCreated,
-  start = null,
-  suggest = true,
+  otherWays,
 }: {
-  // Offers a ready-made agent first. False where the person just chose to make their own.
-  readonly suggest?: boolean;
-  // The ready-made agent that the person picked before, such as in the setup.
-  readonly start?: AgentTemplateView | null;
+  // More ways to get an agent, below the ideas, such as in the setup.
+  readonly otherWays?: ReactNode;
   // The agent exists. `purpose` is what the person wrote.
   readonly onCreated: (agent: Agent, purpose: string) => void;
 }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const { language } = usePreferences();
-  const [step, setStep] = useState(1);
-  const [template, setTemplate] = useState(start);
-  const [name, setName] = useState(start?.card[language].name ?? "");
+  const [step, setStep] = useState<CreateStep>("ideas");
+  const [wroteOwn, setWroteOwn] = useState(false);
+  const [template, setTemplate] = useState<AgentTemplateView | null>(null);
+  const [name, setName] = useState("");
   const [purpose, setPurpose] = useState("");
-  const [color, setColor] = useState<AgentColor>(start?.color ?? "blue");
-  const [icon, setIcon] = useState<AgentIcon>(start?.icon ?? "bot");
+  const [color, setColor] = useState<AgentColor>("blue");
+  const [icon, setIcon] = useState<AgentIcon>("bot");
   const [parent, setParent] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -83,13 +108,13 @@ export function CreateAgent({
   const heading = useRef<HTMLHeadingElement>(null);
   const firstStep = useRef(true);
 
-  // A new step replaces the fields, so the focus moves to its heading instead of getting lost.
+  // A new step replaces the fields, so the focus moves to its field, or to its heading when it has none.
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false;
       return;
     }
-    heading.current?.focus();
+    if (step === "ideas" || step === "place") heading.current?.focus();
   }, [step]);
 
   useEffect(() => {
@@ -105,31 +130,45 @@ export function CreateAgent({
     };
   }, []);
 
-  const pick = (idea: Idea): void => {
-    setName(t(`idea${idea.key}Name`));
-    setPurpose(t(`idea${idea.key}`));
-    setColor(idea.color);
-    setIcon(idea.icon);
-  };
-  // With a ready-made agent the person only names it. Null goes back to an empty form.
-  const startFrom = (picked: AgentTemplateView | null): void => {
-    setTemplate(picked);
-    setName(picked?.card[language].name ?? "");
-    setPurpose("");
-    setColor(picked?.color ?? "blue");
-    setIcon(picked?.icon ?? "bot");
+  const begin = (from: {
+    readonly name: string;
+    readonly purpose: string;
+    readonly color: AgentColor;
+    readonly icon: AgentIcon;
+    readonly template: AgentTemplateView | null;
+  }): void => {
+    setName(from.name);
+    setPurpose(from.purpose);
+    setColor(from.color);
+    setIcon(from.icon);
+    setTemplate(from.template);
+    setWroteOwn(false);
     setError(null);
+    setStep("name");
+  };
+  const writeOwn = (): void => {
+    // What they wrote before stays. An idea that they left behind does not.
+    if (!wroteOwn) {
+      setName("");
+      setPurpose("");
+      setColor("blue");
+      setIcon("bot");
+      setTemplate(null);
+    }
+    setWroteOwn(true);
+    setStep("own");
   };
   const next = (event: SyntheticEvent): void => {
     event.preventDefault();
     // The second click of a double click lands on the button of the next step: ignore it.
-    if ((event as MouseEvent).detail > 1 || step >= 3) return;
-    if (step === 1 && name.trim() === "") {
+    if ((event as MouseEvent).detail > 1) return;
+    if (step === "name" && name.trim() === "") {
       setError(t("nameNeeded"));
       return;
     }
+    if (step === "own") setStep("name");
+    if (step === "name") setStep("place");
     setError(null);
-    setStep((value) => value + 1);
   };
   const create = async (): Promise<void> => {
     if (parent === null) return;
@@ -153,19 +192,75 @@ export function CreateAgent({
       setError(t(errorKey(failure)));
     }
   };
+  const back = createBack(step, wroteOwn);
+  const steps = <Steps current={createNumber[step]} total={createTotal} />;
 
+  if (step === "ideas")
+    return (
+      <div className="stack">
+        {steps}
+        <StepTitle ref={heading} tabIndex={-1}>
+          {t("ideasStep")}
+        </StepTitle>
+        <SuggestedAgent
+          onPick={(picked) => {
+            begin({
+              name: picked.card[language].name,
+              purpose: "",
+              color: picked.color,
+              icon: picked.icon,
+              template: picked,
+            });
+          }}
+        />
+        <Ideas
+          onOwn={writeOwn}
+          onPick={(idea) => {
+            begin({
+              name: t(`idea${idea.key}Name`),
+              purpose: t(`idea${idea.key}`),
+              color: idea.color,
+              icon: idea.icon,
+              template: null,
+            });
+          }}
+        />
+        {otherWays}
+      </div>
+    );
+  const purposeField = (label: string): ReactNode => (
+    <TextField
+      multiline
+      label={label}
+      hint={t("purposeHint")}
+      value={purpose}
+      maxLength={2000}
+      autoFocus={step === "own"}
+      onChange={(event) => {
+        setPurpose(event.target.value);
+      }}
+    />
+  );
   return (
-    <div className="stack agents-create">
-      <Steps current={step} total={3} />
-      {step === 1 && template === null && suggest && <SuggestedAgent onPick={startFrom} />}
-      <div className="agents-create__body">
-        <Card>
-          <form className="stack" onSubmit={next}>
-            {step === 1 && (
-              <>
-                <h2 ref={heading} tabIndex={-1} className="page__heading">
-                  {t(template === null ? "nameStep" : "templateStep")}
-                </h2>
+    <div className="stack">
+      {steps}
+      <StepCard>
+        <form className="stack" onSubmit={next}>
+          {step === "own" && (
+            <>
+              <StepTitle ref={heading} tabIndex={-1}>
+                {t("ideasStep")}
+              </StepTitle>
+              {purposeField(t("purpose"))}
+            </>
+          )}
+          {step === "name" && (
+            <>
+              <StepTitle ref={heading} tabIndex={-1}>
+                {t("nameStep")}
+              </StepTitle>
+              <div className="agents-create__name">
+                <AgentAvatar color={color} icon={icon} size={64} />
                 <TextField
                   label={t("name")}
                   hint={t(template === null ? "nameHint" : "templateNameHint")}
@@ -177,107 +272,81 @@ export function CreateAgent({
                   }}
                   {...(error === null ? {} : { error })}
                 />
-                {template === null ? (
-                  <TextField
-                    multiline
-                    label={t("purpose")}
-                    hint={t("purposeHint")}
-                    value={purpose}
-                    maxLength={2000}
-                    onChange={(event) => {
-                      setPurpose(event.target.value);
-                    }}
-                  />
-                ) : (
-                  <>
-                    <p>{template.card[language].text}</p>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="agents-create__other"
-                      onClick={() => {
-                        startFrom(null);
-                      }}
-                    >
-                      {t("templateOther")}
-                    </Button>
-                  </>
+              </div>
+              <div>
+                <Disclosure label={t("lookStep")}>
+                  <ColorPicker label={t("color")} value={color} onChange={setColor} />
+                  <IconPicker label={t("icon")} color={color} value={icon} onChange={setIcon} />
+                </Disclosure>
+                {template === null && !wroteOwn && (
+                  <Disclosure label={t("purposeStep")}>{purposeField(t("purpose"))}</Disclosure>
                 )}
-              </>
-            )}
-            {step === 2 && (
-              <>
-                <h2 ref={heading} tabIndex={-1} className="page__heading">
-                  {t("lookStep")}
-                </h2>
-                <ColorPicker label={t("color")} value={color} onChange={setColor} />
-                <IconPicker label={t("icon")} color={color} value={icon} onChange={setIcon} />
-              </>
-            )}
-            {step === 3 && (
-              <>
-                <h2 ref={heading} tabIndex={-1} className="page__heading">
-                  {t("placeStep")}
-                </h2>
-                <p>{t("placeText")}</p>
-                <div className="agents-create__place">
-                  <Icon name="folder" />
-                  <div className="agents-create__path">
-                    {parent === null ? "…" : <FolderWay path={newFolderPreview(parent, name)} />}
-                  </div>
+              </div>
+            </>
+          )}
+          {step === "place" && (
+            <>
+              <StepTitle ref={heading} tabIndex={-1}>
+                {t("placeStep")}
+              </StepTitle>
+              <p>{t("placeText")}</p>
+              <div className="agents-create__place">
+                <Icon name="folder" />
+                <div className="agents-create__path">
+                  {parent === null ? "…" : <FolderWay path={newFolderPreview(parent, name)} />}
                 </div>
-                {parent !== null && <FolderNotes folder={newFolderPreview(parent, name)} />}
                 <Button
-                  variant="secondary"
-                  icon="folder-open"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setPicking(true);
                   }}
                 >
                   {t("change")}
                 </Button>
-                {error !== null && (
-                  <p className="agents-create__error" role="alert">
-                    {error}
-                  </p>
-                )}
-              </>
+              </div>
+              {parent !== null && <FolderNotes folder={newFolderPreview(parent, name)} />}
+              {error !== null && (
+                <p className="agents-create__error" role="alert">
+                  {error}
+                </p>
+              )}
+            </>
+          )}
+          <div className="agents-create__actions">
+            {step === "place" ? (
+              <Button
+                key="create"
+                variant="primary"
+                busy={busy}
+                disabled={parent === null}
+                onClick={(event) => {
+                  if (event.detail > 1 || busy) return;
+                  void create();
+                }}
+              >
+                {t("createButton")}
+              </Button>
+            ) : (
+              <Button key="next" variant="primary" onClick={next}>
+                {t("next")}
+              </Button>
             )}
-            <div className="agents-create__actions">
-              {step > 1 && (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setError(null);
-                    setStep((value) => value - 1);
-                  }}
-                >
-                  {t("back")}
-                </Button>
-              )}
-              {step < 3 ? (
-                <Button key="next" variant="primary" onClick={next}>
-                  {t("next")}
-                </Button>
-              ) : (
-                <Button
-                  key="create"
-                  variant="primary"
-                  busy={busy}
-                  disabled={parent === null}
-                  onClick={(event) => {
-                    if (event.detail > 1 || busy) return;
-                    void create();
-                  }}
-                >
-                  {t("createButton")}
-                </Button>
-              )}
-            </div>
-          </form>
-        </Card>
-        {step === 1 && template === null && <Ideas onPick={pick} />}
-      </div>
+            {back !== null && (
+              <Button
+                variant="ghost"
+                icon="chevron-left"
+                onClick={() => {
+                  setError(null);
+                  setStep(back);
+                }}
+              >
+                {t("back")}
+              </Button>
+            )}
+          </div>
+        </form>
+      </StepCard>
       <FolderPickerDialog
         open={picking}
         start={parent}

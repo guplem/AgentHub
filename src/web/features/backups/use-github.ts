@@ -11,6 +11,7 @@ export interface GitHubLogin {
 }
 
 const path = "/api/backups/github";
+const askAgainMs = 3_000;
 const lost: GitHubStatus = { state: "failed", code: null, link: null, problem: "failed" };
 
 // The way to GitHub as the server sees it, so every open page shows the same step.
@@ -29,10 +30,28 @@ export function useGitHub(): GitHubLogin {
       },
     );
   }, []);
+  // A question that fails says nothing about a sign-in: keep what is known, and ask again.
+  const [asked, setAsked] = useState(0);
   const load = useCallback(() => {
-    run(api.get(path, GitHubStatus));
-  }, [run]);
-  useEffect(load, [load]);
+    setAsked((count) => count + 1);
+  }, []);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let current = true;
+    const before = news.current;
+    api.get(path, GitHubStatus).then(
+      (value) => {
+        if (current && news.current === before) setStatus(value);
+      },
+      () => {
+        if (current) timer = setTimeout(load, askAgainMs);
+      },
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [asked, load]);
   useEvent(githubChanged, (value) => {
     news.current += 1;
     setStatus(value);

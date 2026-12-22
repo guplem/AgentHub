@@ -1,49 +1,81 @@
 /* Creating and adding an agent. */
-.agents-create__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.agents-create__ideas {
-  /* On a phone the ideas come first, so they are seen without scrolling past the form. */
-  order: -1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.agents-create__ideas-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-lg);
-}
-
 .agents-create__idea-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.agents-create__idea-list > li {
+  display: flex;
+}
+
 .agents-create__idea {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 68px;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
   background: var(--surface);
-  font-weight: 600;
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
   cursor: pointer;
 }
 
+.agents-create__idea > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .agents-create__idea:hover {
-  background: var(--surface-soft);
+  box-shadow: var(--shadow-raised);
+}
+
+.agents-create__idea:focus-visible {
+  box-shadow: var(--shadow), var(--focus-ring);
+}
+
+.agents-create__pencil {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+/* A phone has two narrow columns, so the picture stands above the name. */
+@media (max-width: 599px) {
+  .agents-create__idea {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+}
+
+.agents-create__name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.agents-create__name > .ui-avatar {
+  margin-top: 18px;
+}
+
+.agents-create__name .ui-field {
+  flex: 1;
+  min-width: 0;
 }
 
 .agents-suggestion {
@@ -64,10 +96,6 @@
   font-weight: 700;
 }
 
-.agents-create__other {
-  align-self: flex-start;
-}
-
 .agents-create__place {
   display: flex;
   align-items: center;
@@ -79,34 +107,18 @@
 
 .agents-create__path {
   font-weight: 700;
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .agents-create__actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-3);
 }
 
 .agents-create__error {
   color: var(--danger);
   font-weight: 700;
-}
-
-@media (min-width: 900px) {
-  .agents-create__body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    align-items: start;
-  }
-
-  .agents-create__ideas {
-    order: 0;
-  }
-
-  .agents-create__idea-list {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }

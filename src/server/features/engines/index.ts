@@ -24,6 +24,7 @@ const FakeReset = z.object({
   installed: z.boolean(),
   loggedIn: z.boolean(),
   installFails: z.boolean().optional(),
+  installWaits: z.boolean().optional(),
 });
 
 // One setup service per running app.

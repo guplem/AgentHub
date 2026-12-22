@@ -20,6 +20,17 @@ export function partOf(info: EngineInfo): SetupPart {
   return "check";
 }
 
+// What a row says about an AI on this computer.
+export function stateKey(
+  info: EngineInfo,
+  defaultEngine: EngineName | null,
+): "soon" | "inUse" | "ready" | "needsLogin" | "needsSetup" {
+  const part = partOf(info);
+  if (part === "unavailable") return "soon";
+  if (part === "check") return info.name === defaultEngine ? "inUse" : "ready";
+  return part === "login" ? "needsLogin" : "needsSetup";
+}
+
 // Replaces one engine in the list, as an `engines.changed` event gives it.
 export function withEngine(list: readonly EngineInfo[], info: EngineInfo): EngineInfo[] {
   const found = list.some((item) => item.name === info.name);

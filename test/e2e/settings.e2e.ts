@@ -23,6 +23,7 @@ test("a login that ended shows a red mark, and one tap leads to that login", asy
     await expect(page.getByRole("img", { name: mark })).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
     await expect(page.getByText("ChatGPT asks you to sign in again")).toBeVisible();
+    await expect(page.locator(".settings-problem .engine-logo img")).toBeVisible();
     await expect(page.locator('[data-area="ai"]')).toHaveAttribute("data-broken", "true");
     await page.getByRole("link", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Sign in to ChatGPT" })).toBeVisible();

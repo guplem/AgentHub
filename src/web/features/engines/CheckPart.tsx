@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EngineInfo, ValidateResult } from "../../../shared/engine-setup.ts";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, Meanwhile, Progress, StepTitle } from "../../app/ui/index.ts";
 import { engineActions } from "./data.ts";
 import { engineKeys } from "./flow.ts";
 import { messages } from "./messages.ts";
@@ -11,7 +11,8 @@ import { Problem } from "./Problem.tsx";
 export interface CheckPartProps {
   readonly engine: EngineInfo;
   readonly defaultEngine: EngineName | null;
-  // After a good check: the setup wizard goes on, the settings page stays.
+  // The setup wizard has picked this AI: it checks at once, uses it for the agents, and then goes on.
+  // The settings page asks before each of the two, and stays.
   readonly onReady?: () => void;
 }
 
@@ -19,67 +20,87 @@ export interface CheckPartProps {
 export function CheckPart({ engine, defaultEngine, onReady }: CheckPartProps): ReactNode {
   const t = useT(messages);
   const name = t(engineKeys[engine.name].name);
-  const [result, setResult] = useState<ValidateResult | "running" | null>(null);
+  const guided = onReady !== undefined;
+  const [result, setResult] = useState<ValidateResult | "running" | null>(guided ? "running" : null);
   const [failed, setFailed] = useState(false);
-  const run = (): void => {
+  // Agent Hub uses it now, also when the event that says so is late.
+  const [chosen, setChosen] = useState(false);
+  // False once the person went to another AI: the check of this one then changes nothing.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  const choose = async (): Promise<void> => {
+    try {
+      await engineActions.setDefault(engine.name);
+      setFailed(false);
+      setChosen(true);
+    } catch {
+      setFailed(true);
+    }
+  };
+  const run = async (): Promise<void> => {
     setResult("running");
-    engineActions.validate(engine.name).then(setResult, () => {
-      setResult({ ok: false, problem: "failed", detail: "" });
-    });
+    const answer = await engineActions
+      .validate(engine.name)
+      .catch((): ValidateResult => ({ ok: false, problem: "failed", detail: "" }));
+    if (!here.current) return;
+    if (guided && answer.ok) await choose();
+    setResult(answer);
   };
-  const use = (): void => {
-    engineActions.setDefault(engine.name).then(
-      () => {
-        setFailed(false);
-        onReady?.();
-      },
-      () => {
-        setFailed(true);
-      },
-    );
-  };
+  // One check per visit, also when React mounts twice.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!guided || started.current) return;
+    started.current = true;
+    void run();
+  });
+  const ok = result !== null && result !== "running" && result.ok;
+  const inUse = chosen || defaultEngine === engine.name;
   return (
     <div className="stack">
-      <h2 className="page__heading">{t("checkTitle")}</h2>
+      <StepTitle>
+        {result === "running"
+          ? t("checkRuns", { name })
+          : ok
+            ? t("works", { name })
+            : t(result === null ? "checkTitle" : "checkFailed", { name })}
+      </StepTitle>
       {result === null && (
         <>
           <p>{t("checkText", { name })}</p>
-          <Button variant="primary" onClick={run}>
+          <Button variant="primary" onClick={() => void run()}>
             {t("check")}
           </Button>
         </>
       )}
       {result === "running" && (
-        <p className="engine-waiting" aria-live="polite">
-          <Spinner decorative />
-          <span>{t("checking")}</span>
-        </p>
+        <>
+          <Progress label={t("checking")} />
+          <Meanwhile />
+        </>
       )}
-      {result !== null && result !== "running" && result.ok && (
-        <div className="stack">
-          <p className="engine-ok" role="status">
-            <Icon name="check-circle" size={22} />
-            <span>{t("works", { name })}</span>
-          </p>
-          {defaultEngine === engine.name ? (
-            <>
-              <p>{t("using", { name })}</p>
-              {onReady !== undefined && (
-                <Button variant="primary" onClick={onReady}>
-                  {t("goOn")}
-                </Button>
-              )}
-            </>
-          ) : (
-            <Button variant="primary" onClick={use}>
+      {ok && (
+        <div className="stack engine-works" role="status">
+          {inUse && <p>{t("using", { name })}</p>}
+          {!inUse && (!guided || failed) && (
+            <Button variant="primary" onClick={() => void choose()}>
               {t("useIt")}
+            </Button>
+          )}
+          {inUse && guided && (
+            <Button variant="primary" onClick={onReady}>
+              {t("goOn")}
             </Button>
           )}
           {failed && <p role="alert">{t("actionFailed")}</p>}
         </div>
       )}
       {result !== null && result !== "running" && !result.ok && (
-        <Problem problem={result.problem} detail={result.detail} onRetry={run} />
+        <Problem problem={result.problem} detail={result.detail} onRetry={() => void run()} />
       )}
     </div>
   );

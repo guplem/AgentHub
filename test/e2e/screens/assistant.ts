@@ -22,7 +22,7 @@ export const screens: readonly Screen[] = [
     path: "/agents/new",
     prepare: async (page: Page): Promise<void> => {
       await page.locator(".agents-suggestion").click();
-      await page.locator(".agents-create__other").waitFor();
+      await page.locator(".agents-create__name").waitFor();
     },
   },
   {
