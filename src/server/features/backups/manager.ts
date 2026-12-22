@@ -1,21 +1,19 @@
 // The backups of one running app: which places there are, which agents wait, and what the page shows.
-import { stat } from "node:fs/promises";
-import { isAbsolute, resolve } from "node:path";
+import { mkdir } from "node:fs/promises";
 import type { Agent } from "../../../shared/agents.ts";
-import {
-  backupsChanged,
-  type BackupError,
-  type BackupsChange,
-  type BackupsView,
-} from "../../../shared/backups.ts";
-import { HttpError } from "../../http/router.ts";
+import { backupsChanged, type BackupsChange, type BackupsView } from "../../../shared/backups.ts";
+import type { FolderAbout } from "../../../shared/protection.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf } from "../agents/index.ts";
+import { backupError } from "./errors.ts";
 import type { RepositoryName } from "./github/api.ts";
 import { createGitHub } from "./github/index.ts";
 import type { Remote } from "./github/remote.ts";
 import type { GitHubService } from "./github/service.ts";
+import { Guard, type Surroundings } from "./guard.ts";
 import {
+  computerPlace,
+  computerStored,
   firstSettings,
   holdsFolder,
   openDestination,
@@ -27,47 +25,12 @@ import {
   type Settings,
   type StoredPlace,
 } from "./settings.ts";
+import { openNewPlace } from "./new-place.ts";
 import { demoView, type DemoScene } from "./scenes.ts";
-import { openPlace } from "./place.ts";
-import { PlaceFailure } from "./problems.ts";
-import { fullPath, realOf, within } from "./scan.ts";
 import { backupsView, type PlaceFacts } from "./view.ts";
+import type { BackupTimes } from "./times.ts";
 import { FolderWatch } from "./watch.ts";
 import { PlaceWorker } from "./worker.ts";
-
-export interface BackupTimes {
-  // How long an agent's folder must be quiet before its copy starts.
-  readonly settleMs: number;
-  // A folder that never rests is copied at least this often.
-  readonly maxWaitMs: number;
-  // Every agent is compared this often, for the changes that the system did not tell.
-  readonly checkMs: number;
-  readonly awayRetryMs: number;
-  readonly retryMs: number;
-}
-
-export const usualTimes: BackupTimes = {
-  settleMs: 4_000,
-  maxWaitMs: 60_000,
-  checkMs: 10 * 60_000,
-  awayRetryMs: 30_000,
-  retryMs: 60_000,
-};
-
-const statusOf: Readonly<Record<BackupError, number>> = {
-  "not-found": 404,
-  "folder-missing": 400,
-  "already-added": 409,
-  "holds-agent": 409,
-  "inside-agent": 409,
-  "cannot-write": 409,
-  busy: 409,
-  working: 409,
-};
-
-export function backupError(reason: BackupError): HttpError {
-  return new HttpError(statusOf[reason], reason);
-}
 
 interface Place {
   readonly stored: StoredPlace;
@@ -90,13 +53,19 @@ export class BackupManager {
   #check: ReturnType<typeof setInterval> | null = null;
   #saying: ReturnType<typeof setTimeout> | null = null;
   #refreshing: Promise<void> = Promise.resolve();
+  // Which place takes what of each agent.
+  readonly #guard: Guard;
+  // Ends once the first look at the computer is over: until then nobody knows what protects an agent.
+  readonly #looked = Promise.withResolvers<undefined>();
+  readonly #stopping = Promise.withResolvers<undefined>();
   // The agent whose restore broke off, or runs now. It stays out of the copies.
   halfRestored: string | null = null;
   #ended = false;
   #scene: DemoScene = "real";
 
-  constructor(services: Services, times: BackupTimes) {
+  constructor(services: Services, times: BackupTimes, around: Surroundings) {
     this.#services = services;
+    this.#guard = new Guard(around, computerPlace);
     this.github = createGitHub(services, (repo) => this.#connected(repo));
     this.#times = times;
     this.#settingsStore = settingsStore(services);
@@ -114,14 +83,33 @@ export class BackupManager {
     this.#settings = await this.#settingsStore.read();
     const status = await this.#statusStore.read();
     this.#agents = await agentsOf(this.#services).list();
-    this.#places = this.#settings.places.map((place) => this.#open(place, status.places[place.id]));
+    this.#places = [computerStored(this.#services), ...this.#settings.places].map((place) =>
+      this.#open(place, status.places[place.id]),
+    );
     this.#check = setInterval(() => void this.refresh().catch(() => undefined), this.#times.checkMs);
     // The first copies must not hold up the start of the app.
-    void this.refresh().catch(() => undefined);
+    void this.refresh()
+      .catch(() => undefined)
+      .finally(() => {
+        this.#looked.resolve(undefined);
+      });
+  }
+
+  // What the page shows, once the computer told where the agents are.
+  async known(): Promise<BackupsView> {
+    await this.#looked.promise;
+    return this.view();
+  }
+
+  // What a folder would mean for an agent in it.
+  async about(folder: string): Promise<FolderAbout> {
+    await this.#looked.promise;
+    return this.#guard.about(folder, this.#settings.enabled);
   }
 
   async stop(): Promise<void> {
     this.#ended = true;
+    this.#stopping.resolve(undefined);
     await this.github.cancel();
     if (this.#check !== null) clearInterval(this.#check);
     if (this.#saying !== null) clearTimeout(this.#saying);
@@ -141,11 +129,23 @@ export class BackupManager {
   async #refreshNow(): Promise<void> {
     if (this.#ended) return;
     const before = new Map(this.#agents.map((agent) => [agent.id, JSON.stringify(agent)]));
-    this.#agents = await agentsOf(this.#services).list();
+    const agents = await agentsOf(this.#services).list();
+    // The computer can take long to tell about its disks. The end of the app does not wait for it.
+    const look = this.#guard.look(
+      agents,
+      this.#places.map((place) => place.stored),
+      this.#settings.enabled,
+    );
+    await Promise.race([look, this.#stopping.promise]);
+    if (this.#over()) return;
+    this.#agents = agents;
     const wanted = this.#wanted();
+    if (wanted.some((agent) => this.#guard.role(computerPlace, agent.id) !== "none"))
+      await mkdir(computerStored(this.#services).path, { recursive: true }).catch(() => undefined);
     const kept = new Set(wanted.map((agent) => agent.id));
     for (const place of this.#places) {
-      for (const id of before.keys()) if (!kept.has(id)) place.worker.forget(id);
+      for (const id of before.keys())
+        if (!kept.has(id) || !this.#takes(place.stored.id, id)) place.worker.forget(id);
     }
     if (this.#over()) return;
     await this.#watch.set(new Map(wanted.map((agent) => [agent.id, agent.folder])));
@@ -176,12 +176,17 @@ export class BackupManager {
       agents: this.#agents,
       halfRestored: this.halfRestored,
       now: this.#services.now(),
+      protection: (id) => this.#guard.protection(id),
       places: this.#places.map((place): PlaceFacts => ({
         ...shownPlace(place.stored),
         problem: place.worker.problem,
         copying: place.worker.copying,
         waiting: place.worker.waiting,
         copies: place.status.copies,
+        chats: place.status.chats,
+        online: this.#guard.online(place.stored.id),
+        role: (id) => this.#guard.role(place.stored.id, id),
+        elsewhere: (id) => this.#guard.isElsewhere(place.stored.id, id),
         results: place.worker.results,
       })),
     });
@@ -198,22 +203,12 @@ export class BackupManager {
   }
 
   async addPlace(given: string): Promise<BackupsView> {
-    const path = resolve(given);
-    const found = isAbsolute(given) ? await stat(fullPath(path)).catch(() => null) : null;
-    if (found?.isDirectory() !== true) throw backupError("folder-missing");
-    if (holdsFolder(this.#settings, path)) throw backupError("already-added");
-    const real = await realOf(path);
-    for (const agent of await agentsOf(this.#services).list()) {
-      const folder = await realOf(agent.folder).catch(() => resolve(agent.folder));
-      if (within(folder, real)) throw backupError("inside-agent");
-      if (within(real, folder)) throw backupError("holds-agent");
-    }
-    try {
-      await openPlace(path, false);
-    } catch (error) {
-      if (error instanceof PlaceFailure) throw backupError("cannot-write");
-      throw error;
-    }
+    const path = await openNewPlace(
+      given,
+      this.#services.paths.state,
+      await agentsOf(this.#services).list(),
+      (other) => holdsFolder(this.#settings, other),
+    );
     await this.#add({ kind: "folder", id: crypto.randomUUID(), path }, (settings) => {
       if (holdsFolder(settings, path)) throw backupError("already-added");
       return settings.places;
@@ -253,6 +248,8 @@ export class BackupManager {
 
   // Takes a place off the list. Its copies stay on the disk.
   async removePlace(id: string): Promise<BackupsView> {
+    // The daily copies on this computer are no choice of the person, so no page offers to remove them.
+    if (id === computerPlace) throw backupError("not-found");
     const place = this.#mustFind(id);
     this.#settings = await this.#settingsStore.update((settings) => ({
       ...settings,
@@ -263,7 +260,8 @@ export class BackupManager {
     // The repository stays on GitHub. Only the login goes.
     if (place.stored.kind === "github") await this.github.signOut();
     await this.#saveStatus();
-    this.#say();
+    // What protects each agent is another thing now.
+    await this.refresh();
     return this.view();
   }
 
@@ -273,7 +271,7 @@ export class BackupManager {
     place.status.opened = false;
     place.forget();
     place.worker.clearProblem();
-    place.worker.mark(this.#ids(), true);
+    place.worker.mark(this.#ids(place), true);
     return this.view();
   }
 
@@ -291,14 +289,16 @@ export class BackupManager {
 
   // The folders of the places, for a restore that must not write into them.
   get placePaths(): readonly string[] {
-    return this.#settings.places.flatMap((place) => (place.kind === "folder" ? [place.path] : []));
+    return [computerStored(this.#services), ...this.#settings.places].flatMap((place) =>
+      place.kind === "folder" ? [place.path] : [],
+    );
   }
 
   // Compares every agent now, also in a place that waits after a problem.
   copyNow(): BackupsView {
     for (const place of this.#places) {
       place.forget();
-      place.worker.mark(this.#ids(), true);
+      place.worker.mark(this.#ids(place), true);
     }
     return this.view();
   }
@@ -316,41 +316,55 @@ export class BackupManager {
 
   // The agents to copy now.
   #wanted(): readonly Agent[] {
-    if (!this.#settings.enabled || this.#places.length === 0) return [];
+    if (!this.#settings.enabled) return [];
     // An agent that is half restored must not replace its good copy.
     return this.#agents.filter((agent) => agent.backup && agent.id !== this.halfRestored);
   }
 
-  #ids(): string[] {
-    return this.#wanted().map((agent) => agent.id);
+  // Those that go to one place, or to any.
+  #ids(place?: Place): string[] {
+    const ids = this.#wanted().map((agent) => agent.id);
+    return place === undefined ? ids : ids.filter((id) => this.#takes(place.stored.id, id));
+  }
+
+  #takes(placeId: string, agentId: string): boolean {
+    return this.#guard.role(placeId, agentId) !== "none";
   }
 
   #mark(ids: Iterable<string>): void {
     if (this.#ended) return;
     const list = [...ids];
-    for (const place of this.#places) place.worker.mark(list);
+    for (const place of this.#places)
+      place.worker.mark(list.filter((id) => this.#takes(place.stored.id, id)));
   }
 
   #open(stored: StoredPlace, saved: PlaceStatus | undefined): Place {
-    const status: PlaceStatus = saved ?? { opened: false, copies: {} };
+    const status: PlaceStatus = saved ?? { opened: false, copies: {}, chats: {} };
     const destination = openDestination(stored, {
       services: this.#services,
       github: this.github,
       historyDays: () => this.#settings.historyDays,
       hadCopies: () => status.opened,
+      chatsOnly: (id) => this.#guard.role(stored.id, id) === "chats",
+      backups: () => this.placePaths,
     });
     const worker = new PlaceWorker({
       destination,
       awayRetryMs: this.#times.awayRetryMs,
       retryMs: this.#times.retryMs,
       now: this.#services.now,
-      find: (id) => Promise.resolve(this.#wanted().find((agent) => agent.id === id) ?? null),
+      find: (id) =>
+        Promise.resolve(
+          this.#wanted().find((agent) => agent.id === id && this.#takes(stored.id, id)) ?? null,
+        ),
       onChange: () => {
         this.#say();
       },
       onCopied: (id, at) => {
         status.opened = true;
-        status.copies[id] = at;
+        // A copy of the chats is no copy of the agent.
+        const kept = this.#guard.role(stored.id, id) === "whole" ? status.copies : status.chats;
+        kept[id] = at;
       },
     });
     return { stored, status, worker, forget: destination.forget };

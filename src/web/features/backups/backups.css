@@ -192,3 +192,10 @@
   font-size: var(--text-sm);
   font-weight: 700;
 }
+
+/* What protects a folder, before an agent lives in it. */
+.backups-note {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}

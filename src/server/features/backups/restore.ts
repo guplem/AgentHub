@@ -2,6 +2,7 @@
 // a backup that goes away in the middle changes nothing. What an agent held before is kept in a
 // safety copy, and put back when the restore cannot end.
 import { copyFile, mkdir, readdir, rename, rmdir } from "node:fs/promises";
+import { homedir, hostname } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
@@ -18,13 +19,14 @@ import { renameRetrying } from "../../state/files.ts";
 import { agentsOf, folderNameFor } from "../agents/index.ts";
 import { chatArchive, type HeldChats } from "../chats/index.ts";
 import { holdChats } from "./chats.ts";
-import { backupError, type BackupManager } from "./manager.ts";
+import { backupError } from "./errors.ts";
+import type { BackupManager } from "./manager.ts";
 import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
 import { PlaceFailure, Stopped } from "./problems.ts";
-import { exists, freeFolder, problemOf, removeFolder, RestoreFailure } from "./restore-files.ts";
-import { fullPath, realOf, scanFolder, within } from "./scan.ts";
+import { checkParent, exists, freeFolder, problemOf, removeFolder, RestoreFailure } from "./restore-files.ts";
+import { fullPath, scanFolder } from "./scan.ts";
 import { folderSource, type CopySource } from "./sources.ts";
 
 const idle: RestoreStatus = {
@@ -45,7 +47,9 @@ const idle: RestoreStatus = {
 const Replacing = z.object({ agentId: z.string(), name: z.string(), safetyCopy: z.string() }).nullable();
 type Replacing = z.infer<typeof Replacing>;
 
-const stagePrefix = ".agent-hub-restore-";
+// With a mark of this computer: another one that shares a cloud folder must not take its folders away.
+const mark = Bun.hash(`${hostname()}\0${homedir()}`).toString(36);
+export const stagePrefix = `.agent-hub-restore-${mark}-`;
 
 interface Job {
   readonly source: CopySource;
@@ -174,15 +178,8 @@ export class Restorer {
 
   async #asNew(job: Job, parent: string): Promise<void> {
     const { source, copy, day } = job;
-    if (!isAbsolute(parent)) throw new RestoreFailure("cannot-write");
-    // The nearest folder that is there tells where a new one would be.
-    let there = parent;
-    while (!(await exists(there)) && dirname(there) !== there) there = dirname(there);
-    const real = await realOf(there);
     const roots = this.#manager.placePaths.map(rootOf);
-    for (const root of source.root === null ? roots : [...roots, source.root]) {
-      if (within(await realOf(root).catch(() => root), real)) throw new RestoreFailure("bad-parent");
-    }
+    await checkParent(parent, source.root === null ? roots : [...roots, source.root]);
     await mkdir(fullPath(parent), { recursive: true });
     const agents = agentsOf(this.#services);
     const { stage, skipped } = await this.#fetch(job, parent);

@@ -38,6 +38,8 @@ export const messages = defineMessages({
     "error-not-a-folder": "This is a file, not a folder. Pick a folder.",
     "error-already-added": "This folder is already in your list.",
     "error-name-taken": "There is already a folder with this name there. Pick another name or another place.",
+    "error-inside-backup":
+      "This folder is a backup copy. To use this agent, restore it in Settings, “Backups”.",
     "error-too-broad": "This is your whole home or a whole disk. Go into the folder of the agent first.",
     "error-cannot-write": "We could not write in this place. Pick another place, such as Documents.",
     "error-other": "Something went wrong. Check that your computer is on, then try again.",
@@ -92,6 +94,8 @@ export const messages = defineMessages({
     "error-not-a-folder": "Esto es un archivo, no una carpeta. Elige una carpeta.",
     "error-already-added": "Esta carpeta ya está en tu lista.",
     "error-name-taken": "Ya hay una carpeta con este nombre ahí. Elige otro nombre u otro sitio.",
+    "error-inside-backup":
+      "Esta carpeta es una copia de seguridad. Para usar este agente, recupéralo en Ajustes, «Copias de seguridad».",
     "error-too-broad":
       "Esta es tu carpeta personal entera o un disco entero. Entra primero en la carpeta del agente.",
     "error-cannot-write": "No hemos podido escribir en este sitio. Elige otro, como Documentos.",
@@ -150,6 +154,8 @@ export const messages = defineMessages({
     "error-already-added": "Aquesta carpeta ja és a la teva llista.",
     "error-name-taken":
       "Ja hi ha una carpeta amb aquest nom en aquest lloc. Tria un altre nom o un altre lloc.",
+    "error-inside-backup":
+      "Aquesta carpeta és una còpia de seguretat. Per fer servir aquest agent, recupera'l a Configuració, «Còpies de seguretat».",
     "error-too-broad":
       "Això és tota la teva carpeta personal o un disc sencer. Entra primer a la carpeta de l'agent.",
     "error-cannot-write": "No hem pogut escriure en aquest lloc. Tria'n un altre, com ara Documents.",

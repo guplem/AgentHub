@@ -1,6 +1,6 @@
 // Reads what a folder holds, for a copy: every file with its size and time, without the junk.
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
-import { isAbsolute, join, relative, sep, toNamespacedPath } from "node:path";
+import { isAbsolute, join, relative, resolve, sep, toNamespacedPath } from "node:path";
 import { isEnvironmentPart, isJunkFile, isJunkFolder } from "./junk.ts";
 import { AgentFailure, codeOf } from "./problems.ts";
 
@@ -34,9 +34,16 @@ export function fullPath(root: string, path = ""): string {
   return toNamespacedPath(path === "" ? root : join(root, ...path.split("/")));
 }
 
+const noRealPath = new Set(["EISDIR", "EINVAL", "ENOSYS", "UNKNOWN"]);
+
 // The real place of a path, with every link followed, in its ordinary form.
 export async function realOf(path: string): Promise<string> {
-  const real = await realpath(toNamespacedPath(path));
+  const real = await realpath(toNamespacedPath(path)).catch(async (error: unknown) => {
+    // Some drives that a program makes cannot name the real place of a folder that is there.
+    if (!noRealPath.has(codeOf(error))) throw error;
+    await stat(toNamespacedPath(path));
+    return resolve(path);
+  });
   if (real.startsWith("\\\\?\\UNC\\")) return `\\\\${real.slice(8)}`;
   return real.startsWith("\\\\?\\") ? real.slice(4) : real;
 }

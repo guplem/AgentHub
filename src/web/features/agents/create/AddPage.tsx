@@ -6,6 +6,7 @@ import { useT } from "../../../app/i18n/index.ts";
 import { Link, useRouter } from "../../../app/router.tsx";
 import { Button, Card, Icon, useToast } from "../../../app/ui/index.ts";
 import { agentPath } from "../paths.ts";
+import { FolderNotes } from "./FolderNotes.tsx";
 import { errorKey } from "./logic.ts";
 import { messages } from "./messages.ts";
 
@@ -55,6 +56,7 @@ export function AddFolder({ onAdded }: { readonly onAdded: (agent: Agent) => voi
           }}
         />
       </Card>
+      {folder !== null && moved && error === null && <FolderNotes folder={folder} />}
       {error !== null && (
         <p className="agents-create__error" role="alert">
           {error}

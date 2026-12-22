@@ -2,10 +2,10 @@
 import { basename, join } from "node:path";
 import { stat } from "node:fs/promises";
 import type { FoundAgent } from "../../../shared/backups.ts";
+import { backupFolderName } from "../../../shared/protection.ts";
 import { mirror } from "./mirror.ts";
 import {
   adoptCopy,
-  backupFolderName,
   findCopies,
   historyDays,
   historyFile,

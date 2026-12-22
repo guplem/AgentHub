@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon } from "../../app/ui/index.ts";
-import { BackupsSetup, BackupsState, useBackups } from "../backups/index.tsx";
+import { BackupsSetup, BackupsState, hasPicked, useBackups } from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { isLocalPage, OpenOnDevice, PhoneSteps, RemoteSetup, useRemoteStatus } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
@@ -106,7 +106,7 @@ export function BackupsPart({ settle }: PartProps): ReactNode {
   const t = useT(messages);
   const { view } = useBackups();
   const [more, setMore] = useState(false);
-  if (view === undefined || view.places.length === 0)
+  if (view === undefined || !hasPicked(view))
     return (
       <div className="stack">
         <Card>

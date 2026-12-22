@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import { z } from "zod";
 import { agentsChanged } from "../../../shared/agents.ts";
 import {
@@ -12,14 +13,19 @@ import {
 } from "../../../shared/backups.ts";
 import { chatListed, chatRemoved } from "../../../shared/chat-changes.ts";
 import { readEvent } from "../../../shared/events.ts";
+import type { FolderAbout } from "../../../shared/protection.ts";
 import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import { onChatsStart } from "../chats/index.ts";
 import { seedDemoBackups } from "./demo.ts";
 import { fakeOf } from "./github/index.ts";
-import { BackupManager, usualTimes, type BackupTimes } from "./manager.ts";
+import { backupError } from "./errors.ts";
+import { BackupManager } from "./manager.ts";
+import { usualTimes, type BackupTimes } from "./times.ts";
 import { Restorer } from "./restore.ts";
+import type { Surroundings } from "./guard.ts";
 import { DemoBody } from "./scenes.ts";
+import { surroundingsOf } from "./surroundings.ts";
 
 const FakeAnswer = z.object({ login: z.enum(["waiting", "approved", "refused"]) });
 
@@ -38,14 +44,22 @@ function runningOf(services: Services): Running {
 }
 
 // Backups: a live copy and a daily copy of every agent, in the places that the person picks.
-export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFeature {
+export function createBackupsFeature(
+  times: BackupTimes = usualTimes,
+  around: (services: Services) => Surroundings = surroundingsOf,
+): ServerFeature {
   return {
     name: "backups",
     routes: (services) => {
       const manager = (): BackupManager => runningOf(services).manager;
       const restorer = (): Restorer => runningOf(services).restorer;
       return [
-        get("/api/backups", (): BackupsView => manager().view()),
+        get("/api/backups", (): Promise<BackupsView> => manager().known()),
+        get("/api/backups/about", ({ query }): Promise<FolderAbout> => {
+          const path = query.get("path") ?? "";
+          if (!isAbsolute(path)) throw backupError("folder-missing");
+          return manager().about(path);
+        }),
         patch("/api/backups", BackupsChange, ({ body }): Promise<BackupsView> => manager().change(body)),
         post("/api/backups/now", z.object({}), (): BackupsView => manager().copyNow()),
         post("/api/backups/places", AddPlaceBody, ({ body }): Promise<BackupsView> =>
@@ -85,7 +99,7 @@ export function createBackupsFeature(times: BackupTimes = usualTimes): ServerFea
     },
     demo: seedDemoBackups,
     start: async (services) => {
-      const manager = new BackupManager(services, times);
+      const manager = new BackupManager(services, times, around(services));
       const restorer = new Restorer(services, manager);
       await restorer.recover();
       await manager.start();
