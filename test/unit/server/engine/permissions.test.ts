@@ -24,6 +24,12 @@ test("Windows ignores case and takes either slash", () => {
   expect(isInside("C:\\Users\\Ana\\Agents\\Class", "D:\\Class\\a.md", "win32")).toBe(false);
 });
 
+test("a Mac ignores case and the Unicode form of a name", () => {
+  expect(isInside("/Users/ana/Agents/Caf\u00e9", "/users/ana/agents/cafe\u0301/a.md", "darwin")).toBe(true);
+  expect(isInside("/Users/ana/Agents/Class", "/Users/ana/Agents/Classic/a.md", "darwin")).toBe(false);
+  expect(isInside("/home/ana/Class", "/home/ana/class/a.md", "linux")).toBe(false);
+});
+
 test("a command with no outside path stays inside", () => {
   expect(commandStaysInside("/a/agent", "ls -la memory && cat notes.md", "linux")).toBe(true);
   expect(commandStaysInside("/a/agent", "python3 skills/report/make.py /a/agent/exports", "linux")).toBe(

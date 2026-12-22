@@ -17,6 +17,7 @@ import {
 } from "../../../shared/agents.ts";
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { HttpError } from "../../http/router.ts";
+import { nameKey } from "../../platform/same-name.ts";
 import type { Services } from "../../services.ts";
 import { documentsFolder } from "../folders/index.ts";
 import { folderNameFor, newAgentFiles, writeNewAgent } from "./create.ts";
@@ -49,11 +50,9 @@ export function agentError(reason: AgentError): HttpError {
   return new HttpError(statusOf[reason], reason);
 }
 
-// True when two paths name the same folder. Windows sees no difference between capitals.
+// True when two paths name the same folder. Windows and a Mac see no difference between capitals.
 export function samePath(a: string, b: string): boolean {
-  const left = resolve(a);
-  const right = resolve(b);
-  return process.platform === "win32" ? left.toLowerCase() === right.toLowerCase() : left === right;
+  return nameKey(resolve(a)) === nameKey(resolve(b));
 }
 
 // The first colour that no agent wears yet, so new agents look different from each other.
