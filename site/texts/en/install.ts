@@ -18,9 +18,11 @@ export const install = {
   win1: "Open PowerShell",
   win1Text: "It is a window that every Windows has. Press the Windows key, type PowerShell and press Enter.",
   win2: "Paste this line",
-  win2Text: "Copy it here. Then click in the window, press Ctrl and V, and press Enter.",
+  win2Text:
+    "Copy it here. Then click in the window, press Ctrl and V, and press Enter. The window can be blue or black.",
   win3: "Wait a minute or two",
-  win3Text: "The window greets you, and a bar shows how much is left. You do not have to do anything.",
+  win3Text:
+    "The window greets you, and a bar shows how much is left. You only have to wait, with the window open.",
   win4: "Go on in your browser",
   win4Text:
     "Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent.",
@@ -30,14 +32,14 @@ export const install = {
   linux2Text: "Copy it here, paste it in the terminal and press Enter.",
   linux3: "Wait a minute or two",
   linux3Text:
-    "The window greets you, and a bar shows how much is left. You do not have to do anything. Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent.",
+    "The window greets you, and a bar shows how much is left. You only have to wait, with the window open. Agent Hub opens by itself, and you can close the window. From there it guides you, one step at a time, to your first agent.",
   copy: "Copy",
   copyLine: "Copy the line",
   copied: "Copied",
   copyFailed: "Press Ctrl and C now",
   whyLine: "A strange line? You do well to doubt",
   whyLineText:
-    "Never paste a line that a stranger sends you. This one comes from the public page of Agent Hub. It downloads the program, checks that it arrived whole, starts it, and makes it start with your computer. If you are not sure, show it first to somebody who knows computers.",
+    "Never paste a line that a stranger sends you. This one comes from Agent Hub, a free program whose code is public, and you can remove it whenever you want. It downloads the program, checks that it arrived whole, starts it, and makes it start with your computer. If you are not sure, show it first to somebody who knows computers.",
   whyLineLink: "All that the line does",
   warn: "What if Windows shows a warning?",
   warnText:
@@ -76,8 +78,8 @@ export const install = {
   picNothing: "Nothing is installed until you press Enter.",
   picWorkingAlt: "The PowerShell window, with the bar of the download",
   picHello: "Hello! This puts Agent Hub on your computer.",
-  picCalm: "It takes a minute or two, and you do not have to do anything.",
-  picNoPassword: "You need no administrator password.",
+  picCalm: "It takes a minute or two. You only have to wait, with this window open.",
+  picNoPassword: "You do not need an administrator password.",
   picDownloading: "Downloading",
   picPercent: "59%",
   picAmount: "70 of 118 MB",

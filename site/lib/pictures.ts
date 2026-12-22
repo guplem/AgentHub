@@ -32,8 +32,8 @@ const words: Readonly<Record<PictureName, Readonly<Record<string, TextKey>>>> = 
   "powershell-working": {
     "PowerShell window with the download on its way": "picWorkingAlt",
     "Hello! This puts Agent Hub on your computer.": "picHello",
-    "It takes a minute or two, and you do not have to do anything.": "picCalm",
-    "You need no administrator password.": "picNoPassword",
+    "It takes a minute or two. You only have to wait, with this window open.": "picCalm",
+    "You do not need an administrator password.": "picNoPassword",
     Downloading: "picDownloading",
     "59%": "picPercent",
     "70 of 118 MB": "picAmount",

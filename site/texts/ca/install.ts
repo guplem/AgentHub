@@ -19,9 +19,11 @@ export const install = {
   win1Text:
     "És una finestra que tenen tots els Windows. Prem la tecla Windows, escriu PowerShell i prem Retorn.",
   win2: "Enganxa aquesta línia",
-  win2Text: "Copia-la aquí. Després fes clic a la finestra, prem Ctrl i V, i prem Retorn.",
+  win2Text:
+    "Copia-la aquí. Després fes clic a la finestra, prem Ctrl i V, i prem Retorn. La finestra pot ser blava o negra.",
   win3: "Espera un parell de minuts",
-  win3Text: "La finestra et saluda i una barra et mostra quant falta. No has de fer res.",
+  win3Text:
+    "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra.",
   win4: "Continua al navegador",
   win4Text:
     "Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
@@ -31,14 +33,14 @@ export const install = {
   linux2Text: "Copia-la aquí, enganxa-la al terminal i prem Retorn.",
   linux3: "Espera un parell de minuts",
   linux3Text:
-    "La finestra et saluda i una barra et mostra quant falta. No has de fer res. Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
+    "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra. Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
   copy: "Copia",
   copyLine: "Copia la línia",
   copied: "Copiat",
   copyFailed: "Prem ara Ctrl i C",
   whyLine: "Una línia estranya? Fas bé de dubtar",
   whyLineText:
-    "No enganxis mai una línia que t'enviï algú que no coneixes. Aquesta ve de la pàgina pública d'Agent Hub. Baixa el programa, comprova que ha arribat sencer, l'engega i fa que s'obri amb l'ordinador. Si no ho veus clar, ensenya-la abans a algú que hi entengui.",
+    "No enganxis mai una línia que t'enviï algú que no coneixes. Aquesta ve d'Agent Hub, un programa gratuït amb el codi a la vista de tothom, i el pots treure quan vulguis. Baixa el programa, comprova que ha arribat sencer, l'engega i fa que s'obri amb l'ordinador. Si no ho veus clar, ensenya-la abans a algú que hi entengui.",
   whyLineLink: "Tot el que fa la línia",
   warn: "I si Windows mostra un avís?",
   warnText:
@@ -78,7 +80,7 @@ export const install = {
   picNothing: "No s'instal·la res fins que premis Retorn.",
   picWorkingAlt: "La finestra de PowerShell, amb la barra de la baixada",
   picHello: "Hola! Posarem Agent Hub al teu ordinador.",
-  picCalm: "Triga un o dos minuts i no has de fer res.",
+  picCalm: "Triga un o dos minuts. Només has d'esperar, sense tancar aquesta finestra.",
   picNoPassword: "No cal la contrasenya d'administrador.",
   picDownloading: "Baixant",
   picPercent: "59 %",

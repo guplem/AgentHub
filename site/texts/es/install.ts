@@ -16,12 +16,13 @@ export const install = {
   shortStep3: "Tu navegador abre Agent Hub, y desde ahí te va guiando.",
 
   win1: "Abre PowerShell",
-  win1Text:
-    "Es una ventana que traen todos los Windows. Pulsa la tecla Windows, escribe PowerShell y pulsa Intro.",
+  win1Text: "Es una ventana que viene con Windows. Pulsa la tecla Windows, escribe PowerShell y pulsa Intro.",
   win2: "Pega esta línea",
-  win2Text: "Cópiala aquí. Luego haz clic en la ventana, pulsa Ctrl y V, y pulsa Intro.",
+  win2Text:
+    "Cópiala aquí. Luego haz clic en la ventana, pulsa Ctrl y V, y pulsa Intro. La ventana puede ser azul o negra.",
   win3: "Espera un par de minutos",
-  win3Text: "La ventana te saluda y una barra te muestra cuánto falta. No tienes que hacer nada.",
+  win3Text:
+    "La ventana te saluda y una barra te muestra cuánto falta. Solo tienes que esperar, sin cerrar la ventana.",
   win4: "Sigue en el navegador",
   win4Text:
     "Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente.",
@@ -31,14 +32,14 @@ export const install = {
   linux2Text: "Cópiala aquí, pégala en la terminal y pulsa Intro.",
   linux3: "Espera un par de minutos",
   linux3Text:
-    "La ventana te saluda y una barra te muestra cuánto falta. No tienes que hacer nada. Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente.",
+    "La ventana te saluda y una barra te muestra cuánto falta. Solo tienes que esperar, sin cerrar la ventana. Agent Hub se abre solo y ya puedes cerrar la ventana. Desde ahí te guía, paso a paso, hasta tu primer agente.",
   copy: "Copiar",
   copyLine: "Copiar la línea",
   copied: "Copiado",
   copyFailed: "Pulsa ahora Ctrl y C",
   whyLine: "¿Una línea rara? Haces bien en dudar",
   whyLineText:
-    "Nunca pegues una línea que te mande un desconocido. Esta viene de la página pública de Agent Hub. Descarga el programa, comprueba que ha llegado entero, lo arranca y hace que se abra con tu ordenador. Si no lo ves claro, enséñasela antes a alguien que sepa de ordenadores.",
+    "Nunca pegues una línea que te mande un desconocido. Esta viene de Agent Hub, un programa gratuito con el código a la vista de todos, y puedes quitarlo cuando quieras. Descarga el programa, comprueba que ha llegado entero, lo arranca y hace que se abra con tu ordenador. Si no lo ves claro, enséñasela antes a alguien que sepa de ordenadores.",
   whyLineLink: "Todo lo que hace la línea",
   warn: "¿Y si Windows muestra un aviso?",
   warnText:
@@ -67,7 +68,7 @@ export const install = {
   picBrowserAlt: "El navegador, con Agent Hub abierto",
   picApp: "App",
   picKey: "1. Pulsa la tecla Windows",
-  picType: "2. Teclea PowerShell",
+  picType: "2. Escribe PowerShell",
   picEnter: "3. Pulsa Intro",
   picNoAdmin: "No elijas «Ejecutar como administrador»",
   picPaste: "Pega: Ctrl+V",
@@ -77,7 +78,7 @@ export const install = {
   picNothing: "No se instala nada hasta que pulses Intro.",
   picWorkingAlt: "La ventana de PowerShell, con la barra de la descarga",
   picHello: "¡Hola! Vamos a poner Agent Hub en tu ordenador.",
-  picCalm: "Tarda uno o dos minutos y no tienes que hacer nada.",
+  picCalm: "Tarda uno o dos minutos. Solo tienes que esperar, sin cerrar esta ventana.",
   picNoPassword: "No hace falta la contraseña de administrador.",
   picDownloading: "Descargando",
   picPercent: "59 %",
