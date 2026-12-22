@@ -33,7 +33,12 @@ describe.each(cases)("the files of $template.id in $language", ({ template, lang
     expect(await writeNewAgent(folder, files)).toEqual({ ok: true });
     await syncAgentFolder(folder);
     const layout = await readLayout(folder);
-    expect(layout).toMatchObject({ instructions: "agents", memory: "memory", exports: true, panel: true });
+    expect(layout).toMatchObject({
+      instructions: "agents",
+      memory: "memory",
+      exports: "exports",
+      panel: true,
+    });
     expect(layout.warnings).toEqual([]);
     expect(layout.skills.length).toBeGreaterThanOrEqual(2);
     const instructions = await readFile(join(folder, "AGENTS.md"), "utf8");

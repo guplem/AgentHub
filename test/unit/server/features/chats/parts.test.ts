@@ -125,3 +125,11 @@ test("a notification opens the chat and speaks each language", () => {
   expect(notice.url).toBe("/agents/a1/chat/c1");
   expect(notice.texts.es).toEqual({ title: "Class helper", body: "Ha respondido: Rome" });
 });
+
+test("a change in a memory with a Spanish name is not a file for the person, a result is", async () => {
+  const spanish = join(folder, "spanish");
+  const before = await folderState(spanish);
+  await Bun.write(join(spanish, "datos", "temas.md"), "x");
+  await Bun.write(join(spanish, "exportaciones", "resumen.md"), "x");
+  expect(madeFiles(before, await folderState(spanish))).toEqual(["exportaciones/resumen.md"]);
+});

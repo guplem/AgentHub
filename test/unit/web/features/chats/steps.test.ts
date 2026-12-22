@@ -59,3 +59,12 @@ test("a line that we do not know shows as it is", () => {
     detail: "Do something new",
   });
 });
+
+test("knows the memory and the results by their Spanish and Catalan names", () => {
+  expect(stepWords("Read datos/temas.md", "/agent").key).toBe(
+    stepWords("Read memory/temas.md", "/agent").key,
+  );
+  expect(stepWords("Read exportacions/a.md", "/agent").key).toBe(
+    stepWords("Read exports/a.md", "/agent").key,
+  );
+});
