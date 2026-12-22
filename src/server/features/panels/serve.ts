@@ -20,7 +20,7 @@ export interface PanelServing {
 
 function ownFile(name: string, panel: OpenPanel, agent: Agent): Response | null {
   if (name === "theme.css")
-    return new Response(themeCss(panel.theme, agent.color), {
+    return new Response(themeCss(panel.theme, panel.scale, agent.color), {
       headers: { "content-type": "text/css; charset=utf-8" },
     });
   if (name === "panel.js")

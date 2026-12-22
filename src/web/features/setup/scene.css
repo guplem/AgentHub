@@ -3,15 +3,15 @@
 .scene {
   position: relative;
   width: 100%;
-  max-width: 440px;
-  height: 430px;
+  max-width: 27.5rem;
+  height: 26.875rem;
 }
 
 .scene__chat {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  height: 350px;
+  height: 21.875rem;
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -72,8 +72,8 @@
   position: absolute;
   right: 0;
   bottom: 8px;
-  width: 270px;
-  min-height: 190px;
+  width: 16.875rem;
+  min-height: 11.875rem;
   padding: var(--space-5);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
@@ -100,7 +100,7 @@
   margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
-  font-size: 14.5px;
+  font-size: 0.90625rem;
   font-weight: 600;
   line-height: 1.3;
 }

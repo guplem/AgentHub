@@ -11,7 +11,7 @@ a.ui-button {
   gap: var(--space-2);
   box-sizing: border-box;
   position: relative;
-  min-width: 44px;
+  min-width: var(--target);
   max-width: 100%;
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-6);

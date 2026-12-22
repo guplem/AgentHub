@@ -1,6 +1,6 @@
 // The random tokens that open a panel. A sandboxed page sends no cookie, so its address is the key:
 // only a page that passed the API's checks gets one, for one agent, and it ends soon unless renewed.
-import type { PanelTheme } from "../../../shared/panels.ts";
+import type { PanelScale, PanelTheme } from "../../../shared/panels.ts";
 import type { PanelReads } from "./reads.ts";
 
 export const panelLifeMs = 15 * 60_000;
@@ -10,6 +10,7 @@ export interface OpenPanel {
   readonly token: string;
   readonly agentId: string;
   readonly theme: PanelTheme;
+  readonly scale: PanelScale;
   // What the panel read, to know when it shows old data.
   readonly reads: PanelReads;
   // True once the device that opened it may not use Agent Hub any more.

@@ -102,31 +102,31 @@
 .shell__nav-count {
   position: absolute;
   top: -6px;
-  left: 14px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  right: -8px;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.3125rem;
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
-  line-height: 18px;
+  line-height: 1.125rem;
   text-align: center;
 }
 
 .shell__nav-alert {
   position: absolute;
   top: -6px;
-  left: 14px;
-  width: 18px;
-  height: 18px;
+  right: -8px;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: 50%;
   background: var(--danger);
   color: var(--danger-ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 800;
-  line-height: 18px;
+  line-height: 1.125rem;
   text-align: center;
 }
 
@@ -177,13 +177,14 @@
 
   .shell__nav-item {
     flex: none;
-    min-height: 48px;
+    min-height: var(--nav-row);
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--space-3);
     padding: 0 var(--space-3);
     border-radius: var(--radius);
     font-size: var(--text-base);
+    text-align: left;
   }
 
   .shell__nav-item:hover {
@@ -196,11 +197,15 @@
   }
 
   .shell__main {
-    padding: var(--space-8) var(--space-8) var(--space-8);
+    padding: var(--page-pad);
   }
 }
 
-/* A page with no menu, such as the first-run setup: one column on every screen. */
+/* A page with no menu, such as the first-run setup: one column on every screen, and the large sizes. */
+.shell--focus {
+  font-size: var(--text-base);
+}
+
 .shell--focus .shell__main {
   padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
 }
