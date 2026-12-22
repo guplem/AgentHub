@@ -1,7 +1,26 @@
 // Reads the chats at the start, and repairs what one looks like after Agent Hub stopped in the middle of its work.
+import type { Agent } from "../../../shared/agents.ts";
 import { applyChange } from "../../../shared/chat-changes.ts";
 import type { Chat, ChatMessage, ChatTurn } from "../../../shared/chats.ts";
 import type { JsonStore } from "../../state/store.ts";
+
+// A chat with nothing in it yet.
+export function newChat(id: string, agent: Agent, at: string): Chat {
+  return {
+    id,
+    agentId: agent.id,
+    folder: agent.folder,
+    title: "",
+    createdAt: at,
+    lastActivityAt: at,
+    engine: null,
+    engineSessionId: null,
+    turns: [],
+    queue: [],
+    news: 0,
+    seen: 0,
+  };
+}
 
 export function newTurn(
   id: string,
@@ -28,8 +47,9 @@ export function recoverChat(chat: Chat, now: string, newId: () => string): Chat 
   let last = chat.turns.at(-1);
   let repaired = chat;
   if (last?.state !== "running") {
-    // A message was kept, but its turn had not started yet.
-    if (chat.queue.length === 0 || last?.state === "failed") return null;
+    // After a failure or a stop, the messages wait for the person. Else a message was kept, but its
+    // turn had not started yet.
+    if (chat.queue.length === 0 || last?.state === "failed" || last?.state === "stopped") return null;
     last = newTurn(newId(), chat.queue, now, null);
     repaired = applyChange(repaired, { t: "turn-started", turn: last });
     repaired = applyChange(repaired, { t: "queue", queue: [] });

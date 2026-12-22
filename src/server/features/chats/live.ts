@@ -1,0 +1,23 @@
+// One chat in memory, with the turn that runs in it.
+import type { Chat } from "../../../shared/chats.ts";
+import type { JsonStore } from "../../state/store.ts";
+import type { RunningTurn } from "./turn.ts";
+
+export interface LiveChat {
+  chat: Chat;
+  readonly file: JsonStore<Chat | null>;
+  turn: RunningTurn | null;
+  removed: boolean;
+  saveTimer: ReturnType<typeof setTimeout> | null;
+  // The messages that the person took back. A late copy of one does not bring it back.
+  readonly takenBack: Set<string>;
+}
+
+export const liveChat = (chat: Chat, file: LiveChat["file"]): LiveChat => ({
+  chat,
+  file,
+  turn: null,
+  removed: false,
+  saveTimer: null,
+  takenBack: new Set(),
+});

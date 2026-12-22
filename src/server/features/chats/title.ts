@@ -90,7 +90,8 @@ function nameOf(line: string): string {
       ? first.replace(/[\s.,;:]+$/, "")
       : wish.replace(/[\s.,;:?!]+$/, "").replace(/[\s,]+(?:please|por favor|si us plau|sisplau)$/i, "");
   const name = said === "" ? line : said;
-  return short(name.charAt(0).toUpperCase() + name.slice(1));
+  // "¿cuándo…" gets its capital after the mark.
+  return short(name.replace(/^[¿¡«"“‘'(\s]*\p{L}/u, (start) => start.toUpperCase()));
 }
 
 // True for a line that says nothing, such as "Hola 👋".
