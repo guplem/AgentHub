@@ -1,8 +1,11 @@
 import { expect, type Page } from "@playwright/test";
+import { messages } from "../../../src/web/features/desktop/messages.ts";
 import type { Screen } from "../screen.ts";
+import { wordsOf } from "../words.ts";
 
 const switchShown = async (page: Page): Promise<void> => {
-  await expect(page.getByRole("switch", { name: "Keep this computer awake" })).toBeVisible();
+  const t = await wordsOf(page, messages);
+  await expect(page.getByRole("switch", { name: t("keepAwake") })).toBeVisible();
 };
 
 // The settings of Agent Hub as a program on this computer.
