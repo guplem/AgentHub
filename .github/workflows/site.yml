@@ -2,7 +2,7 @@ name: Site
 
 # Builds the public website (site/) and puts it on GitHub Pages. It never blocks the app: `check`
 # does not need it. It runs when the site changes on main, and after each run of the Release
-# workflow, because the page shows the install lines only when a release exists. A release that a
+# workflow, because the page shows the version. A release that a
 # workflow publishes starts no `release` event, so this waits for the end of that workflow.
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}
     steps:
       # The tip of main, also after a release: the site is always the newest one.
       - uses: actions/checkout@v4
@@ -50,8 +50,7 @@ jobs:
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      # No release yet (404) builds the page that says so. Any other failure stops here, and the
-      # page that is live stays.
+      # Any failure stops here, and the page that is live stays.
       - name: Build the site for the latest release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,6 +80,13 @@ jobs:
         if: steps.pages.outputs.ready == 'true'
         with:
           path: dist/site
+      # GitHub sometimes does not find the upload of a moment ago, so a deploy that fails tries once more.
       - id: deploy
         if: steps.pages.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
