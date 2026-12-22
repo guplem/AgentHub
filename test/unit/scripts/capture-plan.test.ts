@@ -11,7 +11,9 @@ test("each screen is taken at phone and desktop width, light and dark", () => {
 });
 
 test("--only keeps the named screens", () => {
-  expect(new Set(plan(["home", "kit"], { only: ["kit"] }).map((shot) => shot.screen))).toEqual(new Set(["kit"]));
+  expect(new Set(plan(["home", "kit"], { only: ["kit"] }).map((shot) => shot.screen))).toEqual(
+    new Set(["kit"]),
+  );
 });
 
 test("--size and --theme keep one picture of each screen", () => {
