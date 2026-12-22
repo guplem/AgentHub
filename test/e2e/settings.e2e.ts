@@ -6,7 +6,7 @@ const mark = "Something needs your attention";
 test("all is well: no red mark, and every area has its card and its page", async ({ page }) => {
   await page.goto("/settings");
   const headings = [
-    "AI program",
+    "AI",
     "Other devices and notifications",
     "Backups",
     "This computer",
@@ -15,7 +15,7 @@ test("all is well: no red mark, and every area has its card and its page", async
   for (const name of headings) await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page.getByRole("img", { name: mark })).toHaveCount(0);
   await page.getByRole("link", { name: "Change or check the AI" }).click();
-  await expect(page.getByRole("heading", { name: "AI program" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).first().click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });

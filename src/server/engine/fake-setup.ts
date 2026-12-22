@@ -131,8 +131,8 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
       current = {
         step: "choose",
         options: [
-          { id: "openrouter", label: "OpenRouter", needs: "key" },
-          { id: "copilot", label: "GitHub Copilot", needs: "account" },
+          { id: "openrouter:api_key", label: "OpenRouter", needs: "key" },
+          { id: "github-copilot:oauth", label: "GitHub Copilot", needs: "account" },
         ],
       };
     }
@@ -144,7 +144,7 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
       if (finished) throw new SetupError("failed", "No login waits for an answer.");
       if (current.step === "choose" && input.kind === "choose") {
         if (name === "claude-code") current = pasteStep;
-        else if (input.option === "openrouter") current = keyStep;
+        else if (input.option === "openrouter:api_key") current = keyStep;
         else {
           current = { step: "open-url", url: address, code: null, then: "wait", where: "any-device" };
           finishLater();

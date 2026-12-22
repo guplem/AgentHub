@@ -3,7 +3,7 @@ import type { EngineInfo, LoginInput, LoginOption, LoginStep } from "../../../sh
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Disclosure, Icon, Spinner, TextField } from "../../app/ui/index.ts";
 import { engineActions } from "./data.ts";
-import { engineKeys, loginChoices, optionKeys } from "./flow.ts";
+import { engineKeys, loginChoices, optionKeys, optionNote } from "./flow.ts";
 import { messages } from "./messages.ts";
 import { Problem } from "./Problem.tsx";
 
@@ -121,6 +121,7 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
   const choices = loginChoices(engine.name, step.step === "choose" ? step.options : []);
   const choice = (option: LoginOption): ReactNode => {
     const words = optionKeys[engine.name]?.[option.id];
+    const note = optionNote(engine.name, option);
     return (
       <Card
         as="button"
@@ -132,9 +133,7 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
         }}
       >
         <span className="engine-card__name">{words === undefined ? option.label : t(words.name)}</span>
-        <span className="engine-card__need">
-          {t(words?.note ?? (option.needs === "key" ? "withKey" : "withAccount"))}
-        </span>
+        {note !== null && <span className="engine-card__need">{t(note)}</span>}
       </Card>
     );
   };

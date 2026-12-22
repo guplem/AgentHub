@@ -51,10 +51,10 @@ export const optionKeys: Readonly<
     console: { name: "claudeConsole", note: "claudeConsoleNote" },
   },
   pi: {
-    openrouter: { name: "openRouter", note: "openRouterNote" },
     "openrouter:api_key": { name: "openRouter", note: "openRouterNote" },
   },
 };
+type NoteKey = OptionKey | "withAccount" | "withKey";
 type OptionKey =
   | "claudeSubscription"
   | "claudeSubscriptionNote"
@@ -74,6 +74,15 @@ export function loginChoices(
   return first.length === 0
     ? { first: options, more: [] }
     : { first, more: options.filter((option) => !usual.test(option.id)) };
+}
+
+// The words under a login choice, or null when none fit. A program can ask a second question, such as
+// a region: those answers are no accounts, and only the first list names a service and a way.
+export function optionNote(engine: EngineName, option: LoginOption): NoteKey | null {
+  const own = optionKeys[engine]?.[option.id];
+  if (own !== undefined) return own.note;
+  if (option.id.endsWith(":api_key")) return "withKey";
+  return option.id.endsWith(":oauth") ? "withAccount" : null;
 }
 
 // The program's own words, or null when they only repeat what the page says.

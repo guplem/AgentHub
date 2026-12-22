@@ -6,6 +6,7 @@ import {
   loginChoices,
   partOf,
   optionKeys,
+  optionNote,
   problemKeys,
   sorted,
   withEngine,
@@ -62,6 +63,13 @@ test("the account that most people have comes first, the rest is behind one line
   // A second question of the program, or a list with none of the usual ones, shows whole.
   expect(ids(loginChoices("pi", [option("work"), option("home")]).first)).toEqual(["work", "home"]);
   expect(loginChoices("codex", [option("a")]).more).toEqual([]);
+});
+
+test("an answer to a later question of the program is not called an account", () => {
+  const option = (id: string): LoginOption => ({ id, label: id, needs: "account" });
+  expect(optionNote("pi", option("github-copilot:oauth"))).toBe("withAccount");
+  expect(optionNote("pi", option("mistral:api_key"))).toBe("withKey");
+  expect(optionNote("pi", option("Europe"))).toBeNull();
 });
 
 test("the words of the program show only when they add something", () => {

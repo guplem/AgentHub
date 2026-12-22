@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { HelpLink } from "../../app/help.tsx";
@@ -34,8 +34,16 @@ function EngineChooser({ start }: { readonly start: EngineName | null }): ReactN
   const [picked, setPicked] = useState<EngineName | null>(start);
   const pick = (name: EngineName | null): void => {
     setPicked(name);
-    scrollTo({ top: 0 });
   };
+  // The pressed button is gone, so the focus and the eye go to the start of what replaced it.
+  const place = useRef<HTMLDivElement>(null);
+  const shown = useRef(picked);
+  useEffect(() => {
+    if (shown.current === picked) return;
+    shown.current = picked;
+    place.current?.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
+  }, [picked]);
   if (engines.failed) {
     return (
       <div className="stack">
@@ -50,7 +58,7 @@ function EngineChooser({ start }: { readonly start: EngineName | null }): ReactN
   const engine = engines.list.find((item) => item.name === picked && item.available);
   if (engine !== undefined)
     return (
-      <div className="stack">
+      <div ref={place} tabIndex={-1} className="stack engine-place">
         <Button
           variant="ghost"
           size="sm"
@@ -66,7 +74,7 @@ function EngineChooser({ start }: { readonly start: EngineName | null }): ReactN
       </div>
     );
   return (
-    <div className="stack">
+    <div ref={place} tabIndex={-1} className="stack engine-place">
       <p>{t("intro")}</p>
       <EnginePicker engines={engines.list} defaultEngine={engines.defaultEngine} onPick={pick} />
       <HelpLink topic="ai" />

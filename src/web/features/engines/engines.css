@@ -214,3 +214,8 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+
+.engine-place:focus {
+  outline: none;
+  box-shadow: none;
+}
