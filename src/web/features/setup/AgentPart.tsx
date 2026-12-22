@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
+import type { AgentTemplateView } from "../../../shared/agents.ts";
 import type { SetupAgent } from "../../../shared/setup.ts";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Icon, type IconName } from "../../app/ui/index.ts";
-import { AddFolder, CreateAgent, useAgents } from "../agents/index.tsx";
+import { AddFolder, CreateAgent, SuggestedAgent, useAgents } from "../agents/index.tsx";
 import { RestoreAgent } from "../backups/index.tsx";
 import { AgentsLoading } from "./AgentsLoading.tsx";
 import { messages } from "./messages.ts";
@@ -20,6 +21,7 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
   const t = useT(messages);
   const { agents, error, reload } = useAgents();
   const [way, setWay] = useState<SetupAgent["how"] | "choose" | null>(null);
+  const [template, setTemplate] = useState<AgentTemplateView | null>(null);
   if (agents === undefined) return <AgentsLoading error={error} reload={reload} />;
   const got = (how: SetupAgent["how"], id: string, purpose = ""): void => {
     act({ do: "agent", agent: { id, how, purpose } });
@@ -60,12 +62,19 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
       <div className="stack">
         <p>{t("agentText")}</p>
         <div className="setup-choices">
+          <SuggestedAgent
+            onPick={(picked) => {
+              setTemplate(picked);
+              setWay("created");
+            }}
+          />
           {ways.map((each) => (
             <Card
               as="button"
               key={each.id}
               className="setup-choice"
               onClick={() => {
+                setTemplate(null);
                 setWay(each.id);
               }}
             >
@@ -98,6 +107,8 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
       </Button>
       {way === "created" && (
         <CreateAgent
+          start={template}
+          suggest={false}
           onCreated={(agent, purpose) => {
             got("created", agent.id, purpose);
           }}
