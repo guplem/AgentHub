@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Agent, type UpdateAgentBody } from "../../../shared/agents.ts";
 import { api } from "../../app/api.ts";
+import { useT } from "../../app/i18n/index.ts";
+import { useToast } from "../../app/ui/index.ts";
+import { messages } from "./messages.ts";
 
 // The parts of the settings. Each one says by itself that it is saved.
 export type SettingsPart = "name" | "look" | "ai" | "trust" | "backup";
@@ -16,6 +19,16 @@ export function useSaving(agentId: string, onSaved: (agent: Agent) => void): Sav
   const [states, setStates] = useState<Saving["states"]>({});
   const sent = useRef(0);
   const shown = useRef(0);
+  const toast = useToast();
+  const t = useT(messages);
+  // The page that says how it went may be gone when the answer comes.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const latest = useRef<Partial<Record<SettingsPart, number>>>({});
   const save = (part: SettingsPart, change: UpdateAgentBody): void => {
     // The server saves the changes in order, so the answer to the latest one holds them all. An
@@ -37,6 +50,7 @@ export function useSaving(agentId: string, onSaved: (agent: Agent) => void): Sav
       },
       () => {
         tell("error");
+        if (!here.current) toast.show("error", t("saveError"));
       },
     );
   };

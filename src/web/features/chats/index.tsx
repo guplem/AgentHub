@@ -13,10 +13,23 @@ import { ChatRoom, NewRoom } from "./Room.tsx";
 import { badgesOf } from "./view.ts";
 
 // The chat that each agent showed last, so the tab goes back to it from the files.
-const lastOpen = new Map<string, string>();
+// It lives as long as the browser's tab, also across a reload.
+const lastOpenKey = (agentId: string): string => `agenthub.last-chat.${agentId}`;
+function keepLastOpen(agentId: string, id: string | null): void {
+  try {
+    if (id === null) sessionStorage.removeItem(lastOpenKey(agentId));
+    else sessionStorage.setItem(lastOpenKey(agentId), id);
+  } catch {
+    // The browser gives no storage: the tab opens at its start.
+  }
+}
 function resume(agentId: string): string {
-  const id = lastOpen.get(agentId);
-  return id === undefined ? "" : `/${encodeURIComponent(id)}`;
+  try {
+    const id = sessionStorage.getItem(lastOpenKey(agentId));
+    return id === null ? "" : `/${encodeURIComponent(id)}`;
+  } catch {
+    return "";
+  }
 }
 
 // The chat tab. With no chat chosen, a wide screen offers a new one (the list is at the side), and a
@@ -25,8 +38,7 @@ function ChatTab({ agent, layout, rest }: AgentViewProps): ReactNode {
   const route = readChatRoute(rest);
   const open = route.kind === "chat" ? route.id : null;
   useEffect(() => {
-    if (open === null) lastOpen.delete(agent.id);
-    else lastOpen.set(agent.id, open);
+    keepLastOpen(agent.id, open);
   }, [agent.id, open]);
   if (route.kind === "chat") return <ChatRoom key={route.id} agent={agent} layout={layout} id={route.id} />;
   if (route.kind === "new") return <NewRoom key="new" agent={agent} layout={layout} />;
@@ -42,12 +54,10 @@ function ChatTab({ agent, layout, rest }: AgentViewProps): ReactNode {
   );
 }
 
-const noBadges: Readonly<Record<string, AgentBadge>> = {};
-
-function useBadges(): Readonly<Record<string, AgentBadge>> {
+function useBadges(): Readonly<Record<string, AgentBadge>> | null {
   useOutboxConnection();
   const { chats } = useChatList();
-  return useMemo(() => (chats === undefined ? noBadges : badgesOf(chats)), [chats]);
+  return useMemo(() => (chats === undefined ? null : badgesOf(chats)), [chats]);
 }
 
 // Prepares a new chat of an agent with a text that the person has not sent, such as one that the

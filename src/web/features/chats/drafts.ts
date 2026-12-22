@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { ChatSkill } from "../../../shared/chats.ts";
+import { skillLabel } from "./view.ts";
 
 // What the person has not sent yet: the text, the files and the skill. Kept in the browser across a
 // reload. The box to write shows it, and any part of the page may add to it.
@@ -20,7 +21,13 @@ export const isEmptyDraft = (draft: Draft): boolean =>
 // A text that goes back to the box, such as a message that the person took back, goes after what they
 // wrote there meanwhile.
 export function joinDrafts(before: Draft, added: Draft): Draft {
-  const known = added.text === "" || before.text.includes(added.text);
+  // The box holds one skill. A second one stays as words.
+  if (before.skill !== null && added.skill !== null && before.skill.path !== added.skill.path) {
+    const words = [skillLabel(added.skill.name), added.text].filter((each) => each !== "").join("\n\n");
+    return joinDrafts(before, { ...added, text: words, skill: null });
+  }
+  // The same text twice says nothing more. A text that is only part of another one still counts.
+  const known = added.text === "" || `\n\n${before.text}\n\n`.includes(`\n\n${added.text}\n\n`);
   return {
     text: known ? before.text : before.text.trim() === "" ? added.text : `${before.text}\n\n${added.text}`,
     files: [...new Set([...before.files, ...added.files])],

@@ -76,9 +76,9 @@ test("a question takes an option, or the person's own words", async ({ page }) =
 test("a text in the main box answers the question that waits", async ({ page }) => {
   await startChat(page, "Ask me a question");
   await expect(page.getByRole("radio", { name: /Short/ })).toBeVisible();
-  await expect(box(page)).toHaveAttribute("placeholder", "Write your answer…");
-  await box(page).fill("Seven questions");
-  await box(page).press("Enter");
+  const answer = page.getByRole("textbox", { name: "Write your answer" });
+  await answer.fill("Seven questions");
+  await answer.press("Enter");
   await expect(page.locator(".chats-settled")).toContainText("Seven questions");
   await expect(page.getByText(reply)).toBeVisible();
   await expect(box(page)).toHaveValue("");
@@ -91,6 +91,12 @@ test("a question is in sight from its top on a low window, and the answer after 
   await startChat(page, "Ask me a question");
   const title = page.getByRole("heading", { name: `${agent} has a question for you` });
   await expect(title).toBeInViewport({ ratio: 1 });
+  // A message that is no answer waits below the card, in sight.
+  await page.getByRole("button", { name: "Price list" }).click();
+  await page.getByRole("button", { name: "Send" }).last().click();
+  await expect(page.getByText("Goes next, after you answer.")).toBeInViewport();
+  await page.getByRole("button", { name: "Do not send" }).click();
+  await page.getByRole("button", { name: "Take out Price list" }).click();
   await page.getByRole("radio", { name: /Short/ }).check();
   await page.getByRole("form").getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(reply)).toBeInViewport({ ratio: 1 });
@@ -150,6 +156,22 @@ test("unsent text and files stay across a reload, and a message waits for the co
   await expect(page.getByText(reply)).toBeVisible();
   await page.getByRole("link", { name: "Open photo of a knot.txt" }).click();
   await expect(page.getByText("knot", { exact: true })).toBeVisible();
+});
+
+test("the first message of a new chat comes back to the box while the computer is away", async ({
+  page,
+  context,
+}) => {
+  await openAgent(page);
+  await page.getByRole("button", { name: "New chat" }).click();
+  await box(page).fill("A first thought");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Do not send" }).click();
+  await expect(box(page)).toHaveValue("A first thought");
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: "How can I help you?" })).toBeVisible();
+  await box(page).fill("");
 });
 
 test("a message to a chat that was deleted meanwhile can go in a new one", async ({ page, context }) => {
@@ -241,6 +263,7 @@ test("a file and the Chat tab go back to the chat that was open", async ({ page 
   await page.getByRole("link", { name: "Back to the chat" }).click();
   await expect(page.getByText("25 minutes")).toBeVisible();
   await page.getByRole("link", { name: "Open A day in Rome.pdf" }).click();
+  await page.reload();
   await page.getByRole("tab", { name: "Chat" }).click();
   await expect(page.getByText("25 minutes")).toBeVisible();
 });

@@ -46,6 +46,21 @@ test("a text that comes to the box goes after what the person wrote, once", () =
   });
 });
 
+test("a short text that comes back is not lost inside a longer one", () => {
+  const drafts = new Drafts(browser().storage);
+  drafts.keep("chat-1", { ...emptyDraft, text: "book the room" });
+  drafts.add("chat-1", { ...emptyDraft, text: "ok" });
+  expect(drafts.read("chat-1").text).toBe("book the room\n\nok");
+});
+
+test("a second skill stays as words", () => {
+  const drafts = new Drafts(browser().storage);
+  drafts.keep("chat-1", { ...emptyDraft, skill });
+  const other = { name: "new-pattern", path: "skills/new-pattern/SKILL.md" };
+  drafts.add("chat-1", { text: "In blue", files: [], skill: other });
+  expect(drafts.read("chat-1")).toEqual({ text: "New pattern\n\nIn blue", files: [], skill });
+});
+
 test("the box hears a change from elsewhere, and works with no storage", () => {
   const drafts = new Drafts(null);
   let heard = 0;

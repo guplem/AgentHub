@@ -56,7 +56,8 @@ export interface AgentExtension {
   readonly side?: readonly AgentSide[];
   // A hook that gives the badges of the agents, by agent id. It runs once for the whole app, so it
   // may use other hooks, such as `useEvent`.
-  readonly useBadges?: () => Readonly<Record<string, Partial<AgentBadge>>>;
+  // Null while the feature does not know yet, so no tile says that an agent has no chats.
+  readonly useBadges?: () => Readonly<Record<string, Partial<AgentBadge>>> | null;
   // After the person made a new agent: the address to open next, such as a chat with a prepared
   // prompt that finishes the agent. Null to let another feature answer, or the agent page open.
   readonly afterCreate?: (agent: Agent, purpose: string) => string | null;

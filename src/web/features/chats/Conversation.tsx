@@ -6,13 +6,25 @@ import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
 import { Button, Spinner, useToast } from "../../app/ui/index.ts";
 import { chatActions, dropMessages, retryMessage, sendFromBox } from "./data.ts";
-import { drafts } from "./drafts.ts";
+import { drafts, newChatDraft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import type { OutEntry } from "./outbox.ts";
 import { chatPath } from "./paths.ts";
 import { Bubble, Turn } from "./Turn.tsx";
 import { useRest } from "./use-rest.ts";
 import { turnViews, waitingAsk } from "./view.ts";
+
+// The text goes to the box before the server hears of it, so an answer that gets lost loses no text.
+function takeBack(chatId: string, message: ChatMessage): Promise<unknown> {
+  const before = drafts().read(chatId);
+  drafts().add(chatId, message);
+  const after = drafts().read(chatId);
+  return chatActions.takeBack(chatId, message.id).catch((error: unknown) => {
+    // The server refused, so the message stays in the chat.
+    if (error instanceof ApiRequestError && drafts().read(chatId) === after) drafts().keep(chatId, before);
+    throw error;
+  });
+}
 
 // A message that the agent has not heard yet: when it goes, and the way to take it back to the box.
 function Queued({
@@ -63,7 +75,7 @@ function Queued({
                 run(chatActions.sendWaiting(chat.id));
               }}
             >
-              {t("sendNow")}
+              {t(chat.queue.length > 1 ? "sendAllNow" : "sendNow")}
             </Button>
           )}
           <Button
@@ -71,11 +83,7 @@ function Queued({
             variant="ghost"
             disabled={busy}
             onClick={() => {
-              run(
-                chatActions.takeBack(chat.id, message.id).then(() => {
-                  drafts().add(chat.id, message);
-                }),
-              );
+              run(takeBack(chat.id, message));
             }}
           >
             {t("takeBack")}
@@ -112,7 +120,10 @@ function Unsent({
           variant="ghost"
           onClick={() => {
             drop();
-            drafts().add(message.chatId, message);
+            // The first message of a chat that does not exist yet goes back to the box of a new one.
+            const isNew = message.newChatFor !== null;
+            drafts().add(isNew ? newChatDraft(agent.id) : message.chatId, message);
+            if (isNew) navigate(chatPath(agent.id, "new"), { replace: true });
           }}
         >
           {t("takeBack")}

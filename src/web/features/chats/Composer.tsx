@@ -117,8 +117,10 @@ export function Composer({
     change(() => emptyDraft);
     onSend(draft);
   };
+  // With a skill or a file it is a message, which waits.
+  const answering = answers && draft.skill === null && draft.files.length === 0;
   const placeholder = t(
-    answers ? "placeholderAnswer" : draft.skill === null ? "placeholder" : "placeholderSkill",
+    answering ? "placeholderAnswer" : draft.skill === null ? "placeholder" : "placeholderSkill",
   );
   const attach = async (files: readonly File[]): Promise<void> => {
     for (const file of files) {
@@ -217,7 +219,7 @@ export function Composer({
             ref={box}
             className="chats-composer__text"
             rows={1}
-            aria-label={t("placeholder")}
+            aria-label={t(answering ? "placeholderAnswer" : "placeholder")}
             placeholder={placeholder}
             value={draft.text}
             onChange={(event) => {

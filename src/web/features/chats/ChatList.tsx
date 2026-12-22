@@ -45,13 +45,16 @@ function Row({ chat, current }: { readonly chat: ChatSummary; readonly current: 
   );
 }
 
+// On a phone the list goes away when a chat opens. The search is still there on the way back.
+const lastWords = new Map<string, string>();
+
 // The chats of one agent, the newest first, with a button for a new one.
 export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
   const t = useT(messages);
   const { pathname, navigate } = useRouter();
   const { chats, failed, reload } = useChatList();
   const all = chats?.filter((chat) => chat.agentId === agent.id);
-  const [words, setWords] = useState("");
+  const [words, setWords] = useState(lastWords.get(agent.id) ?? "");
   const searching = (all?.length ?? 0) >= manyChats && words.trim() !== "";
   const found = useFound(agent.id, searching ? words : "");
   const own = searching ? all?.filter((chat) => found.has(chat)) : all;
@@ -78,6 +81,7 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
             value={words}
             onChange={(event) => {
               setWords(event.target.value);
+              lastWords.set(agent.id, event.target.value);
             }}
           />
         </label>

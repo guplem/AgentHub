@@ -248,6 +248,13 @@
   font-weight: 700;
 }
 
+/* With no motion, "Saved" stays. */
+@media (prefers-reduced-motion: reduce) {
+  .agents-saved[data-state="saved"] {
+    animation: none;
+  }
+}
+
 @keyframes agents-saved {
   0%,
   80% {

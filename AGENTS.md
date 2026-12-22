@@ -159,7 +159,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 ## Chats
 
 - The `chats` feature (`src/server/features/chats/`) keeps one file per chat in `state/chats/<id>.json` and runs its turns. `src/shared/chats.ts` holds the schemas, `src/shared/chat-changes.ts` the changes: the server and the page both apply each `ChatChange` with `applyChange`, so they always show the same chat.
-- `manager.ts` holds the rules: one turn at a time per chat; a message that comes during a turn waits in `queue` and joins the next turn; a message id runs once; after a failure, a stop or an interrupted turn nothing starts by itself. The messages that wait stay in sight: the next message or a retry takes them along, `POST /api/chats/:id/queue` sends them, and `DELETE /api/chats/:id/queue/:message` takes one back. `turn.ts` runs one turn and its cards; `recorder.ts` turns engine events into blocks; `recover.ts` repairs a chat after a crash; `deps.ts` is what a test replaces.
+- `manager.ts` holds the rules: one turn at a time per chat; a message that comes during a turn waits in `queue` and joins the next turn; a message id runs once; after a failure, a stop or an interrupted turn nothing starts by itself. The messages that wait stay in sight: the next message or a retry takes them along, `POST /api/chats/:id/queue` sends them, and `DELETE /api/chats/:id/queue/:message` takes one back. A message that comes after the stop is a new wish, so it runs. `turn.ts` runs one turn and its cards; `recorder.ts` turns engine events into blocks; `recover.ts` repairs a chat after a crash; `deps.ts` is what a test replaces.
 - A card (approval or questions) comes only from the port's `requestApproval` and `askQuestions`, never from the `approval_needed` event. The first answer counts, from any device; a card waits 24 hours at most.
 - A page reads `GET /api/chats/:id`, which gives the chat and its place in the event stream (`seq`), then applies the `chats.updated` events with a higher `seq`. `chats.listed` and `chats.removed` keep the list.
 - An engine that does not hold the conversation (the agent changed its AI, or the engine lost it) gets the earlier conversation as text (`prompt.ts`).
@@ -295,13 +295,17 @@ The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Anot
 - `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). `shows(layout)` leaves the tab out for some agents. Its `Panel` gets the agent, the layout of its folder and the rest of the address.
 - `side`: a list at the side of the agent page, such as the chats.
 - A tab with `resume` goes back to where the person was in it, such as the chat that was open.
-- `useBadges`: a hook that gives `{ unread, needsYou, working, lastActivityAt }` by agent id. Return the same object while nothing changes. The tiles and the navigation show the sum of all features.
+- `useBadges`: a hook that gives `{ unread, needsYou, working, lastActivityAt }` by agent id. Return the same object while nothing changes, and null while you do not know yet: a tile then says nothing instead of "No chats yet". The tiles and the navigation show the sum of all features.
 - `FolderNote` and `BackupNote`: what a feature says about a folder before an agent lives in it, and about the backup of one agent in its settings.
 - `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.
 
 Each change in the settings of an agent saves by itself, and `SaveNote` says so beside it: no button, and no message over the page.
 
 `useAgents`, `useAgentDetail` and `agentPath` come from the feature's `index.tsx`. The folder picker (`src/web/app/folders/`) is for any feature that asks the person for a folder. `Markdown` in the kit shows Markdown safely, with links and pictures of the agent's folder through `resolveLink` and `resolveImage`.
+
+### A form in steps
+
+A form with several steps on one address uses `useStepHistory` (`src/web/app/use-step-history.ts`): the Back of the browser and of the phone then goes one step back and keeps the text. End it with `finish`, which takes its steps out of the history. Show one way back on a page: the page's own link at the first step, the form's button after it.
 
 ### Add a text
 

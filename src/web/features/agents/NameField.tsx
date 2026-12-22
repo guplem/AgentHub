@@ -20,6 +20,7 @@ export function NameField({
 }): ReactNode {
   const t = useT(messages);
   const [text, setText] = useState(saved);
+  const empty = text.trim() === "";
   // The name that went out last, so no name goes out twice.
   const sent = useRef(saved);
   const before = useRef(saved);
@@ -72,16 +73,17 @@ export function NameField({
         label={t("name")}
         value={text}
         maxLength={80}
+        {...(empty ? { error: t("nameNeeded") } : {})}
         onChange={(event) => {
           setText(event.target.value);
         }}
         onBlur={() => {
           send.current();
-          // An agent always has a name.
-          if (text.trim() === "") setText(saved);
+          // An agent always has a name: the last one comes back.
+          if (empty) setText(saved);
         }}
       />
-      <SaveNote state={state} />
+      {!empty && <SaveNote state={state} />}
     </form>
   );
 }
