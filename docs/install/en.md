@@ -182,6 +182,7 @@ The install stops with calm words, and says what to do. Your agents and your cha
 | Agent Hub is installed, but it did not start. | Restart the computer. Then copy the line from the web page, paste it here and press Enter. |
 | Agent Hub is installed, but another program uses its address. | Close that program, or write this here: ~/.local/bin/agenthub port next |
 | Something unexpected happened. | Copy the line from the web page again, paste it here and press Enter. |
+| The newest version of Agent Hub has no file for Mac yet. It is not your computer. | Try again tomorrow: copy the line from the web page, paste it here and press Return. |
 | Agent Hub needs macOS 13 or newer, and this Mac has an older one. | Update macOS, if your Mac offers it: System Settings, General, Software Update. If not, this Mac cannot run Agent Hub. |
 
 On a Mac, the key Enter is called Return.

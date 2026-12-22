@@ -182,6 +182,7 @@ La instal·lació s'atura amb paraules tranquil·les i diu què has de fer. Els 
 | Agent Hub està instal·lat, però no s'ha engegat. | Reinicia l'ordinador. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | Agent Hub està instal·lat, però un altre programa fa servir la seva adreça. | Tanca aquell programa, o escriu això aquí: ~/.local/bin/agenthub port next |
 | Ha passat una cosa inesperada. | Torna a copiar la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
+| L'última versió d'Agent Hub encara no té fitxer per a Mac. No és cosa del teu ordinador. | Torna-ho a provar demà: copia la línia de la pàgina web, enganxa-la aquí i prem Retorn. |
 | Agent Hub necessita macOS 13 o més nou, i aquest Mac en té un d'anterior. | Actualitza macOS, si el teu Mac t'ho ofereix: Configuració del Sistema, General, Actualització de programari. Si no, aquest Mac no pot fer servir Agent Hub. |
 
 Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, "Si demanes ajuda", a algú que hi entengui d'ordinadors.

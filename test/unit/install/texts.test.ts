@@ -62,11 +62,9 @@ test("the pictures of the guide show the words of the script", () => {
   }
 });
 
-// The words of install.sh for a Mac come in another change. Until then, these two tests wait.
 const shell = scripts["install.sh"]!;
-const waitsForMac = !("oldMac" in shell.en);
 
-test.skipIf(waitsForMac)("the pictures of a Mac show the words of the script", () => {
+test("the pictures of a Mac show the words of the script", () => {
   const whole = Object.values(shell.en).map((text) => text.replaceAll("\n", " "));
   for (const name of ["terminal-working", "terminal-done"]) {
     const svg = readFileSync(join(root, "docs/install/pictures", `${name}.svg`), "utf8");
@@ -79,7 +77,7 @@ test.skipIf(waitsForMac)("the pictures of a Mac show the words of the script", (
   }
 });
 
-test.skipIf(waitsForMac)("the guide names each problem of a Mac, in the words of the script", () => {
+test("the guide names each problem of a Mac, in the words of the script", () => {
   for (const language of languages) {
     const guide = readFileSync(join(root, "docs/install", `${language}.md`), "utf8");
     const mac = guide.slice(guide.indexOf("\n## Mac"), guide.indexOf("\n## Linux"));
