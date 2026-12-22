@@ -57,6 +57,8 @@ test("a panel opens under a random address, sandboxed, with no way out", async (
     `<!doctype html><script src="${panel.path}agent-hub/panel.js"></script><h1>Hola, què tal</h1>`,
   );
   const policy = page.headers.get("content-security-policy") ?? "";
+  // Browsers do not know this rule, and say so in the console at each load. The script takes WebRTC away.
+  expect(policy).not.toContain("webrtc");
   const rules = new Map(policy.split("; ").map((rule) => [rule.split(" ")[0], rule.split(" ").slice(1)]));
   expect(rules.get("sandbox")).toEqual(["allow-scripts"]);
   expect(rules.get("default-src")).toEqual(["'none'"]);
