@@ -13,9 +13,13 @@ test("the site is built again after each release", () => {
   expect(site).toMatch(/run: bun run site$/m);
 });
 
-test("a failed deploy of the site never blocks a change of the app", () => {
-  const checks = readFileSync(join(workflows, "checks.yml"), "utf8");
-  const needs = /needs: \[([^\]]*)\]/.exec(checks)?.[1] ?? "";
-  expect(needs.split(", ")).not.toContain("site");
+test("a Release run that did not succeed starts no deploy, and replaces none that waits", () => {
+  const jobs = site.slice(site.indexOf("\njobs:"));
+  expect(jobs).toContain("github.event.workflow_run.conclusion == 'success'");
+  expect(jobs).toContain("concurrency:");
+  expect(site.slice(0, site.indexOf("\njobs:"))).not.toContain("concurrency:");
+});
+
+test("the site is no check of a pull request, so it never blocks a change of the app", () => {
   expect(site).not.toContain("pull_request");
 });

@@ -21,17 +21,17 @@ on:
   # By hand, such as after the owner switches GitHub Pages on.
   workflow_dispatch:
 
-# One deploy at a time. A newer one waits and replaces the one that waits.
-concurrency:
-  group: site
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
 jobs:
   site:
     if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    # One deploy at a time; a newer one replaces the one that waits. On the job and not on the
+    # workflow, so a Release run that failed or skipped, which starts no job, never replaces one.
+    concurrency:
+      group: site
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
