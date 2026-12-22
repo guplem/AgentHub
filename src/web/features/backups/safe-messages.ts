@@ -4,9 +4,9 @@ import { defineMessages } from "../../app/i18n/index.ts";
 export const safeMessages = defineMessages({
   en: {
     question: "Where should your agents live?",
-    text: "If this computer breaks, everything that is only here is lost. Choose a safe place now, and new agents go there.",
+    text: "If this computer breaks, everything that is only here is lost. A folder that is also online is the best place for new agents.",
     cloud: "In {program}",
-    cloudText: "{program} keeps this folder online. The best choice for most people.",
+    cloudText: "{program} keeps this folder online.",
     other: "In another place",
     otherText: "Another disk, a network folder, or any folder that you choose.",
     pick: "Choose a folder",
@@ -60,6 +60,7 @@ export const safeMessages = defineMessages({
 
     homeTitle: "Where your agents live",
     homeOnline: "New agents go here. {program} keeps this folder online.",
+    homeCopied: "New agents go here, and Agent Hub copies them to your backup places.",
     homeHere: "New agents go here. The folder is only on this computer, so they need a backup place.",
     homeDisk: "New agents go here, on another disk. They need a backup place too.",
     change: "Change",
@@ -67,9 +68,9 @@ export const safeMessages = defineMessages({
   },
   es: {
     question: "¿Dónde quieres que vivan tus agentes?",
-    text: "Si este ordenador se estropea, pierdes todo lo que solo está aquí. Elige ahora un lugar seguro y los agentes nuevos irán ahí.",
+    text: "Si este ordenador se estropea, pierdes todo lo que solo está aquí. El mejor lugar para los agentes nuevos es una carpeta que también esté en internet.",
     cloud: "En {program}",
-    cloudText: "{program} guarda esta carpeta en internet. Es la mejor opción para casi todo el mundo.",
+    cloudText: "{program} guarda esta carpeta en internet.",
     other: "En otro lugar",
     otherText: "Otro disco, una carpeta de red o cualquier carpeta que elijas.",
     pick: "Elegir una carpeta",
@@ -123,6 +124,7 @@ export const safeMessages = defineMessages({
 
     homeTitle: "Dónde viven tus agentes",
     homeOnline: "Los agentes nuevos van aquí. {program} guarda esta carpeta en internet.",
+    homeCopied: "Los agentes nuevos van aquí y Agent Hub los copia en tus lugares de copia.",
     homeHere:
       "Los agentes nuevos van aquí. La carpeta solo está en este ordenador, así que necesitan un lugar de copia.",
     homeDisk: "Los agentes nuevos van aquí, en otro disco. También necesitan un lugar de copia.",
@@ -131,9 +133,9 @@ export const safeMessages = defineMessages({
   },
   ca: {
     question: "On vols que visquin els teus agents?",
-    text: "Si aquest ordinador s'espatlla, perds tot el que només és aquí. Tria ara un lloc segur i els agents nous hi aniran.",
+    text: "Si aquest ordinador s'espatlla, perds tot el que només és aquí. El millor lloc per als agents nous és una carpeta que també sigui a internet.",
     cloud: "A {program}",
-    cloudText: "{program} desa aquesta carpeta a internet. És la millor opció per a gairebé tothom.",
+    cloudText: "{program} desa aquesta carpeta a internet.",
     other: "En un altre lloc",
     otherText: "Un altre disc, una carpeta de xarxa o qualsevol carpeta que triïs.",
     pick: "Tria una carpeta",
@@ -187,6 +189,7 @@ export const safeMessages = defineMessages({
 
     homeTitle: "On viuen els teus agents",
     homeOnline: "Els agents nous van aquí. {program} desa aquesta carpeta a internet.",
+    homeCopied: "Els agents nous van aquí i Agent Hub els copia als teus llocs de còpia.",
     homeHere:
       "Els agents nous van aquí. La carpeta només és en aquest ordinador, així que necessiten un lloc de còpia.",
     homeDisk: "Els agents nous van aquí, en un altre disc. També necessiten un lloc de còpia.",

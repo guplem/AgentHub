@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import type { BackupsView } from "../../../shared/backups.ts";
+import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Button, Card, EmptyState, Icon, Spinner } from "../../app/ui/index.ts";
@@ -6,7 +8,8 @@ import { BackupChoices } from "./Agents.tsx";
 import { useBackups, type Backups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { BackupPlaces } from "./Places.tsx";
-import { hasPicked } from "./words.ts";
+import { safeMessages } from "./safe-messages.ts";
+import { hasPicked, programName } from "./words.ts";
 import { StateCard, StateLine } from "./StateCard.tsx";
 
 function Loading({ backups }: { readonly backups: Backups }): ReactNode {
@@ -34,6 +37,7 @@ export function BackupsSettings(): ReactNode {
   return (
     <>
       <StateCard view={view} />
+      <HomeCard view={view} />
       <Card>
         <div className="stack">
           <h2 className="page__heading">{t("places")}</h2>
@@ -61,17 +65,27 @@ export function BackupsSettings(): ReactNode {
   );
 }
 
-// The backups part of the setup: what a backup is while there is none, and the places.
-export function BackupsSetup(): ReactNode {
-  const t = useT(messages);
-  const backups = useBackups();
-  const { view } = backups;
-  if (view === undefined) return <Loading backups={backups} />;
+// Where new agents go, and what keeps that folder safe.
+function HomeCard({ view }: { readonly view: BackupsView }): ReactNode {
+  const { home } = view;
+  const t = useT(safeMessages);
+  const tBackups = useT(messages);
+  const copied = view.enabled && hasPicked(view);
+  const key =
+    home.online !== null ? "homeOnline" : copied ? "homeCopied" : home.sameDisk ? "homeHere" : "homeDisk";
   return (
-    <div className="stack">
-      {!hasPicked(view) && <p>{t("explain")}</p>}
-      <BackupPlaces view={view} onChange={backups.set} />
-    </div>
+    <Card>
+      <div className="stack">
+        <h2 className="page__heading">{t("homeTitle")}</h2>
+        <FolderWay path={home.path} />
+        <p>{t(key, { program: programName(home.online, tBackups("otherProgram")) })}</p>
+        <p className="page__note">{t("changeText")}</p>
+        <Link to="/settings/backups/home" className="ui-button ui-button--secondary ui-button--md">
+          <Icon name="folder-open" size={20} />
+          <span className="ui-button__text">{t("change")}</span>
+        </Link>
+      </div>
+    </Card>
   );
 }
 

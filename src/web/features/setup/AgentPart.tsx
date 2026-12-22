@@ -16,7 +16,7 @@ const ways = [
   { id: "restored", icon: "history", title: "agentRestore", text: "agentRestoreText" },
 ] as const satisfies readonly { id: SetupAgent["how"]; icon: IconName; title: string; text: string }[];
 
-// Part 2: a new agent, a folder that is there already, or one from a backup.
+// Part 3: a new agent, a folder that is there already, or one from a backup.
 export function AgentPart({ state, act, settle }: PartProps): ReactNode {
   const t = useT(messages);
   const { agents, error, reload } = useAgents();

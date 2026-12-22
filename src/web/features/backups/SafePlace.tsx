@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Agent } from "../../../shared/agents.ts";
 import { BackupsView } from "../../../shared/backups.ts";
 import { CloudChoices, FolderLook } from "../../../shared/protection.ts";
@@ -6,8 +6,9 @@ import { api, useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { AgentAvatar, Button, Card, Spinner } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Spinner } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
+import { Question, type Choice } from "./Question.tsx";
 import { mark, Option } from "./RestoreSteps.tsx";
 import { RestoreAgent } from "./RestoreAgent.tsx";
 import { safeKind, safeProgram, waitingIn, type Waiting } from "./safe-flow.ts";
@@ -21,61 +22,6 @@ export interface SafePlaceProps {
   readonly onDone: () => void;
   // True when the person has agents already.
   readonly hasAgents: boolean;
-}
-
-interface Choice {
-  readonly primary?: boolean;
-  readonly label: string;
-  readonly run: () => void;
-}
-
-// One question: a title, a few words, and the answers as buttons.
-function Question({
-  title,
-  busy,
-  error,
-  choices,
-  children,
-}: {
-  readonly title: string;
-  readonly busy: boolean;
-  readonly error: string | null;
-  readonly choices: readonly Choice[];
-  readonly children: ReactNode;
-}): ReactNode {
-  const heading = useRef<HTMLHeadingElement>(null);
-  // The button that was pressed is gone, so the keyboard goes to the new question.
-  useEffect(() => {
-    heading.current?.focus();
-  }, [title]);
-  return (
-    <Card>
-      <div className="stack backups-safe">
-        <h2 ref={heading} tabIndex={-1} className="page__heading">
-          {title}
-        </h2>
-        {children}
-        {error !== null && (
-          <p className="backups-place__bad" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="backups-actions">
-          {choices.map((choice, index) => (
-            <Button
-              key={choice.label}
-              variant={choice.primary === true ? "primary" : "secondary"}
-              busy={busy && index === 0}
-              disabled={busy && index > 0}
-              onClick={choice.run}
-            >
-              {choice.label}
-            </Button>
-          ))}
-        </div>
-      </div>
-    </Card>
-  );
 }
 
 // "Where should your agents live?": a cloud folder, another disk or any folder, one question at a
@@ -326,10 +272,7 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
         <Question
           {...asks}
           title={t("sameTitle")}
-          choices={[
-            { primary: true, label: t("chooseOther"), run: start },
-            copiesHere(t("sameAnyway")),
-          ]}
+          choices={[{ primary: true, label: t("chooseOther"), run: start }, copiesHere(t("sameAnyway"))]}
         >
           <p>{t("sameText")}</p>
         </Question>
@@ -364,12 +307,13 @@ export function SafePlace({ onAgent, onDone, hasAgents }: SafePlaceProps): React
     );
   }
 
+  // All the answers come at once, so none moves under the finger. Without the list, the person can still
+  // pick any folder.
+  if (clouds.data === undefined && clouds.error === null) return <Spinner />;
   return (
     <div className="stack">
       <h2 className="page__heading">{t("question")}</h2>
       <p>{t("text")}</p>
-      {/* Without the list, the person can still pick any folder. */}
-      {clouds.data === undefined && clouds.error === null && <Spinner />}
       <div className="backups-options">
         {(clouds.data ?? []).map((cloud) => {
           const program = programName(cloud.program, tBackups("otherProgram"));

@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, Icon } from "../../app/ui/index.ts";
-import { BackupsSetup, BackupsState, hasPicked, useBackups } from "../backups/index.tsx";
+import { Button, Card, Icon, Spinner } from "../../app/ui/index.ts";
+import { BackupsState, GitHubSetup, hasPicked, SafePlace, useBackups } from "../backups/index.tsx";
 import { ComputerSettings } from "../desktop/index.tsx";
 import { isLocalPage, OpenOnDevice, PhoneSteps, RemoteSetup, useRemoteStatus } from "../remote/index.tsx";
 import { messages } from "./messages.ts";
@@ -36,7 +36,7 @@ function GoOn({ settle, label }: Pick<PartProps, "settle"> & { readonly label?: 
   );
 }
 
-// Part 3: use it from the phone. The person starts it, so nobody meets Tailscale by surprise.
+// Part 4: use it from the phone. The person starts it, so nobody meets Tailscale by surprise.
 export function PhonePart({ settle }: PartProps): ReactNode {
   const t = useT(messages);
   const remote = useRemoteStatus();
@@ -101,51 +101,55 @@ export function PhonePart({ settle }: PartProps): ReactNode {
   );
 }
 
-// Part 4: a second copy of the agents. Once there is one, the way on leads and the rest is optional.
-export function BackupsPart({ settle }: PartProps): ReactNode {
+// Part 2: a safe place, before the first agent, because it decides where new agents live. The page
+// keeps the questions open until the last answer, also when a place is there meanwhile.
+export function BackupsPart({ settle, act }: PartProps): ReactNode {
   const t = useT(messages);
   const { view } = useBackups();
-  const [more, setMore] = useState(false);
-  if (view === undefined || !hasPicked(view))
+  const [asking, setAsking] = useState<boolean | null>(null);
+  const known = view === undefined ? null : hasPicked(view);
+  useEffect(() => {
+    if (known !== null) setAsking((before) => before ?? !known);
+  }, [known]);
+  if (view === undefined || asking === null) return <Spinner />;
+  if (asking)
     return (
       <div className="stack">
-        <Card>
-          <BackupsSetup />
-        </Card>
+        <SafePlace
+          hasAgents={view.agents.length > 0}
+          onAgent={(id, how) => {
+            act({ do: "agent", agent: { id, how, purpose: "" } });
+          }}
+          onDone={() => {
+            setAsking(false);
+          }}
+        />
         <div className="setup-actions">
           <Later settle={settle} />
         </div>
         <HelpLink topic="backups" />
       </div>
     );
-  // A backup that does not work shows its place, which says what to do.
-  const open = more || view.state === "problem";
   return (
     <div className="stack">
       <Card>
         <div className="stack">
           <BackupsState view={view} />
-          {view.state !== "problem" && <p>{t("backupsGot")}</p>}
+          {hasPicked(view) && view.state !== "problem" && <p>{t("backupsGot")}</p>}
           <div className="setup-actions">
             <GoOn settle={settle} />
-            {!open && (
-              <Button
-                icon="plus"
-                onClick={() => {
-                  setMore(true);
-                }}
-              >
-                {t("backupsMore")}
-              </Button>
-            )}
+            <Button
+              icon="plus"
+              onClick={() => {
+                setAsking(true);
+              }}
+            >
+              {t(hasPicked(view) ? "backupsMore" : "backupsFirst")}
+            </Button>
           </div>
         </div>
       </Card>
-      {open && (
-        <Card>
-          <BackupsSetup />
-        </Card>
-      )}
+      <GitHubSetup view={view} />
       <HelpLink topic="backups" />
     </div>
   );

@@ -31,6 +31,14 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await press(page, "Check");
   await press(page, "Use for my agents");
 
+  await title(page, "A safe place for your agents");
+  await page.getByRole("button", { name: /^In OneDrive/ }).click();
+  await expect(page.getByRole("heading", { name: "Keep your agents in “OneDrive”?" })).toBeVisible();
+  await press(page, "Keep my agents here");
+  await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
+  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
+  await press(page, "Continue");
+
   await title(page, "Your first agent");
   await press(page, "Add one more");
   await page.getByRole("button", { name: "Create a new one" }).click();
@@ -38,6 +46,8 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await page.getByLabel("Name").fill("Setup bracelets");
   await press(page, "Next");
   await press(page, "Next");
+  await expect(page.getByText("Home › OneDrive › Agents › Setup bracelets")).toBeVisible();
+  await expect(page.getByText("OneDrive already keeps this folder online.")).toBeVisible();
   await press(page, "Create the agent");
   await expect(page.getByText("Setup bracelets is here")).toBeVisible();
   await press(page, "Continue");
@@ -50,13 +60,6 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await fake(page, "ready");
   await expect(page.getByRole("img", { name: "QR code of the address" })).toBeVisible();
   await press(page, "It opens on my phone");
-
-  await title(page, "Backups keep your agents safe");
-  await page.request.post("/api/backups/demo", { data: { scene: "real" } });
-  await expect(
-    page.getByText("From now on, Agent Hub makes the backups by itself.", { exact: false }),
-  ).toBeVisible();
-  await press(page, "Continue");
 
   await title(page, "This computer");
   await expect(page.getByRole("switch", { name: "Start with the computer" })).toBeVisible();
@@ -78,16 +81,17 @@ test("what is left for later shows on the map, and another visit goes on at the 
   browser,
 }) => {
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await changeSetup(page, { do: "settle", part: "backups", as: "done" });
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
   await press(page, "Skip this part for now");
-  await title(page, "Backups keep your agents safe");
+  await title(page, "This computer");
   const map = page.getByRole("navigation", { name: "Parts of the setup" });
   await expect(map.getByRole("button", { name: /Other devices: For later/ })).toBeVisible();
 
   const other = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await other.goto(new URL("/", page.url()).toString());
-  await title(other, "Backups keep your agents safe");
+  await title(other, "This computer");
   await press(other, "Leave and finish later");
   await title(other, "My agents");
   await other.close();
@@ -136,20 +140,60 @@ test("on a phone the ideas wait behind one line, only where they help", async ({
   await pickEngine(page, "pi");
   await expect(idea).toBeHidden();
   await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await changeSetup(page, { do: "settle", part: "backups", as: "done" });
   await changeSetup(page, { do: "settle", part: "agent", as: "done" });
   await page.goto("/setup");
   await title(page, "Use it on other devices");
   await expect(page.getByRole("button", { name: "See ideas for agents" })).toBeHidden();
 });
 
-test("a finished backup leads with the way on, and more places wait behind a button", async ({ page }) => {
+test("a place that is there leads with the way on, and more places wait behind a button", async ({
+  page,
+}) => {
   await changeSetup(page, { do: "open", part: "backups" });
   await page.request.post("/api/backups/demo", { data: { scene: "real" } });
   await page.goto("/setup");
   await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
-  await expect(page.getByText("Also keep a copy on the internet")).toHaveCount(0);
   await press(page, "Add another place");
-  await expect(page.getByText("Also keep a copy on the internet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
+});
+
+test("the agents of another computer wait in the cloud folder, and the setup goes on with them", async ({
+  page,
+}) => {
+  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await page.goto("/setup");
+  await page.getByRole("button", { name: /^In Google Drive/ }).click();
+  await press(page, "Keep my agents here");
+  await expect(page.getByRole("heading", { name: "There is an agent here already" })).toBeVisible();
+  await expect(page.getByText("Trip planner")).toBeVisible();
+  await press(page, "Use it");
+  await press(page, "Continue");
+  await expect(page.getByText("Trip planner is here")).toBeVisible();
+});
+
+test("a folder on the same disk says so, and another disk warns before it holds the only copy", async ({
+  page,
+}) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  const dialog = page.getByRole("dialog");
+  const pick = async (name: string): Promise<void> => {
+    await page.getByRole("button", { name: /^In another place/ }).click();
+    await dialog.getByRole("button", { name: `Open ${name}`, exact: true }).click();
+    await expect(dialog.getByRole("heading", { name })).toBeVisible();
+    await dialog.getByRole("button", { name: "Choose this folder" }).click();
+  };
+  await pick("Pictures");
+  await expect(page.getByRole("heading", { name: "Does a program keep “Pictures” online?" })).toBeVisible();
+  await press(page, "No, or I do not know");
+  await expect(page.getByRole("heading", { name: "This folder is on the same disk" })).toBeVisible();
+  await press(page, "Choose another place");
+  await pick("Backup disk");
+  await press(page, "Keep my agents on that disk");
+  await expect(page.getByRole("heading", { name: "Then that disk has the only copy" })).toBeVisible();
+  await press(page, "Back");
+  await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
 });
 
 test("settings run the setup again", async ({ page }) => {
@@ -172,7 +216,7 @@ test("a person changes the AI although one is ready", async ({ page }) => {
 });
 
 test("a step on the phone does not close what the person fills in on the computer", async ({ page }) => {
-  await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+  await changeSetup(page, { do: "open", part: "agent" });
   await page.goto("/setup");
   await press(page, "Add one more");
   await page.getByRole("button", { name: "Create a new one" }).click();

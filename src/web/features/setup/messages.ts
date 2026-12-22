@@ -4,6 +4,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 export const messages = defineMessages({
   en: {
     backupsMore: "Add another place",
+    backupsFirst: "Choose a backup place",
     computerShort: "Computer",
     backupsShort: "Backups",
     phoneShort: "Devices",
@@ -61,7 +62,7 @@ export const messages = defineMessages({
     phoneAwayText: "Agent Hub works away from the computer. There is nothing more to do here.",
 
     backups: "Backups",
-    backupsTitle: "Backups keep your agents safe",
+    backupsTitle: "A safe place for your agents",
     backupsGot: "From now on, Agent Hub makes the backups by itself.",
 
     computer: "This computer",
@@ -85,6 +86,7 @@ export const messages = defineMessages({
   },
   es: {
     backupsMore: "Añadir otro lugar",
+    backupsFirst: "Elegir un lugar de copia",
     computerShort: "Ordenador",
     backupsShort: "Copias",
     phoneShort: "Dispositivos",
@@ -142,7 +144,7 @@ export const messages = defineMessages({
     phoneAwayText: "Ya puedes usar Agent Hub lejos del ordenador. Aquí no hay que hacer nada más.",
 
     backups: "Copias de seguridad",
-    backupsTitle: "Copias de seguridad de tus agentes",
+    backupsTitle: "Un lugar seguro para tus agentes",
     backupsGot: "A partir de ahora, Agent Hub hace las copias de seguridad sin que tengas que hacer nada.",
 
     computer: "Este ordenador",
@@ -166,6 +168,7 @@ export const messages = defineMessages({
   },
   ca: {
     backupsMore: "Afegeix un altre lloc",
+    backupsFirst: "Tria un lloc de còpia",
     computerShort: "Ordinador",
     backupsShort: "Còpies",
     phoneShort: "Dispositius",
@@ -222,7 +225,7 @@ export const messages = defineMessages({
     phoneAwayText: "Ja pots fer servir Agent Hub lluny de l'ordinador. Aquí no cal fer res més.",
 
     backups: "Còpies de seguretat",
-    backupsTitle: "Còpies de seguretat dels teus agents",
+    backupsTitle: "Un lloc segur per als teus agents",
     backupsGot: "A partir d'ara, Agent Hub fa les còpies de seguretat sense que hagis de fer res.",
 
     computer: "Aquest ordinador",

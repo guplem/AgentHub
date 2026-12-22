@@ -53,6 +53,7 @@ const pages: Readonly<Record<HelpTopic, readonly Piece[]>> = {
     { Picture: BackupsPicture },
     { p: "backups2" },
     { p: "backups3" },
+    { p: "backups4" },
     {
       links: [
         { to: "/settings/backups", label: "backupsLink", icon: "drive" },
