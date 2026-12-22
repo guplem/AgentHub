@@ -23,7 +23,7 @@ export function Header(): ReactNode {
             href={`../${each}/`}
             lang={each}
             hrefLang={each}
-            aria-label={languageNames[each]}
+            aria-label={`${each.toUpperCase()}, ${languageNames[each]}`}
             aria-current={each === language ? "page" : undefined}
           >
             {each.toUpperCase()}
