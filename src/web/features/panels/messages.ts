@@ -24,8 +24,8 @@ export const messages = defineMessages({
     fixText:
       "Algo de tu panel no funciona. Busca el problema en index.html y arréglalo, por favor. El error es: {detail}",
     failed: "El panel no se ha cargado",
-    failedText: "Comprueba que tu ordenador está encendido y vuelve a probar.",
-    tryAgain: "Volver a probar",
+    failedText: "Comprueba que tu ordenador está encendido y vuelve a intentarlo.",
+    tryAgain: "Volver a intentar",
   },
   ca: {
     tab: "Panell",

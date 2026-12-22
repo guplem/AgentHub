@@ -23,7 +23,7 @@ export const messages = defineMessages({
     starting: "Arrancando…",
     running: "Listo. Haz clic para abrir",
     working: "Un agente está trabajando",
-    needsYou: "Un agente necesita tu atención",
+    needsYou: "Un agente te necesita. Haz clic para abrir",
     portTaken: "El puerto {port} está ocupado. Clic derecho",
     portTakenFixed: "El puerto {port} está ocupado. Cierra el otro programa",
     failedWaiting: "Detenido por un error. Arranca en {seconds} s",

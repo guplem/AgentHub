@@ -20,8 +20,8 @@ export const messages = defineMessages({
     restarting: "Agent Hub se ha actualizado a {version} y vuelve a arrancar ahora.",
     waiting: "Agent Hub {version} se instala en cuanto ningún agente esté trabajando.",
     restartNeeded:
-      "Agent Hub se ha actualizado a {version}. Vuelve a arrancarlo para usarla: agenthub restart",
-    failed: "La actualización no ha funcionado y no ha cambiado nada. Vuelve a probar más tarde.",
+      "Agent Hub se ha actualizado a {version}. Para usar la versión nueva, ejecuta: agenthub restart",
+    failed: "La actualización no ha funcionado y no ha cambiado nada. Vuelve a intentarlo más tarde.",
     failedLater: "La actualización no ha funcionado. Agent Hub lo volverá a intentar solo más tarde.",
     development: "Esta copia funciona desde el código fuente, así que no se actualiza sola.",
     noKey: "Las actualizaciones aún no están listas: esta versión no tiene clave de publicación.",

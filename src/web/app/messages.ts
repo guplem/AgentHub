@@ -17,9 +17,9 @@ export const messages = defineMessages({
     navAlert: "Something needs your attention",
   },
   es: {
-    unreachableTitle: "No se puede llegar a tu ordenador",
+    unreachableTitle: "No se puede conectar con tu ordenador",
     unreachableText:
-      "Comprueba que está encendido y conectado a internet. En un móvil, comprueba que la app de Tailscale dice Connected. Esta página se vuelve a conectar sola.",
+      "Comprueba que está encendido y conectado a internet. En un móvil, comprueba que la app de Tailscale indica «Connected». Esta página se vuelve a conectar sola.",
     appName: "Agent Hub",
     navigation: "Menú principal",
     connecting: "Conectando con tu ordenador…",

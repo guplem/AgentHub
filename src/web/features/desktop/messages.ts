@@ -45,7 +45,7 @@ export const messages = defineMessages({
     autostart: "Arrancar con el ordenador",
     autostartText: "Agent Hub arranca solo cuando enciendes el ordenador, sin abrir ninguna ventana.",
     keepAwakeStopped:
-      "Agent Hub ya no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador. Después apaga el interruptor de arriba.",
+      "Agent Hub ya no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador. Después desactiva el interruptor de arriba.",
     back: "Ajustes",
     healthAwake: "Este ordenador puede dormirse",
     healthAwakeText: "Entonces tus agentes no responden en el móvil.",
@@ -59,9 +59,9 @@ export const messages = defineMessages({
     keepAwakeMissing:
       "Agent Hub no puede evitar que este ordenador se duerma. Desactiva la suspensión en los ajustes del ordenador.",
     onlyHere: "Puedes cambiarlo en el ordenador donde funciona Agent Hub.",
-    loadFailed: "Estos ajustes no se han cargado. Comprueba la conexión e inténtalo de nuevo.",
-    retry: "Intentar de nuevo",
-    saveFailed: "No se ha guardado el cambio. Comprueba la conexión e inténtalo de nuevo.",
+    loadFailed: "Estos ajustes no se han cargado. Comprueba la conexión e vuelve a intentarlo.",
+    retry: "Volver a intentar",
+    saveFailed: "No se ha guardado el cambio. Comprueba la conexión e vuelve a intentarlo.",
     updates: "Actualizaciones",
     version: "Versión {version}",
     autoUpdate: "Actualizar automáticamente",
@@ -77,8 +77,8 @@ export const messages = defineMessages({
     restartNeeded: "La versión {version} está instalada. Para usarla, reinicia el ordenador.",
     upToDate: "Es la versión más nueva.",
     failing:
-      "Agent Hub no se actualiza desde el {when}. Lo sigue intentando solo. Si pasa una semana así, instálalo otra vez, igual que la primera. Tus agentes y tus ajustes se quedan.",
-    updateFailed: "La actualización no ha empezado. Comprueba la conexión e inténtalo de nuevo.",
+      "Agent Hub no se actualiza desde el {when}. Lo sigue intentando solo. Si pasa una semana así, instálalo otra vez, igual que la primera vez. Tus agentes y tus ajustes se quedan.",
+    updateFailed: "La actualización no ha empezado. Comprueba la conexión e vuelve a intentarlo.",
     development: "Esta copia funciona desde el código fuente, así que no se actualiza sola.",
     noKey: "Las actualizaciones aún no están listas.",
   },

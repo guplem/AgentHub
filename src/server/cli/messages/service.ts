@@ -13,16 +13,17 @@ export const messages = defineMessages({
     noLinger: "Agent Hub stops when you sign out of this computer. Ask an administrator to keep it on.",
   },
   es: {
-    usage: "Elige una: install, remove o status. Por ejemplo: agenthub service status",
-    installed: "Agent Hub arranca ahora solo al iniciar sesión.",
+    usage: "Elige una opción: install, remove o status. Por ejemplo: agenthub service status",
+    installed: "Ahora Agent Hub arranca solo al iniciar sesión.",
     notSaved:
-      "No se ha podido hacer que Agent Hub arranque al iniciar sesión.\nVuelve a probar: agenthub service install. Si vuelve a fallar, pide ayuda.",
+      "No se ha podido hacer que Agent Hub arranque al iniciar sesión.\nVuelve a intentarlo con: agenthub service install. Si vuelve a fallar, pide ayuda.",
     removed: "Agent Hub ya no arranca al iniciar sesión. Tus agentes y datos no se borran.",
-    notRemoved: "No se ha podido desactivar Agent Hub. Vuelve a probar: agenthub service remove",
+    notRemoved:
+      "No se ha podido quitar el arranque automático de Agent Hub. Vuelve a intentarlo con: agenthub service remove",
     statusOn: "Agent Hub arranca solo al iniciar sesión.",
     statusOff: "Agent Hub no arranca solo. Para activarlo, ejecuta: agenthub service install",
     noLinger:
-      "Agent Hub se detiene al cerrar la sesión de este ordenador. Pide a un administrador que lo mantenga.",
+      "Agent Hub se detiene al cerrar la sesión de este ordenador. Pide a un administrador que lo deje en marcha.",
   },
   ca: {
     usage: "Tria'n una: install, remove o status. Per exemple: agenthub service status",

@@ -107,14 +107,14 @@ export const messages = defineMessages({
     intro: "Respuestas cortas. Elige una pregunta.",
     all: "Todas las preguntas",
 
-    agent1: "Un chat de IA normal olvida. Cada vez tienes que explicar lo mismo.",
+    agent1: "Un chat de IA normal se olvida de todo. Cada vez tienes que explicarle lo mismo.",
     agent2:
       "Un agente se acuerda. Vive en una carpeta de tu ordenador. Ahí guarda quién es, lo que sabe de ti y lo que ha hecho para ti.",
     agent3:
-      "El programa de IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
+      "La IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
     agentPicture: "El cerebro y la carpeta juntos forman un agente",
     brain: "El cerebro",
-    brainText: "el programa de IA",
+    brainText: "la IA",
     home: "La carpeta",
     homeText: "su casa y su memoria",
     result: "Tu agente",
@@ -128,7 +128,7 @@ export const messages = defineMessages({
     rowPanel: "Una página propia. No todos los agentes la tienen.",
     folder2: "No hace falta que toques nada de esto. Pídeselo al agente y él cambia sus propios archivos.",
 
-    good1: "Dale una sola tarea. «La clase 4B» funciona mejor que «todo».",
+    good1: "Dale una sola tarea. «La clase de 4.º B» funciona mejor que «todo».",
     good2: "Dile quién eres y qué quieres, como se lo dirías a un ayudante nuevo el primer día.",
     good3: "Dale ejemplos de verdad: un examen que te guste o una factura antigua.",
     good4: "Cuando haga algo mal, dile cómo lo quieres y añade: «acuérdate de esto».",
@@ -161,7 +161,7 @@ export const messages = defineMessages({
     backupsLink: "Ver mis copias de seguridad",
     restoreLink: "Recuperar un agente",
 
-    red1: "No te preocupes. Tus agentes y sus archivos siguen ahí. El rojo quiere decir que hay una cosa que necesita tu atención.",
+    red1: "No te preocupes. Tus agentes y sus archivos siguen ahí. El rojo quiere decir que algo necesita tu atención.",
     redStep1: "Abre Ajustes. El problema aparece arriba del todo.",
     redStep2: "Pulsa su botón. Te lleva al sitio correcto.",
     redStep3: "Sigue el paso que veas allí.",
@@ -171,20 +171,20 @@ export const messages = defineMessages({
       "En Windows, busca el icono de Agent Hub cerca del reloj. Puede estar detrás de la flecha pequeña. Haz clic en él con el botón derecho. Elige «Usar otra dirección» si aparece. Si no, elige «Reiniciar». Si no hay ningún icono, apaga el ordenador y vuelve a encenderlo.",
     redPhoneTitle: "El móvil no se conecta",
     redPhoneText:
-      "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale dice Connected en los dos.",
+      "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale indica «Connected» en los dos.",
     redUpdateTitle: "Agent Hub lleva una semana sin actualizarse",
-    redUpdateText: "Instálalo otra vez, igual que la primera. Tus agentes y tus ajustes se quedan.",
+    redUpdateText: "Instálalo otra vez, igual que la primera vez. Tus agentes y tus ajustes se quedan.",
     installLink: "Cómo instalarlo (se abre en otra pestaña)",
 
-    ai1: "El programa de IA es el cerebro de tus agentes. Agent Hub es gratis. El programa de IA es de otra empresa, con su propia cuenta y su propio precio.",
-    ai2: "Puedes cambiarlo cuando quieras. Tus agentes siguen igual.",
+    ai1: "La IA es el cerebro de tus agentes. Agent Hub es gratis. La IA es de otra empresa, con su propia cuenta y su propio precio.",
+    ai2: "Puedes cambiarla cuando quieras. Tus agentes siguen igual.",
     ai3: "Si te dice que has llegado al límite, espera un tiempo. Si en esa cuenta pagas por lo que usas, también puedes añadir saldo.",
     aiLink: "Elegir o cambiar la IA",
 
     privacy1:
       "Tus agentes, sus archivos y tus chats están en tu ordenador. Agent Hub no tiene un sitio propio en internet y nadie de Agent Hub los ve.",
     privacy2:
-      "Para responderte, la IA tiene que leer. Lo que escribes y los archivos que lee el agente van a la empresa de tu programa de IA: Anthropic si usas Claude, OpenAI si usas ChatGPT y Google si usas Antigravity. Con Pi, van al servicio que hayas elegido.",
+      "Para responderte, la IA tiene que leer. Lo que escribes y los archivos que lee el agente van a la empresa de tu IA: Anthropic si usas Claude, OpenAI si usas ChatGPT y Google si usas Antigravity. Con Pi, van al servicio que hayas elegido.",
     privacy3:
       "Por eso, no le des a un agente nada que no puedas compartir, como datos de alumnos o pacientes. Pregunta antes en tu trabajo. Poner iniciales en lugar de nombres ayuda un poco, pero aun así alguien puede adivinar quién es.",
     privacy4: "Tus copias van solo a los lugares que tú elijas.",
