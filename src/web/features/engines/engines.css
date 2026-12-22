@@ -37,6 +37,33 @@
   color: var(--muted);
 }
 
+/* The one that the agents use looks chosen. */
+.engine-card[data-used="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    var(--shadow);
+}
+
+/* One way to sign in stands alone on a white card, so it needs the edge of a button. */
+.engine-option {
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+.engine-option:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.engine-option > svg {
+  color: var(--accent);
+}
+
+.engine-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .engine-card__words {
   display: flex;
   flex: 1;
@@ -72,7 +99,7 @@
   font-size: 0.9rem;
 }
 
-.engine-card__state--ready {
+.engine-card__state--used {
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
 }
@@ -220,12 +247,6 @@
   margin: 0;
 }
 
-/* A quiet button starts where the text starts. */
-.engine-back.ui-button {
-  align-self: flex-start;
-  margin-left: calc(-1 * var(--space-3));
-}
-
 .engine-problem .ui-disclosure__line {
   color: inherit;
 }
@@ -233,9 +254,4 @@
 .engine-problem__detail {
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
-}
-
-.engine-place:focus {
-  outline: none;
-  box-shadow: none;
 }

@@ -19,6 +19,12 @@ export const enginePath = (name?: EngineName): string =>
 export const isReady = (info: EngineInfo | undefined): boolean =>
   info !== undefined && info.available && info.status.installed && info.status.loggedIn;
 
+// The AI that the agents use: the chosen one, or else the first one that is ready.
+export const engineInUse = (
+  list: readonly EngineInfo[] | null,
+  defaultEngine: EngineName | null,
+): EngineName | null => defaultEngine ?? list?.find(isReady)?.name ?? null;
+
 // `chosen` holds the AI of all agents and the AI that single agents chose. With none chosen, any AI
 // that is ready runs the agents.
 export function engineProblems(

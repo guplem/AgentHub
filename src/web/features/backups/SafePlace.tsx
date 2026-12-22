@@ -7,6 +7,7 @@ import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { AgentAvatar, Button, Spinner, StepTitle, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
+import { PlaceMark } from "./PlaceMark.tsx";
 import { Question, type Choice } from "./Question.tsx";
 import { mark, Option } from "./RestoreSteps.tsx";
 import { RestoreAgent } from "./RestoreAgent.tsx";
@@ -347,7 +348,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
           return (
             <Option
               key={cloud.path}
-              icon={mark("cloud")}
+              icon={<PlaceMark service={cloud.program} icon="cloud" />}
               title={t("cloud", { program })}
               note={twice(cloud.program) ? way(cloud.path) : t("cloudText")}
               onClick={() => {

@@ -13,6 +13,8 @@ export interface EngineSetupProps {
   readonly engine: EngineInfo;
   readonly defaultEngine: EngineName | null;
   readonly onReady?: () => void;
+  // False where the page shows the logo already.
+  readonly logo?: boolean;
   // The way to another AI, below the step. It also ends a login that runs.
   readonly other?: { readonly label: string; readonly onPress: () => void };
 }
@@ -21,7 +23,13 @@ const order = ["install", "login", "check"] as const;
 
 // The setup of one engine in three numbered steps: install, log in, check. It shows the step that
 // the engine's state needs, so a page reload or another device lands on the same step.
-export function EngineSetup({ engine, defaultEngine, onReady, other }: EngineSetupProps): ReactNode {
+export function EngineSetup({
+  engine,
+  defaultEngine,
+  onReady,
+  other,
+  logo = true,
+}: EngineSetupProps): ReactNode {
   const part = partOf(engine);
   if (part === "unavailable") return null;
   return (
@@ -29,7 +37,7 @@ export function EngineSetup({ engine, defaultEngine, onReady, other }: EngineSet
     <StepCard key={engine.name}>
       <div className="stack">
         <Steps current={order.indexOf(part) + 1} total={order.length} />
-        <EngineLogo engine={engine.name} />
+        {logo && <EngineLogo engine={engine.name} />}
         {part === "install" && <InstallPart engine={engine} />}
         {part === "login" && <LoginPart engine={engine} cancels={other === undefined} />}
         {part === "check" && (

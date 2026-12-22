@@ -3,12 +3,14 @@ import type { BackupPlace, BackupsView } from "../../../shared/backups.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Icon } from "../../app/ui/index.ts";
+import { useAgo } from "./data.ts";
 import { GitHubOffer } from "./GitHub.tsx";
 import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
+import { PlaceMark } from "./PlaceMark.tsx";
 import { needsSignIn, PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
+import { lastShown } from "./state.ts";
 import { useGitHub, type GitHubLogin } from "./use-github.ts";
-import { hasPicked } from "./words.ts";
 
 interface PartProps {
   readonly view: BackupsView;
@@ -20,7 +22,10 @@ function PlaceRow({
   onChange,
   onRemove,
   onSignIn,
+  shown,
 }: {
+  // The time of the last copy that the page shows already.
+  readonly shown: string | null;
   readonly place: BackupPlace;
   readonly onChange: (view: BackupsView) => void;
   readonly onRemove: () => void;
@@ -28,18 +33,17 @@ function PlaceRow({
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
-  const { name, text } = usePlaceWords()(place);
+  const { name, text } = usePlaceWords(shown)(place);
   const online = place.kind === "github";
   const here = place.kind === "computer";
   const calm = place.problem === null || place.problem === "offline" || place.problem === "slow";
   return (
     <li className="backups-place" data-problem={place.problem ?? "none"}>
-      <span className={`backups-place__icon${calm ? "" : " backups-place__icon--bad"}`}>
-        <Icon
-          name={calm ? (online || place.online !== null ? "cloud" : here ? "laptop" : "drive") : "warning"}
-          size={22}
-        />
-      </span>
+      <PlaceMark
+        service={online ? "github" : place.online}
+        icon={place.online !== null ? "cloud" : here ? "laptop" : "drive"}
+        bad={!calm}
+      />
       <div className="backups-place__text">
         <p className="backups-place__name">{name}</p>
         {online && <p className="page__note">{place.path}</p>}
@@ -92,7 +96,7 @@ export function BackupPlaces({
   const own = useGitHub();
   const github = login ?? own;
   const tasks = usePlaceTasks(onChange);
-  const first = !hasPicked(view);
+  const ago = useAgo();
   return (
     <div className="stack">
       {view.places.length > 0 && (
@@ -103,6 +107,7 @@ export function BackupPlaces({
               place={place}
               onChange={onChange}
               onSignIn={github.connect}
+              shown={more ? lastShown(view, ago) : null}
               onRemove={() => {
                 tasks.remove(place);
               }}
@@ -114,13 +119,8 @@ export function BackupPlaces({
       {more && (
         <>
           <div>
-            <Button
-              variant={first ? "primary" : "secondary"}
-              icon="folder-plus"
-              busy={tasks.adding}
-              onClick={tasks.pick}
-            >
-              {first ? t("addFirst") : t("addPlace")}
+            <Button icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
+              {t("addPlace")}
             </Button>
           </div>
           <p className="page__note">{t("placesHint")}</p>

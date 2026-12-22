@@ -1,6 +1,17 @@
-/* The buttons of the updates. */
-.desktop-actions {
+/* The updates: one line, with its small button. */
+.desktop-updates {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.desktop-updates__text {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.desktop-updates__text > h2 {
+  margin: 0;
 }

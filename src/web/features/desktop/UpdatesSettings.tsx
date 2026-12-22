@@ -15,15 +15,13 @@ const lookPollMs = 700;
 const busyPollMs = 3_000;
 const quietPollMs = 60_000;
 
-function formatDate(iso: string, language: string): string {
-  return new Date(iso).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
-}
+const answers = { newest: "checkNewest", failed: "checkFailed", installFailed: "installFailed" } as const;
 
 function formatDay(iso: string, language: string): string {
   return new Date(iso).toLocaleDateString(language, { day: "numeric", month: "long" });
 }
 
-// The updates part of the "This computer" page.
+// The updates part of the "This computer" page: a switch, and one line with a small button.
 export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode {
   const t = useT(messages);
   const { language } = usePreferences();
@@ -65,31 +63,65 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
     );
   };
   const line = updateLine(status, Date.now());
-  const version = status.latest ?? status.current;
-  const answer =
-    outcome === "newest"
-      ? "checkNewest"
-      : outcome === "failed"
-        ? "checkFailed"
-        : outcome === "installFailed"
-          ? "installFailed"
-          : null;
+  const offered = line === "available";
+  const answer = outcome === null || outcome === "looking" ? null : t(answers[outcome]);
   const usable = status.unavailable === null && here;
+  // The version on offer stays in the line, so an answer then has a line of its own.
+  const said =
+    answer !== null && !offered
+      ? answer
+      : line === null || line === "failing"
+        ? t("version", { version: status.current })
+        : t(line, { version: status.latest ?? status.current });
   return (
     <div className="stack">
-      <h2 className="page__heading">{t("updates")}</h2>
-      <p className="page__note">{t("version", { version: status.current })}</p>
       {status.unavailable === null && (
         <Toggle
           label={t("autoUpdate")}
           description={t("autoUpdateText")}
           checked={status.auto}
           disabled={busy || !here}
-          onChange={(auto) => {
-            act(api.patch("/api/updates/settings", { auto }, UpdatesStatus));
+          onChange={(wanted) => {
+            act(api.patch("/api/updates/settings", { auto: wanted }, UpdatesStatus));
           }}
         />
       )}
+      <div className="desktop-updates">
+        <div className="desktop-updates__text">
+          <h2 className="ui-toggle__label">{t("updates")}</h2>
+          <p className="page__note" role="status">
+            {said}
+          </p>
+        </div>
+        {usable && offered && (
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={busy || looking}
+            onClick={() => {
+              setAsked({ before: status.lastCheckAt, installs: true });
+              act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
+            }}
+          >
+            {t("install")}
+          </Button>
+        )}
+        {usable && !offered && (
+          <Button
+            size="sm"
+            icon="refresh"
+            busy={looking}
+            disabled={busy || running || status.phase === "restart_needed"}
+            onClick={() => {
+              setAsked({ before: status.lastCheckAt, installs: status.auto });
+              act(api.post("/api/updates/check", {}, UpdatesStatus), "updateFailed");
+            }}
+          >
+            {t(looking ? "checking" : "check")}
+          </Button>
+        )}
+      </div>
+      {answer !== null && offered && <p role="alert">{answer}</p>}
       {line === "failing" && answer === null && (
         <div className="stack" role="alert">
           <p>
@@ -99,46 +131,6 @@ export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode
           </p>
           <HelpLink topic="red" />
         </div>
-      )}
-      {line !== null && line !== "failing" && (answer === null || line === "available") && (
-        <p className="page__note">{t(line, { version })}</p>
-      )}
-      {status.unavailable === null && (
-        <p className="page__note">
-          {status.lastCheckAt === null
-            ? t("neverChecked")
-            : t("lastCheck", { when: formatDate(status.lastCheckAt, language) })}
-        </p>
-      )}
-      {usable && (
-        <>
-          {answer !== null && <p role="status">{t(answer)}</p>}
-          <div className="desktop-actions">
-            {line === "available" && (
-              <Button
-                variant="primary"
-                disabled={busy || looking}
-                onClick={() => {
-                  setAsked({ before: status.lastCheckAt, installs: true });
-                  act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
-                }}
-              >
-                {t("install")}
-              </Button>
-            )}
-            <Button
-              icon="refresh"
-              busy={looking}
-              disabled={busy || running || status.phase === "restart_needed"}
-              onClick={() => {
-                setAsked({ before: status.lastCheckAt, installs: status.auto });
-                act(api.post("/api/updates/check", {}, UpdatesStatus), "updateFailed");
-              }}
-            >
-              {t(looking ? "checking" : "check")}
-            </Button>
-          </div>
-        </>
       )}
     </div>
   );

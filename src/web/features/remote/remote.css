@@ -173,3 +173,89 @@
 .remote-look > svg {
   flex: none;
 }
+
+/* The way in from another device: the steps, the code to scan, and the address below. */
+.remote-open {
+  display: grid;
+  gap: var(--space-4) var(--space-6);
+}
+
+.remote-open .remote-qr {
+  width: 220px;
+  justify-self: center;
+}
+
+@media (min-width: 700px) {
+  .remote-open {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .remote-open .remote-small {
+    grid-column: 1 / -1;
+  }
+}
+
+.remote-small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.remote-small__address {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Four boxes over one field. The field takes the press and the keys, and shows nothing itself. */
+.remote-code-field__boxes {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.remote-code-field__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.remote-code-field__input:focus {
+  outline: none;
+}
+
+.remote-code-field__input::selection {
+  background: transparent;
+}
+
+.remote-code-field__box {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 64px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.remote-code-field__input:focus ~ .remote-code-field__box[data-next="true"] {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.remote-code-field__boxes[data-wrong="true"] .remote-code-field__box {
+  border-color: var(--danger);
+}

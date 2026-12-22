@@ -1,14 +1,14 @@
 import { type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, EmptyState } from "../../app/ui/index.ts";
+import { Button, Card, Disclosure, EmptyState } from "../../app/ui/index.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { DevicesPage } from "./Devices.tsx";
 import { InstallHelp } from "./InstallHelp.tsx";
 import { NotificationsSwitch } from "./NotificationsSwitch.tsx";
-import { AddressBlock, OpenOnDevice } from "./OpenOnDevice.tsx";
+import { OpenOnDevice, SmallAddress } from "./OpenOnDevice.tsx";
 import { phoneMessages } from "./phone-messages.ts";
-import { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
+import { PhoneList, RemoteSetup } from "./RemoteSetup.tsx";
 import { DeviceListRow } from "./Rows.tsx";
 import { isLocalPage } from "../../app/connection.ts";
 import { useRemoteStatus } from "./use-remote-status.ts";
@@ -64,18 +64,25 @@ function Connect(): ReactNode {
     );
   return (
     <>
-      {local && <PhoneSteps status={status} />}
-      <OpenOnDevice address={status.address} />
+      <OpenOnDevice address={status.address}>
+        {local ? <PhoneList status={status} /> : undefined}
+      </OpenOnDevice>
       <p className="page__note">{t("notOpening")}</p>
       <DeviceListRow />
-      <OnThePhone />
-      {local && (
-        <Card>
-          <div className="stack">
+      {local ? (
+        <>
+          <Card>
+            <Disclosure label={t("addIcon")}>
+              <InstallHelp />
+            </Disclosure>
+          </Card>
+          <Card>
             <h2 className="page__heading">{t("localTitle")}</h2>
-            <AddressBlock address={status.localAddress} qr={false} />
-          </div>
-        </Card>
+            <SmallAddress address={status.localAddress} />
+          </Card>
+        </>
+      ) : (
+        <OnThePhone />
       )}
     </>
   );

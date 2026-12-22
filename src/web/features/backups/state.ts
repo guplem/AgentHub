@@ -11,6 +11,12 @@ export const uncopied = (view: BackupsView): readonly BackupAgent[] =>
 export const chatsOnlyHere = (view: BackupsView): boolean =>
   view.agents.some((agent) => agent.backup && agent.protection.chatsHere);
 
+// When the last copy was, as the top card says it, or null when that card tells something else. The
+// lines below then leave it out, because the same words seven times say nothing.
+export function lastShown(view: BackupsView, ago: (iso: string) => string): string | null {
+  return view.state === "safe" && view.lastCopyAt !== null ? ago(view.lastCopyAt) : null;
+}
+
 // How many names fit in a title.
 const mostNames = 3;
 

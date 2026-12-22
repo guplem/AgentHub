@@ -3,6 +3,11 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The words of the state card: how the backups are, and what to do about it.
 export const stateMessages = defineMessages({
   en: {
+    orGitHub: "Or keep the copy on GitHub",
+    goodPlaces: "A good place: another disk, or the folder of Google Drive, OneDrive or Dropbox.",
+    firstPlace: "Choose a place",
+    "text-no-place":
+      "A backup keeps a second copy of them, with your chats, somewhere else. If this computer breaks, you do not lose them.",
     "row-same-disk": "Lost if the disk breaks",
     "row-chats-here": "Some chats are only here",
     "row-elsewhere": "Kept by another program",
@@ -27,7 +32,6 @@ export const stateMessages = defineMessages({
     "state-off": "Backups are off",
     "text-copying": "You can go on using Agent Hub.",
     "text-offline": "That is fine for a few days. The copy catches up when you connect it again.",
-    "text-no-place": "Choose one or more places for a second copy of them.",
     "text-nothing": "New agents are copied by themselves.",
     "text-off": "Changes to your agents are not copied anywhere.",
     lastCopy: "Last copy: {when}",
@@ -64,6 +68,11 @@ export const stateMessages = defineMessages({
     "file-too-big": "{path} is too big for this place. Add another place, such as a bigger disk.",
   },
   es: {
+    orGitHub: "O guardar la copia en GitHub",
+    goodPlaces: "Un buen lugar: otro disco, o la carpeta de Google Drive, OneDrive o Dropbox.",
+    firstPlace: "Elegir un lugar",
+    "text-no-place":
+      "Una segunda copia, con tus chats, se guarda en otro lugar. Si este ordenador se estropea, no los pierdes.",
     "row-same-disk": "Si falla el disco, se pierden",
     "row-chats-here": "Hay chats que solo están aquí",
     "row-elsewhere": "Las guarda otro programa",
@@ -88,7 +97,6 @@ export const stateMessages = defineMessages({
     "state-off": "Las copias de seguridad están desactivadas",
     "text-copying": "Puedes seguir usando Agent Hub.",
     "text-offline": "No pasa nada durante unos días. La copia se pone al día cuando lo conectes otra vez.",
-    "text-no-place": "Elige uno o más lugares para guardar una segunda copia.",
     "text-nothing": "Los agentes nuevos se copian solos.",
     "text-off": "Los cambios de tus agentes no se copian en ningún lugar.",
     lastCopy: "Última copia: {when}",
@@ -123,6 +131,11 @@ export const stateMessages = defineMessages({
     "file-too-big": "{path} es demasiado grande para este lugar. Añade otro, como un disco más grande.",
   },
   ca: {
+    orGitHub: "O desa la còpia a GitHub",
+    goodPlaces: "Un bon lloc: un altre disc, o la carpeta de Google Drive, OneDrive o Dropbox.",
+    firstPlace: "Tria un lloc",
+    "text-no-place":
+      "Una segona còpia, amb els teus xats, es desa en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",
     "row-same-disk": "Si falla el disc, es perden",
     "row-chats-here": "Hi ha xats que només són aquí",
     "row-elsewhere": "Les desa un altre programa",
@@ -147,7 +160,6 @@ export const stateMessages = defineMessages({
     "state-off": "Les còpies de seguretat estan desactivades",
     "text-copying": "Pots continuar fent servir Agent Hub.",
     "text-offline": "No passa res durant uns dies. La còpia es posa al dia quan el tornis a connectar.",
-    "text-no-place": "Tria un o més llocs per desar-ne una segona còpia.",
     "text-nothing": "Els agents nous es copien sols.",
     "text-off": "Els canvis dels teus agents no es copien enlloc.",
     lastCopy: "Última còpia: {when}",

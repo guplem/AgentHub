@@ -6,7 +6,9 @@ import { messages } from "./messages.ts";
 import { agentKey, programName } from "./words.ts";
 
 // One line about the backup of an agent.
-export function useAgentStatus(): (agent: BackupAgent) => string {
+// `shown`: the time of the last copy that the page says already. Then the line of an agent with
+// nothing else to tell is null.
+export function useAgentStatus(shown: string | null = null): (agent: BackupAgent) => string | null {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
   const ago = useAgo();
@@ -16,6 +18,13 @@ export function useAgentStatus(): (agent: BackupAgent) => string {
     if (!agent.backup && by !== "online") return t("agentOff");
     const key = agentKey(agent);
     if (key === null) return tGitHub("ownCopy");
+    if (
+      key === "agentCopied" &&
+      shown !== null &&
+      agent.lastCopyAt !== null &&
+      ago(agent.lastCopyAt) === shown
+    )
+      return null;
     const text = t(key, {
       when: agent.lastCopyAt === null ? "" : ago(agent.lastCopyAt),
       program: programName(program, t("otherProgram")),

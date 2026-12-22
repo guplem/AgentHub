@@ -4,7 +4,8 @@ import { PairingRequest, pairingRequested, pairingSettled } from "../../../share
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useEvent } from "../../app/events.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Dialog, TextField, useToast } from "../../app/ui/index.ts";
+import { Button, Dialog, useToast } from "../../app/ui/index.ts";
+import { CodeField } from "./CodeField.tsx";
 import { messages } from "./messages.ts";
 
 const Pending = z.array(PairingRequest);
@@ -64,11 +65,17 @@ export function PairingPrompt(): ReactNode {
       setWrong(false);
     }
   }, [requests.length]);
-  if (requests.length === 0) return null;
+  // The dialog opens on its first button, which refuses the device. The person came to type.
+  const field = useRef<HTMLInputElement>(null);
+  const asks = requests.length > 0;
+  useEffect(() => {
+    if (asks) field.current?.focus();
+  }, [asks]);
+  if (!asks) return null;
 
   const allow = (event: { preventDefault: () => void }): void => {
     event.preventDefault();
-    if (code.trim() === "") return;
+    if (code === "") return;
     setBusy(true);
     api
       .post("/api/remote/pairing/allow", { code }, z.undefined())
@@ -113,17 +120,13 @@ export function PairingPrompt(): ReactNode {
       <form id="remote-pairing-allow" className="stack" onSubmit={allow}>
         <p>{t("promptText")}</p>
         {requests.length > 1 && <p className="page__note">{t("promptMany", { count: requests.length })}</p>}
-        <TextField
+        <CodeField
+          ref={field}
           label={t("promptCode")}
-          className="remote-code-field"
           value={code}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={8}
-          {...(wrong ? { error: t("promptWrong") } : {})}
-          onChange={(event) => {
-            setCode(event.target.value.toUpperCase());
+          error={wrong ? t("promptWrong") : undefined}
+          onChange={(typed) => {
+            setCode(typed);
             setWrong(false);
           }}
         />

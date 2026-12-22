@@ -34,7 +34,7 @@ export function PhonePart({ settle }: PartProps): ReactNode {
         <PhoneSteps status={status} />
         {status.address !== null && (
           <div className="setup-address">
-            <AddressBlock address={status.address} qr quiet />
+            <AddressBlock address={status.address} />
           </div>
         )}
         <div className="setup-actions">

@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    "place-fine": "Up to date",
     stillSame: "It does not work yet.",
     stillFull: "There is still not enough space. Delete some files there, or choose another place.",
     looking: "Looking…",
@@ -10,8 +11,6 @@ export const messages = defineMessages({
     healthFix: "See what to do",
     title: "Backups",
     back: "Settings",
-    explain:
-      "A backup keeps a second copy of your agents, with your chats, somewhere else. If this computer breaks, you do not lose them.",
     loadFailed: "The backups could not be loaded.",
     retry: "Try again",
     failed: "That did not work. Try again.",
@@ -22,7 +21,6 @@ export const messages = defineMessages({
     placesHint:
       "Good places: another disk, a USB stick that stays connected, or a folder that another program also keeps online.",
     addPlace: "Add a place",
-    addFirst: "Choose a place",
     pickTitle: "Where should the copy go?",
     "place-ok": "Up to date. Last copy: {when}",
     "place-waiting": "The first copy starts soon",
@@ -100,10 +98,10 @@ export const messages = defineMessages({
 
     restoreTitle: "Restore an agent",
     restoreText: "Get an agent from a backup, on this computer or on a new one.",
-    restoreButton: "Choose a backup",
     seeBackups: "See my backups",
   },
   es: {
+    "place-fine": "Al día",
     stillSame: "Aún no funciona.",
     stillFull: "Sigue sin haber espacio. Borra archivos de ahí o elige otro lugar.",
     looking: "Comprobando…",
@@ -112,8 +110,6 @@ export const messages = defineMessages({
     healthFix: "Ver qué hacer",
     title: "Copias de seguridad",
     back: "Ajustes",
-    explain:
-      "Agent Hub guarda una segunda copia de tus agentes, con tus chats, en otro lugar. Si este ordenador se estropea, no los pierdes.",
     loadFailed: "No se han podido cargar las copias de seguridad.",
     retry: "Volver a intentar",
     failed: "No ha funcionado. Vuelve a intentarlo.",
@@ -124,7 +120,6 @@ export const messages = defineMessages({
     placesHint:
       "Buenos lugares: otro disco, una memoria USB que esté siempre conectada o una carpeta que otro programa también guarde en internet.",
     addPlace: "Añadir un lugar",
-    addFirst: "Elegir un lugar",
     pickTitle: "¿Dónde guardamos la copia?",
     "place-ok": "Al día. Última copia: {when}",
     "place-waiting": "La primera copia empezará enseguida",
@@ -203,10 +198,10 @@ export const messages = defineMessages({
 
     restoreTitle: "Recuperar un agente",
     restoreText: "Trae un agente de vuelta desde una copia, en este ordenador o en uno nuevo.",
-    restoreButton: "Elegir una copia",
     seeBackups: "Ver mis copias de seguridad",
   },
   ca: {
+    "place-fine": "Al dia",
     stillSame: "Encara no funciona.",
     stillFull: "Encara no hi ha prou espai. Esborra fitxers d'allà o tria un altre lloc.",
     looking: "S'està comprovant…",
@@ -215,8 +210,6 @@ export const messages = defineMessages({
     healthFix: "Mira què has de fer",
     title: "Còpies de seguretat",
     back: "Configuració",
-    explain:
-      "Agent Hub desa una segona còpia dels teus agents, amb els teus xats, en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",
     loadFailed: "No s'han pogut carregar les còpies de seguretat.",
     retry: "Torna-ho a provar",
     failed: "No ha funcionat. Torna-ho a provar.",
@@ -227,7 +220,6 @@ export const messages = defineMessages({
     placesHint:
       "Bons llocs: un altre disc, un USB que es quedi connectat o una carpeta que un altre programa també desi a internet.",
     addPlace: "Afegeix un lloc",
-    addFirst: "Tria un lloc",
     pickTitle: "On desem la còpia?",
     "place-ok": "Al dia. Última còpia: {when}",
     "place-waiting": "La primera còpia començarà de seguida",
@@ -307,7 +299,6 @@ export const messages = defineMessages({
 
     restoreTitle: "Recupera un agent",
     restoreText: "Recupera un agent d'una còpia de seguretat, en aquest ordinador o en un de nou.",
-    restoreButton: "Tria una còpia",
     seeBackups: "Mostra les meves còpies de seguretat",
   },
 });

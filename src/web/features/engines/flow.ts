@@ -119,3 +119,12 @@ export const problemKeys = {
   timeout: "problemTimeout",
   failed: "problemFailed",
 } as const satisfies Record<SetupProblem, string>;
+
+// The AIs to show first in the settings, and the ones behind "More options".
+export function listed(
+  list: readonly EngineInfo[],
+  used: EngineName | null,
+): { readonly first: readonly EngineInfo[]; readonly more: readonly EngineInfo[] } {
+  const expert = (info: EngineInfo): boolean => info.name === "pi" && info.name !== used;
+  return { first: list.filter((info) => !expert(info)), more: list.filter(expert) };
+}

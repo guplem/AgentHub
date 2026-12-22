@@ -5,11 +5,12 @@ import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
-import { Button, Card, Icon, Progress, Spinner, useToast } from "../../app/ui/index.ts";
+import { Button, Card, Disclosure, Icon, Progress, Spinner, useToast } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
+import { GitHubConnect } from "./GitHub.tsx";
 import { messages } from "./messages.ts";
 import { PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
-import { chatsOnlyHere, headline, troubleOf, uncopied, type Trouble } from "./state.ts";
+import { chatsOnlyHere, headline, lastShown, troubleOf, uncopied, type Trouble } from "./state.ts";
 import { stateMessages } from "./state-messages.ts";
 import { useAgentStatus } from "./status.ts";
 import { useGitHub } from "./use-github.ts";
@@ -53,7 +54,6 @@ function useTroubleWords(): (trouble: Trouble) => Words {
 function useWords(view: BackupsView): Words {
   const t = useT(stateMessages);
   const { language } = usePreferences();
-  const ago = useAgo();
   const troubleWords = useTroubleWords();
   const trouble = troubleOf(view);
   if (trouble !== null) return troubleWords(trouble);
@@ -62,10 +62,8 @@ function useWords(view: BackupsView): Words {
   const names = namesOf(left, language);
   const title = t(key, { names, count: left.length });
   switch (key) {
-    case "state-safe": {
-      const last = view.lastCopyAt === null ? null : t("lastCopy", { when: ago(view.lastCopyAt) });
-      return { title, text: chatsOnlyHere(view) ? t("text-chats-here") : last };
-    }
+    case "state-safe":
+      return { title, text: chatsOnlyHere(view) ? t("text-chats-here") : null };
     case "state-all-but":
     case "state-all-but-many":
       return { title, text: t("text-all-but", { names }) };
@@ -92,6 +90,7 @@ export function StateLine({
 }): ReactNode {
   const t = useT(stateMessages);
   const { title, text } = useWords(view);
+  const last = lastShown(view, useAgo());
   const all = headline(view);
   const { tone, icon } = tones[all === "state-all-but" || all === "state-all-but-many" ? "part" : view.state];
   const copying = view.state === "copying" ? copyingNow(view) : null;
@@ -105,6 +104,7 @@ export function StateLine({
           {title}
         </p>
         {text !== null && <p className="page__note">{text}</p>}
+        {last !== null && <p className="page__note">{t("lastCopy", { when: last })}</p>}
         {copying !== null && copying.total > 0 && (
           <div className="backups-state__progress">
             <Progress
@@ -210,6 +210,31 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
   );
 }
 
+// The first place: a folder, or GitHub behind one line.
+function FirstPlace({ onChange }: Omit<CardProps, "view">): ReactNode {
+  const t = useT(stateMessages);
+  const tasks = usePlaceTasks(onChange);
+  const github = useGitHub();
+  const online = github.status !== undefined && github.status.state !== "not-ready";
+  return (
+    <div className="stack">
+      <div className="backups-actions">
+        <Button variant="primary" icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
+          {t("firstPlace")}
+        </Button>
+      </div>
+      {tasks.error}
+      <p className="page__note">{t("goodPlaces")}</p>
+      {online && (
+        <Disclosure label={t("orGitHub")} open={github.status.state !== "idle"}>
+          <GitHubConnect login={github} />
+        </Disclosure>
+      )}
+      {tasks.dialogs}
+    </div>
+  );
+}
+
 export function StateCard({ view, onChange }: CardProps): ReactNode {
   const trouble = troubleOf(view);
   const some = ["state-all-but", "state-all-but-many", "state-none-on"].includes(headline(view));
@@ -217,6 +242,7 @@ export function StateCard({ view, onChange }: CardProps): ReactNode {
     <Card>
       <StateLine view={view}>
         {trouble !== null && <Fix onChange={onChange} trouble={trouble} />}
+        {view.state === "no-place" && <FirstPlace onChange={onChange} />}
         {some && <CopyThem view={view} onChange={onChange} />}
       </StateLine>
     </Card>
