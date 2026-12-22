@@ -12,7 +12,16 @@ import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
-import { Button, Card, Icon, Progress, Spinner, Steps } from "../../app/ui/index.ts";
+import {
+  Button,
+  Icon,
+  Meanwhile,
+  Progress,
+  Spinner,
+  StepCard,
+  Steps,
+  StepTitle,
+} from "../../app/ui/index.ts";
 import { agentPath } from "../agents/index.tsx";
 import { useAgo, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
@@ -48,9 +57,7 @@ function Outcome({
   if (status.state === "running")
     return (
       <div className="stack">
-        <h2 className="page__heading" role="status">
-          {t("running", { name })}
-        </h2>
+        <StepTitle>{t("running", { name })}</StepTitle>
         <Progress
           label={t("running", { name })}
           {...(status.total === 0 ? {} : { value: status.done / status.total })}
@@ -58,7 +65,9 @@ function Outcome({
         {status.total > 0 && (
           <p className="page__note">{t("progress", { done: status.done, total: status.total })}</p>
         )}
-        <p className="page__note">{t("runningText")}</p>
+        <p className="page__note" role="status">
+          {t("runningText")}
+        </p>
         {status.canCancel && (
           <div>
             <Button
@@ -71,6 +80,7 @@ function Outcome({
             </Button>
           </div>
         )}
+        <Meanwhile />
       </div>
     );
   const done = status.state === "done";
@@ -81,9 +91,7 @@ function Outcome({
           <Icon name={done ? "check-circle" : "warning"} size={28} />
         </span>
         <div className="backups-state__text">
-          <p className="backups-state__title">
-            {done ? t("doneTitle", { name }) : t("failedTitle", { name })}
-          </p>
+          <StepTitle>{done ? t("doneTitle", { name }) : t("failedTitle", { name })}</StepTitle>
           <p>{status.problem === null ? t("doneText") : t(`problem-${status.problem}`)}</p>
           {!done && <p className="page__note">{status.halfDone ? t("halfDone") : t("unchanged")}</p>}
         </div>
@@ -140,8 +148,11 @@ function Outcome({
 // also moves agents to a new computer.
 export function RestoreAgent({
   onRestored,
+  onBack,
   start: from = null,
 }: {
+  // The way out of the first step, where the page has none of its own.
+  readonly onBack?: () => void;
   // Where the backup is, when the person has chosen it already.
   readonly start?: RestoreSource | null;
   // The setup goes on with the agent instead of opening it.
@@ -205,9 +216,9 @@ export function RestoreAgent({
   if (status === null) return failed ? <LoadFailed onRetry={load} /> : <Spinner />;
   if (status.state !== "idle")
     return (
-      <Card>
+      <StepCard>
         <Outcome status={status} onAgain={again} onRestored={onRestored} />
-      </Card>
+      </StepCard>
     );
   const { source, agent, day } = choices;
   const words = { today: t("today"), yesterday: t("yesterday") };
@@ -247,14 +258,15 @@ export function RestoreAgent({
       {step === "to" && agent !== null && (
         <ToStep agent={agent} when={when} error={error} onStart={(to) => void start(to)} />
       )}
-      {step !== "where" && (
+      {(step !== "where" || onBack !== undefined) && (
         <div>
           <Button
             variant="ghost"
             icon="chevron-left"
             onClick={() => {
               setError(null);
-              setChoices(goBack(choices));
+              if (step === "where") onBack?.();
+              else setChoices(goBack(choices));
             }}
           >
             {t("goBack")}

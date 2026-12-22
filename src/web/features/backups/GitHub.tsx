@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { BackupsView, GitHubStatus } from "../../../shared/backups.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, CopyButton, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, CopyButton, Icon, Spinner, StepTitle } from "../../app/ui/index.ts";
 import { githubMessages } from "./github-messages.ts";
 import { useGitHub, type GitHubLogin } from "./use-github.ts";
 
@@ -24,11 +24,18 @@ function Busy({ text }: { readonly text: string }): ReactNode {
   );
 }
 
+// The title of one step: of the whole screen, or a small one inside another step.
+function Title({ main, children }: { readonly main: boolean; readonly children: string }): ReactNode {
+  return main ? <StepTitle>{children}</StepTitle> : <h3 className="page__heading">{children}</h3>;
+}
+
 // The code in large type, and the way to the page where the person types it.
 function Code({
+  main,
   status,
   onCancel,
 }: {
+  readonly main: boolean;
   readonly status: GitHubStatus;
   readonly onCancel: () => void;
 }): ReactNode {
@@ -36,7 +43,7 @@ function Code({
   const code = status.code ?? "";
   return (
     <div className="stack">
-      <h3 className="page__heading">{t("codeTitle")}</h3>
+      <Title main={main}>{t("codeTitle")}</Title>
       <p>{t("codeText")}</p>
       <p className="backups-code" translate="no">
         {code}
@@ -57,23 +64,50 @@ function Code({
 }
 
 // The way to GitHub, one step at a time, also for a person with no account.
-export function GitHubConnect({ login }: { readonly login: GitHubLogin }): ReactNode {
+export function GitHubConnect({
+  login,
+  title,
+  later,
+}: {
+  readonly login: GitHubLogin;
+  // The title of the screen or the card. Each step with its own title takes its place.
+  readonly title?: string;
+  // One more answer to the first question, such as "Not now".
+  readonly later?: ReactNode;
+}): ReactNode {
   const t = useT(githubMessages);
   const [making, setMaking] = useState(false);
   const { status, connect, cancel } = login;
+  const head = title === undefined ? null : <StepTitle>{title}</StepTitle>;
   if (status === undefined) return <Spinner />;
   switch (status.state) {
     case "not-ready":
-      return <p className="page__note">{t("notReady")}</p>;
+      return (
+        <div className="stack">
+          {head}
+          <p className="page__note">{t("notReady")}</p>
+        </div>
+      );
     case "starting":
-      return <Busy text={t("starting")} />;
+      return (
+        <div className="stack">
+          {head}
+          <Busy text={t("starting")} />
+        </div>
+      );
     case "finishing":
-      return <Busy text={t("finishing")} />;
+      return (
+        <div className="stack">
+          {head}
+          <Busy text={t("finishing")} />
+        </div>
+      );
     case "code":
-      return <Code status={status} onCancel={cancel} />;
+      return <Code main={title !== undefined} status={status} onCancel={cancel} />;
     case "failed":
       return (
         <div className="stack" role="alert">
+          {head}
           <p className="backups-place__bad">{t("failedTitle")}</p>
           <p>{t(`problem-${status.problem ?? "failed"}`)}</p>
           <div className="backups-actions">
@@ -92,7 +126,7 @@ export function GitHubConnect({ login }: { readonly login: GitHubLogin }): React
   if (making)
     return (
       <div className="stack">
-        <h3 className="page__heading">{t("makeTitle")}</h3>
+        <Title main={title !== undefined}>{t("makeTitle")}</Title>
         <p>{t("makeText")}</p>
         <OpenLink to={signUp} label={t("makeOpen")} />
         <div className="backups-actions">
@@ -118,9 +152,10 @@ export function GitHubConnect({ login }: { readonly login: GitHubLogin }): React
     );
   return (
     <div className="stack">
+      {head}
       <p>{t("what")}</p>
       <div className="backups-actions">
-        <Button className="backups-github-start" onClick={connect}>
+        <Button variant="primary" className="backups-github-start" onClick={connect}>
           {t("haveAccount")}
         </Button>
         <Button
@@ -130,6 +165,7 @@ export function GitHubConnect({ login }: { readonly login: GitHubLogin }): React
         >
           {t("noAccount")}
         </Button>
+        {later}
       </div>
     </div>
   );
@@ -152,23 +188,15 @@ export function GitHubOffer({
 }): ReactNode {
   const t = useT(githubMessages);
   if (!offersGitHub(view, login.status)) return null;
-  return (
-    <div className="stack">
-      <h2 className="page__heading">{t("title")}</h2>
-      <GitHubConnect login={login} />
-    </div>
-  );
+  return <GitHubConnect login={login} title={t("title")} />;
 }
 
-// The way to GitHub for the setup. Null while this version has no way to sign in, or once it is
-// connected.
-export function useGitHubSetup(view: BackupsView | undefined): ReactNode {
+// The question about GitHub for the setup, with one more answer, `later`. Null while this version has no
+// way to sign in, or once it is connected.
+export function useGitHubSetup(view: BackupsView | undefined, later: ReactNode): ReactNode {
+  const t = useT(githubMessages);
   const login = useGitHub();
   if (view === undefined || login.status === undefined || login.status.state === "not-ready") return null;
   if (!offersGitHub(view, login.status)) return null;
-  return (
-    <Card>
-      <GitHubOffer view={view} login={login} />
-    </Card>
-  );
+  return <GitHubConnect login={login} title={t("title")} later={later} />;
 }
