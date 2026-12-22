@@ -7,6 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test.afterEach(async ({ page }) => {
   for (const engine of ["claude-code", "codex", "antigravity", "pi"]) await setEngine(page, engine, ready);
+  await page.request.put("/api/engines/default", { data: { engine: null } });
 });
 
 test("install Pi, sign in with a key, check, and use it", async ({ page }) => {

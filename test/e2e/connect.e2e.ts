@@ -81,7 +81,7 @@ test("on a laptop, the code to scan is in sight beside its steps", async ({ page
   await page.goto("/connect");
   const code = page.getByRole("img", { name: "QR code of the address" });
   await expect(code).toBeInViewport({ ratio: 1 });
-  const steps = await page.locator(".remote-steps").boundingBox();
+  const steps = await page.locator(".remote-steps").first().boundingBox();
   const box = await code.boundingBox();
   expect(box?.width).toBe(220);
   expect(box?.x ?? 0).toBeGreaterThan((steps?.x ?? 0) + 200);
