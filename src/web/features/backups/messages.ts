@@ -238,7 +238,7 @@ export const messages = defineMessages({
     restoreTitle: "Recuperar un agente",
     restoreText: "Trae un agente de vuelta desde una copia, en este ordenador o en uno nuevo.",
     restoreButton: "Elegir una copia",
-    seeBackups: "Ver mis copias",
+    seeBackups: "Ver copias de seguridad",
   },
   ca: {
     healthText: "Els últims canvis dels teus agents no tenen una segona còpia.",
@@ -359,6 +359,6 @@ export const messages = defineMessages({
     restoreTitle: "Recupera un agent",
     restoreText: "Recupera un agent d'una còpia de seguretat, en aquest ordinador o en un de nou.",
     restoreButton: "Tria una còpia",
-    seeBackups: "Mostra les meves còpies",
+    seeBackups: "Obre les còpies de seguretat",
   },
 });

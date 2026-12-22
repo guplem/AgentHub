@@ -299,7 +299,7 @@ export const messages = defineMessages({
     check: "Comprova",
     checking: "S'està comprovant…",
     works: "{name} funciona",
-    useIt: "Fes servir aquesta IA",
+    useIt: "Tria-la per als meus agents",
     using: "Els teus agents fan servir {name}.",
     details: "El que ha dit el programa",
     loadFailed: "Les opcions d'IA no s'han carregat. Revisa la connexió i torna-ho a provar.",

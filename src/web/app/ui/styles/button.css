@@ -103,3 +103,10 @@ a.ui-button {
 .ui-button__text {
   min-width: 0;
 }
+
+/* The narrowest phones: the words need the room more than the edges do. */
+@media (max-width: 379px) {
+  .ui-button--md:not(.ui-button--icon-only) {
+    padding-inline: var(--space-4);
+  }
+}

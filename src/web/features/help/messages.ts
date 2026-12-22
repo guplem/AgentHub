@@ -164,7 +164,7 @@ export const messages = defineMessages({
       "El mejor lugar es una carpeta de Google Drive, OneDrive o Dropbox. Tus agentes pueden vivir ahí: el programa los guarda en internet y Agent Hub guarda sus copias diarias en este ordenador.",
     backups4:
       "Otro disco también es buena idea: Agent Hub copia ahí tus agentes. Una copia en el mismo disco ayuda si borras algo por error, pero no si el disco se estropea.",
-    backupsLink: "Ver mis copias",
+    backupsLink: "Ver copias de seguridad",
     restoreLink: "Recuperar un agente",
 
     red1: "No te preocupes. Tus agentes y sus archivos siguen ahí. El rojo quiere decir que algo necesita tu atención.",
@@ -261,7 +261,7 @@ export const messages = defineMessages({
       "El millor lloc és una carpeta de Google Drive, OneDrive o Dropbox. Els teus agents hi poden viure: el programa els desa a internet i Agent Hub en desa les còpies diàries en aquest ordinador.",
     backups4:
       "Un altre disc també és bona idea: Agent Hub hi copia els teus agents. Una còpia al mateix disc ajuda si esborres alguna cosa per error, però no si el disc s'espatlla.",
-    backupsLink: "Mostra les meves còpies",
+    backupsLink: "Obre les còpies de seguretat",
     restoreLink: "Recupera un agent",
 
     red1: "No pateixis. Els teus agents i els seus fitxers continuen allà. El vermell vol dir que hi ha una cosa que necessita la teva atenció.",

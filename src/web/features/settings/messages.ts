@@ -39,7 +39,7 @@ export const messages = defineMessages({
     deviceNote: "Estas opciones solo cambian este dispositivo.",
   },
   ca: {
-    openOnDevice: "Connecta un dispositiu",
+    openOnDevice: "Connecta un altre dispositiu",
     devices: "Altres dispositius i notificacions",
     devicesText: "Mòbils i ordinadors que poden obrir Agent Hub des d'altres llocs.",
     nav: "Configuració",
