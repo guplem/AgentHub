@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import type { Chat, ChatBlock, ChatSummary, ChatTurn } from "../../../../../src/shared/chats.ts";
-import { keepDraft, readDraft, type DraftStorage } from "../../../../../src/web/features/chats/drafts.ts";
+import {
+  addToDraft,
+  keepDraft,
+  readDraft,
+  type DraftStorage,
+} from "../../../../../src/web/features/chats/drafts.ts";
 import {
   heard,
   loaded,
@@ -146,4 +151,23 @@ test("a draft survives a reload, and an empty one leaves nothing", () => {
   expect(readDraft("chat-2", storage)).toEqual({ text: "", files: [] });
   keepDraft("chat-1", { text: "", files: [] }, storage);
   expect(data.size).toBe(0);
+});
+
+test("a prepared text goes after what the person wrote and did not send", () => {
+  const kept = new Map<string, string>();
+  const storage: DraftStorage = {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => void kept.set(key, value),
+    removeItem: (key) => void kept.delete(key),
+  };
+  addToDraft("new-a", "Plan my week", storage);
+  expect(readDraft("new-a", storage).text).toBe("Plan my week");
+  addToDraft("new-a", "Plan my week", storage);
+  expect(readDraft("new-a", storage).text).toBe("Plan my week");
+  keepDraft("new-a", { text: "Half a thought", files: ["attachments/a.png"] }, storage);
+  addToDraft("new-a", "Plan my week", storage);
+  expect(readDraft("new-a", storage)).toEqual({
+    text: "Half a thought\n\nPlan my week",
+    files: ["attachments/a.png"],
+  });
 });

@@ -72,7 +72,12 @@ try {
   await waitForDemo();
   const out = resolve(values.out);
   mkdirSync(out, { recursive: true });
-  browser = await chromium.launch(existsSync(preinstalled) ? { executablePath: preinstalled } : {});
+  browser = await chromium.launch({
+    // A sandboxed frame in a process of its own, such as an agent's panel, shows at half its width
+    // when the scale is emulated.
+    args: ["--disable-features=IsolateSandboxedIframes"],
+    ...(existsSync(preinstalled) ? { executablePath: preinstalled } : {}),
+  });
   for (const shot of shots) {
     const screen = byName.get(shot.screen);
     if (screen === undefined) continue;

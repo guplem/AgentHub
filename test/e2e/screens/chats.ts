@@ -3,6 +3,8 @@ import type { Screen } from "../screen.ts";
 
 const openClassHelper = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: /^(New messages )?Class helper/ }).click();
+  // This agent opens on its panel.
+  await page.getByRole("tab", { name: "Chat" }).click();
   await page.getByRole("link", { name: /^A Roman adventure/ }).waitFor();
 };
 const openChat = async (page: Page, name: RegExp): Promise<void> => {

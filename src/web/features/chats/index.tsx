@@ -6,7 +6,7 @@ import { text } from "../../app/i18n/index.ts";
 import { ChatList, ChatSide } from "./ChatList.tsx";
 import "./styles/index.css";
 import { useChatList, useOutboxConnection } from "./data.ts";
-import { keepDraft, newChatDraft } from "./drafts.ts";
+import { addToDraft, keepDraft, newChatDraft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { chatPath, chatTabId, readChatRoute } from "./paths.ts";
 import { ChatRoom, NewRoom } from "./Room.tsx";
@@ -36,6 +36,13 @@ function useBadges(): Readonly<Record<string, AgentBadge>> {
   useOutboxConnection();
   const { chats } = useChatList();
   return useMemo(() => (chats === undefined ? noBadges : badgesOf(chats)), [chats]);
+}
+
+// Prepares a new chat of an agent with a text that the person has not sent, such as one that the
+// agent's panel offers. Gives the address to open. A text that the person left there stays.
+export function prepareChat(agentId: string, text: string): string {
+  addToDraft(newChatDraft(agentId), text);
+  return chatPath(agentId, "new");
 }
 
 // A new agent opens a new chat with a message that asks the agent to finish itself. The person may
