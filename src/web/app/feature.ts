@@ -96,6 +96,7 @@ interface AgentOnlyFeature {
   readonly paths?: undefined;
   readonly Page?: undefined;
   readonly focus?: undefined;
+  readonly ownHeader?: undefined;
   readonly Gate?: undefined;
   readonly Overlay?: undefined;
   readonly nav?: undefined;
@@ -113,6 +114,8 @@ interface PageFeature {
   readonly Gate?: ComponentType<{ readonly children: ReactNode }>;
   // The page fills the screen with no menu, such as the first-run setup.
   readonly focus?: boolean;
+  // True where the page has its own header, which stands in for the logo on a phone.
+  readonly ownHeader?: (rest: string) => boolean;
   // Always shown above the page, such as a prompt that any page may need.
   readonly Overlay?: ComponentType;
   // A hook that gives what is broken in this feature. It runs once for the whole app.

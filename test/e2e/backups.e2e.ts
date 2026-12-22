@@ -5,7 +5,7 @@ const path = "/settings/backups";
 // First, while Invoices has never been copied.
 test("Back goes one step in a restore, and the steps name the agent and the copy", async ({ page }) => {
   await page.goto(path);
-  await page.getByRole("link", { name: "Choose a backup" }).click();
+  await page.locator('[data-area="restore"]').click();
   await page.getByRole("button", { name: "Backup disk" }).click();
   await expect(page.getByText("Invoices has no copy here. Its copies are turned off.")).toBeVisible();
   await page.getByRole("button", { name: "Home recipes" }).click();
@@ -45,9 +45,9 @@ test("the person switches one agent on and off", async ({ page }) => {
   const invoices = page.getByRole("switch", { name: "Invoices" });
   await invoices.click();
   await expect(invoices).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("listitem").filter({ hasText: "Invoices" })).toContainText(
-    "Last copy: just now",
-  );
+  // The top card tells the time once, and the line of the agent then has nothing more to say.
+  await expect(page.getByText("All your agents are safe")).toBeVisible();
+  await expect(page.getByText("Last copy: just now")).toHaveCount(1);
   await invoices.click();
   await expect(invoices).toHaveAttribute("aria-checked", "false");
   await page.reload();
@@ -157,6 +157,7 @@ test("the person connects GitHub with a code, sees the agents there, and takes i
   };
   await answer("waiting");
   await page.goto(path);
+  await page.getByText("Do you want a copy on GitHub?").click();
   await page.getByRole("button", { name: "I do not have one" }).click();
   await expect(page.getByRole("link", { name: "Open GitHub to make an account" })).toHaveAttribute(
     "href",
@@ -183,4 +184,20 @@ test("the person connects GitHub with a code, sees the agents there, and takes i
   await expect(place).toHaveCount(0);
   await expect(page.getByText("Do you want a copy on GitHub?")).toBeVisible();
   await answer("waiting");
+});
+
+test("with no place yet, one card asks for it, and an old backup stays in reach", async ({ page }) => {
+  await page.goto(path);
+  await page.request.post("/api/backups/demo", { data: { scene: "empty" } });
+  try {
+    await expect(page.getByText("Your agents have no backup yet")).toBeVisible();
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.locator('[data-area="restore"]')).toBeVisible();
+    await page.getByText("Or keep the copy on GitHub").click();
+    await expect(page.getByRole("button", { name: "I have a GitHub account" })).toBeVisible();
+    await page.getByRole("button", { name: "Choose a place" }).click();
+    await expect(page.getByRole("dialog").getByText("Where should the copy go?")).toBeVisible();
+  } finally {
+    await page.request.post("/api/backups/demo", { data: { scene: "real" } });
+  }
 });

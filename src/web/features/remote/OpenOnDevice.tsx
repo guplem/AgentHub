@@ -46,7 +46,7 @@ function AddressActions({
     navigator.share({ title: "Agent Hub", url: address }).catch(() => undefined);
   };
   return (
-    <div className="remote-actions">
+    <div className="actions remote-actions">
       <Button size={size} icon="copy" onClick={copy}>
         {t("copy")}
       </Button>

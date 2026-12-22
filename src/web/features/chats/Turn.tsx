@@ -28,7 +28,12 @@ export function FileChip({ agent, path }: { readonly agent: Agent; readonly path
   const { pathname } = useRouter();
   const name = fileName(path);
   return (
-    <Link to={filePath(agent, path)} from={pathname} className="chats-file" aria-label={t("made", { name })}>
+    <Link
+      to={filePath(agent, path)}
+      from={pathname}
+      className="chats-file press"
+      aria-label={t("made", { name })}
+    >
       {fileTypeOf(name) === "image" ? (
         <img className="chats-file__picture" src={fileUrl(agent.id, path)} alt="" loading="lazy" />
       ) : (

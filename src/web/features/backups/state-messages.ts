@@ -116,7 +116,7 @@ export const stateMessages = defineMessages({
     "text-elsewhere": "Otro programa u otra web ya guarda una copia de ellos.",
     "text-chats-here":
       "Algunos de tus chats solo están en este ordenador. Para copiarlos también, añade un lugar en otro disco o en internet.",
-    "copy-one": "Copiar también {names}",
+    "copy-one": "Copiar {names}",
     "copy-many": "Copiarlos también",
     "copy-all": "Copiarlos todos",
     "problem-full": "No queda espacio en {name}",

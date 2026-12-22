@@ -38,7 +38,7 @@ export function InstallHelp(): ReactNode {
     <div className="stack">
       <p className="page__note">{t("installText")}</p>
       {prompt !== null && (
-        <div className="remote-actions">
+        <div className="actions remote-actions">
           <Button
             variant="primary"
             icon="plus"

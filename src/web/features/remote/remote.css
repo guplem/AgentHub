@@ -108,12 +108,6 @@
   font-size: var(--text-sm);
 }
 
-.remote-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
 .remote-address {
   font-size: var(--text-xl);
   font-weight: 800;
@@ -213,6 +207,7 @@
 .remote-code-field__boxes {
   position: relative;
   display: flex;
+  width: fit-content;
   gap: var(--space-2);
 }
 
@@ -230,8 +225,9 @@
   font-size: 1rem;
 }
 
-.remote-code-field__input:focus {
+.remote-code-field .remote-code-field__input:focus {
   outline: none;
+  box-shadow: none;
 }
 
 .remote-code-field__input::selection {

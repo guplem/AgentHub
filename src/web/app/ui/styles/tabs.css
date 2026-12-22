@@ -24,12 +24,7 @@
   cursor: pointer;
 }
 
-.ui-tabs__tab:hover {
-  background: var(--surface-sunken);
-}
-
-.ui-tabs__tab--active,
-.ui-tabs__tab--active:hover {
+.ui-tabs__tab--active {
   background: var(--ui-tab-bg);
   color: var(--ui-tab-ink);
   font-weight: 700;

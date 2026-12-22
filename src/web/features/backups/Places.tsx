@@ -118,7 +118,7 @@ export function BackupPlaces({
       {tasks.error}
       {more && (
         <>
-          <div>
+          <div className="actions">
             <Button icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
               {t("addPlace")}
             </Button>

@@ -103,22 +103,22 @@ export const safeMessages = defineMessages({
     diskText:
       "Tus agentes se quedan en este ordenador. Agent Hub copia ahí cada cambio y guarda también copias diarias.",
     keepCopies: "Guardar copias aquí",
-    liveThere: "Guardar ahí los agentes nuevos",
+    liveThere: "Guardar ahí los nuevos",
 
     onlyTitle: "Un disco solo no los protege",
     onlyText:
       "Será la única copia, si no tienes otro lugar de copia. Si «{name}» se estropea o se pierde, pierdes los agentes que viven ahí.",
     onlyCopiesInstead: "Mejor guardar ahí solo copias",
-    onlyAnyway: "Guardar ahí los agentes nuevos de todos modos",
+    onlyAnyway: "Guardarlos ahí igualmente",
 
     sameTitle: "Esta carpeta está en el mismo disco",
     sameText:
       "Una copia aquí te ayuda si borras algo por error. Si el disco se estropea, la copia se pierde con él.",
     chooseOther: "Elegir otro lugar",
-    sameAnyway: "Guardar copias aquí de todos modos",
+    sameAnyway: "Copiar aquí igualmente",
 
     onlineTitleNew: "¿Guardar los agentes nuevos en «{name}»?",
-    keepHereNew: "Guardar aquí los agentes nuevos",
+    keepHereNew: "Guardar aquí los nuevos",
     chatsOnTheWay: "Algunos chats aún están llegando. Aparecerán solos.",
     foundOne: "Aquí ya hay un agente",
     foundMany: "Aquí ya hay {count} agentes",

@@ -25,7 +25,7 @@ export function Choice({ label, items, value, onChange, className }: ChoiceProps
       <legend className="ui-choice__legend">{label}</legend>
       <div className="ui-choice__items">
         {items.map((item) => (
-          <label key={item.id} className="ui-choice__item">
+          <label key={item.id} className="ui-choice__item press">
             <input
               type="radio"
               className="ui-choice__input"

@@ -27,10 +27,6 @@
   cursor: pointer;
 }
 
-.chats-skills__item:hover {
-  background: var(--surface-soft);
-}
-
 .chats-composer__box {
   display: flex;
   flex-direction: column;

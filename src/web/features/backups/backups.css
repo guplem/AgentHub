@@ -104,7 +104,7 @@
 
 .backups-agent {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
 }
 
@@ -164,12 +164,6 @@
   gap: var(--space-3);
 }
 
-.backups-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
 /* The code to type on GitHub: large, so it reads well from another screen. */
 .backups-code {
   padding: var(--space-4);
@@ -219,6 +213,20 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* A narrow phone leaves little room beside the picture. The words stay on one line: the button may
+   reach below the bin, which stands at the top. */
+.backups-place__text .ui-button--sm {
+  max-width: none;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+
+@media (max-width: 379px) {
+  .backups-place__text .ui-button--sm svg {
+    display: none;
+  }
 }
 
 /* The buttons of the state card. */

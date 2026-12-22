@@ -151,7 +151,7 @@ function CopyThem({ view, onChange }: CardProps): ReactNode {
     setBusy(false);
   };
   return (
-    <div className="backups-actions">
+    <div className="actions backups-actions">
       <Button size="sm" icon="shield" busy={busy} onClick={() => void copy()}>
         {headline(view) === "state-none-on"
           ? t("copy-all")
@@ -171,7 +171,7 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
   const github = useGitHub();
   if (trouble.kind === "agent")
     return trouble.agent.problem === "inside-place" ? null : (
-      <div className="backups-actions">
+      <div className="actions backups-actions">
         <Link to="/settings/backups/restore" className="ui-button ui-button--primary ui-button--sm">
           <Icon name="history" size={18} />
           <span className="ui-button__text">{t("restore", { name: trouble.agent.name })}</span>
@@ -183,7 +183,7 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
   const folder = place === null || place.kind === "folder";
   return (
     <div className="stack">
-      <div className="backups-actions">
+      <div className="actions backups-actions">
         {place !== null && (
           <PlaceFix key={place.id} place={place} onChange={onChange} onSignIn={github.connect} />
         )}
@@ -218,7 +218,7 @@ function FirstPlace({ onChange }: Omit<CardProps, "view">): ReactNode {
   const online = github.status !== undefined && github.status.state !== "not-ready";
   return (
     <div className="stack">
-      <div className="backups-actions">
+      <div className="actions backups-actions">
         <Button variant="primary" icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
           {t("firstPlace")}
         </Button>

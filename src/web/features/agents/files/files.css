@@ -37,10 +37,6 @@
   text-decoration: none;
 }
 
-.agent-files__row:hover {
-  background: var(--surface-soft);
-}
-
 .agent-files__icon {
   display: inline-flex;
   flex: none;

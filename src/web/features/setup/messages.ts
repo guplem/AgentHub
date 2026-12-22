@@ -233,7 +233,7 @@ export const messages = defineMessages({
     readyTitle: "Ja ho tens tot a punt",
     readyText: "Saluda {name}. Escriu-li com escriuries a una persona.",
     readyTextNone: "El pas següent és el teu primer agent.",
-    readyChat: "Comença el meu primer xat",
+    readyChat: "Comença el primer xat",
     readyCreate: "Crea el meu primer agent",
     readyAgents: "Mostra els meus agents",
     readyLater: "Has deixat per a més tard: {parts}. Ho trobaràs a Configuració.",

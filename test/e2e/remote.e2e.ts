@@ -24,10 +24,13 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await computer.goto("/");
     const prompt = computer.getByRole("dialog", { name: "A new device wants to connect" });
     await expect(prompt).toBeVisible();
-    await prompt.getByLabel("Code").fill("ZZZZ");
+    // The person came to type, so the field has the focus, and not the button that refuses.
+    await expect(prompt.getByLabel("Code")).toBeFocused();
+    await computer.keyboard.type("zz zz");
+    await expect(prompt.getByLabel("Code")).toHaveValue("ZZZZ");
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
     await expect(prompt.getByText("This code does not match")).toBeVisible();
-    await prompt.getByLabel("Code").fill(code.toLowerCase());
+    await prompt.getByLabel("Code").fill(` ${code.toLowerCase()} `);
     await prompt.getByRole("button", { name: "Allow", exact: true }).click();
 
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
