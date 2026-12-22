@@ -75,7 +75,7 @@ export function createFakeSetup(name: EngineName, options: FakeSetupOptions): Fa
     }
     if (state.installFails === true) {
       state = { ...state, installFails: false };
-      throw new SetupError("network", "Could not reach the download server.");
+      throw new SetupError("network", "curl: (6) Could not resolve host: downloads.example.com");
     }
     progress({ phase: "installing", percent: null });
     await abortable(signal, step * 10);

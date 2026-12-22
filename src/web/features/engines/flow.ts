@@ -1,6 +1,6 @@
 // What the engine screens show for an engine's state. Pure, so tests reach it.
 import type { EngineName } from "../../../shared/engine-port.ts";
-import type { EngineInfo, InstallState, SetupProblem } from "../../../shared/engine-setup.ts";
+import type { EngineInfo, InstallState, LoginOption, SetupProblem } from "../../../shared/engine-setup.ts";
 
 // The part of the setup that an engine needs next.
 export type SetupPart = "unavailable" | "install" | "login" | "check";
@@ -50,8 +50,42 @@ export const optionKeys: Readonly<
     subscription: { name: "claudeSubscription", note: "claudeSubscriptionNote" },
     console: { name: "claudeConsole", note: "claudeConsoleNote" },
   },
+  pi: {
+    openrouter: { name: "openRouter", note: "openRouterNote" },
+    "openrouter:api_key": { name: "openRouter", note: "openRouterNote" },
+  },
 };
-type OptionKey = "claudeSubscription" | "claudeSubscriptionNote" | "claudeConsole" | "claudeConsoleNote";
+type OptionKey =
+  | "claudeSubscription"
+  | "claudeSubscriptionNote"
+  | "claudeConsole"
+  | "claudeConsoleNote"
+  | "openRouter"
+  | "openRouterNote";
+
+// The login choices to show first, and the ones behind "More ways to sign in". The first ones are for
+// the account that most people have. With none of them, every choice shows.
+export function loginChoices(
+  engine: EngineName,
+  options: readonly LoginOption[],
+): { readonly first: readonly LoginOption[]; readonly more: readonly LoginOption[] } {
+  const usual = engine === "claude-code" ? /^subscription$/ : engine === "pi" ? /^openrouter\b/ : /^/;
+  const first = options.filter((option) => usual.test(option.id));
+  return first.length === 0
+    ? { first: options, more: [] }
+    : { first, more: options.filter((option) => !usual.test(option.id)) };
+}
+
+// The program's own words, or null when they only repeat what the page says.
+export function extraDetail(said: string, detail: string | undefined): string | null {
+  const plain = (text: string): string =>
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const words = plain(detail ?? "");
+  return words === "" || plain(said).includes(words) ? null : (detail ?? "").trim();
+}
 
 export const problemKeys = {
   "not-installed": "problemNotInstalled",

@@ -22,11 +22,6 @@
   text-align: left;
 }
 
-.engine-card--selected {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
-}
-
 .engine-card:disabled {
   opacity: 0.6;
   cursor: default;
@@ -203,4 +198,19 @@
 
 .engine-needs dd {
   margin: 0;
+}
+
+/* A quiet button starts where the text starts. */
+.engine-back.ui-button {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.engine-problem .ui-disclosure__line {
+  color: inherit;
+}
+
+.engine-problem__detail {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }

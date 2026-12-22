@@ -51,3 +51,22 @@ test("a failed install says what happened, and the retry works", async ({ page }
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
 });
+
+test("a picked AI shows only its own steps, and the way back shows the list", async ({ page }) => {
+  await page.goto("/settings/engines");
+  await pickEngine(page, "claude-code");
+  await expect(page.locator(".engine-card")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check" })).toBeInViewport();
+  await page.getByRole("button", { name: "Choose another AI" }).click();
+  await expect(page.locator(".engine-card")).toHaveCount(4);
+});
+
+test("the usual account comes first, and the other ways wait behind one line", async ({ page }) => {
+  await setEngine(page, "claude-code", { installed: true, loggedIn: false });
+  await page.goto("/settings/engines");
+  await pickEngine(page, "claude-code");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator(".engine-option:visible")).toHaveCount(1);
+  await page.getByText("More ways to sign in").click();
+  await expect(page.getByRole("button", { name: "I pay Anthropic by use" })).toBeVisible();
+});
