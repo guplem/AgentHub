@@ -180,7 +180,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 44px;
+  min-height: var(--target);
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;

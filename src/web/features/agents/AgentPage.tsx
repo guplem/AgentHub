@@ -48,7 +48,7 @@ function Header({
         {settings ? t("backToAgent") : t("back")}
       </Link>
       <div className="agent-page__who">
-        <AgentAvatar color={agent.color} icon={agent.icon} size={64} />
+        <AgentAvatar color={agent.color} icon={agent.icon} />
         <div className="agent-page__names">
           <h1 className="agent-page__name">{agent.name}</h1>
           <p className="agent-page__folder">{t("folderLabel", { name: folderName })}</p>

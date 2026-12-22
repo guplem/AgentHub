@@ -12,7 +12,7 @@
 .ui-field__control {
   box-sizing: border-box;
   width: 100%;
-  height: var(--control-height);
+  min-height: var(--control-height);
   padding: 0 var(--space-4);
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius);
@@ -23,7 +23,6 @@
 }
 
 .ui-field__control--multiline {
-  height: auto;
   min-height: 112px;
   padding: var(--space-3) var(--space-4);
   line-height: 1.5;

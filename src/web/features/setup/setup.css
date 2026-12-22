@@ -111,7 +111,7 @@
   flex-direction: column;
   align-items: center;
   max-width: 100%;
-  font-size: clamp(10.5px, 3vw, var(--text-xs));
+  font-size: clamp(0.65625rem, 3vw, var(--text-xs));
   line-height: 1.25;
 }
 

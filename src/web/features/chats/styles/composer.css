@@ -17,7 +17,7 @@
 
 .chats-skills__item {
   flex: none;
-  min-height: 44px;
+  min-height: var(--target);
   padding: 0 var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
@@ -56,10 +56,11 @@
   flex: 1;
   min-width: 0;
   max-height: min(200px, 30dvh);
-  padding: 12px var(--space-1);
+  padding: calc((var(--control-height) - 1.5em) / 2) var(--space-1);
   border: 0;
   background: transparent;
-  line-height: 24px;
+  font-size: var(--text-read);
+  line-height: 1.5;
   resize: none;
 }
 
@@ -93,7 +94,7 @@
 }
 
 .chats-composer__file:has(.ui-spinner) {
-  min-height: 40px;
+  min-height: min(40px, var(--target));
   padding-right: var(--space-3);
 }
 
@@ -108,8 +109,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: min(40px, var(--target));
+  aspect-ratio: 1;
   border: 0;
   border-radius: 50%;
   background: none;

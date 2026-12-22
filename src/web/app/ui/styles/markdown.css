@@ -28,18 +28,18 @@
 }
 
 .ui-md__h1 {
-  font-size: var(--text-xl);
+  font-size: 1.375em;
 }
 
 .ui-md__h2 {
-  font-size: var(--text-lg);
+  font-size: 1.125em;
 }
 
 .ui-md__h3,
 .ui-md__h4,
 .ui-md__h5,
 .ui-md__h6 {
-  font-size: var(--text-base);
+  font-size: 1em;
 }
 
 .ui-md__h5,

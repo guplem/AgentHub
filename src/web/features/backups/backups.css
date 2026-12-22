@@ -10,8 +10,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: calc(var(--target) + 12px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--surface-sunken);
   color: var(--muted);
@@ -72,8 +72,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--target);
+  aspect-ratio: 1;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
@@ -175,7 +175,7 @@
   padding: var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--surface-sunken);
-  font-size: clamp(30px, 10vw, 44px);
+  font-size: clamp(1.875rem, 10vw, 2.75rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-align: center;

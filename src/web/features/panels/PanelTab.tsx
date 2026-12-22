@@ -4,6 +4,7 @@ import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { useRouter } from "../../app/router.tsx";
+import { useScale } from "../../app/scale.ts";
 import { Button, Card, EmptyState, Spinner } from "../../app/ui/index.ts";
 import { prepareChat } from "../chats/index.tsx";
 import { preparedText, readPanelMessage, tappedInPanel } from "./logic.ts";
@@ -37,7 +38,7 @@ export function PanelTab({ agent }: AgentViewProps): ReactNode {
   const t = useT(messages);
   const { theme } = usePreferences();
   const { navigate } = useRouter();
-  const { frame, before, loaded, problem, reload } = usePanel(agent, theme);
+  const { frame, before, loaded, problem, reload } = usePanel(agent, theme, useScale());
   const shown = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   // The panel whose code failed, and what it said.

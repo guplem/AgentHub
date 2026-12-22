@@ -1,7 +1,7 @@
 .ui-card {
   display: block;
   box-sizing: border-box;
-  padding: var(--space-5);
+  padding: var(--card-pad);
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);

@@ -15,7 +15,7 @@
   display: flex;
   flex: none;
   box-sizing: content-box;
-  min-height: 44px;
+  min-height: var(--target);
   align-items: center;
   gap: var(--space-1);
   padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-3) var(--space-2);
@@ -86,6 +86,7 @@
   flex-direction: column;
   gap: var(--space-5);
   padding: var(--space-4);
+  font-size: var(--text-read);
 }
 
 .chats-scroll__end {
@@ -114,10 +115,41 @@
   font-size: var(--text-xl);
 }
 
+/* On a wide screen the page is as tall as the window, and each part passes on what is left of it, so
+   the box to write is always in sight, whatever stands above the conversation. */
 @media (min-width: 900px) {
+  .shell__main:has(.chats-room) {
+    display: flex;
+    flex-direction: column;
+    height: max(100dvh, 25rem);
+  }
+
+  .shell__main:has(.chats-room) .agent-page {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .shell__main:has(.chats-room) .agent-page__side {
+    max-height: 100%;
+  }
+
+  .shell__main:has(.chats-room) .agent-page__main {
+    height: 100%;
+  }
+
+  .shell__main:has(.chats-room) .agent-page__panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
   .chats-room {
     position: static;
-    height: max(440px, calc(100dvh - 124px));
+    flex: 1;
+    height: auto;
+    min-height: 0;
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--shadow);
@@ -127,10 +159,6 @@
   /* The shell says that the computer is out of reach, above the conversation. */
   .chats-offline {
     display: none;
-  }
-
-  .shell__main:has(.shell__unreachable) .chats-room {
-    height: max(440px, calc(100dvh - 232px));
   }
 
   .chats-header {

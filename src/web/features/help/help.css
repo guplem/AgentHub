@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 64px;
+  min-height: var(--row-height-lg);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
   background: var(--surface);
@@ -33,8 +33,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: calc(var(--row-height-lg) - 20px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-soft-ink);
@@ -42,7 +42,7 @@
 
 .help-page {
   max-width: 640px;
-  font-size: 1.06rem;
+  font-size: calc(var(--text-base) * 1.06);
 }
 
 .help-steps {

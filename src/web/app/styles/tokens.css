@@ -43,7 +43,14 @@
   --agent-yellow-ink: #7a5a00;
   --agent-red-bg: #fbdcdc;
   --agent-red-ink: #a12a2a;
+}
 
+/*
+ * The sizes. Large to touch: a phone and a tablet. The first-run setup keeps them on a computer too,
+ * so it sets them again on itself.
+ */
+:root,
+.shell--focus {
   --radius-lg: 26px;
   --radius: 20px;
   --radius-sm: 14px;
@@ -57,17 +64,78 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --text-xs: 12px;
-  --text-sm: 13.5px;
-  --text-base: 16px;
-  --text-lg: 18px;
-  --text-xl: 22px;
-  --text-title: 28px;
+  /* Text is in rem, so that it follows the text size that the person chose in the browser. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.84375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-title: 1.75rem;
+  /* The text of a chat. */
+  --text-read: 1rem;
+
   --control-height: 48px;
   --control-height-sm: 38px;
+  /* The least height of anything to press that is no button: a tab, a choice, a link alone. */
+  --target: 44px;
+  --nav-row: 48px;
+  --row-height: 60px;
+  --row-height-lg: 64px;
+  --file-height: 52px;
+  --switch-width: 56px;
+  --switch-height: 28px;
 
   --nav-width: 248px;
+  --side-width: 250px;
+  --side-picture: 64px;
   --content-width: 1080px;
+  --page-pad: 32px;
+  --card-pad: 20px;
+
+  --tile-height: 136px;
+  --tile-picture: 44px;
+  --tile-pad: 14px;
+  --tile-gap: 10px;
+}
+
+/* Compact, on a computer with a mouse. `scale.ts` asks the same question for the panels. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  :root {
+    --radius-lg: 16px;
+    --radius: 12px;
+    --radius-sm: 10px;
+
+    --space-4: 14px;
+    --space-5: 16px;
+    --space-6: 20px;
+    --space-8: 28px;
+
+    --text-base: 0.9375rem;
+    --text-lg: 1rem;
+    --text-xl: 1.125rem;
+    --text-title: 1.375rem;
+
+    --control-height: 36px;
+    --control-height-sm: 32px;
+    --target: 36px;
+    --nav-row: 40px;
+    --row-height: 48px;
+    --row-height-lg: 52px;
+    --file-height: 40px;
+    --switch-width: 40px;
+    --switch-height: 22px;
+
+    --nav-width: 208px;
+    --side-width: 232px;
+    --side-picture: 40px;
+    --page-pad: 20px;
+    --card-pad: 16px;
+
+    --tile-height: 112px;
+    --tile-picture: 36px;
+    --tile-pad: 12px;
+    --tile-gap: 6px;
+  }
 }
 
 :root[data-theme="dark"] {

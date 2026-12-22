@@ -84,6 +84,7 @@ export const feature: ServerFeature = {
           const { token } = tokens.open({
             agentId: agent.id,
             theme: body.theme,
+            scale: body.scale,
             reads: panelReads(),
             revoked: services.revokedOf(request),
           });

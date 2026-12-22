@@ -28,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 60px;
+  min-height: var(--row-height);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
   background: var(--surface);
@@ -46,8 +46,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: calc(var(--row-height) - 20px);
+  aspect-ratio: 1;
   border-radius: 50%;
   background: var(--surface-sunken);
   color: var(--agent-ink, var(--accent));
@@ -87,7 +87,7 @@
 .agent-files__crumbs [aria-current] {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: min(40px, var(--target));
 }
 
 .agent-files__crumbs a {
