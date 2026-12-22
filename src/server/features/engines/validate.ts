@@ -14,8 +14,6 @@ export interface ValidateOptions {
 
 export const validatePrompt = "Reply with the single word: ready";
 
-const usageLimit = /usage limit|rate limit|quota|out of credits|credit balance/i;
-
 function failed(problem: SetupProblem, detail = ""): ValidateResult {
   return { ok: false, problem, detail };
 }
@@ -53,7 +51,7 @@ export async function validateEngine(
       if (event.kind === "turn_failed") {
         if (controller.signal.aborted) return failed("timeout");
         if (event.loginExpired === true) return failed("login", event.reason);
-        if (usageLimit.test(event.reason)) return failed("usage-limit", event.reason);
+        if (event.limit !== undefined) return failed("usage-limit", event.reason);
         return failed("failed", event.reason);
       }
     }

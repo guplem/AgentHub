@@ -10,7 +10,15 @@ import { pushTurn, type PushTurn } from "../push-turn.ts";
 import { short, type FolderView } from "../words.ts";
 import { answerRequest } from "./approvals.ts";
 import { answerTimeoutMs, openAppServer } from "./client.ts";
-import { answerText, asyncQuestions, failureOf, itemCompleted, itemStarted, loginFailed } from "./map.ts";
+import {
+  answerText,
+  asyncQuestions,
+  failureOf,
+  itemCompleted,
+  itemStarted,
+  loginFailed,
+  resetOf,
+} from "./map.ts";
 
 export interface CodexTurnOptions {
   // The command that starts the program. Null: not installed.
@@ -61,6 +69,8 @@ async function work(
   });
 
   const turns = new Set<string>();
+  // When the plan works again, once it is used up.
+  let resetsAt: number | null = null;
 
   const peer: RpcPeer = await openAppServer(
     {
@@ -126,6 +136,7 @@ async function work(
 
   const receive = (method: string, params: RpcRecord): void => {
     const item = recordOf(params["item"]);
+    if (method === "account/rateLimits/updated") resetsAt = resetOf(params) ?? resetsAt;
     if (method === "item/started") items.set(textOf(item["id"]), item);
     // A helper agent has its own thread: its questions reach the person, its steps do not.
     if (textOf(params["threadId"]) !== threadId) return;
@@ -168,8 +179,8 @@ async function work(
           finishWhenDone();
           break;
         }
-        const failure = failureOf(recordOf(done["error"]));
-        turn.fail(failure.reason, failure.loginExpired ? { loginExpired: true } : {});
+        const { reason, ...hint } = failureOf(recordOf(done["error"]), resetsAt);
+        turn.fail(reason, hint);
         end();
         break;
       }

@@ -212,6 +212,14 @@ export class RunningTurn {
       if (this.stopKind === "person" || end !== null) return { state: "stopped", failure: null };
       return failed("engine");
     }
+    if (end.limit !== undefined) {
+      const { kind, until } = end.limit;
+      const { state, failure } = failed(kind === "credit" ? "credit" : "limit", end.reason);
+      return {
+        state,
+        failure: failure === null || until === undefined ? failure : { ...failure, until },
+      };
+    }
     return failed(end.loginExpired === true ? "login" : "engine", end.reason);
   }
 

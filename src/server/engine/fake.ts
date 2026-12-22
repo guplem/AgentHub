@@ -4,7 +4,7 @@ import { createFakeSetup, type FakeSetup } from "./fake-setup.ts";
 
 // A scripted engine for tests, the demo and work without any AI program. Words in the prompt pick
 // the steps, and several can mix: "tool", "error" (a tool step that fails), "notice", "approval",
-// "question", "login" (the login expired), "fail". Anything else gets a plain reply.
+// "question", "login" (the login expired), "limit" (the plan is used up), "credit" (no money left), "fail". Anything else gets a plain reply.
 
 export interface FakeEngineOptions {
   readonly name?: EngineName;
@@ -125,6 +125,17 @@ export function createFakeEngine(options: FakeEngineOptions = {}): FakeEnginePor
     }
     if (has("login")) {
       yield { kind: "turn_failed", reason: "The login of the AI program expired.", loginExpired: true };
+      return;
+    }
+    if (has("limit") || has("credit")) {
+      yield {
+        kind: "turn_failed",
+        reason: has("credit") ? "Your credit balance is too low." : "You have hit your usage limit.",
+        limit: has("credit")
+          ? { kind: "credit" }
+          : { kind: "wait", until: new Date(Date.now() + 26 * 60 * 60_000).toISOString() },
+        engineSessionId: session,
+      };
       return;
     }
     if (has("fail")) {
