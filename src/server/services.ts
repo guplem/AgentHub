@@ -4,6 +4,7 @@ import type { EngineRegistry } from "./engine/registry.ts";
 import type { AccessCheck } from "./http/access.ts";
 import type { EventBus } from "./http/bus.ts";
 import type { Route } from "./http/router.ts";
+import type { TokenPages } from "./http/token-pages.ts";
 import type { Activity } from "./platform/activity.ts";
 import type { BuildInfo } from "./platform/build.ts";
 import type { AgentHubPaths } from "./state/paths.ts";
@@ -42,6 +43,8 @@ export interface Services {
 export interface ServerFeature {
   readonly name: string;
   readonly routes?: (services: Services) => readonly Route[];
+  // Pages outside `/api` whose address holds a secret token, such as the panels.
+  readonly tokenPages?: (services: Services) => TokenPages;
   readonly start?: (services: Services) => Promise<void> | void;
   readonly stop?: (services: Services) => Promise<void> | void;
   // Writes example data for `bun run demo`. Runs once, in a fresh temporary home, before `start`.
