@@ -23,14 +23,8 @@ function formatDay(iso: string, language: string): string {
   return new Date(iso).toLocaleDateString(language, { day: "numeric", month: "long" });
 }
 
-// The updates part of the "This computer" card.
-export function UpdatesSettings({
-  here,
-  problems,
-}: {
-  readonly here: boolean;
-  readonly problems: boolean;
-}): ReactNode {
+// The updates part of the "This computer" page.
+export function UpdatesSettings({ here }: { readonly here: boolean }): ReactNode {
   const t = useT(messages);
   const { language } = usePreferences();
   const toast = useToast();
@@ -83,7 +77,7 @@ export function UpdatesSettings({
   const usable = status.unavailable === null && here;
   return (
     <div className="stack">
-      <h3 className="page__heading">{t("updates")}</h3>
+      <h2 className="page__heading">{t("updates")}</h2>
       <p className="page__note">{t("version", { version: status.current })}</p>
       {status.unavailable === null && (
         <Toggle
@@ -96,8 +90,7 @@ export function UpdatesSettings({
           }}
         />
       )}
-      {/* With automatic updates off, no other part of a page tells the failure. */}
-      {line === "failing" && answer === null && (problems || !status.auto) && (
+      {line === "failing" && answer === null && (
         <div className="stack" role="alert">
           <p>
             {t(status.auto ? "failing" : "failingByHand", {

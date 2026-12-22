@@ -24,12 +24,6 @@
   flex: none;
 }
 
-.engine-now {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .engine-card,
 .engine-option {
   display: flex;

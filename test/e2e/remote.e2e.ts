@@ -36,7 +36,7 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await phone.reload();
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
 
-    await computer.goto("/settings");
+    await computer.goto("/connect/devices");
     const item = computer.getByRole("listitem").filter({ hasText: "Linux, Chrome" }).last();
     await item.getByRole("button", { name: "Remove Linux, Chrome" }).click();
     await computer.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();

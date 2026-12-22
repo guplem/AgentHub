@@ -3,7 +3,7 @@ import { useConnected } from "../../app/events.tsx";
 import type { WebFeature } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { Button, Card, useToast } from "../../app/ui/index.ts";
+import { Row, useToast } from "../../app/ui/index.ts";
 import { readSetup, useSetup } from "./data.ts";
 import { messages } from "./messages.ts";
 import "./setup.css";
@@ -45,8 +45,8 @@ function SetupStarter(): ReactNode {
   return null;
 }
 
-// One card for the settings page: go on with the setup, or run it again.
-export function SetupCard(): ReactNode {
+// The line of the settings: go on with the setup, or run it again.
+export function SetupRow(): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const { navigate } = useRouter();
@@ -61,15 +61,13 @@ export function SetupCard(): ReactNode {
     navigate(path);
   };
   return (
-    <Card>
-      <div className="stack">
-        <h2 className="page__heading">{t("cardTitle")}</h2>
-        <p className="page__note">{t(again ? "cardAgainText" : "cardOnText")}</p>
-        <Button variant={again ? "secondary" : "primary"} className="setup-start" onClick={() => void open()}>
-          {t(again ? "cardAgain" : "cardOn")}
-        </Button>
-      </div>
-    </Card>
+    <Row
+      area="setup"
+      icon="refresh"
+      title={t(again ? "cardAgain" : "cardOn")}
+      note={t(again ? "cardAgainText" : "cardOnText")}
+      onClick={() => void open()}
+    />
   );
 }
 

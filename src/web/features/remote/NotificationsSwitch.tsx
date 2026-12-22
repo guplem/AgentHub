@@ -1,30 +1,14 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { z } from "zod";
 import { PushInfo } from "../../../shared/remote.ts";
 import { api } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
+import { Link } from "../../app/router.tsx";
 import { Button, Toggle, useToast } from "../../app/ui/index.ts";
-import { keyBytes, platformOf, pushSupport } from "./phone.ts";
+import { keyBytes } from "./phone.ts";
 import { phoneMessages } from "./phone-messages.ts";
-import { isStandalone } from "./use-service-worker.ts";
-
-// The worker may never start, such as in a private window: give up after a while.
-function workerReady(): Promise<ServiceWorkerRegistration> {
-  return Promise.race([
-    navigator.serviceWorker.ready,
-    new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error("The service worker did not start."));
-      }, 10_000);
-    }),
-  ]);
-}
-
-async function currentSubscription(): Promise<PushSubscription | null> {
-  const registration = await workerReady();
-  return registration.pushManager.getSubscription();
-}
+import { currentSubscription, usePush, workerReady } from "./use-push.ts";
 
 function sameKey(had: ArrayBuffer | null, wanted: Uint8Array): boolean {
   if (had === null) return false;
@@ -33,31 +17,32 @@ function sameKey(had: ArrayBuffer | null, wanted: Uint8Array): boolean {
 }
 
 // The switch for notifications on this device, with a plain word on the browser's question.
-export function NotificationsSwitch(): ReactNode {
+export function NotificationsSwitch({
+  steps = null,
+}: {
+  // The page with the steps to install the app, where they are not beside the switch.
+  readonly steps?: string | null;
+}): ReactNode {
   const t = useT(phoneMessages);
   const toast = useToast();
   const { language } = usePreferences();
-  const support = pushSupport({
-    platform: platformOf(navigator.userAgent, navigator.maxTouchPoints),
-    standalone: isStandalone(),
-    hasPushManager: "PushManager" in window && "serviceWorker" in navigator,
-    secure: window.isSecureContext,
-  });
-  const [on, setOn] = useState(false);
+  const { support, on: known, failed: unknown, setOn } = usePush();
+  const on = known === true;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<"blocked" | "failed" | null>(null);
-  useEffect(() => {
-    if (support !== "ready") return;
-    void currentSubscription().then(async (subscription) => {
-      if (subscription === null) return;
-      const info = await api.get(
-        `/api/remote/push?endpoint=${encodeURIComponent(subscription.endpoint)}`,
-        PushInfo,
-      );
-      setOn(info.subscribed);
-    });
-  }, [support]);
-  if (support === "needs-install") return <p>{t("pushNeedsInstall")}</p>;
+  if (support === "needs-install")
+    return (
+      <div className="stack">
+        <p>{t("pushNeedsInstall")}</p>
+        {steps !== null && (
+          <div>
+            <Link to={steps} className="ui-button ui-button--primary ui-button--md">
+              <span className="ui-button__text">{t("pushSteps")}</span>
+            </Link>
+          </div>
+        )}
+      </div>
+    );
   if (support === "unsupported") return <p className="page__note">{t("pushUnsupported")}</p>;
 
   const turnOn = async (): Promise<void> => {
@@ -120,6 +105,7 @@ export function NotificationsSwitch(): ReactNode {
         label={t("pushSwitch")}
         description={t("pushText")}
       />
+      {unknown && known === null && <p role="alert">{t("pushUnknown")}</p>}
       {problem !== null && <p role="alert">{problem === "blocked" ? t("pushBlocked") : t("pushFailed")}</p>}
       {on && (
         <div className="actions remote-actions">

@@ -17,6 +17,7 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, iconNames, type IconName, type IconProps } from "./Icon.tsx";
 export { Markdown, type MarkdownProps } from "./Markdown.tsx";
 export { Progress, type ProgressProps } from "./Progress.tsx";
+export { Row, Rows, type RowProps } from "./Row.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
 export {
   Meanwhile,

@@ -9,7 +9,7 @@ import { Button, Card, Icon, Progress, Spinner, useToast } from "../../app/ui/in
 import { useAgo } from "./data.ts";
 import { messages } from "./messages.ts";
 import { PlaceFix, usePlaceTasks, usePlaceWords } from "./PlaceTasks.tsx";
-import { headline, troubleOf, uncopied, type Trouble } from "./state.ts";
+import { chatsOnlyHere, headline, troubleOf, uncopied, type Trouble } from "./state.ts";
 import { stateMessages } from "./state-messages.ts";
 import { useAgentStatus } from "./status.ts";
 import { useGitHub } from "./use-github.ts";
@@ -64,8 +64,7 @@ function useWords(view: BackupsView): Words {
   switch (key) {
     case "state-safe": {
       const last = view.lastCopyAt === null ? null : t("lastCopy", { when: ago(view.lastCopyAt) });
-      const bare = view.agents.some((agent) => agent.backup && agent.protection.chatsHere);
-      return { title, text: bare ? t("text-chats-here") : last };
+      return { title, text: chatsOnlyHere(view) ? t("text-chats-here") : last };
     }
     case "state-all-but":
     case "state-all-but-many":

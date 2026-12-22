@@ -1,0 +1,101 @@
+/* A list of lines that lead somewhere, such as the settings. */
+.ui-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+
+.ui-row-item + .ui-row-item {
+  border-top: 1px solid var(--border);
+}
+
+.ui-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--row-height-lg);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ui-row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ui-row__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--target);
+  height: var(--target);
+  max-width: 36px;
+  max-height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.ui-row__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-row__title {
+  font-weight: 700;
+}
+
+.ui-row__note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* With room, the state stands at the right of the name. */
+@media (min-width: 600px) {
+  .ui-row__text {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .ui-row__title {
+    flex: none;
+  }
+
+  .ui-row__note {
+    text-align: right;
+  }
+}
+
+.ui-row__alert {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: var(--danger);
+  color: var(--danger-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.ui-row__arrow {
+  flex: none;
+  color: var(--muted);
+}

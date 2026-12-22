@@ -15,7 +15,7 @@ import { safeMessages } from "./safe-messages.ts";
 import { restoreMessages } from "./restore-messages.ts";
 
 // Pieces that settings and the first-run setup embed.
-export { BackupsPlaces, BackupsSummary } from "./BackupsSettings.tsx";
+export { BackupsPlaces, BackupsRow } from "./BackupsSettings.tsx";
 export { useGitHubSetup } from "./GitHub.tsx";
 export { SafePlace } from "./SafePlace.tsx";
 export { useBackups } from "./data.ts";

@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The first-run setup. The examples that play are in `scene-messages.ts`.
 export const messages = defineMessages({
   en: {
+    cardAgainText: "Nothing is lost.",
     safeHomeText: "If the disk with their folder breaks, you lose them.",
     welcomeTitle: "Let's create your first helper",
     welcomeText: "{count} short steps. We guide you in each one.",
@@ -77,12 +78,11 @@ export const messages = defineMessages({
     readyAgents: "See my agents",
     readyLater: "You left this for later: {parts}. You find it in Settings.",
     cardAgain: "Run the setup again",
-    cardAgainText: "Go through the five parts once more. Nothing is lost.",
     cardOn: "Go on with the setup",
     cardOnText: "It is not finished yet.",
-    cardTitle: "Setup",
   },
   es: {
+    cardAgainText: "No se pierde nada.",
     safeHomeText: "Si se estropea el disco donde está su carpeta, los pierdes.",
     welcomeTitle: "Vamos a crear tu primer ayudante",
     welcomeText: "{count} pasos cortos. Te guiamos en cada uno.",
@@ -158,12 +158,11 @@ export const messages = defineMessages({
     readyAgents: "Ver mis agentes",
     readyLater: "Has dejado para más tarde: {parts}. Lo encontrarás en Ajustes.",
     cardAgain: "Repetir la preparación",
-    cardAgainText: "Vuelve a pasar por las cinco partes. No se pierde nada.",
     cardOn: "Seguir con la preparación",
     cardOnText: "Todavía no está terminada.",
-    cardTitle: "Preparación",
   },
   ca: {
+    cardAgainText: "No es perd res.",
     safeHomeText: "Si s'espatlla el disc on hi ha la seva carpeta, els perds.",
     welcomeTitle: "Creem el teu primer ajudant",
     welcomeText: "{count} passos curts. Et guiem en cadascun.",
@@ -239,9 +238,7 @@ export const messages = defineMessages({
     readyAgents: "Mostra els meus agents",
     readyLater: "Has deixat per a més tard: {parts}. Ho trobaràs a Configuració.",
     cardAgain: "Repeteix la preparació",
-    cardAgainText: "Torna a passar per les cinc parts. No es perd res.",
     cardOn: "Continua la preparació",
     cardOnText: "Encara no està acabada.",
-    cardTitle: "Preparació",
   },
 });

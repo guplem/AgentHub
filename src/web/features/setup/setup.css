@@ -102,11 +102,6 @@
   color: var(--accent-soft-ink);
 }
 
-/* The card of the settings page. */
-.setup-start {
-  align-self: flex-start;
-}
-
 .setup-choice {
   display: flex;
   align-items: center;

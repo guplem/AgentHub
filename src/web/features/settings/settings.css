@@ -32,11 +32,6 @@
   font-weight: 800;
 }
 
-.settings-area[data-broken="true"] > .ui-card {
-  outline: 2px solid var(--danger);
-  outline-offset: -2px;
-}
-
 @media (max-width: 599px) {
   .settings-problem .ui-button {
     flex: 1 1 100%;

@@ -12,7 +12,7 @@ export function ComputerPart({ settle }: PartProps): ReactNode {
     <Ask title={t("computerTitle")}>
       <p>{t("computerText")}</p>
       <div className="setup-box">
-        <ComputerSettings heading={false} updates={false} />
+        <ComputerSettings updates={false} />
       </div>
       <GoOn
         onPress={() => {

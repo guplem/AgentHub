@@ -77,6 +77,6 @@ test("the list of devices has a way back and a way to connect one more", async (
 
 test("settings lead to the screen", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("link", { name: "Connect another device" }).click();
+  await page.locator('[data-area="devices"]').click();
   await expect(page.getByRole("heading", { level: 1, name: "Other devices" })).toBeVisible();
 });

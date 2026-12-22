@@ -9,6 +9,7 @@ import { messages } from "./messages.ts";
 
 // The settings of Agent Hub as a program on this computer. Settings embeds them; the page is a
 // direct address for them.
+export { ComputerRow } from "./ComputerRow.tsx";
 export { ComputerSettings } from "./ComputerSettings.tsx";
 
 function ComputerPage(): ReactNode {
@@ -20,7 +21,7 @@ function ComputerPage(): ReactNode {
         {t("back")}
       </Link>
       <h1 className="page__title">{t("title")}</h1>
-      <ComputerSettings heading={false} />
+      <ComputerSettings />
     </section>
   );
 }

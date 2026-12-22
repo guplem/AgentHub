@@ -73,7 +73,7 @@ for (const [name, size] of [
 ] as const)
   test(`${name} keeps the large sizes`, async ({ browser }) => {
     const page = await touchPage(browser, size);
-    await page.goto("/settings");
+    await page.goto("/settings/backups");
     expect(await heightOf(page.locator(".ui-button--md").first())).toBe(48);
     await expect(page.locator("body")).toHaveCSS("font-size", "16px");
     await page.close();

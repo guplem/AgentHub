@@ -1,8 +1,7 @@
 import { type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Link } from "../../app/router.tsx";
-import { Button, Card, EmptyState, Icon } from "../../app/ui/index.ts";
+import { Button, Card, EmptyState } from "../../app/ui/index.ts";
 import { connectMessages } from "./connect-messages.ts";
 import { DevicesPage } from "./Devices.tsx";
 import { InstallHelp } from "./InstallHelp.tsx";
@@ -10,6 +9,7 @@ import { NotificationsSwitch } from "./NotificationsSwitch.tsx";
 import { AddressBlock, OpenOnDevice } from "./OpenOnDevice.tsx";
 import { phoneMessages } from "./phone-messages.ts";
 import { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
+import { DeviceListRow } from "./Rows.tsx";
 import { isLocalPage } from "../../app/connection.ts";
 import { useRemoteStatus } from "./use-remote-status.ts";
 
@@ -59,6 +59,7 @@ function Connect(): ReactNode {
       <>
         <p className="page__note">{t("setupIntro")}</p>
         <RemoteSetup remote={remote} />
+        <DeviceListRow />
       </>
     );
   return (
@@ -66,12 +67,7 @@ function Connect(): ReactNode {
       {local && <PhoneSteps status={status} />}
       <OpenOnDevice address={status.address} />
       <p className="page__note">{t("notOpening")}</p>
-      <div className="actions remote-actions">
-        <Link to="/connect/devices" className="ui-button ui-button--ghost ui-button--md">
-          <Icon name="smartphone" size={20} />
-          <span className="ui-button__text">{t("devices")}</span>
-        </Link>
-      </div>
+      <DeviceListRow />
       <OnThePhone />
       {local && (
         <Card>
