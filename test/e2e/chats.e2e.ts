@@ -73,14 +73,58 @@ test("a question takes an option, or the person's own words", async ({ page }) =
   await expect(page.getByText(reply)).toBeVisible();
 });
 
-test("a message sent meanwhile waits, stop works, and a failure can be tried again", async ({ page }) => {
+test("a text in the main box answers the question that waits", async ({ page }) => {
   await startChat(page, "Ask me a question");
   await expect(page.getByRole("radio", { name: /Short/ })).toBeVisible();
+  const answer = page.getByRole("textbox", { name: "Write your answer" });
+  await answer.fill("Seven questions");
+  await answer.press("Enter");
+  await expect(page.locator(".chats-settled")).toContainText("Seven questions");
+  await expect(page.getByText(reply)).toBeVisible();
+  await expect(box(page)).toHaveValue("");
+});
+
+test("a question is in sight from its top on a low window, and the answer after it too", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ viewport: { width: 1024, height: 480 } });
+  await startChat(page, "Ask me a question");
+  const title = page.getByRole("heading", { name: `${agent} has a question for you` });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  // A message that is no answer waits below the card, in sight.
+  await page.getByRole("button", { name: "Price list" }).click();
+  await page.getByRole("button", { name: "Send" }).last().click();
+  await expect(page.getByText("Goes next, after you answer.")).toBeInViewport();
+  await page.getByRole("button", { name: "Do not send" }).click();
+  await page.getByRole("button", { name: "Take out Price list" }).click();
+  await page.getByRole("radio", { name: /Short/ }).check();
+  await page.getByRole("form").getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText(reply)).toBeInViewport({ ratio: 1 });
+  await page.close();
+});
+
+test("a message sent meanwhile waits, comes back, and starts nothing after a stop", async ({ page }) => {
+  await startChat(page, "One approval, and I wait");
+  await expect(page.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
   await box(page).fill("And in blue");
   await box(page).press("Enter");
-  await expect(page.getByText("Goes next, when it finishes this.")).toBeVisible();
+  await expect(page.getByText("Goes next, after you answer.")).toBeVisible();
+  await page.getByRole("button", { name: "Do not send" }).click();
+  await expect(page.getByText("Goes next, after you answer.")).toHaveCount(0);
+  await expect(box(page)).toHaveValue("And in blue");
+  await box(page).press("Enter");
+  await expect(page.getByText("Goes next, after you answer.")).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByText("You stopped it.")).toBeVisible();
+  await expect(page.getByText("Not sent yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText(reply)).toHaveCount(0);
+  await page.getByRole("button", { name: "Send now" }).click();
+  await expect(page.getByText(reply)).toBeVisible();
+  await expect(page.getByText("Not sent yet.", { exact: false })).toHaveCount(0);
+});
+
+test("a failure can be tried again", async ({ page }) => {
+  await startChat(page, "First things first");
   await expect(page.getByText(reply)).toBeVisible();
   await box(page).fill("Now fail");
   await page.getByRole("button", { name: "Send" }).click();
@@ -114,6 +158,22 @@ test("unsent text and files stay across a reload, and a message waits for the co
   await expect(page.getByText("knot", { exact: true })).toBeVisible();
 });
 
+test("the first message of a new chat comes back to the box while the computer is away", async ({
+  page,
+  context,
+}) => {
+  await openAgent(page);
+  await page.getByRole("button", { name: "New chat" }).click();
+  await box(page).fill("A first thought");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Do not send" }).click();
+  await expect(box(page)).toHaveValue("A first thought");
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: "How can I help you?" })).toBeVisible();
+  await box(page).fill("");
+});
+
 test("a message to a chat that was deleted meanwhile can go in a new one", async ({ page, context }) => {
   await startChat(page, "Soon gone");
   await expect(page.getByText(reply)).toBeVisible();
@@ -121,7 +181,7 @@ test("a message to a chat that was deleted meanwhile can go in a new one", async
   await context.setOffline(true);
   await box(page).fill("Still here?");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Do not send" })).toBeVisible();
   await page.request.delete(`/api/chats/${id}`);
   await context.setOffline(false);
   await page.getByRole("button", { name: "Send it in a new chat" }).click();
@@ -137,15 +197,22 @@ test("the keyboard and a screen reader follow a card", async ({ page }) => {
   await expect(page.getByRole("status").getByText("The answer is here")).toBeAttached();
 });
 
-test("a skill starts with one tap", async ({ page }) => {
+test("a skill goes in the box with the text and the file, and the person sends it", async ({ page }) => {
   await openAgent(page);
   await page.getByRole("button", { name: "New chat" }).click();
+  await box(page).fill("Only the red ones");
   await page
     .getByRole("group", { name: "Things it can do" })
     .getByRole("button", { name: "Price list" })
     .click();
+  await expect(page.getByRole("button", { name: "Take out Price list" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How can I help you?" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Take out Price list" })).toBeVisible();
+  await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(reply)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Price list" })).toBeVisible();
+  await expect(page.locator(".chats-said__bubble")).toContainText("Price list");
+  await expect(page.locator(".chats-said__bubble")).toContainText("Only the red ones");
 });
 
 test("a chat can be renamed and deleted", async ({ page }) => {
@@ -175,6 +242,62 @@ test("My agents shows what is new and who needs the person", async ({ page }) =>
   await expect(tile).toContainText("Today");
 });
 
+test("My agents says that an agent waits for an answer", async ({ page }) => {
+  await startChat(page, "Now I need an approval");
+  await expect(page.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "My agents" }).click();
+  const tile = page.getByRole("button", { name: new RegExp(`^(New messages )?${agent}`) });
+  await expect(tile).toContainText("Needs your answer");
+  await expect(page.getByRole("button", { name: /^Invoices/ })).toContainText("No chats yet");
+  await page.goBack();
+  await page.getByRole("button", { name: "Do not allow" }).click();
+  await expect(page.getByText(reply)).toBeVisible();
+});
+
+test("a file and the Chat tab go back to the chat that was open", async ({ page }) => {
+  await openAgent(page, "Class helper");
+  await page.getByRole("link", { name: /^A Roman adventure/ }).click();
+  await page.getByRole("link", { name: "Open A day in Rome.pdf" }).click();
+  await expect(page.getByRole("heading", { name: "A day in Rome.pdf" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("link", { name: "Back to the chat" }).click();
+  await expect(page.getByText("25 minutes")).toBeVisible();
+  await page.getByRole("link", { name: "Open A day in Rome.pdf" }).click();
+  await page.reload();
+  await page.getByRole("tab", { name: "Chat" }).click();
+  await expect(page.getByText("25 minutes")).toBeVisible();
+});
+
+test("an answer copies as plain text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openAgent(page, "Class helper");
+  await page.getByRole("link", { name: /^Correct the unit 3 exam/ }).click();
+  await page.getByRole("button", { name: "Copy the answer" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("The average is 7.4.");
+  expect(copied).toContain("Bela\t6\t");
+});
+
+test("with many chats, a search finds a word that somebody said", async ({ page }) => {
+  await openAgent(page, "Gym routines");
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  const id = page.url().split("/").at(-2) ?? "";
+  const at = (index: number): string => `/api/chats/search-chat-${String(index)}`;
+  for (let index = 0; index < 9; index += 1)
+    await page.request.post(`${at(index)}/messages`, {
+      data: { id: `search-message-${String(index)}`, text: `Routine ${String(index)}`, newChatFor: id },
+    });
+  await page.getByRole("searchbox").fill("upper BODY");
+  await expect(page.getByRole("link", { name: /^Plan of week 12/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Routine/ })).toHaveCount(0);
+  await page.getByRole("searchbox").fill("bicycle");
+  await expect(page.getByText("No chat with these words.")).toBeVisible();
+  for (let index = 0; index < 9; index += 1) await page.request.delete(at(index));
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Plan of week 12/ })).toBeVisible();
+});
+
 test("on a phone, the conversation covers the screen and goes back to the list", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await openAgent(page, "Class helper");
@@ -195,6 +318,11 @@ test("an AI at its limit says so calmly, with the time, and one with no credit s
     page.getByRole("heading", { name: "You have used all that this AI gives you for now" }),
   ).toBeVisible();
   await expect(page.getByText(/^It works again (tomorrow|on \w+) at/)).toBeVisible();
+  const chat = page.url();
+  await page.getByRole("link", { name: "Choose another AI" }).click();
+  await expect(page.getByRole("group", { name: "Its AI" })).toBeInViewport();
+  await page.getByRole("link", { name: "Back to the chat" }).click();
+  await expect(page).toHaveURL(chat);
   await startChat(page, "No credit");
   await expect(
     page.getByRole("heading", { name: "The account of this AI has no credit left" }),

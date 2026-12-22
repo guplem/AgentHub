@@ -157,7 +157,7 @@ export const screens: readonly Screen[] = [
   step("phone", "phone", (page) => page.locator(".setup-actions").waitFor()),
   step("phone-install", "phone", phone("missing", ".remote-setup")),
   step("phone-sign-in", "phone", phone("needs_login", '.remote-setup a[href*="login"]')),
-  step("phone-failed", "phone", phone("refused", '.remote-setup [role="alert"]')),
+  step("phone-failed", "phone", phone("refused", ".remote-command")),
   step("phone-ready", "phone", phone("ready", ".remote-qr")),
   step("backups", "backups", (page) => page.locator(".backups-option").nth(2).waitFor()),
   step("backups-online", "backups", cloud(1)),

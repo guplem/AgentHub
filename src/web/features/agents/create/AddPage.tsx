@@ -104,7 +104,7 @@ export function AddPage(): ReactNode {
     <section className="page">
       <Link to="/" className="agent-page__back">
         <Icon name="chevron-left" size={18} />
-        {t("back")}
+        {t("backToAgents")}
       </Link>
       <h1 className="page__title">{t("addTitle")}</h1>
       <AddFolder

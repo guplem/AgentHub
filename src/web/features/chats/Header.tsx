@@ -3,7 +3,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { Button, Dialog, Icon, TextField, useToast } from "../../app/ui/index.ts";
 import { chatActions } from "./data.ts";
-import { keepDraft, emptyDraft } from "./drafts.ts";
+import { drafts, emptyDraft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { chatPath } from "./paths.ts";
 
@@ -46,7 +46,7 @@ export function RoomHeader({
   const remove = (): void => {
     if (chat === null || busy) return;
     run(chatActions.remove(chat.id), () => {
-      keepDraft(chat.id, emptyDraft);
+      drafts().keep(chat.id, emptyDraft);
       close();
       navigate(chatPath(agentId), { replace: true });
     });

@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ChatChange } from "../../../../../src/shared/chat-changes.ts";
 import type { ApprovalRequest } from "../../../../../src/shared/engine-port.ts";
+import { recoverChat } from "../../../../../src/server/features/chats/recover.ts";
 import { chatA, chatB, handEngine, harness, pageCopy, until, type Harness } from "./harness.ts";
 
 let h: Harness;
@@ -124,7 +125,7 @@ test("two chats run at the same time", async () => {
   expect((await h.chat(chatA)).turns[0]?.state).toBe("running");
 });
 
-test("stop ends the turn, keeps its text, and is no news; what waited runs next", async () => {
+test("stop ends the turn, keeps its text, and is no news; what waited stays", async () => {
   await h.send(chatA, "message-1", "One", true);
   const first = await turn(0);
   first.send({ kind: "session_started", engineSessionId: "s1" });
@@ -149,8 +150,89 @@ test("stop ends the turn, keeps its text, and is no news; what waited runs next"
   expect(second.request.history).toEqual({ kind: "continue", engineSessionId: "s1" });
   await h.send(chatA, "message-3", "Three");
   await h.chats.stop(chatA);
+  await idle();
+  // Nothing starts by itself after a stop.
+  expect(h.engine.turns).toHaveLength(2);
+  expect((await h.chat(chatA)).queue.map((message) => message.text)).toEqual(["Three"]);
+  // Also not after a restart.
+  expect(recoverChat(await h.chat(chatA), "", () => "")).toBeNull();
+  await h.chats.sendWaiting(chatA);
   // The AI may never have heard "Two", so it comes again.
   expect((await turn(2)).request.prompt).toBe("Two\n\nThree");
+  expect((await h.chat(chatA)).queue).toEqual([]);
+  await h.chats.sendWaiting(chatA);
+  expect(h.engine.turns).toHaveLength(3);
+});
+
+test("a message sent right after a stop runs, also while the turn still ends", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  await turn(0);
+  await h.send(chatA, "message-2", "Two");
+  const stopped = h.chats.stop(chatA);
+  const sent = h.send(chatA, "message-3", "Do this instead");
+  await Promise.all([stopped, sent]);
+  expect((await turn(1)).request.prompt).toContain("Two\n\nDo this instead");
+});
+
+test("a stop while the answer is complete and only its files are looked at also starts nothing", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  const first = await turn(0);
+  await h.send(chatA, "message-2", "Two");
+  first.send({ kind: "session_started", engineSessionId: "s1" });
+  first.send({ kind: "text", text: "Done.", messageId: "m" });
+  await until(async () => (await h.chat(chatA)).turns[0]?.blocks.length === 1);
+  // The new id of the conversation is told after the engine's end, just before the look at the folder.
+  const push = h.changes.push.bind(h.changes);
+  let stopped = false;
+  h.changes.push = (...each) => {
+    if (each.some(({ change }) => change.t === "fields" && change.fields.engineSessionId === "s2")) {
+      stopped = true;
+      void h.chats.stop(chatA);
+    }
+    return push(...each);
+  };
+  first.send({ kind: "turn_finished", engineSessionId: "s2", usage: null });
+  await idle();
+  expect(stopped).toBe(true);
+  expect(h.engine.turns).toHaveLength(1);
+  expect((await h.chat(chatA)).queue).toHaveLength(1);
+});
+
+test("a message that waits can be taken back, and one that runs cannot", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  const first = await turn(0);
+  await h.send(chatA, "message-2", "Two");
+  await h.send(chatA, "message-3", "Three");
+  await h.chats.takeBack(chatA, "message-2");
+  expect((await h.chat(chatA)).queue.map((message) => message.text)).toEqual(["Three"]);
+  expect(await refusal(h.chats.takeBack(chatA, "message-1"))).toContain("not-now");
+  // A late copy of the same message, from a bad connection, does not bring it back.
+  await h.send(chatA, "message-2", "Two");
+  first.finish();
+  expect((await turn(1)).request.prompt).toBe("Three");
+});
+
+test("a chat is found by its name and by what was said in it", async () => {
+  await h.send(chatA, "message-1", "Prepara la excursión", true);
+  (await turn(0)).finish("The **Roman** ruins are near.");
+  await idle();
+  await h.send(chatB, "message-2", "Letter", true);
+  (await turn(1)).finish("Dear parents.");
+  await idle(chatB);
+  const found = (words: string): Promise<string[]> => h.chats.search("agent-1", words);
+  expect(await found("EXCURSION")).toEqual([chatA]);
+  expect(await found("ruins roman")).toEqual([chatA]);
+  expect(await found("parents")).toEqual([chatB]);
+  await h.send(chatB, "message-3", "Ask me");
+  void (await turn(2)).request.askQuestions([question]);
+  await h.chats.answer(chatB, await openAsk(chatB), {
+    answer: "answers",
+    answers: [{ selected: [], other: "On a bicycle" }],
+  });
+  expect(await found("bicycle")).toEqual([chatB]);
+  expect(await found("nothing like it")).toEqual([]);
+  expect(await found("  ")).toEqual([]);
+  expect(await h.chats.search("another", "parents")).toEqual([]);
 });
 
 test("a stop before the engine starts also ends the turn", async () => {

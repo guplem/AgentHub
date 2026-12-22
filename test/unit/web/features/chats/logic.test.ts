@@ -1,11 +1,8 @@
 import { expect, test } from "bun:test";
 import type { Chat, ChatBlock, ChatSummary, ChatTurn } from "../../../../../src/shared/chats.ts";
-import {
-  addToDraft,
-  keepDraft,
-  readDraft,
-  type DraftStorage,
-} from "../../../../../src/web/features/chats/drafts.ts";
+import { skillLabel } from "../../../../../src/web/app/names.ts";
+import { emptyDraft } from "../../../../../src/web/features/chats/drafts.ts";
+import { nameSays } from "../../../../../src/web/features/chats/search.ts";
 import {
   heard,
   loaded,
@@ -14,13 +11,15 @@ import {
   type Synced,
 } from "../../../../../src/web/features/chats/synced.ts";
 import {
+  answeredBy,
   badgesOf,
   currentStep,
   partsOf,
   pathInFolder,
-  skillLabel,
+  restingPlace,
   turnViews,
   withChat,
+  type Ask,
 } from "../../../../../src/web/features/chats/view.ts";
 
 const add = (value: string, change: string): string => value + change;
@@ -126,8 +125,8 @@ test("the badges of an agent add up its chats", () => {
     summary("4", "b", "2026-01-01"),
   ]);
   expect(badges).toEqual({
-    a: { unread: 2, working: true, lastActivityAt: "2026-01-03" },
-    b: { unread: 0, working: false, lastActivityAt: "2026-01-01" },
+    a: { unread: 2, needsYou: true, working: true, lastActivityAt: "2026-01-03" },
+    b: { unread: 0, needsYou: false, working: false, lastActivityAt: "2026-01-01" },
   });
 });
 
@@ -139,35 +138,40 @@ test("a chat that changes moves to the top of the list, once", () => {
   expect(list.map((chat) => chat.id)).toEqual(["2", "1"]);
 });
 
-test("a draft survives a reload, and an empty one leaves nothing", () => {
-  const data = new Map<string, string>();
-  const storage: DraftStorage = {
-    getItem: (key) => data.get(key) ?? null,
-    setItem: (key, value) => void data.set(key, value),
-    removeItem: (key) => void data.delete(key),
-  };
-  keepDraft("chat-1", { text: "Half", files: ["attachments/a.png"] }, storage);
-  expect(readDraft("chat-1", storage)).toEqual({ text: "Half", files: ["attachments/a.png"] });
-  expect(readDraft("chat-2", storage)).toEqual({ text: "", files: [] });
-  keepDraft("chat-1", { text: "", files: [] }, storage);
-  expect(data.size).toBe(0);
+test("a text answers the one question that waits, and anything else is a message", () => {
+  const ask = (count: number): Ask => ({
+    t: "questions",
+    id: "q",
+    questions: Array.from({ length: count }, () => ({
+      question: "How long?",
+      header: "",
+      options: [],
+      multiSelect: false,
+    })),
+    outcome: null,
+    answers: null,
+  });
+  const draft = { ...emptyDraft, text: "Short" };
+  expect(answeredBy(ask(1), draft)).toBe("q");
+  expect(answeredBy(null, draft)).toBeNull();
+  expect(answeredBy(ask(2), draft)).toBeNull();
+  expect(answeredBy(ask(1), { ...draft, files: ["attachments/a.png"] })).toBeNull();
+  expect(answeredBy(ask(1), { ...draft, skill: { name: "a", path: "b" } })).toBeNull();
+  expect(answeredBy(ask(1), { ...draft, text: "a".repeat(10_001) })).toBeNull();
+  const approval: Ask = { t: "approval", id: "a", summary: "", actionKind: "other", outcome: null };
+  expect(answeredBy(approval, draft)).toBeNull();
 });
 
-test("a prepared text goes after what the person wrote and did not send", () => {
-  const kept = new Map<string, string>();
-  const storage: DraftStorage = {
-    getItem: (key) => kept.get(key) ?? null,
-    setItem: (key, value) => void kept.set(key, value),
-    removeItem: (key) => void kept.delete(key),
-  };
-  addToDraft("new-a", "Plan my week", storage);
-  expect(readDraft("new-a", storage).text).toBe("Plan my week");
-  addToDraft("new-a", "Plan my week", storage);
-  expect(readDraft("new-a", storage).text).toBe("Plan my week");
-  keepDraft("new-a", { text: "Half a thought", files: ["attachments/a.png"] }, storage);
-  addToDraft("new-a", "Plan my week", storage);
-  expect(readDraft("new-a", storage)).toEqual({
-    text: "Half a thought\n\nPlan my week",
-    files: ["attachments/a.png"],
-  });
+test("a conversation rests at its end, or with the top of a card in sight", () => {
+  expect(restingPlace(500, null)).toBe(500);
+  // The card is taller than what is left on the screen.
+  expect(restingPlace(500, 320)).toBe(320);
+  // The whole card fits at the end.
+  expect(restingPlace(500, 620)).toBe(500);
+  expect(restingPlace(-10, -4)).toBe(0);
+});
+
+test("a search finds a name at once, without its accents", () => {
+  expect(nameSays("Excursión de abril", "abril excursion")).toBe(true);
+  expect(nameSays("Excursión de abril", "mayo")).toBe(false);
 });

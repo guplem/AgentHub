@@ -1,6 +1,5 @@
-// The chats of every agent: one turn at a time per chat, messages that wait for the running turn,
-// and the state that every page shows. Adapted and simplified from Eva (`guplem/eva`,
-// `src/core/sessions/session-manager.ts`).
+// The chats of every agent: one turn at a time per chat, and the messages that wait for it. Adapted and
+// simplified from Eva (`guplem/eva`, `src/core/sessions/session-manager.ts`).
 import type { Agent } from "../../../shared/agents.ts";
 import { applyChange, isWaiting, summaryOf, type ChatChange } from "../../../shared/chat-changes.ts";
 import type {
@@ -11,24 +10,16 @@ import type {
   ChatSnapshot,
   ChatSummary,
   SendMessageBody,
-  TurnFailure,
 } from "../../../shared/chats.ts";
-import type { JsonStore } from "../../state/store.ts";
 import { chatAtStart, holdChats, type ChatsTarget, type HeldChats } from "./archive.ts";
 import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
 import { promptOf } from "./prompt.ts";
-import { newTurn, readPatiently } from "./recover.ts";
+import { liveChat, type LiveChat } from "./live.ts";
+import { newChat, newTurn, readPatiently } from "./recover.ts";
+import { searchChats } from "./search.ts";
 import { titleOf, wantsTitle } from "./title.ts";
-import { RunningTurn, type TurnResult } from "./turn.ts";
-
-interface LiveChat {
-  chat: Chat;
-  readonly file: JsonStore<Chat | null>;
-  turn: RunningTurn | null;
-  removed: boolean;
-  saveTimer: ReturnType<typeof setTimeout> | null;
-}
+import { failed, RunningTurn, type TurnResult } from "./turn.ts";
 
 export class ChatManager {
   private readonly live = new Map<string, Promise<LiveChat | null>>();
@@ -66,7 +57,7 @@ export class ChatManager {
     await this.ready;
     const live = await this.openFor(id, body.newChatFor);
     const known = [...live.chat.turns.flatMap((turn) => turn.messages), ...live.chat.queue];
-    if (known.some((message) => message.id === body.id)) return;
+    if (live.takenBack.has(body.id) || known.some((message) => message.id === body.id)) return;
     const at = this.at();
     const message: ChatMessage = { id: body.id, text: body.text, files: body.files, skill: body.skill, at };
     const named = wantsTitle(live.chat.title, known[0]) ? { title: titleOf(message) } : {};
@@ -77,7 +68,39 @@ export class ChatManager {
   }
 
   async stop(id: string): Promise<void> {
-    (await this.mustOpen(id)).turn?.stop("person");
+    const live = await this.mustOpen(id);
+    if (live.turn === null) return;
+    // Also when the answer is complete already and only the look at the folder is left.
+    live.held = new Set(live.chat.queue.map((message) => message.id));
+    live.turn.stop("person");
+  }
+
+  // Takes a message that waits out of the chat, before the agent hears it.
+  async takeBack(id: string, messageId: string): Promise<void> {
+    const live = await this.mustOpen(id);
+    const queue = live.chat.queue.filter((message) => message.id !== messageId);
+    if (queue.length === live.chat.queue.length) throw chatError("not-now");
+    live.takenBack.add(messageId);
+    this.emit(live, { t: "queue", queue });
+    await this.save(live);
+  }
+
+  // Starts a turn with the messages that wait.
+  async sendWaiting(id: string): Promise<void> {
+    const live = await this.mustOpen(id);
+    if (live.turn !== null || live.chat.queue.length === 0) return;
+    this.start(live, live.chat.queue, null);
+    await this.save(live);
+  }
+
+  // The chats of an agent whose name or messages hold every word.
+  async search(agentId: string, text: string): Promise<string[]> {
+    await this.ready;
+    const ids = [...this.summaries.values()].flatMap((each) => (each.agentId === agentId ? [each.id] : []));
+    // A chat that is not open is only read, so a search does not keep them all in memory.
+    const read = async (id: string): Promise<Chat | null> =>
+      (await this.live.get(id))?.chat ?? this.deps.files.open(id).read();
+    return searchChats(ids, text, read);
   }
 
   // Tries the last turn again, with the messages that wait.
@@ -167,8 +190,7 @@ export class ChatManager {
       show: (chat, file, agent) => {
         // The news of a new agent may still be on its way here.
         if (!this.agentsById.has(agent.id)) this.agentsById.set(agent.id, agent);
-        const live: LiveChat = { chat, file, turn: null, removed: false, saveTimer: null };
-        this.live.set(chat.id, Promise.resolve(live));
+        this.live.set(chat.id, Promise.resolve(liveChat(chat, file)));
         const summary = summaryOf(chat);
         this.summaries.set(chat.id, { ...summary, folder: chat.folder });
         this.deps.publish.listed(summary);
@@ -223,7 +245,7 @@ export class ChatManager {
   private async load(id: string): Promise<LiveChat | null> {
     const file = this.deps.files.open(id);
     const chat = await file.read();
-    return chat === null ? null : { chat, file, turn: null, removed: false, saveTimer: null };
+    return chat === null ? null : liveChat(chat, file);
   }
 
   private async mustOpen(id: string): Promise<LiveChat> {
@@ -237,27 +259,7 @@ export class ChatManager {
     if (this.summaries.has(id) || newChatFor === null) return this.mustOpen(id);
     const agent = this.agentsById.get(newChatFor);
     if (agent === undefined) throw chatError("chat-not-found");
-    const at = this.at();
-    const live: LiveChat = {
-      chat: {
-        id,
-        agentId: agent.id,
-        folder: agent.folder,
-        title: "",
-        createdAt: at,
-        lastActivityAt: at,
-        engine: null,
-        engineSessionId: null,
-        turns: [],
-        queue: [],
-        news: 0,
-        seen: 0,
-      },
-      file: this.deps.files.open(id),
-      turn: null,
-      removed: false,
-      saveTimer: null,
-    };
+    const live = liveChat(newChat(id, agent, this.at()), this.deps.files.open(id));
     this.live.set(id, Promise.resolve(live));
     this.summaries.set(id, { ...summaryOf(live.chat), folder: agent.folder });
     return live;
@@ -316,6 +318,7 @@ export class ChatManager {
       this.deps.limits,
     );
     live.turn = running;
+    live.held = null;
     this.emit(live, { t: "turn-started", turn });
     this.emit(live, { t: "queue", queue: [] });
     const working = this.deps.mark("working");
@@ -342,11 +345,6 @@ export class ChatManager {
     running: RunningTurn,
     messages: readonly ChatMessage[],
   ): Promise<TurnResult> {
-    const failed = (kind: TurnFailure["kind"]): TurnResult => ({
-      state: "failed",
-      failure: { kind, detail: "" },
-      files: [],
-    });
     const stopped = (): TurnResult => ({ ...running.resultOf(null), files: [] });
     const agent = this.agentsById.get(live.chat.agentId);
     if (agent === undefined) return failed("folder-missing");
@@ -376,9 +374,11 @@ export class ChatManager {
     this.emit(live, { t: "fields", fields: { lastActivityAt: at } });
     // The person stopped it, so that is no news.
     if (result.state !== "stopped") this.news(live, result.state === "done" ? "finished" : "failed");
-    // After a failure nothing starts by itself: the messages that wait join the next try.
+    // After a failure or a stop nothing starts by itself: the messages that wait stay for the person.
     // Nor for an agent that the person took off the list.
-    const goesOn = result.state !== "failed" && this.agentsById.has(live.chat.agentId);
+    // A message that came after the stop is a new wish, and takes the others along.
+    const wished = live.held === null || live.chat.queue.some(({ id }) => live.held?.has(id) !== true);
+    const goesOn = result.state !== "failed" && wished && this.agentsById.has(live.chat.agentId);
     if (goesOn && live.chat.queue.length > 0) this.start(live, live.chat.queue, null);
   }
 

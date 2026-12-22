@@ -4,6 +4,7 @@ import type { AgentBadge, AgentExtension, WebFeature } from "./feature.ts";
 
 const FeaturesContext = createContext<readonly WebFeature[]>([]);
 const BadgesContext = createContext<Readonly<Record<string, AgentBadge>>>({});
+const BadgesKnownContext = createContext(false);
 
 type UseBadges = NonNullable<AgentExtension["useBadges"]>;
 type Report = (id: string, badges: ReturnType<UseBadges>) => void;
@@ -41,7 +42,13 @@ export function AgentExtensionsProvider({
       JSON.stringify(before[id]) === JSON.stringify(badges) ? before : { ...before, [id]: badges },
     );
   }, []);
-  const badges = useMemo(() => mergeBadges(Object.values(reports)), [reports]);
+  const badges = useMemo(
+    () => mergeBadges(Object.values(reports).filter((report) => report !== null)),
+    [reports],
+  );
+  const known = features.every(
+    (feature) => feature.agent?.useBadges === undefined || (reports[feature.id] ?? null) !== null,
+  );
   const sources = features.flatMap((feature) =>
     feature.agent?.useBadges === undefined
       ? []
@@ -57,8 +64,10 @@ export function AgentExtensionsProvider({
   return (
     <FeaturesContext value={features}>
       <BadgesContext value={badges}>
-        {sources}
-        {children}
+        <BadgesKnownContext value={known}>
+          {sources}
+          {children}
+        </BadgesKnownContext>
       </BadgesContext>
     </FeaturesContext>
   );
@@ -72,6 +81,11 @@ export function useFeatures(): readonly WebFeature[] {
 // What the features know about each agent: unread, working, last activity.
 export function useAgentBadges(): Readonly<Record<string, AgentBadge>> {
   return useContext(BadgesContext);
+}
+
+// False until every feature told what it knows. An agent with no badge is then not yet a new one.
+export function useBadgesKnown(): boolean {
+  return useContext(BadgesKnownContext);
 }
 
 export function useAgentBadge(agentId: string): AgentBadge {

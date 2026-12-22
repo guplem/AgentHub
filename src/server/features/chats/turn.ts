@@ -64,6 +64,13 @@ export interface TurnResult {
   readonly files: string[];
 }
 
+// A turn that ended before the engine did anything.
+export const failed = (kind: TurnFailure["kind"]): TurnResult => ({
+  state: "failed",
+  failure: { kind, detail: "" },
+  files: [],
+});
+
 type Reply = AskAnswerBody | "expired" | "stopped";
 
 // The longest look at the folder after a turn.

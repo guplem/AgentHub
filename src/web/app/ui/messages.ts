@@ -5,6 +5,9 @@ export const messages = defineMessages({
   en: {
     rowFailed: "Did not load",
     needsYou: "Something needs your attention",
+    lettersLeft: "{count} letters left",
+    oneLeft: "1 letter left",
+    noneLeft: "It cannot be longer.",
     copied: "Copied",
     copy: "Copy",
     taskDone: "Done",
@@ -19,6 +22,9 @@ export const messages = defineMessages({
   es: {
     rowFailed: "No se ha cargado",
     needsYou: "Algo necesita tu atención",
+    lettersLeft: "Te quedan {count} letras",
+    oneLeft: "Te queda 1 letra",
+    noneLeft: "No puede ser más largo.",
     copied: "Copiado",
     copy: "Copiar",
     taskDone: "Hecho",
@@ -33,6 +39,9 @@ export const messages = defineMessages({
   ca: {
     rowFailed: "No s'ha carregat",
     needsYou: "Hi ha una cosa que necessita la teva atenció",
+    lettersLeft: "Et queden {count} lletres",
+    oneLeft: "Et queda 1 lletra",
+    noneLeft: "No pot ser més llarg.",
     copied: "Copiat",
     copy: "Copia",
     taskDone: "Fet",

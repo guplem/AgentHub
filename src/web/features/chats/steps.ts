@@ -2,14 +2,14 @@
 // fixed form, such as "Read memory/class.md" (`describeTool` and its siblings in `src/server/engine`).
 // The page shows the plain words first, and the name of the file or the command as small text.
 import { memoryFolders, resultFolders } from "../../../shared/agents.ts";
-import type { messages } from "./messages.ts";
+import type { stepMessages } from "./steps-messages.ts";
 
-type Key = keyof (typeof messages)["en"];
+type Key = keyof (typeof stepMessages)["en"];
 type Area = "Memory" | "About" | "Skills" | "Results" | "Panel" | "File";
 
 export interface StepWords {
   // Null shows the line as it is: an agent may say something that we do not know.
-  readonly key: Extract<Key, `step${string}`> | null;
+  readonly key: Key | null;
   readonly detail: string;
 }
 

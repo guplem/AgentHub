@@ -88,18 +88,87 @@ test("an agent can be created in three steps", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "E2E helper" })).toBeVisible();
   // A new chat opens, with a message that finishes the agent.
   await expect(page.getByRole("textbox", { name: "Write to your agent" })).toHaveValue(/Test the app\./);
+  // The form is done: Back does not open an empty one.
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E helper" })).toBeVisible();
   await page.getByRole("tab", { name: "Files" }).click();
   await expect(row(page, "About this agent")).toBeVisible();
   await page.getByRole("link", { name: "My agents" }).click();
   await expect(tile(page, "E2E helper")).toBeVisible();
 });
 
+test("Back in the browser goes one step in Create an agent, and keeps the text", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an agent" }).click();
+  await expect(page.getByRole("link", { name: "My agents" })).toBeVisible();
+  await page.getByRole("button", { name: "Something else" }).click();
+  await page.getByLabel("In your own words").fill("Water my plants.");
+  // Only the way back of the form shows now.
+  await expect(page.getByRole("link", { name: "My agents" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Write a name first.")).toBeVisible();
+  await page.getByLabel("Name").fill("Plants");
+  await expect(page.getByText("Write a name first.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".agents-create__path")).toContainText("Plants");
+  // Back closes the folder picker, and nothing else.
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator(".agents-create__path")).toContainText("Plants");
+  await page.goBack();
+  await expect(page.getByLabel("Name")).toHaveValue("Plants");
+  await page.goBack();
+  await expect(page.getByLabel("In your own words")).toHaveValue("Water my plants.");
+  await page.goForward();
+  await expect(page.getByLabel("Name")).toHaveValue("Plants");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("button", { name: "Something else" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
+});
+
+test("a reload and a help page keep the text of Create an agent, and its way back", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create an agent" }).click();
+  await page.getByRole("button", { name: "Something else" }).click();
+  await page.getByLabel("In your own words").fill("Water my plants.");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Name").fill("Plants");
+  await page.reload();
+  await expect(page.getByLabel("Name")).toHaveValue("Plants");
+  await page.getByRole("link", { name: "How do I make a good agent?" }).click();
+  await expect(page).toHaveURL(/\/help/);
+  await page.goBack();
+  await expect(page.getByLabel("Name")).toHaveValue("Plants");
+  await page.goBack();
+  await expect(page.getByLabel("In your own words")).toHaveValue("Water my plants.");
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Something else" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
+  // A new visit starts empty.
+  await page.getByRole("button", { name: "Create an agent" }).click();
+  await page.getByRole("button", { name: "Something else" }).click();
+  await expect(page.getByLabel("In your own words")).toHaveValue("");
+});
+
 test("the settings change the name, the trust, and remove the agent", async ({ page }) => {
   await openAgent(page, "E2E helper");
   await page.getByRole("link", { name: "Agent settings" }).click();
-  await page.getByLabel("Name").fill("E2E renamed");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByLabel("Name").fill("E2E half way");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  // It also saves when the person leaves at once.
+  await page.getByLabel("Name").fill("E2E renamed");
+  await page.getByRole("link", { name: "Back to the agent" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "E2E renamed" })).toBeVisible();
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("E2E renamed");
 
   const colour = page.getByRole("radio", { name: "Purple", exact: true });
   const picture = page.getByRole("radio", { name: "Sport", exact: true });
@@ -143,6 +212,16 @@ test("the settings change the name, the trust, and remove the agent", async ({ p
   await expect(page.getByRole("heading", { name: "My agents" })).toBeVisible();
   await expect(tile(page, "Class helper")).toBeVisible();
   await expect(tile(page, "E2E renamed")).toHaveCount(0);
+});
+
+test("a name that could not be saved says so, also after the person left", async ({ page, context }) => {
+  await openAgent(page, "Invoices");
+  await page.getByRole("link", { name: "Agent settings" }).click();
+  await page.getByLabel("Name").fill("Bills");
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Back to the agent" }).click();
+  await expect(page.getByText("We could not save this. Try again.")).toBeVisible();
+  await context.setOffline(false);
 });
 
 test("a folder that exists can be added, then removed", async ({ page }) => {

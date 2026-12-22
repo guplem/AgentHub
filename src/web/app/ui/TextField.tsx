@@ -1,5 +1,7 @@
 import { useId, type ComponentPropsWithRef, type ReactNode } from "react";
+import { useT } from "../i18n/index.ts";
 import { cx } from "./cx.ts";
+import { messages } from "./messages.ts";
 
 interface FieldBase {
   readonly label: string;
@@ -17,12 +19,26 @@ interface MultiLine extends FieldBase, Omit<ComponentPropsWithRef<"textarea">, "
 
 export type TextFieldProps = SingleLine | MultiLine;
 
+// How many letters still fit, once the person comes near the limit. Null before that.
+export function lettersLeft(value: unknown, maxLength: number | undefined): number | null {
+  if (typeof value !== "string" || maxLength === undefined) return null;
+  const left = Math.max(0, maxLength - value.length);
+  return left <= Math.min(20, maxLength / 4) ? left : null;
+}
+
 export function TextField(props: TextFieldProps): ReactNode {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
+  const limitId = `${id}-limit`;
+  const t = useT(messages);
   const { label, hint, error, className, multiline = false, ...native } = props;
-  const describedBy = [error === undefined ? "" : errorId, hint === undefined ? "" : hintId]
+  const left = lettersLeft(native.value, native.maxLength);
+  const describedBy = [
+    error === undefined ? "" : errorId,
+    hint === undefined ? "" : hintId,
+    left === null ? "" : limitId,
+  ]
     .filter(Boolean)
     .join(" ");
   const shared = {
@@ -48,6 +64,11 @@ export function TextField(props: TextFieldProps): ReactNode {
       {hint !== undefined && (
         <p id={hintId} className="ui-field__hint">
           {hint}
+        </p>
+      )}
+      {left !== null && (
+        <p id={limitId} className="ui-field__hint">
+          {left === 0 ? t("noneLeft") : left === 1 ? t("oneLeft") : t("lettersLeft", { count: left })}
         </p>
       )}
       {error !== undefined && (

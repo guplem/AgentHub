@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
 import { Agent } from "../../../../../src/shared/agents.ts";
 import { applyChange, chatUpdated } from "../../../../../src/shared/chat-changes.ts";
-import { ChatList, ChatSnapshot, UploadedFile, type Chat } from "../../../../../src/shared/chats.ts";
+import {
+  ChatList,
+  ChatSnapshot,
+  FoundChats,
+  UploadedFile,
+  type Chat,
+} from "../../../../../src/shared/chats.ts";
 import { readEvent, type EventEnvelope } from "../../../../../src/shared/events.ts";
 import { until } from "./harness.ts";
 
@@ -100,6 +106,22 @@ test("'Do not ask again' is kept for the agent, and asks no more", async () => {
   await say("chat-allow", "message-2", "approval");
   await until(async () => (await chat("chat-allow")).turns[1]?.state === "done");
   expect((await chat("chat-allow")).turns[1]?.blocks.map((block) => block.t)).toEqual(["text"]);
+});
+
+test("after a stop, a message that waits can be taken back, sent, and found", async () => {
+  await say("chat-queue", "message-1", "question");
+  await openAsk("chat-queue");
+  await say("chat-queue", "message-2", "Second thought");
+  await say("chat-queue", "message-3", "Third thought");
+  expect((await call("DELETE", "/api/chats/chat-queue/queue/message-2")).status).toBe(204);
+  expect((await call("DELETE", "/api/chats/chat-queue/queue/message-2")).status).toBe(409);
+  await call("POST", "/api/chats/chat-queue/stop", {});
+  await until(async () => (await chat("chat-queue")).turns.at(-1)?.state === "stopped");
+  expect((await chat("chat-queue")).queue.map((message) => message.text)).toEqual(["Third thought"]);
+  expect((await call("POST", "/api/chats/chat-queue/queue", {})).status).toBe(204);
+  await done("chat-queue");
+  const found = await call("GET", `/api/agents/${agent.id}/chats/search?text=THIRD`);
+  expect(FoundChats.parse(await found.json())).toEqual({ ids: ["chat-queue"] });
 });
 
 test("wrong requests get a clear answer", async () => {

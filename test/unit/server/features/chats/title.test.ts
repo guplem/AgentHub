@@ -46,6 +46,10 @@ const titles: [string, string][] = [
   ["Hello", "Hello"],
   ["por favor", "Por favor"],
   ["highlight the verbs", "Highlight the verbs"],
+  ["¿cuándo es el examen?", "¿Cuándo es el examen?"],
+  ["¡qué bien! una fiesta", "¡Qué bien!"],
+  ["«don quijote» en clase", "«Don quijote» en clase"],
+  ["¿què és això?", "¿Què és això?"],
 ];
 test.each(titles)("%p is called %p", (text, title) => {
   expect(titleOf(message(text))).toBe(title);

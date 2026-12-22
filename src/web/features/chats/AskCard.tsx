@@ -7,6 +7,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { Button, Icon, TextField, useToast } from "../../app/ui/index.ts";
 import { chatActions } from "./data.ts";
 import { messages } from "./messages.ts";
+import { stepMessages } from "./steps-messages.ts";
 import { askLine } from "./steps.ts";
 import type { Ask } from "./view.ts";
 
@@ -52,14 +53,15 @@ function Approval({
   readonly ask: Extract<Ask, { t: "approval" }>;
 }): ReactNode {
   const t = useT(messages);
+  const say = useT(stepMessages);
   const title = useId();
   return (
-    <section className="chats-card" aria-labelledby={title}>
+    <section className="chats-card" data-waits aria-labelledby={title}>
       <h3 id={title} className="chats-card__title">
         <Icon name="help" />
         <span>{t(askTitles[ask.actionKind], { name: agent.name })}</span>
       </h3>
-      <p className="chats-card__what">{askLine(ask.summary, agent.folder, t)}</p>
+      <p className="chats-card__what">{askLine(ask.summary, agent.folder, say)}</p>
       <div className="chats-card__actions">
         <Button
           variant="primary"
@@ -168,7 +170,7 @@ function Questions({
     if (answers.every(isGiven)) send({ answer: "answers", answers: [...answers] });
   };
   return (
-    <form className="chats-card" aria-labelledby={title} onSubmit={submit}>
+    <form className="chats-card" data-waits aria-labelledby={title} onSubmit={submit}>
       <h3 id={title} className="chats-card__title">
         <Icon name="help" />
         <span>{t("questionsTitle", { name: agent.name })}</span>
@@ -232,6 +234,7 @@ export function AskCard({
   readonly ask: Ask;
 }): ReactNode {
   const t = useT(messages);
+  const say = useT(stepMessages);
   const answering = useAnswer(chatId, ask.id);
   // The buttons go away with the answer. The keyboard goes on from the line that takes their place.
   const line = useRef<HTMLDivElement>(null);
@@ -251,7 +254,7 @@ export function AskCard({
   const good = ask.outcome === "allowed" || ask.outcome === "answered";
   const lines =
     ask.t === "approval"
-      ? [{ about: askLine(ask.summary, agent.folder, t), words: key === null ? "" : t(key) }]
+      ? [{ about: askLine(ask.summary, agent.folder, say), words: key === null ? "" : t(key) }]
       : ask.questions.map((question, index) => ({
           about: question.question,
           words: key === null ? answerWords(question, ask.answers?.[index]) : t(key),

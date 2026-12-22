@@ -1,0 +1,90 @@
+import { expect, test } from "bun:test";
+import { Drafts, emptyDraft, type DraftStorage } from "../../../../../src/web/features/chats/drafts.ts";
+
+function browser(): { data: Map<string, string>; storage: DraftStorage } {
+  const data = new Map<string, string>();
+  return {
+    data,
+    storage: {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    },
+  };
+}
+const skill = { name: "price-list", path: "skills/price-list/SKILL.md" };
+
+test("a draft survives a reload, with its files and its skill, and an empty one leaves nothing", () => {
+  const { data, storage } = browser();
+  const draft = { text: "Half", files: ["attachments/a.png"], skill };
+  new Drafts(storage).keep("chat-1", draft);
+  const after = new Drafts(storage);
+  expect(after.read("chat-1")).toEqual(draft);
+  expect(after.read("chat-2")).toEqual(emptyDraft);
+  after.keep("chat-1", emptyDraft);
+  expect(data.size).toBe(0);
+});
+
+test("a draft of an earlier version, with no skill, still opens", () => {
+  const { data, storage } = browser();
+  data.set("agenthub.draft.chat-1", JSON.stringify({ text: "Old", files: [] }));
+  expect(new Drafts(storage).read("chat-1")).toEqual({ ...emptyDraft, text: "Old" });
+});
+
+test("a text that comes to the box goes after what the person wrote, once", () => {
+  const drafts = new Drafts(browser().storage);
+  const added = { ...emptyDraft, text: "Plan my week" };
+  drafts.add("new-a", added);
+  drafts.add("new-a", added);
+  expect(drafts.read("new-a").text).toBe("Plan my week");
+  drafts.keep("new-a", { text: "Half a thought", files: ["attachments/a.png"], skill: null });
+  drafts.add("new-a", { ...added, files: ["attachments/a.png", "attachments/b.png"], skill });
+  expect(drafts.read("new-a")).toEqual({
+    text: "Half a thought\n\nPlan my week",
+    files: ["attachments/a.png", "attachments/b.png"],
+    skill,
+  });
+});
+
+test("a short text that comes back is not lost inside a longer one", () => {
+  const drafts = new Drafts(browser().storage);
+  drafts.keep("chat-1", { ...emptyDraft, text: "book the room" });
+  drafts.add("chat-1", { ...emptyDraft, text: "ok" });
+  expect(drafts.read("chat-1").text).toBe("book the room\n\nok");
+});
+
+test("a second skill stays as words", () => {
+  const drafts = new Drafts(browser().storage);
+  drafts.keep("chat-1", { ...emptyDraft, skill });
+  const other = { name: "new-pattern", path: "skills/new-pattern/SKILL.md" };
+  drafts.add("chat-1", { text: "In blue", files: [], skill: other });
+  expect(drafts.read("chat-1")).toEqual({ text: "New pattern\n\nIn blue", files: [], skill });
+});
+
+test("the box hears a change from elsewhere, and works with no storage", () => {
+  const drafts = new Drafts(null);
+  let heard = 0;
+  const undo = drafts.subscribe("chat-1", () => (heard += 1));
+  drafts.add("chat-1", { ...emptyDraft, text: "Back" });
+  expect(heard).toBe(1);
+  undo();
+  drafts.keep("chat-1", { ...emptyDraft, text: "Later" });
+  expect(heard).toBe(1);
+  expect(drafts.read("chat-1").text).toBe("Later");
+});
+
+test("another tab changes a draft only while no box shows it here", () => {
+  const { data, storage } = browser();
+  const drafts = new Drafts(storage);
+  const write = (text: string): void => {
+    data.set("agenthub.draft.chat-1", JSON.stringify({ ...emptyDraft, text }));
+    drafts.changedElsewhere("agenthub.draft.chat-1");
+  };
+  drafts.keep("chat-1", { ...emptyDraft, text: "Mine" });
+  write("Theirs");
+  expect(drafts.read("chat-1").text).toBe("Theirs");
+  const undo = drafts.subscribe("chat-1", () => undefined);
+  write("Later");
+  expect(drafts.read("chat-1").text).toBe("Theirs");
+  undo();
+});
