@@ -48,5 +48,6 @@ export const feature: WebFeature = {
   path: "/",
   paths: ["/agents"],
   Page: AgentsPage,
+  ownHeader: (rest) => ["agent", "settings"].includes(readAgentsRoute(rest).kind),
   nav: { label: text(messages, "nav"), icon: "grid", order: 0, useCount: useUnreadCount },
 };

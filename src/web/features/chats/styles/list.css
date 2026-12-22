@@ -42,10 +42,6 @@
   text-decoration: none;
 }
 
-.chats-list__row:hover {
-  background: var(--surface-sunken);
-}
-
 .chats-list__row[aria-current="page"] {
   background: color-mix(in srgb, var(--agent-ink) 12%, var(--surface-soft));
 }
@@ -133,6 +129,7 @@
   }
 
   .chats-side .chats-list {
+    gap: var(--space-3);
     flex: 1;
     min-height: 0;
   }
@@ -144,6 +141,10 @@
   .chats-side .chats-list__rows {
     margin: 0 calc(-1 * var(--space-2));
     overflow-y: auto;
+  }
+
+  .chats-side .chats-list__rows[data-more] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
   }
 
   .chats-phone {

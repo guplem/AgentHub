@@ -45,6 +45,7 @@ export function useRouter(): Router {
 export interface LinkProps {
   readonly to: string;
   readonly className?: string;
+  readonly title?: string;
   readonly children: ReactNode;
   readonly "aria-current"?: "page";
   readonly "aria-label"?: string;

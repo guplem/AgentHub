@@ -4,8 +4,8 @@ import { useAgentBadge } from "../../app/agents-context.tsx";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
-import { Link, useRouter } from "../../app/router.tsx";
-import { AgentTile, Button, EmptyState, Icon, NewAgentTile, Spinner } from "../../app/ui/index.ts";
+import { useRouter } from "../../app/router.tsx";
+import { AgentTile, Button, EmptyState, NewAgentTile, Spinner } from "../../app/ui/index.ts";
 import type { AgentsState } from "./data.ts";
 import { activityText } from "./format.ts";
 import { messages } from "./messages.ts";
@@ -103,13 +103,7 @@ export function MyAgents({ state }: { readonly state: AgentsState }): ReactNode 
   }
   return (
     <section className="page">
-      <div className="agents-head">
-        <h1 className="page__title">{t("title")}</h1>
-        <Link to="/connect" className="ui-button ui-button--secondary ui-button--sm">
-          <Icon name="smartphone" size={18} />
-          <span className="ui-button__text">{t("openElsewhere")}</span>
-        </Link>
-      </div>
+      <h1 className="page__title">{t("title")}</h1>
       {body}
     </section>
   );
