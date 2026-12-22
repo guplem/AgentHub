@@ -182,7 +182,7 @@ test("a step on the phone does not close what the person fills in on the compute
   await expect(page.getByLabel("Name")).toHaveValue("Half written");
 });
 
-test("the setup opens although the first question to the computer failed", async ({ page }) => {
+test("the setup opens although the first questions to the computer failed", async ({ page }) => {
   let failed = 0;
   await page.route(
     "**/api/setup",
@@ -190,9 +190,10 @@ test("the setup opens although the first question to the computer failed", async
       failed += 1;
       return route.abort();
     },
-    { times: 1 },
+    // More than the changes of the connection, so the page must ask again by itself.
+    { times: 3 },
   );
   await page.goto("/");
   await title(page, "Choose your AI");
-  expect(failed).toBe(1);
+  expect(failed).toBe(3);
 });
