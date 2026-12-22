@@ -7,7 +7,7 @@ export const messages = defineMessages({
     agentSame: "The same as all my agents",
     agentSameNow: "Now it is {name}.",
     agentSameNone: "You have not set one up yet.",
-    prepare: "Set it up",
+    prepare: "Set up",
     prepareName: "Set up {name}",
     codexCodeFirst:
       "First allow it once: in ChatGPT, open Settings, then Security, and turn on signing in with a device code. Then open the page below.",
@@ -94,10 +94,10 @@ export const messages = defineMessages({
   es: {
     healthNone: "No hay ninguna IA lista para tus agentes",
     agentAi: "IA que lo hace funcionar",
-    agentSame: "La misma que todos mis agentes",
+    agentSame: "La misma que usan todos mis agentes",
     agentSameNow: "Ahora es {name}.",
     agentSameNone: "Todavía no has preparado ninguna.",
-    prepare: "Prepararlo",
+    prepare: "Preparar",
     prepareName: "Preparar {name}",
     codexCodeFirst:
       "Antes tienes que permitirlo una vez: en ChatGPT, abre Configuración, después Seguridad, y activa el inicio de sesión con código de dispositivo. Luego abre la página de abajo.",
@@ -185,10 +185,10 @@ export const messages = defineMessages({
   ca: {
     healthNone: "No hi ha cap IA a punt per als teus agents",
     agentAi: "IA que el fa funcionar",
-    agentSame: "La mateixa que tots els meus agents",
+    agentSame: "La mateixa que fan servir tots els meus agents",
     agentSameNow: "Ara és {name}.",
     agentSameNone: "Encara no n'has preparat cap.",
-    prepare: "Preparar-lo",
+    prepare: "Preparar",
     prepareName: "Preparar {name}",
     codexCodeFirst:
       "Abans ho has de permetre una vegada: a ChatGPT, obre Configuració, després Seguretat, i activa l'inici de sessió amb codi de dispositiu. Després obre la pàgina de sota.",

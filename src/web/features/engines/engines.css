@@ -171,6 +171,15 @@
   font-weight: 700;
 }
 
+.engine-row__ready {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 .engine-row__setup {
   display: inline-flex;
   align-items: center;
