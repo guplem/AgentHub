@@ -21,16 +21,15 @@ export function untilText(
   if (when <= now) return t("untilNow");
   if (when.getTime() - now.getTime() < 2 * minuteMs) return t("untilSoon");
   const time = new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit" }).format(when);
+  // "A las 9:00", but "a la 1:00".
+  const at = t(when.getHours() === 1 ? "untilAtOne" : "untilAt", { time });
   const days = daysBetween(now, when);
-  if (days === 0) return t("untilToday", { time });
-  if (days === 1) return t("untilTomorrow", { time });
-  if (days < 7)
-    return t("untilWeekday", {
-      day: new Intl.DateTimeFormat(language, { weekday: "long" }).format(when),
-      time,
-    });
-  return t("untilDate", {
-    day: new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(when),
-    time,
-  });
+  if (days === 0) return t("untilToday", { at });
+  if (days === 1) return t("untilTomorrow", { at });
+  const say = (options: Intl.DateTimeFormatOptions): string =>
+    new Intl.DateTimeFormat(language, options).format(when);
+  if (days < 7) return t("untilWeekday", { day: say({ weekday: "long" }), at });
+  // Catalan says "l'1 de gener" and "l'11 de gener", but "el 4 de gener".
+  const vowel = when.getDate() === 1 || when.getDate() === 11;
+  return t(vowel ? "untilDateVowel" : "untilDate", { day: say({ day: "numeric", month: "long" }), at });
 }

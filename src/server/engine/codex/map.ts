@@ -1,7 +1,7 @@
 // Turns the messages of `codex app-server` into engine events. Pure, for tests.
 import type { EngineEvent, EngineQuestion, QuestionAnswer } from "../../../shared/engine-events.ts";
 import { listOf, recordOf, textOf, type RpcRecord } from "../../platform/json-rpc.ts";
-import { limitOf, untilSeconds } from "../limits.ts";
+import { limitOf, untilSeconds, untilWords } from "../limits.ts";
 import type { FailureHint } from "../push-turn.ts";
 import { short, shownPath, type FolderView } from "../words.ts";
 
@@ -157,13 +157,9 @@ export function failureOf(error: RpcRecord, resetsAt: number | null = null, now 
   const withWords = (line: string): Failure => ({ reason: words === "" ? line : `${line} (${words})` });
   if (info === "unauthorized" || status === 401) return { reason: loginFailed, loginExpired: true };
   if (typeof info === "string" && waits.has(info)) {
-    const told = untilSeconds(resetsAt, now);
-    const read = limitOf(words, now);
-    const until = told.until === undefined && read?.kind === "wait" ? read.until : told.until;
-    return {
-      ...withWords("ChatGPT reached its usage limit."),
-      limit: { kind: "wait", ...(until === undefined ? {} : { until }) },
-    };
+    // The program's own number is better than its words.
+    const until = { ...untilWords(words, now), ...untilSeconds(resetsAt, now) };
+    return { ...withWords("ChatGPT reached its usage limit."), limit: { kind: "wait", ...until } };
   }
   if (typeof info === "string" && credits.has(info))
     return { ...withWords("The ChatGPT account reached its spending limit."), limit: { kind: "credit" } };

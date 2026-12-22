@@ -51,7 +51,8 @@ export async function validateEngine(
       if (event.kind === "turn_failed") {
         if (controller.signal.aborted) return failed("timeout");
         if (event.loginExpired === true) return failed("login", event.reason);
-        if (event.limit !== undefined) return failed("usage-limit", event.reason);
+        if (event.limit !== undefined)
+          return failed(event.limit.kind === "credit" ? "no-credit" : "usage-limit", event.reason);
         return failed("failed", event.reason);
       }
     }

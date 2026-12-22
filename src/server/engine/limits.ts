@@ -46,8 +46,11 @@ function whenIn(words: string, now: Date): number | null {
   return fromNow(words, now) ?? atClock(words, now);
 }
 
+// The time that the words name.
+export const untilWords = (words: string, now: Date): { until?: string } => untilOf(whenIn(words, now), now);
+
 // The time as the port tells it, or nothing for one that makes no sense.
-export function untilOf(time: number | null, now: Date): { until?: string } {
+function untilOf(time: number | null, now: Date): { until?: string } {
   if (time === null || !(time > now.getTime()) || time > now.getTime() + mostAheadMs) return {};
   return { until: new Date(time).toISOString() };
 }
@@ -56,13 +59,20 @@ export function untilOf(time: number | null, now: Date): { until?: string } {
 export const untilSeconds = (value: unknown, now: Date): { until?: string } =>
   untilOf(typeof value === "number" ? value * 1_000 : null, now);
 
+// These hold the same words, and mean something else: one request that is too large.
+const tooLarge =
+  /\b413\b|(?:request|prompt|input) (?:is )?too (?:large|long)|tokens? limit exceeded:|context[ _](?:length|window)|maximum context/i;
+// OpenAI tells an empty account in the words that Google uses for a limit that passes.
+const google = /RESOURCE_EXHAUSTED|generativelanguage|googleapis/i;
+const openAiEmpty = /check your plan and billing/i;
 const credit =
-  /credit balance|insufficient[_ -](?:quota|credits?|balance|funds)|(?:out of|no|not enough|more) credits?\b(?! to unlock)|payment required|\b402\b|billing_error|spend(?:ing)?[_ ]limit/i;
+  /credit balance|insufficient[_ -](?:quota|credits?|balance|funds)|(?:out of|no|enough) credits?\b|payment required|\b402\b|billing_error|spend(?:ing)?[_ ]limit|key limit exceeded/i;
 const use =
-  /usage[_ ]limit|rate[_ -]?limit|\b429\b|too many requests|resource_exhausted|\bquota\b|limit (?:was |has been )?(?:reached|exceeded)|(?:reached|hit) your [\w ]*limit/i;
+  /usage[_ ]limit|rate[_ -]?limit|\b429\b|too many requests|resource_exhausted|quota (?:was |has been )?(?:exceeded|reached|exhausted)|exceeded your (?:current )?quota|quota will reset|(?:hourly|daily|weekly|monthly) limit|(?:reached|hit) your (?:[\w-]+ ){0,3}limit/i;
 
 // The limit that these words tell, or null when they tell of something else.
 export function limitOf(words: string, now: Date = new Date()): EngineLimit | null {
-  if (credit.test(words)) return { kind: "credit" };
-  return use.test(words) ? { kind: "wait", ...untilOf(whenIn(words, now), now) } : null;
+  if (tooLarge.test(words)) return null;
+  if (credit.test(words) || (openAiEmpty.test(words) && !google.test(words))) return { kind: "credit" };
+  return use.test(words) ? { kind: "wait", ...untilWords(words, now) } : null;
 }

@@ -23,4 +23,6 @@ test("in Spanish and in Catalan too", () => {
   expect(say(saturday, "es")).toBe("Vuelve a funcionar el sábado a las 8:00.");
   expect(say(saturday, "ca")).toBe("Torna a funcionar dissabte a les 8:00.");
   expect(say(new Date(2027, 0, 4, 8, 0), "ca")).toBe("Torna a funcionar el 4 de gener a les 8:00.");
+  expect(say(new Date(2027, 0, 11, 1, 5), "ca")).toBe("Torna a funcionar l'11 de gener a la 1:05.");
+  expect(say(new Date(2026, 11, 23, 1, 0), "es")).toBe("Vuelve a funcionar mañana a la 1:00.");
 });
