@@ -62,7 +62,7 @@ function Approval({
         <span>{t(askTitles[ask.actionKind], { name: agent.name })}</span>
       </h3>
       <p className="chats-card__what">{askLine(ask.summary, agent.folder, say)}</p>
-      <div className="chats-card__actions">
+      <div className="chats-card__actions chats-card__actions--stack">
         <Button
           variant="primary"
           agentColor={agent.color}

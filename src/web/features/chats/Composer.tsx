@@ -73,6 +73,7 @@ export function Composer({
   draftKey,
   running,
   answers,
+  showSkills,
   autoFocus,
   onSend,
   onStop,
@@ -84,6 +85,8 @@ export function Composer({
   readonly running: boolean;
   // The text answers the question that waits in the chat.
   readonly answers: boolean;
+  // False while something waits for the person: the skills would only be in the way.
+  readonly showSkills: boolean;
   readonly autoFocus: boolean;
   readonly onSend: (message: Draft) => void;
   readonly onStop: () => void;
@@ -146,7 +149,7 @@ export function Composer({
   return (
     <div
       ref={place}
-      className="chats-composer"
+      className={draft.prepared === "first" ? "chats-composer chats-composer--first" : "chats-composer"}
       onDragOver={(event) => {
         event.preventDefault();
       }}
@@ -156,7 +159,7 @@ export function Composer({
       }}
     >
       <Skills
-        skills={layout?.skills ?? []}
+        skills={showSkills && draft.prepared === null && draft.skill === null ? (layout?.skills ?? []) : []}
         onPick={(skill) => {
           change((before) => ({ ...before, skill: { name: skill.name, path: skill.path } }));
           // On a phone the keyboard would cover the chat, and the button to send is right there.
@@ -225,7 +228,8 @@ export function Composer({
             value={draft.text}
             onChange={(event) => {
               const text = event.target.value;
-              change((before) => ({ ...before, text }));
+              // Once the person empties the box, nothing prepared is left in it.
+              change((before) => ({ ...before, text, prepared: text === "" ? null : before.prepared }));
             }}
             onKeyDown={onKey}
             onPaste={(event) => {
@@ -246,6 +250,7 @@ export function Composer({
               variant="primary"
               agentColor={agent.color}
               icon="arrow-up"
+              {...(draft.prepared === null ? {} : { className: "chats-send--ready" })}
               label={t("send")}
               disabled={empty || coming.length > 0}
               onClick={() => {

@@ -81,7 +81,7 @@ export function AgentEngine({
         if (!open && row.engine !== value) return null;
         const key = `${id}-${String(index)}`;
         return (
-          <div key={key} className="engine-row">
+          <div key={key} className={open ? "engine-row" : "engine-row engine-row--only"}>
             <label className="engine-row__choice">
               {open && (
                 <input
@@ -101,41 +101,45 @@ export function AgentEngine({
                 <span id={`${key}-name`} className="engine-row__name">
                   {row.name}
                 </span>
-                <span id={`${key}-text`} className="page__note">
-                  {row.text}
-                </span>
+                {/* What an AI needs helps to choose one, not to read which one it is. */}
+                {(open || row.engine === null || row.ready === false) && (
+                  <span id={`${key}-text`} className="page__note">
+                    {row.text}
+                  </span>
+                )}
               </span>
             </label>
-            {row.ready === true && (
-              <span className="engine-row__ready">
-                <Icon name="check" size={18} />
-                {t("ready")}
-              </span>
-            )}
-            {row.ready === false && (
-              <Link
-                to={enginePath(row.setup ?? undefined)}
-                className="engine-row__setup"
-                aria-label={t("prepareName", { name: row.name })}
-              >
-                {t("prepare")}
-                <Icon name="chevron-right" size={18} />
-              </Link>
-            )}
+            <div className="engine-row__end">
+              {row.ready === true && (
+                <span className="engine-row__ready">
+                  <Icon name="check" size={18} />
+                  {t("ready")}
+                </span>
+              )}
+              {row.ready === false && (
+                <Link
+                  to={enginePath(row.setup ?? undefined)}
+                  className="engine-row__setup"
+                  aria-label={t("prepareName", { name: row.name })}
+                >
+                  {t("prepare")}
+                  <Icon name="chevron-right" size={18} />
+                </Link>
+              )}
+              {!open && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setOpen(true);
+                  }}
+                >
+                  {t("other")}
+                </Button>
+              )}
+            </div>
           </div>
         );
       })}
-      {!open && (
-        <div>
-          <Button
-            onClick={() => {
-              setOpen(true);
-            }}
-          >
-            {t("other")}
-          </Button>
-        </div>
-      )}
     </fieldset>
   );
 }

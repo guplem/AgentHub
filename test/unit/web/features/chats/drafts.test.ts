@@ -16,7 +16,7 @@ const skill = { name: "price-list", path: "skills/price-list/SKILL.md" };
 
 test("a draft survives a reload, with its files and its skill, and an empty one leaves nothing", () => {
   const { data, storage } = browser();
-  const draft = { text: "Half", files: ["attachments/a.png"], skill };
+  const draft = { ...emptyDraft, text: "Half", files: ["attachments/a.png"], skill };
   new Drafts(storage).keep("chat-1", draft);
   const after = new Drafts(storage);
   expect(after.read("chat-1")).toEqual(draft);
@@ -37,9 +37,10 @@ test("a text that comes to the box goes after what the person wrote, once", () =
   drafts.add("new-a", added);
   drafts.add("new-a", added);
   expect(drafts.read("new-a").text).toBe("Plan my week");
-  drafts.keep("new-a", { text: "Half a thought", files: ["attachments/a.png"], skill: null });
+  drafts.keep("new-a", { ...emptyDraft, text: "Half a thought", files: ["attachments/a.png"] });
   drafts.add("new-a", { ...added, files: ["attachments/a.png", "attachments/b.png"], skill });
   expect(drafts.read("new-a")).toEqual({
+    ...emptyDraft,
     text: "Half a thought\n\nPlan my week",
     files: ["attachments/a.png", "attachments/b.png"],
     skill,
@@ -58,7 +59,7 @@ test("a second skill stays as words", () => {
   drafts.keep("chat-1", { ...emptyDraft, skill });
   const other = { name: "new-pattern", path: "skills/new-pattern/SKILL.md" };
   drafts.add("chat-1", { text: "In blue", files: [], skill: other });
-  expect(drafts.read("chat-1")).toEqual({ text: "New pattern\n\nIn blue", files: [], skill });
+  expect(drafts.read("chat-1")).toEqual({ ...emptyDraft, text: "New pattern\n\nIn blue", files: [], skill });
 });
 
 test("the box hears a change from elsewhere, and works with no storage", () => {
@@ -87,4 +88,19 @@ test("another tab changes a draft only while no box shows it here", () => {
   write("Later");
   expect(drafts.read("chat-1").text).toBe("Theirs");
   undo();
+});
+
+test("a prepared text is ready to go only while it stands alone", () => {
+  const drafts = new Drafts(browser().storage);
+  const ready = { ...emptyDraft, text: "Plan my week", prepared: "ready" as const };
+  drafts.add("new-a", ready);
+  expect(drafts.read("new-a").prepared).toBe("ready");
+  // The same text again changes nothing. Another one does.
+  drafts.add("new-a", ready);
+  expect(drafts.read("new-a").prepared).toBe("ready");
+  drafts.add("new-a", { ...ready, text: "And my month" });
+  expect(drafts.read("new-a").prepared).toBeNull();
+  drafts.keep("new-b", { ...emptyDraft, text: "Half a thought" });
+  drafts.add("new-b", ready);
+  expect(drafts.read("new-b").prepared).toBeNull();
 });

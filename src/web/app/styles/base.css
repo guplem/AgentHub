@@ -90,6 +90,76 @@ button,
   font-size: var(--text-title);
 }
 
+/* The way back and the title on one line. */
+.page__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.page__top-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--target);
+  height: var(--target);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.page__top-back:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+/* The main action of a page stays in sight, above the tab bar of a phone. */
+:is(.page, .setup) .page__actions {
+  position: sticky;
+  bottom: var(--toasts-bottom, 0px);
+  z-index: 1;
+  margin-bottom: calc(-1 * var(--space-3));
+  padding: var(--space-3) 0;
+  background: var(--bg);
+}
+
+/* The setup has no tab bar. */
+.setup .page__actions {
+  bottom: 0;
+}
+
+/* What scrolls under the bar fades, so it does not look cut. */
+:is(.page, .setup) .page__actions::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: var(--space-4);
+  background: linear-gradient(to top, var(--bg), transparent);
+  pointer-events: none;
+}
+
+/* On a small phone the title of the setup is large, and a bar over the page would hide the folders. */
+@media (max-width: 599px) {
+  .setup .page__actions {
+    position: static;
+  }
+
+  .setup .page__actions::before {
+    content: none;
+  }
+}
+
+.page .ui-card .page__actions {
+  background: var(--surface);
+}
+
+.page .ui-card .page__actions::before {
+  background: linear-gradient(to top, var(--surface), transparent);
+}
+
 .page__heading {
   font-size: var(--text-lg);
 }
@@ -131,6 +201,11 @@ button,
   .actions > .ui-button--primary {
     flex: 1 1 100%;
     align-self: stretch;
+  }
+
+  /* The bar that stays in sight keeps to one line: the main button fills what the other one leaves. */
+  .page .page__actions > .ui-button--primary {
+    flex: 1 1 auto;
   }
 }
 

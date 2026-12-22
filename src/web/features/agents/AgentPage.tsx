@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { AgentColor } from "../../../shared/agent-colors.ts";
 import type { AgentDetail, AgentLayout } from "../../../shared/agents.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
 import type { AgentTab } from "../../app/feature.ts";
@@ -27,6 +28,20 @@ export function agentTabs(tabs: readonly AgentTab[], layout: AgentLayout): Agent
     return true;
   });
   return [...usable, filesTab].sort((a, b) => a.order - b.order);
+}
+
+// Inside the page of an agent, its colour takes the place of the colour of the app, so every button,
+// link, switch and field there is the agent's.
+function agentAccent(color: AgentColor): CSSProperties {
+  const ink = `var(--agent-${color}-ink)`;
+  return {
+    "--agent-ink": ink,
+    "--accent": ink,
+    "--accent-ink": "var(--surface)",
+    "--accent-soft": `var(--agent-${color}-bg)`,
+    "--accent-soft-ink": ink,
+    "--focus-ring": `0 0 0 3px color-mix(in srgb, ${ink} 42%, transparent)`,
+  } as CSSProperties;
 }
 
 function Header({
@@ -144,10 +159,7 @@ export function AgentPage({
   );
   const current = tabs.find((item) => item.id === tab) ?? tabs[0];
   return (
-    <div
-      className="agent-page"
-      style={{ "--agent-ink": `var(--agent-${detail.agent.color}-ink)` } as CSSProperties}
-    >
+    <div className="agent-page" style={agentAccent(detail.agent.color)}>
       <Header detail={detail} settings={settings} />
       <div className="agent-page__main">
         <Warnings detail={detail} />

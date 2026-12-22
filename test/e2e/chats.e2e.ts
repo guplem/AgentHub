@@ -92,11 +92,16 @@ test("a question is in sight from its top on a low window, and the answer after 
   const title = page.getByRole("heading", { name: `${agent} has a question for you` });
   await expect(title).toBeInViewport({ ratio: 1 });
   // A message that is no answer waits below the card, in sight.
-  await page.getByRole("button", { name: "Price list" }).click();
+  await expect(page.getByRole("group", { name: "Things it can do" })).toHaveCount(0);
+  await page
+    .locator('input[type="file"]')
+    .last()
+    .setInputFiles({ name: "knot.txt", mimeType: "text/plain", buffer: Buffer.from("knot") });
+  await expect(page.getByRole("button", { name: "Remove knot.txt" })).toBeVisible();
   await page.getByRole("button", { name: "Send" }).last().click();
   await expect(page.getByText("Goes next, after you answer.")).toBeInViewport();
   await page.getByRole("button", { name: "Do not send" }).click();
-  await page.getByRole("button", { name: "Take out Price list" }).click();
+  await page.getByRole("button", { name: "Remove knot.txt" }).click();
   await page.getByRole("radio", { name: /Short/ }).check();
   await page.getByRole("form").getByRole("button", { name: "Send" }).click();
   await expect(page.getByText(reply)).toBeInViewport({ ratio: 1 });

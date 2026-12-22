@@ -32,7 +32,7 @@ export const screens: readonly Screen[] = [
       await panel(false)(page);
       // The same message as after the creation.
       await page.frameLocator("iframe").locator("#hello button").click();
-      await page.locator(".chats-skills").waitFor();
+      await page.locator(".chats-send--ready").waitFor();
     },
     after: removeAssistants,
   },

@@ -22,17 +22,3 @@ export function activityText(
     ...(sameYear ? {} : { year: "numeric" }),
   }).format(at);
 }
-
-// A size that a person reads: "820 bytes", "14 KB", "2.3 MB".
-export function sizeText(bytes: number, language: string): string {
-  if (bytes < 1024) return `${String(bytes)} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  const number = new Intl.NumberFormat(language, { maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
-  return `${number} ${units[unit] ?? "GB"}`;
-}

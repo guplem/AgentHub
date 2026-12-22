@@ -95,7 +95,11 @@ const folder =
   async (page) => {
     await page.locator(".backups-option").last().click();
     await page.locator(".folder-picker__row", { hasText: name }).click();
-    await page.locator(".folder-picker__name", { hasText: name }).waitFor();
+    await page
+      .locator('.folder-picker__way [aria-current], .folder-picker__place[aria-pressed="true"]', {
+        hasText: name,
+      })
+      .waitFor();
     await page.locator("dialog[open] .ui-button--primary").last().click();
     await page.locator(".backups-safe").waitFor();
   };

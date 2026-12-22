@@ -28,6 +28,7 @@
 }
 
 .chats-composer__box {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -60,12 +61,20 @@
   resize: none;
 }
 
+/* The first message of a new agent shows whole where it fits, so nobody sends a text they did not see. */
+.chats-composer--first .chats-composer__text {
+  max-height: 60dvh;
+}
+
 .chats-composer__text:focus-visible {
   box-shadow: none;
 }
 
 .chats-composer__text::placeholder {
+  overflow: hidden;
   color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .chats-composer__files {
@@ -130,4 +139,39 @@
 /* A filled square, so it reads as the stop of a player. */
 .chats-stop svg {
   fill: currentColor;
+}
+
+/* In a narrow box the text needs the room: the button is only the square, and keeps its name. */
+@container (max-width: 520px) {
+  .chats-stop {
+    width: var(--control-height);
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .chats-stop .ui-button__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The first message is written already: the one thing to do is to send it. */
+.chats-send--ready {
+  animation: chats-ready 1.8s ease-in-out infinite;
+}
+
+@keyframes chats-ready {
+  50% {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--agent-ink) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chats-send--ready {
+    animation: none;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--agent-ink) 22%, transparent);
+  }
 }

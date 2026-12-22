@@ -18,12 +18,11 @@
   display: none;
 }
 
-.folder-way summary svg {
-  flex: none;
-}
-
-.folder-way[open] summary svg {
-  transform: rotate(90deg);
+/* No arrow at the end: it reads as a part of the way that is missing. */
+.folder-way summary:hover > span {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
 }
 
 .folder-way__full {

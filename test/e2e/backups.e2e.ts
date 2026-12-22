@@ -85,7 +85,7 @@ test("the person adds a second place on the same disk, and takes it away", async
   await page.getByRole("button", { name: "Add a place" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Open Pictures" }).click();
-  await expect(dialog.getByRole("heading", { name: "Pictures" })).toBeVisible();
+  await expect(dialog.getByRole("navigation", { name: "Current folder" })).toContainText("Pictures");
   await dialog.getByRole("button", { name: "Choose this folder" }).click();
   const place = page.getByRole("listitem").filter({ hasText: "Pictures" });
   await expect(place).toContainText("Up to date");
@@ -101,8 +101,7 @@ test("a folder says what protects it before it becomes an agent, and the agent s
   await page.getByRole("button", { name: "Open Documents" }).click();
   await page.getByRole("button", { name: "Open School" }).click();
   await expect(page.getByText("Agent Hub will copy this agent to Backup disk.")).toBeVisible();
-  await page.getByRole("button", { name: "Go up" }).click();
-  await page.getByRole("button", { name: "Go up" }).click();
+  await page.getByRole("button", { name: "Home", exact: true }).click();
   for (const name of ["Google Drive", "Agents", "Trip planner"])
     await page.getByRole("button", { name: `Open ${name}`, exact: true }).click();
   await expect(page.getByText("Google Drive already keeps this folder online.")).toBeVisible();

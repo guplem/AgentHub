@@ -7,14 +7,12 @@ import {
   useRef,
   useState,
   type ComponentPropsWithRef,
-  type CSSProperties,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n/index.ts";
 import { Card } from "./Card.tsx";
 import { cx } from "./cx.ts";
-import { Icon } from "./Icon.tsx";
 import { messages } from "./messages.ts";
 
 export interface StepsProps {
@@ -52,29 +50,15 @@ export function Steps({ current, total, title, className }: StepsProps): ReactNo
     };
   }, [tell, current, total]);
   if (tell !== null) return title === undefined ? null : <StepTitle>{title}</StepTitle>;
-  const dots = Array.from({ length: total }, (_, index) => index + 1);
   return (
-    <div className={cx("ui-steps", className)} style={{ "--ui-steps-total": total } as CSSProperties}>
-      <ol className="ui-steps__dots" aria-hidden="true">
-        {dots.map((number) => (
-          <li
-            // A number that becomes a check mark is a new element, so the mark does not start in the
-            // colour of the number.
-            key={`${String(number)}-${String(number < current)}`}
-            className={cx(
-              "ui-steps__dot",
-              number < current && "ui-steps__dot--done",
-              number === current && "ui-steps__dot--current",
-            )}
-          >
-            {number < current ? <Icon name="check" size={16} /> : number}
-          </li>
-        ))}
-      </ol>
+    <div className={cx("ui-steps", className)}>
       <p className="ui-steps__label" aria-current="step">
         <span className="ui-steps__count">{t("step", { current, total })}</span>
         {title !== undefined && <span className="ui-steps__title">{title}</span>}
       </p>
+      <span className="ui-steps__bar" aria-hidden="true">
+        <span style={{ width: `${String((100 * current) / total)}%` }} />
+      </span>
     </div>
   );
 }

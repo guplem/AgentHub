@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { agentColors } from "../../../../src/shared/agent-colors.ts";
 
 // Small text needs a contrast of 4.5:1 on every surface where the app puts it.
 const css = readFileSync(join(import.meta.dir, "../../../../src/web/app/styles/tokens.css"), "utf8");
@@ -27,6 +28,10 @@ const pairs = [
   ["accent", "surface"] as const,
   ["accent-soft-ink", "accent-soft"] as const,
   ["success", "surface"] as const,
+  // The page of an agent uses its colour in place of the accent.
+  ...agentColors.flatMap((color) =>
+    [`agent-${color}-bg`, "surface", "surface-soft", "bg"].map((on) => [`agent-${color}-ink`, on] as const),
+  ),
 ];
 
 for (const [name, theme] of [
