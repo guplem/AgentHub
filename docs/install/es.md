@@ -51,22 +51,22 @@ Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La prepar
 
 ## Si algo falla
 
-La instalación se para con palabras tranquilas y dice qué hacer. Tu ordenador se queda como estaba. Si estabas actualizando, también se queda el Agent Hub que tenías, salvo cuando el mensaje dice que el nuevo ya está instalado.
+La instalación se para con palabras tranquilas y dice qué hacer. Tus agentes y tus chats se quedan siempre como estaban.
 
 | Mensaje | Qué hacer |
 | --- | --- |
 | Unas letras rojas, y nada de Agent Hub | Windows no ha podido traer la instalación. Comprueba internet y pega otra vez la misma línea. |
-| No se ha podido llegar a Agent Hub. Puede que no haya internet, que sea débil o que un filtro no lo deje pasar. | Comprueba tu conexión a internet. Luego copia otra vez la misma línea y pégala aquí. |
-| La descarga se ha cortado antes de terminar. | Comprueba tu conexión a internet. Luego copia otra vez la misma línea y pégala aquí. |
-| El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego copia otra vez la misma línea y pégala aquí. |
-| El archivo no ha llegado bien. Se ha descartado y no se ha instalado nada. | Copia otra vez la misma línea y pégala aquí. |
-| No queda espacio en el disco de este ordenador. | Vacía la papelera o borra algo grande. Luego copia otra vez la misma línea y pégala aquí. |
-| Agent Hub está abierto, y antes hay que cerrarlo. | Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego copia otra vez la misma línea y pégala aquí. |
-| Otro programa tiene cogido el archivo. Suele ser el antivirus, que mira primero los programas nuevos. | Espera dos minutos. Luego copia otra vez la misma línea y pégala aquí. |
-| Windows o el antivirus no ha dejado que Agent Hub se abra. | Si sale un aviso, permite Agent Hub. Luego copia otra vez la misma línea y pégala aquí. |
-| Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Luego copia otra vez la misma línea y pégala aquí. |
+| No se ha podido descargar. Puede que internet falle, o que algo lo bloquee. | Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| La descarga se ha cortado antes de terminar. | Comprueba tu conexión a internet. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| El lugar donde se guarda Agent Hub no responde bien ahora mismo. No es cosa de tu ordenador. | Espera unos minutos. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| El archivo no ha llegado bien. Se ha descartado y no se ha instalado nada. | Copia otra vez la línea de la página web, pégala aquí y pulsa Intro. |
+| No queda espacio en el disco de este ordenador. | Vacía la papelera o borra algo grande. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Agent Hub está abierto, y antes hay que cerrarlo. | Haz clic derecho en su icono, junto al reloj, y elige Cerrar Agent Hub. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Otro programa tiene cogido el archivo. Suele ser el antivirus, que mira primero los programas nuevos. | Espera dos minutos. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Windows o el antivirus no ha dejado que Agent Hub se abra. | Si sale un aviso, permite Agent Hub. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
+| Agent Hub está instalado, pero no ha arrancado. | Reinicia el ordenador. Luego copia la línea de la página web, pégala aquí y pulsa Intro. |
 | Agent Hub está instalado, pero otro programa usa su dirección. | Haz clic derecho en el icono de Agent Hub, junto al reloj, y elige Usar otra dirección. |
-| Ha pasado algo inesperado. | Copia otra vez la misma línea y pégala aquí. |
+| Ha pasado algo inesperado. | Copia otra vez la línea de la página web, pégala aquí y pulsa Intro. |
 | Agent Hub necesita Windows 10 u 11 de 64 bits, y este ordenador tiene otro sistema. | Este ordenador no puede usar Agent Hub. |
 
 Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «Si pides ayuda», a alguien que sepa de ordenadores.

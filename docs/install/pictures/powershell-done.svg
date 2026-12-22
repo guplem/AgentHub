@@ -15,7 +15,7 @@
 <path d="M50 203l4 5 8-10" fill="none" stroke="#3CCB7F" stroke-width="2"/>
 <text x="80" y="212">Started</text>
 <text x="46" y="248" fill="#3CCB7F" font-weight="bold">Agent Hub is ready!</text>
-<text x="46" y="278">It opens in your browser now. You can close this window.</text>
+<text x="46" y="278">It opens in your browser now. When you see it, you can close this window.</text>
 <text x="46" y="300">If the browser does not open, type this address in it.</text>
 <text x="46" y="320">It works only on this computer:</text>
 <text x="46" y="340" fill="#5EEAD4">http://127.0.0.1:7460</text>

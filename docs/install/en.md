@@ -51,22 +51,22 @@ When you read "Agent Hub is ready!", your browser opens Agent Hub. The setup con
 
 ## When something fails
 
-The install stops with calm words, and says what to do. Your computer stays as it was. When you update, the Agent Hub that you had stays too, except when the message says that the new one is installed.
+The install stops with calm words, and says what to do. Your agents and your chats always stay as they were.
 
 | Message | What to do |
 | --- | --- |
 | A line in red letters, and nothing from Agent Hub | Windows could not get the install itself. Check the internet, then paste the same line again. |
-| Agent Hub could not be reached. The internet may be off or weak, or a filter does not let it through. | Check the internet. Then copy the same line again and paste it here. |
-| The download stopped before the end. | Check the internet. Then copy the same line again and paste it here. |
-| The place that keeps Agent Hub does not answer well right now. It is not your computer. | Wait a few minutes. Then copy the same line again and paste it here. |
-| The file did not arrive well. It was thrown away, and nothing was installed. | Copy the same line again and paste it here. |
-| There is no room left on the disk of this computer. | Empty the recycle bin, or delete something big. Then copy the same line again and paste it here. |
-| Agent Hub is open, and it has to close first. | Right-click its icon near the clock and choose Quit Agent Hub. Then copy the same line again and paste it here. |
-| Another program holds the file. Often it is the antivirus, which looks at new programs first. | Wait two minutes. Then copy the same line again and paste it here. |
-| Windows or the antivirus did not let Agent Hub open. | If a notice shows, allow Agent Hub. Then copy the same line again and paste it here. |
-| Agent Hub is installed, but it did not start. | Restart the computer. Then copy the same line again and paste it here. |
+| The download did not work. The internet may be off or weak, or something blocks it. | Check the internet. Then copy the line from the web page, paste it here and press Enter. |
+| The download stopped before the end. | Check the internet. Then copy the line from the web page, paste it here and press Enter. |
+| The place that keeps Agent Hub does not answer well right now. It is not your computer. | Wait a few minutes. Then copy the line from the web page, paste it here and press Enter. |
+| The file did not arrive well. It was thrown away, and nothing was installed. | Copy the line from the web page again, paste it here and press Enter. |
+| There is no room left on the disk of this computer. | Empty the recycle bin, or delete something big. Then copy the line from the web page, paste it here and press Enter. |
+| Agent Hub is open, and it has to close first. | Right-click its icon near the clock and choose Quit Agent Hub. Then copy the line from the web page, paste it here and press Enter. |
+| Another program holds the file. Often it is the antivirus, which looks at new programs first. | Wait two minutes. Then copy the line from the web page, paste it here and press Enter. |
+| Windows or the antivirus did not let Agent Hub open. | If a notice shows, allow Agent Hub. Then copy the line from the web page, paste it here and press Enter. |
+| Agent Hub is installed, but it did not start. | Restart the computer. Then copy the line from the web page, paste it here and press Enter. |
 | Agent Hub is installed, but another program uses its address. | Right-click the icon of Agent Hub near the clock and choose Use another address. |
-| Something unexpected happened. | Copy the same line again and paste it here. |
+| Something unexpected happened. | Copy the line from the web page again, paste it here and press Enter. |
 | Agent Hub needs 64-bit Windows 10 or 11, and this computer has another system. | This computer cannot run Agent Hub. |
 
 If it stops again, come back to this guide. Send the grey line at the end, "If you ask for help", to somebody who knows computers.
