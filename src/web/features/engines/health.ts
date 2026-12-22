@@ -43,6 +43,7 @@ export function engineProblems(
     .map((info) => ({
       id: `engines.${info.name}`,
       area: "ai" as const,
+      engine: info.name,
       title: text(messages, info.status.installed ? "healthLogin" : "healthMissing"),
       text: text(messages, "healthEngineText"),
       action: text(messages, info.status.installed ? "healthLoginFix" : "healthMissingFix"),

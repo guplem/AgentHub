@@ -76,9 +76,11 @@ test("an agent can be created in three steps", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Create an agent" }).click();
   await expect(page.getByRole("heading", { name: "Create an agent" })).toBeVisible();
-  await page.getByLabel("Name").fill("E2E helper");
-  await page.getByLabel("What should it help you with?").fill("Test the app.");
+  await page.getByRole("button", { name: "Something else" }).click();
+  await page.getByLabel("In your own words").fill("Test the app.");
   await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Name").fill("E2E helper");
+  await page.getByText("Change its colour and picture").click();
   await page.getByRole("radio", { name: "Green", exact: true }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.locator(".agents-create__path")).toContainText("Documents › Agents › E2E helper");

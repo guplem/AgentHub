@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useT } from "../../app/i18n/index.ts";
+import { EngineLogo } from "./EngineLogo.tsx";
 import { engineKeys, engineOrder } from "./flow.ts";
 import { messages } from "./messages.ts";
 
@@ -10,7 +11,10 @@ export function EngineNeeds(): ReactNode {
     <dl className="engine-needs">
       {engineOrder.map((name) => (
         <div key={name}>
-          <dt>{t(engineKeys[name].name)}</dt>
+          <dt>
+            <EngineLogo engine={name} size={40} />
+            {t(engineKeys[name].name)}
+          </dt>
           <dd>{t(engineKeys[name].need)}</dd>
         </div>
       ))}

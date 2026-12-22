@@ -11,4 +11,9 @@ export const exitCodes = {
   // Another program uses the port. A restart would only fail again, so the supervisor waits
   // for the person to choose another port.
   portTaken: 5,
+  // The next two come only from `agenthub service install`, for the install scripts.
+  // Agent Hub runs, but it could not be set to start at sign-in.
+  notSaved: 6,
+  // An older Agent Hub still runs and did not stop, so the new one could not start.
+  notStopped: 7,
 } as const;

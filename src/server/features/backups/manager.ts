@@ -68,7 +68,10 @@ export class BackupManager {
   constructor(services: Services, times: BackupTimes, around: Surroundings) {
     this.#services = services;
     this.guard = new Guard(around, computerPlace, services.paths.home);
-    this.github = createGitHub(services, (repo) => this.#connected(repo));
+    this.github = createGitHub(services, async (repo) => {
+      await this.#connected(repo);
+      services.bus.publish(backupsChanged, this.view()); // Before the sign-in says that it is over.
+    });
     this.#times = times;
     this.#settingsStore = settingsStore(services);
     this.#statusStore = services.store("backups.status", Status, (): Status => ({ places: {} }));

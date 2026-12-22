@@ -75,6 +75,9 @@ export const screens: readonly Screen[] = [
     prepare: async (page: Page): Promise<void> => {
       await login(page, "claude-code", ".engine-option");
       await page.locator(".engine-option").first().click();
+      // The field for the code comes after the page to sign in.
+      await page.locator('.ui-card a[href*="login"]').waitFor();
+      await page.locator(".ui-card .ui-button--ghost").first().click();
       await expect(page.locator(".ui-field").first()).toBeVisible();
     },
     after: allReady,
@@ -103,7 +106,7 @@ export const screens: readonly Screen[] = [
       await cards(page);
       await pickEngine(page, "claude-code");
       await page.locator(".ui-card .ui-button--primary").last().click();
-      await expect(page.locator(".engine-ok")).toBeVisible();
+      await expect(page.locator(".engine-works")).toBeVisible();
     },
   },
 ];

@@ -24,7 +24,7 @@ export function Problem({ problem, detail, onRetry }: ProblemProps): ReactNode {
         <span>{said}</span>
       </p>
       {onRetry !== undefined && (
-        <Button variant="secondary" icon="refresh" onClick={onRetry}>
+        <Button variant="primary" icon="refresh" onClick={onRetry}>
           {t("tryAgain")}
         </Button>
       )}
