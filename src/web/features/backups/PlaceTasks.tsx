@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BackupsView, type BackupPlace } from "../../../shared/backups.ts";
 import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
@@ -8,6 +8,9 @@ import { useAgo } from "./data.ts";
 import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
 import { errorKey, folderName, githubKey, lastAt, placeKey, programName } from "./words.ts";
+
+// Long enough to see that something happens.
+const lookMs = 900;
 
 type OnChange = (view: BackupsView) => void;
 
@@ -43,19 +46,24 @@ export function PlaceFix({
   place,
   onChange,
   onSignIn,
-  label,
 }: {
   readonly place: BackupPlace;
   readonly onChange: OnChange;
   // Starts the sign-in, whose code shows under the places.
   readonly onSignIn: () => void;
-  // Other words for "Try again".
-  readonly label?: string;
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [still, setStill] = useState(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   if (place.problem === null) return null;
   if (needsSignIn(place))
     return (
@@ -64,22 +72,41 @@ export function PlaceFix({
       </Button>
     );
   const startAgain = place.kind !== "github" && place.problem === "changed";
-  const send = (): void => {
+  const send = async (): Promise<void> => {
     setBusy(true);
-    const path = startAgain ? `/api/backups/places/${place.id}/again` : "/api/backups/now";
-    api
-      .post(path, {}, BackupsView)
-      .then(onChange, () => {
-        toast.show("error", t("failed"));
-      })
-      .finally(() => {
-        setBusy(false);
-      });
+    setStill(false);
+    try {
+      const path = startAgain ? `/api/backups/places/${place.id}/again` : "/api/backups/now";
+      await api.post(path, {}, BackupsView);
+      // The copies run after the answer. The place says whether they work.
+      let view: BackupsView;
+      let now: BackupPlace | undefined;
+      do {
+        await new Promise((done) => setTimeout(done, lookMs));
+        view = await api.get("/api/backups", BackupsView);
+        now = view.places.find((each) => each.id === place.id);
+        // An unmounted button has nobody to tell.
+      } while (here.current && now?.problem === place.problem && now.copying !== null);
+      onChange(view);
+      setStill(now?.problem === place.problem);
+    } catch {
+      toast.show("error", t("failed"));
+    }
+    setBusy(false);
   };
+  const full = place.problem === "full";
+  const label = startAgain ? t("startAgain") : full ? t("freed") : t("retry");
   return (
-    <Button size="sm" icon="refresh" busy={busy} onClick={send}>
-      {startAgain ? t("startAgain") : (label ?? t("retry"))}
-    </Button>
+    <>
+      <Button size="sm" icon="refresh" busy={busy} onClick={() => void send()}>
+        {busy ? t("looking") : label}
+      </Button>
+      {still && (
+        <p className="backups-still" role="status">
+          {t(full ? "stillFull" : "stillSame")}
+        </p>
+      )}
+    </>
   );
 }
 

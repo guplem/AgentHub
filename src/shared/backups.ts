@@ -59,6 +59,10 @@ export const BackupPlace = z.object({
   online: SyncProgram.nullable(),
   // True when every agent here lives in the same cloud, so this place keeps only their chats.
   home: z.boolean(),
+  // The person must do something about its problem. A disk that is away for a day needs nothing.
+  needsPerson: z.boolean(),
+  // Every agent that is copied has a current copy here, away from its own disk.
+  complete: z.boolean(),
 });
 export type BackupPlace = z.infer<typeof BackupPlace>;
 

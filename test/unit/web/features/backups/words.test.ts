@@ -48,6 +48,8 @@ function place(change: Partial<BackupPlace> = {}): BackupPlace {
     lastChatsAt: null,
     online: null,
     home: false,
+    needsPerson: false,
+    complete: false,
     ...change,
   };
 }

@@ -51,7 +51,7 @@ test("a refused permission first says how to give it, with the line only for Lin
   await expect(page.getByText("It does not work yet.", { exact: false })).toBeVisible();
 
   await request.post("/api/remote/fake", { data: { stage: "refused_account" } });
-  await expect(page.getByText("Sign out there.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Sign out there.")).toBeVisible();
   await expect(page.getByText("sudo tailscale", { exact: false })).toHaveCount(0);
 });
 

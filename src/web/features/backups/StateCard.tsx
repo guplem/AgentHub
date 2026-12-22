@@ -38,7 +38,10 @@ function useTroubleWords(): (trouble: Trouble) => Words {
       };
     const { name, text } = place(trouble.place);
     if (trouble.place.problem !== "full" || trouble.place.kind !== "folder")
-      return { title: t("problem-place", { name }), text };
+      return {
+        title: trouble.place.kind === "computer" ? t("problem-here") : t("problem-place", { name }),
+        text,
+      };
     return {
       title: t("problem-full", { name }),
       text:
@@ -66,7 +69,7 @@ function useWords(view: BackupsView): Words {
     }
     case "state-all-but":
     case "state-all-but-many":
-      return { title, text: t(left.length === 1 ? "text-all-but-one" : "text-all-but-many", { names }) };
+      return { title, text: t("text-all-but", { names }) };
     case "state-none-on":
       return { title, text: t("text-none-on") };
     case "state-elsewhere":
@@ -182,29 +185,23 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
   return (
     <div className="stack">
       <div className="backups-actions">
-        {place !== null && (
-          <PlaceFix
-            place={place}
-            onChange={onChange}
-            onSignIn={github.connect}
-            {...(place.problem === "full" && { label: t("freed") })}
-          />
+        {place !== null && <PlaceFix place={place} onChange={onChange} onSignIn={github.connect} />}
+        {folder && (
+          <Button size="sm" icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
+            {t("otherPlace")}
+          </Button>
         )}
-        {folder &&
-          (other !== null && place !== null ? (
-            <Button
-              size="sm"
-              onClick={() => {
-                tasks.remove(place);
-              }}
-            >
-              {t("stopHere", { name: placeWords(place).name })}
-            </Button>
-          ) : (
-            <Button size="sm" icon="folder-plus" busy={tasks.adding} onClick={tasks.pick}>
-              {t("otherPlace")}
-            </Button>
-          ))}
+        {/* Only when every agent has a good copy elsewhere. */}
+        {folder && place !== null && other !== null && (
+          <Button
+            size="sm"
+            onClick={() => {
+              tasks.remove(place);
+            }}
+          >
+            {t("stopHere", { name: placeWords(place).name })}
+          </Button>
+        )}
       </div>
       {tasks.error}
       {tasks.dialogs}

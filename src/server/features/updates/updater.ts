@@ -38,6 +38,7 @@ export class Updater {
   private failingSince: Date | null = null;
   // The failures in a row, for the growing wait.
   private failures = 0;
+  private failedAt: UpdatesStatus["failedAt"] = null;
   private manual = false;
   private restartAsked = false;
   // True once a newer version waits for the agents to be idle.
@@ -57,6 +58,7 @@ export class Updater {
       available: this.pending,
       lastCheckAt: this.lastCheckAt?.toISOString() ?? null,
       failingSince: this.failingSince?.toISOString() ?? null,
+      failedAt: this.failedAt,
     };
   }
 
@@ -115,7 +117,8 @@ export class Updater {
       this.latest = found.version;
       this.pending = found.newer;
       // With a version to install, only the install proves that updates work again.
-      if (!found.newer) this.succeeded();
+      // When none follows, a check that worked ends a failure to check.
+      if (!found.newer || (!install && this.failedAt === "check")) this.succeeded();
     } catch (error) {
       this.failed("check", error);
     } finally {
@@ -157,10 +160,12 @@ export class Updater {
   private succeeded(): void {
     this.failures = 0;
     this.failingSince = null;
+    this.failedAt = null;
   }
 
   private failed(step: "check" | "install", error: unknown): void {
     this.failures += 1;
+    this.failedAt = step;
     this.failingSince ??= this.options.now();
     this.options.log(`The update ${step} failed: ${error instanceof Error ? error.message : String(error)}`);
   }

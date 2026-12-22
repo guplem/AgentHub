@@ -24,7 +24,14 @@ export function demoView(scene: DemoScene, view: BackupsView, now: Date): Backup
     ...view,
     state: scene === "offline" ? "offline" : "problem",
     lastCopyAt: ago(minutes),
-    places: places({ problem: scene, copying: null, waiting: true, lastCopyAt: ago(minutes) }),
+    places: places({
+      problem: scene,
+      needsPerson: scene === "full",
+      complete: false,
+      copying: null,
+      waiting: true,
+      lastCopyAt: ago(minutes),
+    }),
     agents: view.agents.map((agent) => (agent.backup ? { ...agent, lastCopyAt: ago(minutes) } : agent)),
   };
 }

@@ -129,3 +129,31 @@ test("a setup that never worked is not broken", async () => {
   const { watcher } = setup();
   expect((await watcher.refresh()).broken).toBe(false);
 });
+
+test("a refused sign-in keeps its help while the page asks again, until a new try", async () => {
+  const { fake } = setup();
+  let refused = true;
+  const watcher = new RemoteWatcher({
+    client: {
+      ...fake,
+      signIn: () =>
+        Promise.resolve(
+          refused
+            ? { link: null, problem: "Access denied", hint: "operator" as const }
+            : { link: "https://login.tailscale.com/a/new", problem: null, hint: null },
+        ),
+    },
+    port: 7460,
+    allowHost: () => () => undefined,
+    onChange: () => undefined,
+  });
+  fake.set("needs_login");
+  expect(await watcher.signIn()).toMatchObject({ step: "sign_in", hint: "operator" });
+  expect(await watcher.refresh()).toMatchObject({ hint: "operator", problem: "Access denied" });
+  refused = false;
+  expect(await watcher.signIn()).toMatchObject({ hint: null, problem: null });
+  refused = true;
+  await watcher.signIn();
+  fake.set("no_https");
+  expect(await watcher.refresh()).toMatchObject({ step: "https", hint: null });
+});

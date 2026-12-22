@@ -10,6 +10,7 @@ const updates: UpdatesStatus = {
   phase: "idle",
   latest: null,
   available: false,
+  failedAt: null,
   lastCheckAt: null,
   failingSince: null,
 };

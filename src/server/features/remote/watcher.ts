@@ -28,6 +28,8 @@ export class RemoteWatcher {
   private readsSincePublish = 0;
   private allowed: { readonly host: string; readonly undo: () => void } | null = null;
   private signInLink: string | null = null;
+  // Why Tailscale gave no sign-in page. It stays until the next try, or the page would lose its help.
+  private refusal: Pick<RemoteStatus, "problem" | "hint"> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
   private wasReady: boolean;
@@ -68,10 +70,9 @@ export class RemoteWatcher {
     try {
       const result = await this.options.client.signIn();
       if (result.link !== null) this.signInLink = result.link;
+      this.refusal = result.problem === null ? null : { problem: result.problem, hint: result.hint };
       await this.reading;
-      const after = await this.refresh();
-      if (result.problem !== null && after.step === "sign_in")
-        this.set({ ...after, problem: result.problem, hint: result.hint });
+      await this.refresh();
     } finally {
       this.set({ ...this.current, busy: false });
     }
@@ -112,14 +113,17 @@ export class RemoteWatcher {
       step,
       ...extra,
     });
-    if (state.kind !== "needs_login") this.signInLink = null;
+    if (state.kind !== "needs_login") {
+      this.signInLink = null;
+      this.refusal = null;
+    }
     // The tailnet name passes the Host guard only while the app is published there.
     if (state.kind !== "running") this.disallow();
     if (state.kind === "missing") return this.set(at("install"));
     if (state.kind === "stopped") return this.set(at("start"));
     if (state.kind === "needs_login") {
       this.signInLink = state.loginUrl ?? this.signInLink;
-      return this.set(at("sign_in", { link: this.signInLink }));
+      return this.set(at("sign_in", { link: this.signInLink, ...this.refusal }));
     }
     const facts = state.facts;
     const account = facts.ownerLogin;

@@ -69,6 +69,14 @@ export function UpdatesSettings({
   };
   const line = updateLine(status, Date.now());
   const version = status.latest ?? status.current;
+  const answer =
+    outcome === "newest"
+      ? "checkNewest"
+      : outcome === "failed"
+        ? "checkFailed"
+        : outcome === "installFailed"
+          ? "installFailed"
+          : null;
   const usable = status.unavailable === null && here;
   return (
     <div className="stack">
@@ -86,7 +94,7 @@ export function UpdatesSettings({
         />
       )}
       {/* With automatic updates off, no other part of a page tells the failure. */}
-      {line === "failing" && (problems || !status.auto) && (
+      {line === "failing" && answer === null && (problems || !status.auto) && (
         <div className="stack" role="alert">
           <p>
             {t(status.auto ? "failing" : "failingByHand", {
@@ -96,7 +104,7 @@ export function UpdatesSettings({
           <HelpLink topic="red" />
         </div>
       )}
-      {line !== null && line !== "failing" && outcome !== "newest" && (
+      {line !== null && line !== "failing" && (answer === null || line === "available") && (
         <p className="page__note">{t(line, { version })}</p>
       )}
       {status.unavailable === null && (
@@ -108,16 +116,14 @@ export function UpdatesSettings({
       )}
       {usable && (
         <>
-          {(outcome === "newest" || outcome === "failed") && (
-            <p role="status">{t(outcome === "newest" ? "checkNewest" : "checkFailed")}</p>
-          )}
+          {answer !== null && <p role="status">{t(answer)}</p>}
           <div className="desktop-actions">
             {line === "available" && (
               <Button
                 variant="primary"
                 disabled={busy || looking}
                 onClick={() => {
-                  setAsked(null);
+                  setAsked({ before: status.lastCheckAt });
                   act(api.post("/api/updates/now", {}, UpdatesStatus), "updateFailed");
                 }}
               >
@@ -127,7 +133,7 @@ export function UpdatesSettings({
             <Button
               icon="refresh"
               busy={looking}
-              disabled={busy || running}
+              disabled={busy || running || status.phase === "restart_needed"}
               onClick={() => {
                 setAsked({ before: status.lastCheckAt });
                 act(api.post("/api/updates/check", {}, UpdatesStatus), "updateFailed");

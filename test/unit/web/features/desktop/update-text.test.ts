@@ -12,6 +12,7 @@ const base: UpdatesStatus = {
   lastCheckAt: null,
   failingSince: null,
   available: false,
+  failedAt: null,
 };
 
 test("each phase has its line", () => {
@@ -35,8 +36,18 @@ test("a check that the person asked for always says what it found", () => {
   expect(checkOutcome({ ...base, lastCheckAt: before }, before)).toBe("looking");
   expect(checkOutcome({ ...done, latest: "1.2.3" }, before)).toBe("newest");
   // A short failure is no problem of the page, but the person asked.
-  expect(checkOutcome({ ...done, failingSince: "2026-12-21T10:00:00.000Z" }, before)).toBe("failed");
+  const failing = { ...done, failingSince: "2026-12-21T10:00:00.000Z", available: true };
+  expect(checkOutcome({ ...failing, failedAt: "check" }, before)).toBe("failed");
+  expect(checkOutcome({ ...failing, failedAt: "install" }, before)).toBe("installFailed");
+  // It is installed, so Agent Hub looks no more.
+  expect(checkOutcome({ ...base, lastCheckAt: before, phase: "restart_needed" }, before)).toBeNull();
   // The line of the updates tells the rest: a new version waits, or installs.
   expect(checkOutcome({ ...done, latest: "1.2.4", available: true }, before)).toBeNull();
   expect(checkOutcome({ ...done, latest: "1.2.4", phase: "installing" }, before)).toBeNull();
+});
+
+test("with automatic updates off, a version that can be installed is offered, also after failures", () => {
+  const old = { ...base, latest: "1.2.4", available: true, failingSince: "2026-12-01T00:00:00.000Z" };
+  expect(updateLine({ ...old, auto: false }, now)).toBe("available");
+  expect(updateLine(old, now)).toBe("failing");
 });

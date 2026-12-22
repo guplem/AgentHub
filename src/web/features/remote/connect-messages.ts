@@ -3,6 +3,9 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
+    accountWhy:
+      "Tailscale does not let Agent Hub use it. This usually happens when another user of this computer uses Tailscale.",
+    accountTitle: "Sign in to Tailscale again",
     permissionTitle: "Give Agent Hub permission",
     permissionWhy:
       "Tailscale is ready, but it does not let Agent Hub use it yet. It needs your permission once.",
@@ -11,8 +14,8 @@ export const connectMessages = defineMessages({
     operatorPaste: "Paste this line and press Enter:",
     operatorPassword: "Type the password of the computer and press Enter. Nothing shows while you type.",
     accountOpen: "Open Tailscale. Its icon is near the clock.",
-    accountOut: "Sign out there. Another account of this computer may be using it.",
-    accountIn: "Sign in again from this account of the computer.",
+    accountOut: "Sign out there.",
+    accountIn: "Sign in again, without changing the user of the computer.",
     permissionDone: "I did it",
     looking: "Looking…",
     "same-install":
@@ -72,6 +75,9 @@ export const connectMessages = defineMessages({
     live: "This page moves on by itself when you finish a step.",
   },
   es: {
+    accountWhy:
+      "Tailscale no deja que Agent Hub lo use. Suele pasar cuando otro usuario de este ordenador usa Tailscale.",
+    accountTitle: "Vuelve a entrar en Tailscale",
     permissionTitle: "Da permiso a Agent Hub",
     permissionWhy:
       "Tailscale está listo, pero aún no deja que Agent Hub lo use. Necesita tu permiso una sola vez.",
@@ -80,8 +86,8 @@ export const connectMessages = defineMessages({
     operatorPaste: "Pega esta línea y pulsa Intro:",
     operatorPassword: "Escribe la contraseña del ordenador y pulsa Intro. No verás nada mientras escribes.",
     accountOpen: "Abre Tailscale. Su icono está cerca del reloj.",
-    accountOut: "Cierra la sesión ahí. Puede que otra cuenta de este ordenador lo esté usando.",
-    accountIn: "Inicia sesión otra vez desde esta cuenta del ordenador.",
+    accountOut: "Cierra la sesión ahí.",
+    accountIn: "Inicia sesión otra vez, sin cambiar de usuario del ordenador.",
     permissionDone: "Ya lo he hecho",
     looking: "Buscando…",
     "same-install":
@@ -144,6 +150,9 @@ export const connectMessages = defineMessages({
     live: "Esta página avanza sola cuando terminas cada paso.",
   },
   ca: {
+    accountWhy:
+      "Tailscale no deixa que Agent Hub el faci servir. Sol passar quan un altre usuari d'aquest ordinador fa servir Tailscale.",
+    accountTitle: "Torna a entrar a Tailscale",
     permissionTitle: "Dona permís a Agent Hub",
     permissionWhy:
       "Tailscale està a punt, però encara no deixa que Agent Hub el faci servir. Necessita el teu permís una sola vegada.",
@@ -152,8 +161,8 @@ export const connectMessages = defineMessages({
     operatorPaste: "Enganxa aquesta línia i prem Retorn:",
     operatorPassword: "Escriu la contrasenya de l'ordinador i prem Retorn. No veuràs res mentre escrius.",
     accountOpen: "Obre Tailscale. La seva icona és a prop del rellotge.",
-    accountOut: "Tanca-hi la sessió. Potser un altre compte d'aquest ordinador el fa servir.",
-    accountIn: "Torna a iniciar sessió des d'aquest compte de l'ordinador.",
+    accountOut: "Tanca-hi la sessió.",
+    accountIn: "Torna a iniciar sessió, sense canviar d'usuari de l'ordinador.",
     permissionDone: "Ja ho he fet",
     looking: "S'està buscant…",
     "same-install":

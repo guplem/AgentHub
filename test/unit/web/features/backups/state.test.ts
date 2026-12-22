@@ -31,6 +31,8 @@ const place = (id: string, change: Partial<BackupPlace> = {}): BackupPlace => ({
   lastChatsAt: null,
   online: null,
   home: false,
+  needsPerson: change.problem !== undefined && change.problem !== null,
+  complete: false,
   ...change,
 });
 const view = (change: Partial<BackupsView>): BackupsView => ({
@@ -89,25 +91,24 @@ test("names what is wrong: a place first, then an agent, then a file", () => {
     place: full,
     other: null,
   });
-  const other = place("cloud");
+  const other = place("cloud", { complete: true });
   expect(troubleOf(view({ state, places: [full, other] }))).toMatchObject({ other });
   expect(troubleOf(view({ state, agents: [stuck, gone] }))).toEqual({ kind: "agent", agent: gone });
   expect(troubleOf(view({ state, agents: [stuck] }))).toEqual({ kind: "file", agent: stuck, file });
   expect(troubleOf(view({}))).toBeNull();
 });
 
-test("a place that waits for its first copy does not count as a good one", () => {
+test("only a place that holds every agent elsewhere counts as the other one", () => {
   const full = place("disk", { problem: "full" });
-  const places = [
-    full,
-    place("new", { lastCopyAt: null, waiting: true }),
-    place("computer", { kind: "computer" }),
-  ];
-  expect(troubleOf(view({ state: "problem", places }))).toMatchObject({ other: null });
+  const computer = place("computer", { kind: "computer", complete: true });
+  expect(troubleOf(view({ state: "problem", places: [full, place("new"), computer] }))).toMatchObject({
+    other: null,
+  });
 });
 
-test("a place that is away for long is named when nothing else is wrong", () => {
-  const away = place("disk", { problem: "offline" });
-  expect(troubleOf(view({ state: "problem", places: [away] }))).toMatchObject({ place: away });
-  expect(troubleOf(view({ state: "offline", places: [away] }))).toBeNull();
+test("names the place that is away for long, and not one that is away for an hour", () => {
+  const hour = place("hour", { problem: "offline", needsPerson: false });
+  const weeks = place("weeks", { problem: "offline" });
+  expect(troubleOf(view({ state: "problem", places: [hour, weeks] }))).toMatchObject({ place: weeks });
+  expect(troubleOf(view({ state: "offline", places: [hour] }))).toBeNull();
 });

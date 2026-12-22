@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    installFailed: "The new version could not be installed. Check the internet connection and try again.",
     check: "Check for updates",
     available: "Version {version} is ready to install.",
     install: "Install it now",
@@ -48,6 +49,8 @@ export const messages = defineMessages({
     noKey: "Updates are not ready yet.",
   },
   es: {
+    installFailed:
+      "No se ha podido instalar la versión nueva. Comprueba la conexión a internet y vuelve a intentarlo.",
     check: "Buscar actualizaciones",
     available: "La versión {version} está lista para instalar.",
     install: "Instalarla ahora",
@@ -96,6 +99,8 @@ export const messages = defineMessages({
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
+    installFailed:
+      "No s'ha pogut instal·lar la versió nova. Comprova la connexió a internet i torna-ho a provar.",
     check: "Cerca actualitzacions",
     available: "La versió {version} està a punt per instal·lar.",
     install: "Instal·la-la ara",

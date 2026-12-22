@@ -30,6 +30,8 @@ export function updateLine(status: UpdatesStatus, now: number): UpdateLine {
   if (status.phase === "waiting") return "waiting";
   if (status.phase === "restarting") return "restarting";
   if (status.phase === "restart_needed") return "restartNeeded";
+  // With automatic updates off, the person can install it: that comes before any older failure.
+  if (status.available && !status.auto) return "available";
   if (failsForLong(status, now)) return "failing";
   if (status.available) return "available";
   if (status.latest !== null && status.latest === status.current) return "upToDate";
@@ -41,9 +43,9 @@ export function updateLine(status: UpdatesStatus, now: number): UpdateLine {
 export function checkOutcome(
   status: UpdatesStatus,
   before: string | null,
-): "looking" | "newest" | "failed" | null {
+): "looking" | "newest" | "failed" | "installFailed" | null {
+  if (status.phase !== "idle" && status.phase !== "checking") return null;
   if (status.phase === "checking" || status.lastCheckAt === before) return "looking";
-  if (status.phase !== "idle") return null;
-  if (status.failingSince !== null) return "failed";
+  if (status.failedAt !== null) return status.failedAt === "check" ? "failed" : "installFailed";
   return status.available ? null : "newest";
 }

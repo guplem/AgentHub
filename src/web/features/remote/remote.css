@@ -160,6 +160,8 @@
 
 /* What came of a press on "I did it". */
 .remote-look {
+  /* Clear of the tab bar of a phone. */
+  scroll-margin-block: 110px;
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);

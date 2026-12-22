@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   FoundBackup,
+  type BackupAgent,
   type BackupsView,
   type FoundAgent,
   type RestoreSource,
@@ -155,6 +156,12 @@ export function WhereStep({
   );
 }
 
+const missingKey = (missing: readonly BackupAgent[]): "offOne" | "offMany" | "missingOne" | "missingMany" => {
+  const off = missing.every((agent) => !agent.backup);
+  if (missing.length === 1) return off ? "offOne" : "missingOne";
+  return off ? "offMany" : "missingMany";
+};
+
 // Step 2: the agents in that backup.
 export function AgentStep({
   source,
@@ -251,7 +258,7 @@ export function AgentStep({
       {missing.length > 0 && (
         <p className="backups-missing">
           <Icon name="info" size={20} />
-          {t(missing.length === 1 ? "missingOne" : "missingMany", {
+          {t(missingKey(missing), {
             names: new Intl.ListFormat(language).format(missing.map((agent) => agent.name)),
           })}
         </p>

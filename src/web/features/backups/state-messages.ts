@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The words of the state card: how the backups are, and what to do about it.
 export const stateMessages = defineMessages({
   en: {
+    "problem-here": "The daily copies have a problem",
     "state-safe": "All your agents are safe",
     "state-copying": "Copying your agents",
     "state-offline": "A backup place is not connected",
@@ -27,8 +28,7 @@ export const stateMessages = defineMessages({
     "state-all-but-many": "All but {count} agents are safe",
     "state-none-on": "None of your agents is copied",
     "state-elsewhere": "Agent Hub copies none of your agents",
-    "text-all-but-one": "Agent Hub does not copy {names}.",
-    "text-all-but-many": "Agent Hub does not copy them.",
+    "text-all-but": "Agent Hub does not copy {names}.",
     "text-none-on": "Their copies are turned off.",
     "text-elsewhere": "Another program or website already keeps a copy of them.",
     "text-chats-here":
@@ -42,7 +42,6 @@ export const stateMessages = defineMessages({
       "The newest changes of your agents are not copied there. Free some space on it, or choose another place.",
     "full-other":
       "Your agents are still copied to {other}. Free some space on {name}, or stop copying there.",
-    freed: "I freed some space",
     otherPlace: "Choose another place",
     stopHere: "Stop copying to {name}",
     restore: "Restore {name}",
@@ -51,6 +50,7 @@ export const stateMessages = defineMessages({
     "file-too-big": "{path} is too big for this place. Add another place, such as a bigger disk.",
   },
   es: {
+    "problem-here": "Hay un problema con las copias diarias",
     "state-safe": "Todos tus agentes están a salvo",
     "state-copying": "Copiando tus agentes",
     "state-offline": "Un lugar de copia no está conectado",
@@ -75,10 +75,9 @@ export const stateMessages = defineMessages({
     "state-all-but-many": "Todos a salvo menos {count} agentes",
     "state-none-on": "No se copia ninguno de tus agentes",
     "state-elsewhere": "Agent Hub no copia ninguno de tus agentes",
-    "text-all-but-one": "Agent Hub no copia {names}.",
-    "text-all-but-many": "Agent Hub no los copia.",
+    "text-all-but": "Agent Hub no copia {names}.",
     "text-none-on": "Sus copias están desactivadas.",
-    "text-elsewhere": "Otro programa u otra web ya guarda una copia.",
+    "text-elsewhere": "Otro programa u otra web ya guarda una copia de ellos.",
     "text-chats-here":
       "Algunos de tus chats solo están en este ordenador. Para copiarlos también, añade un lugar en otro disco o en internet.",
     "copy-one": "Copiar también {names}",
@@ -88,7 +87,6 @@ export const stateMessages = defineMessages({
     "problem-place": "Hay un problema con {name}",
     "full-only": "Los últimos cambios de tus agentes no se copian ahí. Libera espacio o elige otro lugar.",
     "full-other": "Tus agentes se siguen copiando en {other}. Libera espacio en {name} o deja de copiar ahí.",
-    freed: "Ya he liberado espacio",
     otherPlace: "Elegir otro lugar",
     stopHere: "Dejar de copiar en {name}",
     restore: "Recuperar {name}",
@@ -97,6 +95,7 @@ export const stateMessages = defineMessages({
     "file-too-big": "{path} es demasiado grande para este lugar. Añade otro, como un disco más grande.",
   },
   ca: {
+    "problem-here": "Hi ha un problema amb les còpies diàries",
     "state-safe": "Tots els teus agents estan protegits",
     "state-copying": "S'estan copiant els teus agents",
     "state-offline": "Un lloc de còpia no està connectat",
@@ -121,8 +120,7 @@ export const stateMessages = defineMessages({
     "state-all-but-many": "Tots protegits menys {count} agents",
     "state-none-on": "No es copia cap dels teus agents",
     "state-elsewhere": "Agent Hub no copia cap dels teus agents",
-    "text-all-but-one": "Agent Hub no copia {names}.",
-    "text-all-but-many": "Agent Hub no els copia.",
+    "text-all-but": "Agent Hub no copia {names}.",
     "text-none-on": "Les seves còpies estan desactivades.",
     "text-elsewhere": "Un altre programa o una altra web ja en desa una còpia.",
     "text-chats-here":
@@ -135,7 +133,6 @@ export const stateMessages = defineMessages({
     "full-only": "Els últims canvis dels teus agents no s'hi copien. Allibera-hi espai o tria un altre lloc.",
     "full-other":
       "Els teus agents es continuen copiant a {other}. Allibera espai a {name} o deixa de copiar-hi.",
-    freed: "Ja he alliberat espai",
     otherPlace: "Tria un altre lloc",
     stopHere: "Deixa de copiar a {name}",
     restore: "Recupera {name}",

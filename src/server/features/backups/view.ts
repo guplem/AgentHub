@@ -102,7 +102,7 @@ function agentView(
 }
 
 // True when a place needs the person. A disk that is away only does after some days.
-export function needsPerson(place: BackupPlace, now: Date): boolean {
+function needsPerson(place: Pick<BackupPlace, "problem" | "lastCopyAt" | "lastChatsAt">, now: Date): boolean {
   if (place.problem === null) return false;
   if (place.problem !== "offline" && place.problem !== "slow") return true;
   const last = newest([place.lastCopyAt ?? undefined, place.lastChatsAt ?? undefined]);
@@ -120,7 +120,7 @@ function stateOf(
   // An agent that is online already needs no place.
   if (places.length === 0 && (wanted.length === 0 || (by.size === 1 && by.has("none")))) return "no-place";
   if (wanted.length === 0) return "nothing";
-  if (places.some((place) => needsPerson(place, facts.now))) return "problem";
+  if (places.some((place) => place.needsPerson)) return "problem";
   if (wanted.some((agent) => agent.problem !== null)) return "problem";
   // A file that is open now comes by itself. One that no place takes needs the person.
   const stuck = (file: SkippedFile): boolean => file.reason === "name" || file.reason === "too-big";
@@ -146,27 +146,35 @@ export function backupsView(facts: BackupFacts): BackupsView {
     ...facts.places.filter((place) => place.kind !== "computer"),
     ...facts.places.filter((place) => place.kind === "computer" && kept(place)),
   ];
-  const places = shown.map((place): BackupPlace => ({
-    id: place.id,
-    kind: place.kind,
-    path: place.path,
-    link: place.link,
-    problem: place.problem,
-    copying: place.copying,
-    waiting: place.waiting,
-    lastCopyAt: newest(
-      Object.entries(place.copies).map(([id, at]) =>
-        (ids.has(id) && place.role(id) === "whole") || place.kind === "computer" ? at : undefined,
+  const places = shown
+    .map((place): Omit<BackupPlace, "needsPerson"> => ({
+      id: place.id,
+      kind: place.kind,
+      path: place.path,
+      link: place.link,
+      problem: place.problem,
+      copying: place.copying,
+      waiting: place.waiting,
+      lastCopyAt: newest(
+        Object.entries(place.copies).map(([id, at]) =>
+          (ids.has(id) && place.role(id) === "whole") || place.kind === "computer" ? at : undefined,
+        ),
       ),
-    ),
-    lastChatsAt: newest(
-      Object.entries(place.chats).map(([id, at]) =>
-        ids.has(id) && place.role(id) === "chats" ? at : undefined,
+      lastChatsAt: newest(
+        Object.entries(place.chats).map(([id, at]) =>
+          ids.has(id) && place.role(id) === "chats" ? at : undefined,
+        ),
       ),
-    ),
-    online: place.online,
-    home: wanted.length > 0 && wanted.every((id) => place.role(id) === "chats"),
-  }));
+      online: place.online,
+      home: wanted.length > 0 && wanted.every((id) => place.role(id) === "chats"),
+      complete:
+        place.problem === null &&
+        !place.waiting &&
+        wanted.every(
+          (id) => place.role(id) === "chats" || (place.copies[id] !== undefined && place.elsewhere(id)),
+        ),
+    }))
+    .map((place): BackupPlace => ({ ...place, needsPerson: needsPerson(place, facts.now) }));
   const agents = facts.agents.map((agent) =>
     agentView(agent, facts.places, facts.protection(agent.id), agent.id === facts.halfRestored),
   );

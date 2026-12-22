@@ -64,7 +64,8 @@ export async function folderSource(path: string): Promise<CopySource | null> {
           const days = await historyDays(root, folder);
           const copiedAt = record?.copiedAt ?? null;
           // The daily copy is the first one of its day. Later changes that day are only in the live copy.
-          const still = copiedAt !== null && copiedAt <= (record?.historyAt ?? "");
+          const still =
+            record?.changing !== true && copiedAt !== null && copiedAt <= (record?.historyAt ?? "");
           return {
             key: folder,
             agentId: record?.id ?? null,

@@ -161,7 +161,7 @@ export function RestoreAgent({
   // How many news came. An answer that is older than the last one says nothing new.
   const news = useRef(0);
   const steps = useRef<HTMLDivElement>(null);
-  const { choices, answer, back, reset, close } = useRestoreHistory({ ...noChoices, source: from });
+  const { choices, answer, back, reset, close, reopen } = useRestoreHistory({ ...noChoices, source: from });
   const [error, setError] = useState<string | null>(null);
   const { step, number } = stepOf(choices);
   // The button that was pressed is gone in the next step, so the keyboard goes to the new question.
@@ -205,6 +205,7 @@ export function RestoreAgent({
   };
   const again = (fresh: boolean): void => {
     if (fresh) reset(noChoices);
+    else reopen();
     api.delete("/api/backups/restore", RestoreStatus).then(setStatus, load);
   };
   if (status === null)
@@ -236,10 +237,13 @@ export function RestoreAgent({
   const newest = copiedAt === null ? "" : ago(copiedAt);
   const past = typeof day === "string" ? dayText(day, new Date(), language, words) : null;
   const when = past ?? newest;
-  const title = t(stepTitles[step], { name: agent?.name ?? "", copy: past ?? t("newestShort") });
+  const title = t(stepTitles[step], { name: agent?.name ?? "" });
   return (
     <div className="stack" ref={steps} tabIndex={-1} role="group" aria-label={title}>
       <Steps current={number} total={stepCount} title={title} />
+      {step === "to" && (
+        <p className="page__note">{t("chosenCopy", { copy: past ?? t("newestShort", { when: newest }) })}</p>
+      )}
       {step === "where" && (
         <WhereStep
           view={view}

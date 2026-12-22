@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { RemoteStatus, RemoteStep } from "../../../shared/remote.ts";
 import { useT } from "../../app/i18n/index.ts";
 import {
@@ -47,7 +47,7 @@ function Permission({ hint }: { readonly hint: "operator" | "account" }): ReactN
   const t = useT(connectMessages);
   return (
     <>
-      <p>{t("permissionWhy")}</p>
+      <p>{t(hint === "operator" ? "permissionWhy" : "accountWhy")}</p>
       {hint === "operator" ? (
         <ol className="remote-steps">
           <li>{t("operatorOpen")}</li>
@@ -80,9 +80,14 @@ function LookResult({
   readonly step: SetupStep;
 }): ReactNode {
   const t = useT(connectMessages);
+  const shown = useRef<HTMLParagraphElement>(null);
+  // On a small screen it comes below the edge, and the press would seem to do nothing.
+  useEffect(() => {
+    shown.current?.scrollIntoView({ block: "nearest" });
+  }, [remote.look]);
   if (remote.look !== "same" && remote.look !== "failed") return null;
   return (
-    <p className="remote-look" role="status">
+    <p className="remote-look" role="status" ref={shown}>
       <Icon name="info" size={20} />
       {t(remote.look === "failed" ? "lookFailed" : `same-${remote.status?.hint === null ? step : "failed"}`)}
     </p>
@@ -148,7 +153,9 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
           </div>
         )}
         <Steps current={stepNumber(step)} total={setupTotal} />
-        <StepTitle>{hint === null ? titles[step] : t("permissionTitle")}</StepTitle>
+        <StepTitle>
+          {hint === null ? titles[step] : t(hint === "operator" ? "permissionTitle" : "accountTitle")}
+        </StepTitle>
         {step === "install" && (
           <>
             <p>{t("installText")}</p>

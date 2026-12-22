@@ -145,6 +145,7 @@ export function ToStep({
         }
       >
         <p>{t("overAsk", { name: asking?.name ?? "", when })}</p>
+        {asking !== null && isRepeated(twins, asking.name) && <FolderWay path={asking.folder} />}
       </Dialog>
     </div>
   );

@@ -2,6 +2,10 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    stillSame: "It does not work yet.",
+    stillFull: "There is still not enough space. Delete some files there, or choose another place.",
+    looking: "Looking…",
+    freed: "I freed some space",
     healthText: "The newest changes of your agents are not in a backup yet.",
     healthFix: "See what to do",
     title: "Backups",
@@ -100,6 +104,10 @@ export const messages = defineMessages({
     seeBackups: "See my backups",
   },
   es: {
+    stillSame: "Aún no funciona.",
+    stillFull: "Sigue sin haber espacio. Borra archivos de ahí o elige otro lugar.",
+    looking: "Comprobando…",
+    freed: "Ya he liberado espacio",
     healthText: "Los últimos cambios de tus agentes no tienen una segunda copia.",
     healthFix: "Ver qué hacer",
     title: "Copias de seguridad",
@@ -199,6 +207,10 @@ export const messages = defineMessages({
     seeBackups: "Ver mis copias de seguridad",
   },
   ca: {
+    stillSame: "Encara no funciona.",
+    stillFull: "Encara no hi ha prou espai. Esborra fitxers d'allà o tria un altre lloc.",
+    looking: "S'està comprovant…",
+    freed: "Ja he alliberat espai",
     healthText: "Els últims canvis dels teus agents no tenen una segona còpia.",
     healthFix: "Mira què has de fer",
     title: "Còpies de seguretat",

@@ -27,7 +27,7 @@ export function headline(view: BackupsView): Headline {
 }
 
 export type Trouble =
-  // `other`: another place of the person that still takes the copies.
+  // `other`: another place of the person that has a current copy of every agent.
   | { readonly kind: "place"; readonly place: BackupPlace; readonly other: BackupPlace | null }
   | { readonly kind: "agent"; readonly agent: BackupAgent }
   | { readonly kind: "file"; readonly agent: BackupAgent; readonly file: SkippedFile };
@@ -41,12 +41,9 @@ export function troubleOf(view: BackupsView): Trouble | null {
     kind: "place",
     place: found,
     other:
-      view.places.find(
-        (each) =>
-          each.kind !== "computer" && each.problem === null && !each.waiting && each.lastCopyAt !== null,
-      ) ?? null,
+      view.places.find((each) => each.kind !== "computer" && each.id !== found.id && each.complete) ?? null,
   });
-  const bad = view.places.find((each) => each.problem !== null && !waits(each));
+  const bad = view.places.find((each) => each.needsPerson && !waits(each));
   if (bad !== undefined) return place(bad);
   const wanted = view.agents.filter((agent) => agent.backup);
   const broken = wanted.find((agent) => agent.problem !== null);
@@ -55,6 +52,6 @@ export function troubleOf(view: BackupsView): Trouble | null {
     const file = agent.skipped.find(({ reason }) => reason === "name" || reason === "too-big");
     if (file !== undefined) return { kind: "file", agent, file };
   }
-  const away = view.places.find(waits);
+  const away = view.places.find((each) => each.needsPerson);
   return away === undefined ? null : place(away);
 }

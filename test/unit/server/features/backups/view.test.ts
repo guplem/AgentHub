@@ -149,3 +149,28 @@ test("a newer copy on the agent's own disk does not hide that the better one is 
   const seen = view([place(null, 0, { elsewhere: () => false }), place("offline", 5)]);
   expect(seen.agents[0]?.lastCopyAt).toBe("2026-12-16T12:00:00.000Z");
 });
+
+test("a place is complete only with a current copy of every agent on another disk", () => {
+  const agents = [agent, { ...agent, id: "2" }, { ...agent, id: "3", backup: false }];
+  const at = now.toISOString();
+  const complete = (
+    more: Partial<PlaceFacts>,
+    copies: Record<string, string> = { "1": at, "2": at },
+  ): boolean => view([place(null, 0, { copies, ...more })], copied, agents).places[0]!.complete;
+  expect(complete({})).toBe(true);
+  expect(complete({}, { "1": at })).toBe(false);
+  expect(complete({ elsewhere: (id) => id === "1" })).toBe(false);
+  expect(complete({ waiting: true })).toBe(false);
+  expect(complete({ problem: "offline" })).toBe(false);
+});
+
+test("a place says itself whether it needs the person", () => {
+  const needs = (problem: PlaceProblem | null, days: number): boolean =>
+    view([place(problem, days)]).places[0]!.needsPerson;
+  expect([needs(null, 0), needs("offline", 1), needs("offline", 20), needs("full", 0)]).toEqual([
+    false,
+    false,
+    true,
+    true,
+  ]);
+});

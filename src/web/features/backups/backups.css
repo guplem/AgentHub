@@ -234,3 +234,8 @@
   align-items: flex-start;
   color: var(--muted);
 }
+
+/* Nothing changed after "Try again". Its own line, before the other buttons. */
+.backups-still {
+  flex-basis: 100%;
+}

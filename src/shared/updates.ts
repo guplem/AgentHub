@@ -15,6 +15,8 @@ export const UpdatesStatus = z.object({
   // When the checks or installs started to fail, or null. A short network loss is normal, so the
   // page shows a problem only after a day.
   failingSince: z.string().nullable(),
+  // What failed last: looking for a version, or installing it. Null when nothing fails.
+  failedAt: z.enum(["check", "install"]).nullable(),
 });
 export type UpdatesStatus = z.infer<typeof UpdatesStatus>;
 

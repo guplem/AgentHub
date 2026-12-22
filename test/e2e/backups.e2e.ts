@@ -7,18 +7,19 @@ test("Back goes one step in a restore, and the steps name the agent and the copy
   await page.goto(path);
   await page.getByRole("link", { name: "Choose a backup" }).click();
   await page.getByRole("button", { name: "Backup disk" }).click();
-  await expect(page.getByText("Invoices has no copy here.")).toBeVisible();
+  await expect(page.getByText("Invoices has no copy here. Its copies are turned off.")).toBeVisible();
   await page.getByRole("button", { name: "Home recipes" }).click();
   const title = page.locator(".ui-steps__title");
   await expect(title).toHaveText("Which copy of Home recipes?");
   // Today's daily copy holds the same as the newest one.
   await expect(page.getByRole("button", { name: /today/i })).toHaveCount(0);
   await page.getByRole("button", { name: /yesterday/i }).click();
-  await expect(title).toHaveText("Home recipes (yesterday): where should it go?");
+  await expect(title).toHaveText("Where should Home recipes go?");
+  await expect(page.getByText("Copy: yesterday", { exact: true })).toBeVisible();
   await page.goBack();
   await expect(title).toHaveText("Which copy of Home recipes?");
   await page.goForward();
-  await expect(title).toHaveText("Home recipes (yesterday): where should it go?");
+  await expect(title).toHaveText("Where should Home recipes go?");
   await page.getByRole("button", { name: "Go back" }).click();
   await expect(title).toHaveText("Which copy of Home recipes?");
   await page.goBack();
@@ -70,6 +71,8 @@ test("a full disk says what to do at the top, with the buttons for it", async ({
     const card = page.locator(".backups-state");
     await expect(card).toContainText("There is no space left on Backup disk");
     await expect(card.getByRole("button", { name: "I freed some space" })).toBeVisible();
+    await card.getByRole("button", { name: "I freed some space" }).click();
+    await expect(card.getByText("There is still not enough space.", { exact: false })).toBeVisible();
     await card.getByRole("button", { name: "Choose another place" }).click();
     await expect(page.getByRole("dialog").getByText("Where should the copy go?")).toBeVisible();
   } finally {

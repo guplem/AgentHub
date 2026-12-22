@@ -394,4 +394,25 @@ describe("Updater check by hand", () => {
     await run.updater.checkNow();
     expect(await run.updater.status()).toMatchObject({ latest: "1.0.0", available: false });
   });
+
+  test("with automatic updates off, a good check ends an earlier failure to check", async () => {
+    const run = harness();
+    run.state.auto = false;
+    run.state.found = new Error("offline");
+    await run.updater.checkNow();
+    expect(await run.updater.status()).toMatchObject({ failedAt: "check" });
+    run.state.found = { version: "2.0.0", newer: true };
+    await run.updater.checkNow();
+    expect(await run.updater.status()).toMatchObject({ available: true, failingSince: null, failedAt: null });
+  });
+
+  test("an install that fails says so, and a check alone does not take that back", async () => {
+    const run = harness();
+    run.state.auto = false;
+    run.state.installError = new Error("disk full");
+    await run.updater.updateNow();
+    expect(await run.updater.status()).toMatchObject({ available: true, failedAt: "install" });
+    await run.updater.checkNow();
+    expect((await run.updater.status()).failedAt).toBe("install");
+  });
 });
