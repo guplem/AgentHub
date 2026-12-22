@@ -95,7 +95,7 @@ export function encodePath(path: string): string {
 // The name of a note of the agent without the technical part: "class-notes.md" reads as "Class notes".
 // Other files keep their name, because the person knows them by it.
 export function plainName(name: string): string {
-  const note = /^(.+)\.(?:md|markdown|txt|json|ya?ml|log)$/i.exec(name)?.[1];
+  const note = /^(.+)\.(?:md|markdown|json|ya?ml|log)$/i.exec(name)?.[1];
   if (note === undefined) return name;
   const words = note.replace(/[-_]+/g, " ").trim();
   return words === "" ? name : words.charAt(0).toUpperCase() + words.slice(1);
