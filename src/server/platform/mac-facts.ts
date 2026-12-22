@@ -55,11 +55,9 @@ async function diskInfo(run: RunCommand, device: string): Promise<ReturnType<typ
 export async function macDiskOf(path: string, run: RunCommand = runCommand): Promise<string | null> {
   const device = deviceOf((await answer(run, ["df", "-P", path])) ?? "");
   if (device === null) return null;
-  // A network folder: "//ana@nas/copies". Two folders of one server can be on one disk.
-  if (device.startsWith("//")) {
-    const [server = ""] = device.replace(/^\/\/(?:[^/@]*@)?/, "").split("/");
-    return `network:${server.toLowerCase()}`;
-  }
+  // A network folder: "//ana@nas/copies". Two of them can be on one server, which has more than one name,
+  // so they all count as one disk.
+  if (device.startsWith("//")) return "network";
   if (!device.startsWith("/dev/")) return null;
   const found = await diskInfo(run, device);
   if (found === null) return null;
@@ -120,7 +118,7 @@ export async function cloudStorage(home: string, start: string): Promise<string[
     throw error;
   });
   // After a new sign-in, a program can leave the old folder behind as "... (9-9-24 10:05)".
-  const isOld = /\(.*\)$/;
+  const isOld = /\s\(\d+[-./]\d.*\)$/;
   return names
     .filter((name) => (name === start || name.startsWith(`${start}-`)) && !isOld.test(name))
     .map((name) => join(root, name));

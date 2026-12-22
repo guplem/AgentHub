@@ -79,9 +79,9 @@ test("a disk image, a silent Mac and a volume on two disks never count as anothe
 
 test("a network folder is another place, whoever opened it", async () => {
   const at = (device: string): Promise<string | null> => macDiskOf("/x", mac({ "df -P": df(device, "/x") }));
-  expect(await at("//ana@NAS/copies")).toBe("network:nas");
-  // Two folders of one server can be on one disk.
-  expect(await at("//NAS/agents")).toBe("network:nas");
+  expect(await at("//ana@NAS/copies")).toBe("network");
+  // Two folders can be on one server, which has more than one name.
+  expect(await at("//nas.local/agents")).toBe("network");
   expect(await at("map auto_home")).toBeNull();
 });
 
@@ -99,7 +99,9 @@ test("the folder that a cloud program left behind after a new sign-in is not onl
   const storage = join(root, "Library", "CloudStorage");
   for (const name of ["GoogleDrive-ana@example.com", "GoogleDrive-ana@example.com (9-9-24 10:05)"])
     await mkdir(join(storage, name), { recursive: true });
-  const report = await macClouds(root, mac({ ps: "Google Drive\n", defaults: "{}" }));
+  await mkdir(join(storage, "OneDrive-Acme(Spain)"));
+  const report = await macClouds(root, mac({ ps: "Google Drive\nOneDrive\n", defaults: "{}" }));
+  expect(report.onedrive).toEqual([join(storage, "OneDrive-Acme(Spain)")]);
   expect(report["google-drive"]).toEqual([join(storage, "GoogleDrive-ana@example.com")]);
 });
 

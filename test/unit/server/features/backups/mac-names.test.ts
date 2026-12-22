@@ -1,11 +1,11 @@
 // File names and hidden files of a Mac, in the copies.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isJunkFile } from "../../../../../src/server/features/backups/junk.ts";
 import { hasLinkOut } from "../../../../../src/server/features/backups/links.ts";
 import { mirror, type MirrorResult } from "../../../../../src/server/features/backups/mirror.ts";
-import { ownFolder } from "../../../../../src/server/features/backups/place.ts";
+import { findCopies, ownFolder } from "../../../../../src/server/features/backups/place.ts";
 import { PlaceFailure } from "../../../../../src/server/features/backups/problems.ts";
 import { roleOf, syncedRootOf } from "../../../../../src/server/features/backups/protection.ts";
 import { holdsNothing, isGone, scanFolder } from "../../../../../src/server/features/backups/scan.ts";
@@ -110,6 +110,14 @@ test("an agent that holds a .nosync folder is not whole in iCloud", async () => 
   expect(await hasLinkOut(join(root, "Class"), root, "dropbox")).toBe(false);
 });
 
+test.if(process.platform !== "win32")("a link to a .nosync folder is not in iCloud either", async () => {
+  await put(root, { "videos.nosync/film.mov": "y", "photos/a.jpg": "z", "Class/a.md": "x", "Gym/a.md": "x" });
+  await symlink(join(root, "videos.nosync"), join(root, "Class", "videos"));
+  await symlink(join(root, "photos"), join(root, "Gym", "photos"));
+  expect(await hasLinkOut(join(root, "Class"), root, "icloud")).toBe(true);
+  expect(await hasLinkOut(join(root, "Gym"), root, "icloud")).toBe(false);
+});
+
 test("a record that iCloud moved away never starts a second copy", async () => {
   const at = join(root, "Agent Hub Backup", ".agent-hub");
   await put(at, { ".Class.json.icloud": "" });
@@ -119,9 +127,28 @@ test("a record that iCloud moved away never starts a second copy", async () => {
   expect((failure as PlaceFailure).reason).toBe("offline");
 });
 
+test("a record that iCloud moved away stops no other agent, and no list", async () => {
+  const at = join(root, "Agent Hub Backup");
+  const record = {
+    id: "gym-id",
+    name: "Gym",
+    color: "teal",
+    icon: "bot",
+    engine: null,
+    copiedAt: null,
+    historyAt: null,
+  };
+  await put(join(at, ".agent-hub"), { ".Class.json.icloud": "", "Gym.json": JSON.stringify(record) });
+  await mkdir(join(at, "Class"));
+  await mkdir(join(at, "Gym"));
+  expect(await ownFolder(root, "gym-id")).toBe("Gym");
+  expect((await findCopies(at)).map((copy) => copy.folder).sort()).toEqual(["Class", "Gym"]);
+});
+
 test("a folder with files that cannot be read now is not an empty one", () => {
   const none = { files: new Map(), folders: new Set<string>(), unread: [], away: [] };
   expect(holdsNothing(none)).toBe(true);
   expect(holdsNothing({ ...none, unread: ["memory/a.md"] })).toBe(false);
-  expect(holdsNothing({ ...none, away: ["disk"] })).toBe(false);
+  // Only a link to something that is not there: a restore fills such a folder.
+  expect(holdsNothing({ ...none, away: ["memory"] })).toBe(true);
 });

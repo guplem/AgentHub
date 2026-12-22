@@ -143,9 +143,9 @@ export async function scanFolder(root: string, exclude: readonly string[] = []):
   return { files, folders, unread, away };
 }
 
-// True for a folder with nothing in it. What cannot be read now still counts as something.
-export const holdsNothing = ({ files, unread, away }: Scan): boolean =>
-  files.size === 0 && unread.length === 0 && away.length === 0;
+// True for a folder with nothing in it. What cannot be read now still counts as
+// something, and a link to something that is not there does not.
+export const holdsNothing = ({ files, unread }: Scan): boolean => files.size === 0 && unread.length === 0;
 
 // Changes when any file or folder of the scan changes.
 export function fingerprint(scan: Scan): string {

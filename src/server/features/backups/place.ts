@@ -3,6 +3,7 @@
 //   Agent Hub Backup/history/<agent>/<day>.zip    one copy per day
 //   Agent Hub Backup/.agent-hub/<agent>.json      what Agent Hub knows about that copy
 // Each agent has its own record, so two computers that share a place never write the same file.
+import { runCommand } from "../../platform/command.ts";
 import { access, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
@@ -39,6 +40,8 @@ export interface FoundCopy {
   readonly folder: string;
   // Null when the record is lost. The copy itself is still good.
   readonly record: CopyRecord | null;
+  // True while iCloud keeps the record only online.
+  readonly away?: boolean;
 }
 
 export const rootOf = (place: string): string => join(place, backupFolderName);
@@ -68,11 +71,7 @@ async function readRecord(root: string, folder: string): Promise<CopyRecord | nu
       text = await readFile(fullPath(recordFile(root, folder)), "utf8");
       break;
     } catch (error) {
-      if (codeOf(error) === "ENOENT") {
-        // iCloud moved the record out of the computer. Without it, a second copy would start.
-        if (await isInCloudOnly(recordFile(root, folder))) throw new PlaceFailure("offline");
-        return null;
-      }
+      if (codeOf(error) === "ENOENT") return null;
       if (attempt >= 5 || !busyCodes.has(codeOf(error))) throw error;
       await Bun.sleep(attempt * 50);
     }
@@ -94,6 +93,21 @@ async function namesIn(folder: string): Promise<string[]> {
   }
 }
 
+// Asks macOS to load a file that iCloud moved out of the computer. It is there at one of the next tries.
+function bringBack(path: string): void {
+  if (process.platform !== "darwin") return;
+  void runCommand(["brctl", "download", path], { timeoutMs: 20_000 }).catch(() => undefined);
+}
+
+// The copies, to find the one of this agent. Without its record, a second copy would start, so it waits
+// when the record can be one that is on its way.
+async function copiesFor(root: string, agentId: string): Promise<FoundCopy[]> {
+  const copies = await findCopies(root);
+  const known = copies.some((copy) => copy.record?.id === agentId);
+  if (!known && copies.some((copy) => copy.away === true)) throw new PlaceFailure("offline");
+  return copies;
+}
+
 // Every agent that has a copy in `root`, also one whose record is lost.
 export async function findCopies(root: string): Promise<FoundCopy[]> {
   const names = await namesIn(root);
@@ -101,7 +115,10 @@ export async function findCopies(root: string): Promise<FoundCopy[]> {
     names.map(async (folder): Promise<FoundCopy | null> => {
       if (folder.startsWith(".") || folder.toLowerCase() === historyFolder) return null;
       if (!(await isFolder(join(root, folder)))) return null;
-      return { folder, record: await readRecord(root, folder) };
+      const record = await readRecord(root, folder);
+      if (record !== null || !(await isInCloudOnly(recordFile(root, folder)))) return { folder, record };
+      bringBack(recordFile(root, folder));
+      return { folder, record, away: true };
     }),
   );
   return found.filter((copy) => copy !== null);
@@ -177,7 +194,7 @@ async function renameCopy(root: string, from: string, to: string, record: CopyRe
 export async function ownFolder(place: string, agentId: string): Promise<string | null> {
   const root = rootOf(place);
   try {
-    return (await findCopies(root)).find((copy) => copy.record?.id === agentId)?.folder ?? null;
+    return (await copiesFor(root, agentId)).find((copy) => copy.record?.id === agentId)?.folder ?? null;
   } catch (error) {
     throw await placeFailure(error, place);
   }
@@ -211,7 +228,7 @@ export async function copyLive(
 ): Promise<LiveCopy> {
   const root = rootOf(place);
   try {
-    const copies = await findCopies(root);
+    const copies = await copiesFor(root, agent.id);
     let folder = pickFolder(agent, copies);
     const old = await readRecord(root, folder);
     if (old !== null && old.name !== agent.name && folderNameFor(old.name) !== folderNameFor(agent.name)) {

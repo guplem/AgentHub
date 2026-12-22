@@ -1,7 +1,7 @@
 // Looks for a link that leads out of a cloud folder. What it points to is a part of the agent, but the
 // cloud program does not send it, so such an agent needs a full copy like any other.
 import { readdir, stat } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import type { SyncProgram } from "../../../shared/protection.ts";
 import { isEnvironmentPart, isJunkFolder } from "./junk.ts";
 import { codeOf } from "./problems.ts";
@@ -30,6 +30,8 @@ export async function hasLinkOut(folder: string, root: string, program: SyncProg
       if (entry.isSymbolicLink()) {
         const real = await realOf(inside).catch(() => null);
         if (real === null || !within(root, real)) return true;
+        const way = relative(root, real).split(sep);
+        if (program === "icloud" && way.some(neverInICloud)) return true;
         const found = await stat(fullPath(real)).catch(() => null);
         if (found === null || (found.isDirectory() && (await visit(real)))) return true;
       } else if (entry.isDirectory() && (await visit(inside))) return true;
