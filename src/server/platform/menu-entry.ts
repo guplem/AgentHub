@@ -19,7 +19,8 @@ const Mark = z.object({ file: z.string().min(1) });
 export interface MenuEntry {
   // Makes the entry once, and repairs it when it runs a program at another place. Throws when the
   // system refuses it; the next start tries again.
-  readonly ensure: () => Promise<void>;
+  // An install also brings the settings of the entry in step with the service that it writes.
+  readonly ensure: (when?: "start" | "install") => Promise<void>;
   // False when the entry could not go.
   readonly remove: () => Promise<boolean>;
 }
@@ -142,11 +143,11 @@ export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
   };
 
   // Windows keeps the arguments of an entry as UTF-16, so no PowerShell has to read it.
-  const isCurrent = (file: string): boolean => {
+  const isCurrent = (file: string, when: "start" | "install"): boolean => {
     const content = readFileSync(file);
     return windows
       ? content.includes(Buffer.from(hidden.arguments, "utf16le"))
-      : content.includes(runLine(system.self));
+      : content.includes(when === "install" ? execLine(system.self, env) : runLine(system.self));
   };
 
   const makeOnWindows = async (file: string | null): Promise<string> => {
@@ -187,11 +188,11 @@ export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
   };
 
   return {
-    ensure: async () => {
+    ensure: async (when = "start") => {
       if (!isInstalledCopy(options)) return;
       const mark = readMark();
       if (mark === undefined) return;
-      if (mark !== null && (!existsSync(mark) || isCurrent(mark))) return;
+      if (mark !== null && (!existsSync(mark) || isCurrent(mark, when))) return;
       const file = await (windows ? makeOnWindows : makeOnLinux)(mark);
       await writeFileAtomic(markFile, `${JSON.stringify({ file }, null, 2)}\n`);
     },

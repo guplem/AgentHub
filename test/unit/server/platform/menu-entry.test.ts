@@ -105,6 +105,14 @@ test("an entry that points at an old place is repaired, and a good one stays as 
   expect(readFileSync(desktopFile(), "utf8")).toBe(edited);
 });
 
+test("an install brings the entry in step with its settings, and a plain start leaves them", async () => {
+  await control({ env: { AGENTHUB_PORT: "8000" } }).ensure("install");
+  await control().ensure();
+  expect(readFileSync(desktopFile(), "utf8")).toContain("AGENTHUB_PORT=8000");
+  await control().ensure("install");
+  expect(readFileSync(desktopFile(), "utf8")).not.toContain("AGENTHUB_PORT");
+});
+
 test("a mark that cannot be read never brings an entry back", async () => {
   await control().ensure();
   rmSync(desktopFile());

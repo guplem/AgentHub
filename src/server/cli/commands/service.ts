@@ -10,6 +10,7 @@ import { systemLanguage, translate } from "../../platform/texts.ts";
 import { agenthubPaths } from "../../state/paths.ts";
 import type { CliContext, Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
+import { endLaunches } from "../launch.ts";
 import { startAgentHub, stopAgentHub } from "../lifecycle.ts";
 import { menuEntry } from "../menu-entry.ts";
 import { messages } from "../messages/service.ts";
@@ -42,7 +43,7 @@ async function install(context: CliContext, config: AppConfig): Promise<number> 
   if (!lingers) context.out(say(context, "noLinger"));
   // Agent Hub also works without the entry, and tries again at each start.
   await menuEntry(context)
-    .ensure()
+    .ensure("install")
     .catch(() => undefined);
   // An Agent Hub of another version, such as before an update, stops so the new program starts.
   // The same version keeps running, with its chats.
@@ -74,6 +75,7 @@ async function remove(context: CliContext, config: AppConfig): Promise<number> {
   }
   const stopped = await stopAgentHub(context, config);
   // After the stop: a server that starts makes the entry.
+  endLaunches(context.env);
   const entryGone = await menuEntry(context).remove();
   if (!removed || !entryGone || stopped === "failed") {
     context.err(say(context, "notRemoved"));

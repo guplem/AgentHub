@@ -1,6 +1,6 @@
 // What the entry in the Start menu does (`agenthub launch`): one tab opens for each choice of the
 // person, with Agent Hub in it, or with the page that says why it does not run (`launch-page.ts`).
-import { readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { readConfig } from "../config.ts";
 import { openInBrowser } from "../platform/browser.ts";
@@ -31,6 +31,19 @@ export interface LaunchTimes {
 
 const idle = "0";
 
+function launchClaim(env: CliContext["env"]): string {
+  return agenthubPaths(agenthubHome(env)).stateFile("launch");
+}
+
+// Ends each launch that still shows its page.
+export function endLaunches(env: CliContext["env"]): void {
+  try {
+    rmSync(launchClaim(env), { force: true });
+  } catch {
+    // The page ends by itself later.
+  }
+}
+
 // Only one launch at a time opens a tab. True when this one may. The file stays, to know when the
 // last one opened.
 export function claimLaunch(
@@ -39,29 +52,38 @@ export function claimLaunch(
   now: number = Date.now(),
 ): boolean {
   mkdirSync(dirname(file), { recursive: true });
-  const take = (): boolean => {
-    try {
-      writeFileSync(file, String(system.pid), { flag: "wx" });
-      return true;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
-      throw error;
-    }
-  };
-  if (take()) return true;
+  // Two clicks can look at the claim at the same moment. Only the one that makes this file goes on.
+  const guard = `${file}.taking`;
+  try {
+    if (Math.abs(now - statSync(guard).mtimeMs) > claimMs) rmSync(guard, { force: true });
+  } catch {
+    // No other launch looks at it.
+  }
+  try {
+    writeFileSync(guard, "", { flag: "wx" });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw error;
+  }
+  try {
+    if (isClaimed(file, system, now)) return false;
+    writeFileSync(file, String(system.pid));
+    return true;
+  } finally {
+    rmSync(guard, { force: true });
+  }
+}
+
+function isClaimed(file: string, system: Pick<CliContext["system"], "isProcessAlive">, now: number): boolean {
   try {
     // The file time can be a moment ahead of the clock, and a clock that went back never blocks.
     const age = Math.abs(now - statSync(file).mtimeMs);
     const holder = readFileSync(file, "utf8").trim();
-    const opened = holder === idle;
-    // An empty file is a claim that is being written.
-    const works = !opened && (holder === "" || system.isProcessAlive(Number(holder)));
-    if (age < (opened ? doubleClickMs : works ? claimMs : 0)) return false;
+    if (holder === idle) return age < doubleClickMs;
+    return system.isProcessAlive(Number(holder)) && age < claimMs;
   } catch {
-    // Gone meanwhile.
+    return false;
   }
-  rmSync(file, { force: true });
-  return take();
 }
 
 function endClaim(file: string): void {
@@ -94,6 +116,31 @@ async function useNextPort(context: CliContext): Promise<StartResult> {
   return restartAgentHub(context, config);
 }
 
+// Waits for the first of the two. The timer goes at the end: it would keep this process alive.
+async function atMost(work: Promise<unknown>, ms: number): Promise<void> {
+  const time = Promise.withResolvers<null>();
+  const timer = setTimeout(() => {
+    time.resolve(null);
+  }, ms);
+  await Promise.race([work, time.promise]);
+  clearTimeout(timer);
+}
+
+// Settles when an uninstall took the claim away (`agenthub service remove`): Windows removes no
+// program that runs, and a person can leave the page of a problem open.
+function untilRemoved(claim: string): { readonly gone: Promise<unknown>; readonly stop: () => void } {
+  const gone = Promise.withResolvers<null>();
+  const timer = setInterval(() => {
+    if (!existsSync(claim)) gone.resolve(null);
+  }, 1_000);
+  return {
+    gone: gone.promise,
+    stop: () => {
+      clearInterval(timer);
+    },
+  };
+}
+
 // Opens Agent Hub, or the page that says what is wrong. `log` tells what happened: this command has
 // no window.
 export async function launch(
@@ -101,7 +148,7 @@ export async function launch(
   log: (text: string) => void,
   times: LaunchTimes = {},
 ): Promise<number> {
-  const claim = agenthubPaths(agenthubHome(context.env)).stateFile("launch");
+  const claim = launchClaim(context.env);
   if (!claimLaunch(claim, context.system)) {
     log("Agent Hub is being opened already, so this launch ends.");
     return exitCodes.clean;
@@ -130,7 +177,7 @@ export async function launch(
     return opened;
   };
 
-  await Promise.race([work(start), Bun.sleep(times.slowMs ?? slowMs)]);
+  await atMost(work(start), times.slowMs ?? slowMs);
   if (now.state.kind === "ready") {
     const opened = await open(now.state.url);
     endClaim(claim);
@@ -145,7 +192,9 @@ export async function launch(
     const opened = await open(page.url);
     endClaim(claim);
     if (!opened) return exitCodes.crash;
-    await Promise.race([page.finished, Bun.sleep(times.pageLifeMs ?? pageLifeMs)]);
+    const removed = untilRemoved(claim);
+    await atMost(Promise.race([page.finished, removed.gone]), times.pageLifeMs ?? pageLifeMs);
+    removed.stop();
     await Bun.sleep(lastAnswerMs);
     return exitCodes.clean;
   } finally {

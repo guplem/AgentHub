@@ -1,8 +1,8 @@
 // `agenthub launch`, the command of the Start menu entry, with a real server in this process.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { CliContext } from "../../../../src/server/cli/command.ts";
 import { claimLaunch, launch, type LaunchTimes } from "../../../../src/server/cli/launch.ts";
 import { readLocalStatus } from "../../../../src/server/platform/local-server.ts";
@@ -154,6 +154,51 @@ test("a click right after Quit starts Agent Hub once the old one is gone", async
   expect(await go(context())).toBe(0);
   expect(starts).toBe(1);
   expect(opened).toEqual([`http://127.0.0.1:${String(port)}`]);
+});
+
+test("a systemd that still ends the old service gets the start again", async () => {
+  const unit = join(home, ".config", "systemd", "user");
+  mkdirSync(unit, { recursive: true });
+  writeFileSync(join(unit, "agenthub.service"), "");
+  const given = context();
+  let asked = 0;
+  const system: CliContext["system"] = {
+    ...given.system,
+    spawn: (command, options) => {
+      // The first start finds the service still active, so systemd does nothing.
+      if (command[0] === "systemctl" && (asked += 1) === 1) return Promise.resolve(0);
+      return given.system.spawn(command, options);
+    },
+  };
+  expect(await go({ ...given, system })).toBe(0);
+  expect(starts).toBe(1);
+});
+
+test.if(process.platform === "linux")(
+  "the process ends as soon as its work is done",
+  async () => {
+    const main = resolve(import.meta.dir, "../../../../src/server/main.ts");
+    const server = startCli(["run"], env());
+    servers.push(server);
+    await runningUrl(server);
+    const before = Date.now();
+    // With no display, no browser opens.
+    const quiet = { PATH: process.env["PATH"], HOME: home, AGENTHUB_HOME: home };
+    await Bun.spawn([process.execPath, main, "launch"], { env: quiet, stdio: ["ignore", "ignore", "ignore"] })
+      .exited;
+    expect(Date.now() - before).toBeLessThan(5_000);
+  },
+  15_000,
+);
+
+test("an uninstall ends the page of a problem that nobody closed", async () => {
+  const launching = go(context({ extra: { AGENTHUB_PORT: "many" } }));
+  await openedTab();
+  const claim = join(home, "state", "launch.json");
+  await Bun.sleep(100);
+  expect(existsSync(claim)).toBe(true);
+  rmSync(claim);
+  expect(await launching).toBe(0);
 });
 
 test("the Agent Hub of another person on the same port is a taken port, and stays untouched", async () => {

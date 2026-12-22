@@ -19,6 +19,7 @@ const stopWaitMs = 45_000;
 // How long a launched supervisor may take to take its lock: an antivirus can scan a new program
 // for a long time at its first start.
 const launchGraceMs = 60_000;
+const unitRelaunchMs = 2_000;
 
 export type StartResult =
   | { readonly kind: "running"; readonly status: DesktopStatus; readonly already: boolean }
@@ -56,7 +57,8 @@ async function waitForStart(
 ): Promise<StartResult> {
   const deadline = Date.now() + startWaitMs;
   let woken = false;
-  let launched = !ranBefore;
+  // When this start launched the supervisor.
+  let launchedAt = ranBefore ? null : since;
   while (Date.now() < deadline) {
     // The port can change while the supervisor waits, so read it again each time.
     const config = readConfig(context.env);
@@ -74,8 +76,11 @@ async function waitForStart(
       await sendSupervisorRequest(paths.supervisorRequests, "restart");
     }
     const gone = !supervisorRuns(paths, context) && !heldNow(paths.lockFile, context);
-    if (gone && !launched) {
-      launched = true;
+    // systemd counts a service that is still ending as started, and does nothing: it gets the start
+    // again. Elsewhere, a second launch would only make a second supervisor.
+    const again = launchedAt === null || (hasUnit(context) && Date.now() - launchedAt > unitRelaunchMs);
+    if (gone && again) {
+      launchedAt = Date.now();
       await launchSupervisor(context).catch(() => false);
     }
     if (gone && Date.now() - since > launchGraceMs) return { kind: "failed" };
@@ -84,10 +89,14 @@ async function waitForStart(
   return { kind: "failed" };
 }
 
+function hasUnit({ system }: CliContext): boolean {
+  return system.platform === "linux" && hasSystemdUnit(system.userHome);
+}
+
 // With a systemd unit, systemd starts the supervisor, so that it keeps track of it.
 async function launchSupervisor(context: CliContext): Promise<boolean> {
   const { system, env } = context;
-  if (system.platform === "linux" && hasSystemdUnit(system.userHome)) {
+  if (hasUnit(context)) {
     const command = ["systemctl", "--user", "start", systemdUnitName];
     return (await system.spawn(command, { detached: false, env })) === 0;
   }
