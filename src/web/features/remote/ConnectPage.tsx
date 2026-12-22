@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Button, Card, EmptyState, Icon } from "../../app/ui/index.ts";
@@ -91,6 +92,7 @@ export function ConnectPage({ rest }: { readonly rest: string }): ReactNode {
     <section className="page">
       <h1 className="page__title">{t("title")}</h1>
       <Connect />
+      <HelpLink topic="phone" />
     </section>
   );
 }

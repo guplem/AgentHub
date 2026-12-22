@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { AgentEntry } from "../../../shared/agents.ts";
 import { useAgentBadge } from "../../app/agents-context.tsx";
+import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link, useRouter } from "../../app/router.tsx";
@@ -70,21 +71,24 @@ export function MyAgents({ state }: { readonly state: AgentsState }): ReactNode 
     body = <Spinner />;
   } else if (state.agents.length === 0) {
     body = (
-      <EmptyState
-        icon="bot"
-        title={t("emptyTitle")}
-        text={t("emptyText")}
-        actions={
-          <>
-            <Button icon="plus" onClick={create}>
-              {t("create")}
-            </Button>
-            <Button variant="secondary" icon="folder-open" onClick={add}>
-              {t("add")}
-            </Button>
-          </>
-        }
-      />
+      <>
+        <EmptyState
+          icon="bot"
+          title={t("emptyTitle")}
+          text={t("emptyText")}
+          actions={
+            <>
+              <Button icon="plus" onClick={create}>
+                {t("create")}
+              </Button>
+              <Button variant="secondary" icon="folder-open" onClick={add}>
+                {t("add")}
+              </Button>
+            </>
+          }
+        />
+        <HelpLink topic="agent" />
+      </>
     );
   } else {
     body = (

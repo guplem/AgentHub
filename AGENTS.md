@@ -219,6 +219,10 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 
 `src/web/features/engines/index.tsx` exports the pieces to embed: `EngineChooser` (the cards and the steps together), `EnginePicker` (the cards), `EngineSetup` (install, log in and check one engine; `onReady` runs after the person picks it for their agents, and never for an engine that is already the default, so a wizard needs its own way on), its parts `InstallPart`, `LoginPart` and `CheckPart`, and `useEngines` (the live list and the default). The page is `/settings/engines`. The specs and captures set a fake engine's state with `test/e2e/engines-demo.ts`.
 
+### Help
+
+The help pages (`src/web/features/help/`) each answer one question. `src/web/app/help.tsx` holds the topics (their titles are in `help-messages.ts`), and `<HelpLink topic="phone" />` links to one from a screen where a person may be lost. Keep a page to a few lines in the words of the owner's tutorial: the brain, the folder, memory, skills, results.
+
 ### Report what is broken
 
 - A feature reports its problems with the optional `useHealth` hook of its `WebFeature`. It returns a list of `HealthProblem` (`src/web/app/feature.ts`): what happened, what to do, the label of one button and the page that guides the fix. Return the same list while nothing changes.

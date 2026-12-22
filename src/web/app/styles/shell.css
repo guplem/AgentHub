@@ -82,6 +82,8 @@
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
   color: var(--muted);
   text-decoration: none;
 }

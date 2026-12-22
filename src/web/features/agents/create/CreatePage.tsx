@@ -4,6 +4,7 @@ import { Agent, AgentDefaults, type AgentIcon, type CreateAgentBody } from "../.
 import { useFeatures } from "../../../app/agents-context.tsx";
 import { api } from "../../../app/api.ts";
 import { FolderPickerDialog } from "../../../app/folders/FolderPickerDialog.tsx";
+import { HelpLink } from "../../../app/help.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { usePreferences } from "../../../app/preferences.tsx";
 import { Link, useRouter } from "../../../app/router.tsx";
@@ -231,6 +232,7 @@ export function CreatePage(): ReactNode {
         </Card>
         {step === 1 && <Ideas onPick={pick} />}
       </div>
+      <HelpLink topic="good" />
       <FolderPickerDialog
         open={picking}
         start={parent}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
+import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Button, Icon, Spinner } from "../../app/ui/index.ts";
@@ -17,6 +18,7 @@ import "./engines.css";
 export { AgentEngine } from "./AgentEngine.tsx";
 export { CheckPart } from "./CheckPart.tsx";
 export { useEngines, type Engines } from "./data.ts";
+export { EngineNeeds } from "./EngineNeeds.tsx";
 export { EnginePicker, type EnginePickerProps } from "./EnginePicker.tsx";
 export { EngineSetup, type EngineSetupProps } from "./EngineSetup.tsx";
 export { EnginesSummary } from "./EnginesSummary.tsx";
@@ -73,6 +75,7 @@ function EnginesPage({ rest }: PageProps): ReactNode {
       </Link>
       <h1 className="page__title">{t("title")}</h1>
       <p>{t("intro")}</p>
+      <HelpLink topic="ai" />
       <EngineChooser key={rest} start={engineOfRoute(rest)} />
     </section>
   );
