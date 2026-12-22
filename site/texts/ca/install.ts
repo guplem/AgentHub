@@ -19,22 +19,28 @@ export const install = {
   win1Text:
     "És una finestra que tenen tots els Windows. Prem la tecla Windows, escriu PowerShell i prem Retorn.",
   win2: "Enganxa aquesta línia",
-  win2Text: "Copia-la aquí. Després fes clic a la finestra, prem Ctrl i V, i prem Retorn.",
-  win3: "Espera un moment",
-  win3Text: "El navegador obre Agent Hub. Des d'allà et porta, pas a pas, fins al teu primer agent.",
+  win2Text:
+    "Copia-la aquí. Després fes clic a la finestra, prem Ctrl i V, i prem Retorn. La finestra pot ser blava o negra.",
+  win3: "Espera un parell de minuts",
+  win3Text:
+    "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra.",
+  win4: "Continua al navegador",
+  win4Text:
+    "Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
   linux1: "Obre un terminal",
   linux1Text: "És el programa per escriure-hi ordres. A la majoria de sistemes s'obre amb Ctrl, Alt i T.",
   linux2: "Enganxa aquesta línia",
   linux2Text: "Copia-la aquí, enganxa-la al terminal i prem Retorn.",
-  linux3: "Espera un moment",
-  linux3Text: "El navegador obre Agent Hub. Des d'allà et porta, pas a pas, fins al teu primer agent.",
+  linux3: "Espera un parell de minuts",
+  linux3Text:
+    "La finestra et saluda i una barra et mostra quant falta. Només has d'esperar, sense tancar la finestra. Agent Hub s'obre sol i ja pots tancar la finestra. Des d'allà et guia, pas a pas, fins al teu primer agent.",
   copy: "Copia",
   copyLine: "Copia la línia",
   copied: "Copiat",
   copyFailed: "Prem ara Ctrl i C",
   whyLine: "Una línia estranya? Fas bé de dubtar",
   whyLineText:
-    "No enganxis mai una línia que t'enviï algú que no coneixes. Aquesta ve de la pàgina pública d'Agent Hub. Baixa el programa, comprova que ha arribat sencer, l'engega i fa que s'obri amb l'ordinador. Si no ho veus clar, ensenya-la abans a algú que hi entengui.",
+    "No enganxis mai una línia que t'enviï algú que no coneixes. Aquesta ve d'Agent Hub, un programa gratuït amb el codi a la vista de tothom, i el pots treure quan vulguis. Baixa el programa, comprova que ha arribat sencer, l'engega i fa que s'obri amb l'ordinador. Si no ho veus clar, ensenya-la abans a algú que hi entengui.",
   whyLineLink: "Tot el que fa la línia",
   warn: "I si Windows mostra un avís?",
   warnText:
@@ -72,6 +78,13 @@ export const install = {
   picThenEnter: "i prem Retorn",
   picCopyFirst: "Copia la línia i després enganxa-la aquí.",
   picNothing: "No s'instal·la res fins que premis Retorn.",
+  picWorkingAlt: "La finestra de PowerShell, amb la barra de la baixada",
+  picHello: "Hola! Posarem Agent Hub al teu ordinador.",
+  picCalm: "Triga un o dos minuts. Només has d'esperar, sense tancar aquesta finestra.",
+  picNoPassword: "No cal la contrasenya d'administrador.",
+  picDownloading: "Baixant",
+  picPercent: "59 %",
+  picAmount: "70 de 118 MB",
   picContinues: "La preparació continua aquí, pas a pas.",
   picContinue: "Continua",
 };

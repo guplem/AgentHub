@@ -29,13 +29,17 @@ Fes clic dins la finestra de PowerShell. Prem Ctrl i V. Si no apareix res, prem 
 
 ## 3. Què veuràs
 
-PowerShell escriu unes quantes línies. Es veuen així:
+PowerShell primer baixa Agent Hub. Triga un o dos minuts i només has d'esperar, sense tancar la finestra:
 
-![PowerShell amb les línies de la instal·lació i l'avís que tot està a punt](pictures/powershell-done.svg)
+![PowerShell amb la baixada en marxa](pictures/powershell-working.svg)
+
+Després es veu així:
+
+![PowerShell quan Agent Hub ja està a punt](pictures/powershell-done.svg)
 
 La finestra mostra aquestes línies en l'idioma de Windows.
 
-Quan llegeixis "Agent Hub està a punt", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar la finestra de PowerShell.
+Quan llegeixis "Agent Hub ja està a punt!", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar la finestra de PowerShell.
 
 ![El navegador amb Agent Hub](pictures/browser.svg)
 
@@ -47,18 +51,25 @@ Quan llegeixis "Agent Hub està a punt", el navegador obre Agent Hub. La prepara
 
 ## Si alguna cosa falla
 
-Cada missatge de sota atura la instal·lació. No queda res a mitges per netejar.
+La instal·lació s'atura amb paraules tranquil·les i diu què has de fer. El teu ordinador es queda com estava. Si estaves actualitzant, també es queda l'Agent Hub que tenies, tret de quan el missatge diu que el nou ja està instal·lat.
 
 | Missatge | Què fer |
 | --- | --- |
-| La baixada no ha funcionat. Comprova la connexió a internet i torna a executar la mateixa línia. | Comprova el teu internet. Després enganxa la mateixa línia un altre cop. |
-| La baixada ha arribat malmesa, així que no s'ha instal·lat res. Torna a executar la mateixa línia. | Enganxa la mateixa línia un altre cop. |
-| La versió publicada no inclou el programa per a Windows. Torna-ho a provar més tard. | Espera una estona i prova-ho un altre cop. |
-| Agent Hub només funciona a Windows 10 o 11 de 64 bits. | Aquest ordinador no pot fer servir Agent Hub. |
-| Agent Hub està instal·lat, però no s'ha engegat. Reinicia l'ordinador: s'engega en iniciar sessió. | Reinicia l'ordinador. Agent Hub s'engega en iniciar sessió. |
-| La instal·lació s'ha aturat: ... Torna a executar la mateixa línia. Si s'atura un altre cop, mira la guia d'instal·lació. | Enganxa la mateixa línia un altre cop. Si s'atura un altre cop, llegeix aquesta guia. |
+| Unes lletres vermelles, i res d'Agent Hub | Windows no ha pogut portar la instal·lació. Comprova internet i torna a enganxar la mateixa línia. |
+| No s'ha pogut arribar a Agent Hub. Potser no hi ha internet, és feble o un filtre no el deixa passar. | Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| La baixada s'ha tallat abans d'acabar. | Comprova la connexió a internet. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| El lloc on es guarda Agent Hub no respon bé ara mateix. No és cosa del teu ordinador. | Espera uns minuts. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| El fitxer no ha arribat bé. S'ha descartat i no s'ha instal·lat res. | Torna a copiar la mateixa línia i enganxa-la aquí. |
+| No queda espai al disc d'aquest ordinador. | Buida la paperera o esborra alguna cosa grossa. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub és obert, i abans s'ha de tancar. | Fes clic dret a la seva icona, al costat del rellotge, i tria Tanca Agent Hub. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Un altre programa té agafat el fitxer. Sovint és l'antivirus, que primer es mira els programes nous. | Espera dos minuts. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Windows o l'antivirus no ha deixat que Agent Hub s'obri. | Si surt un avís, permet Agent Hub. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub està instal·lat, però no s'ha engegat. | Reinicia l'ordinador. Després torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub està instal·lat, però un altre programa fa servir la seva adreça. | Fes clic dret a la icona d'Agent Hub, al costat del rellotge, i tria Fes servir una altra adreça. |
+| Ha passat una cosa inesperada. | Torna a copiar la mateixa línia i enganxa-la aquí. |
+| Agent Hub necessita Windows 10 o 11 de 64 bits, i aquest ordinador té un altre sistema. | Aquest ordinador no pot fer servir Agent Hub. |
 
-Si s'atura un altre cop, torna a aquesta guia.
+Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, "Si demanes ajuda", a algú que hi entengui d'ordinadors.
 
 ### Agent Hub no s'obre
 
@@ -108,6 +119,10 @@ Obre un terminal i enganxa:
 ```
 curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.sh | sh
 ```
+
+Agent Hub s'engega en iniciar sessió. En alguns sistemes s'atura quan tanques la sessió de l'ordinador.
+
+Per escriure `agenthub` al terminal, la carpeta `~/.local/bin` ha de ser al teu `PATH`. Si no hi és, executa `export PATH="$HOME/.local/bin:$PATH"`.
 
 Per desinstal·lar:
 

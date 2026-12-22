@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { powershellTexts, shellTexts } from "../unit/install/scripts.ts";
 import { languages, type Catalogue, type Language } from "../../src/web/app/i18n/define.ts";
 
 // Each thing has one name in each language ("Words of the app" in AGENTS.md). These are the names
@@ -60,4 +61,13 @@ for (const file of catalogues)
 for (const language of languages)
   test(`the install guide in "${language}" uses the words of the glossary`, () => {
     expect(wrong(language, readFileSync(join(root, "docs/install", `${language}.md`), "utf8"))).toEqual([]);
+  });
+
+for (const name of ["install.ps1", "uninstall.ps1", "install.sh", "uninstall.sh"])
+  test(`${name} uses the words of the glossary`, () => {
+    const texts = name.endsWith(".ps1") ? powershellTexts(name) : shellTexts(name);
+    const found = languages.flatMap((language) =>
+      Object.values(texts[language]).flatMap((text) => wrong(language, text)),
+    );
+    expect(found).toEqual([]);
   });
