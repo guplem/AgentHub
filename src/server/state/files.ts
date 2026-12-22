@@ -18,10 +18,14 @@ export async function renameRetrying(from: string, to: string, attempts = 10): P
 }
 
 // Writes through a temporary file and a rename, so a reader never sees half a file.
-export async function writeFileAtomic(file: string, content: string | Uint8Array): Promise<void> {
+export async function writeFileAtomic(
+  file: string,
+  content: string | Uint8Array,
+  mode = 0o666,
+): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   const temporary = `${file}.${String(process.pid)}.${crypto.randomUUID()}.tmp`;
-  await writeFile(temporary, content, { flag: "wx" });
+  await writeFile(temporary, content, { flag: "wx", mode });
   try {
     await renameRetrying(temporary, file);
   } catch (error) {

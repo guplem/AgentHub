@@ -15,5 +15,9 @@ test("Linux holds a systemd-inhibit sleep lock while Agent Hub runs, when system
   expect(command?.slice(0, 2)).toEqual(["systemd-inhibit", "--what=sleep"]);
   expect(command?.at(-1)).toContain('tail --pid="$AGENTHUB_AWAKE_FOR"');
   expect(keepAwakeCommand("linux", {}, (name) => name !== "systemd-inhibit")).toBeNull();
-  expect(keepAwakeCommand("darwin", {}, () => true)).toBeNull();
+});
+
+test("a Mac runs caffeinate, which ends with Agent Hub", () => {
+  const command = keepAwakeCommand("darwin", {}, () => true);
+  expect(command?.at(-1)).toBe('exec caffeinate -i -w "$AGENTHUB_AWAKE_FOR"');
 });

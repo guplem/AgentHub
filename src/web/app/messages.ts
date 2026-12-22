@@ -11,6 +11,8 @@ export const messages = defineMessages({
     unreachableHereTitle: "Agent Hub does not answer",
     openFromStartMenu:
       "It usually comes back by itself in a moment. If it does not, open Agent Hub from the Windows Start menu. If that does not help, restart the computer.",
+    openFromSpotlight:
+      "It usually comes back by itself in a moment. If it does not, press Command and Space, type Agent Hub and press Return. If that does not help, restart the computer.",
     openFromApps:
       "It usually comes back by itself in a moment. If it does not, open Agent Hub from the apps on this computer. If that does not help, restart the computer.",
     reconnectingHere: "Waiting for Agent Hub…",
@@ -35,6 +37,8 @@ export const messages = defineMessages({
     unreachableHereTitle: "Agent Hub no responde",
     openFromStartMenu:
       "Normalmente vuelve solo en un momento. Si no vuelve, abre Agent Hub desde el menú Inicio de Windows. Si eso no ayuda, reinicia el ordenador.",
+    openFromSpotlight:
+      "Normalmente vuelve solo en un momento. Si no vuelve, pulsa Comando y Espacio, escribe Agent Hub y pulsa Intro. Si eso no ayuda, reinicia el ordenador.",
     openFromApps:
       "Normalmente vuelve solo en un momento. Si no vuelve, abre Agent Hub desde las aplicaciones de este ordenador. Si eso no ayuda, reinicia el ordenador.",
     reconnectingHere: "Esperando a Agent Hub…",
@@ -59,6 +63,8 @@ export const messages = defineMessages({
     unreachableHereTitle: "Agent Hub no respon",
     openFromStartMenu:
       "Normalment torna sol en un moment. Si no torna, obre Agent Hub des del menú Inici de Windows. Si això no ajuda, reinicia l'ordinador.",
+    openFromSpotlight:
+      "Normalment torna sol en un moment. Si no torna, prem Ordre i Espai, escriu Agent Hub i prem Retorn. Si això no ajuda, reinicia l'ordinador.",
     openFromApps:
       "Normalment torna sol en un moment. Si no torna, obre Agent Hub des de les aplicacions d'aquest ordinador. Si això no ajuda, reinicia l'ordinador.",
     reconnectingHere: "S'està esperant Agent Hub…",

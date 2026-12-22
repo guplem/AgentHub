@@ -1,9 +1,10 @@
-// The Agent Hub icon in the Windows tray, adapted from Eva's tray (MIT). The start at login has no
-// window, so this icon shows that Agent Hub runs, its state, and a menu. A PowerShell script draws
+// The Agent Hub icon in the Windows tray and in the menu bar of a Mac, adapted from Eva's tray (MIT). The start at login has no
+// window, so this icon shows that Agent Hub runs, its state, and a menu. A script draws
 // the icon; it is only a view: this file decides what it shows and what each choice does.
 import type { DesktopStatus } from "../../../shared/desktop.ts";
 import type { LineProcess, LineProcessStarter } from "../line-process.ts";
 import { languages, type Language } from "../texts.ts";
+import menuBarScript from "./menu-bar.jxa" with { type: "text" };
 import trayScript from "./tray.ps1" with { type: "text" };
 import { trayView, type TrayPhase } from "./view.ts";
 
@@ -29,6 +30,11 @@ export function trayCommand(systemRoot: string): string[] {
   ];
 }
 
+// The same for the menu bar of a Mac. osascript comes with macOS, so nothing is downloaded or signed.
+export function menuBarCommand(): string[] {
+  return ["/usr/bin/osascript", "-l", "JavaScript", "-e", menuBarScript];
+}
+
 export interface TrayOptions {
   readonly start: LineProcessStarter;
   readonly command: readonly string[];
@@ -41,6 +47,8 @@ export interface TrayOptions {
   readonly languageFixed: boolean;
   // False when AGENTHUB_PORT fixes the port.
   readonly canChangePort: boolean;
+  // True on a Mac (`TrayInput`).
+  readonly menuFirst?: boolean;
   // The server's status, or null when it does not answer.
   readonly read: () => Promise<DesktopStatus | null>;
   readonly onChoice: (choice: TrayChoice) => void;
@@ -113,6 +121,7 @@ export function startTray(options: TrayOptions): Tray | null {
         status: state.status,
         language: state.language,
         canChangePort: options.canChangePort,
+        menuFirst: options.menuFirst === true,
       }),
     );
     // The same line again would only redraw the icon.

@@ -138,3 +138,15 @@ test("the new files of earlier failed tries go, and a person's own files stay", 
     "agenthub.new-notes",
   ]);
 });
+
+// A timer that stays behind kept Agent Hub from ending: it was away for a minute after each update.
+test("the check of a new program leaves nothing behind that keeps Agent Hub alive", async () => {
+  const module = JSON.stringify(join(import.meta.dir, "../../../../src/server/platform/self-update.ts"));
+  const program = `
+    const { systemVersionProbe } = await import(${module});
+    console.log(await systemVersionProbe(process.execPath));`;
+  const child = Bun.spawn([process.execPath, "-e", program], { stdout: "ignore", stderr: "inherit" });
+  const ended = await Promise.race([child.exited, Bun.sleep(8_000).then(() => "still waiting")]);
+  child.kill();
+  expect(ended).toBe(0);
+}, 20_000);

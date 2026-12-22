@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 const path = "/settings/backups";
 
 // First, while Invoices has never been copied.
+// A copy asks the disk to keep each file before it counts, and the disk of a CI runner can stall.
+const slowDisk = { timeout: 20_000 };
+
 test("Back goes one step in a restore, and the steps name the agent and the copy", async ({ page }) => {
   await page.goto(path);
   await page.locator('[data-area="restore"]').click();
@@ -89,7 +92,7 @@ test("the person adds a second place on the same disk, and takes it away", async
   await expect(dialog.getByRole("navigation", { name: "Current folder" })).toContainText("Pictures");
   await dialog.getByRole("button", { name: "Choose this folder" }).click();
   const place = page.getByRole("listitem").filter({ hasText: "Pictures" });
-  await expect(place).toContainText("Up to date");
+  await expect(place).toContainText("Up to date", slowDisk);
   await place.getByRole("button", { name: "Remove Pictures" }).click();
   await dialog.getByRole("button", { name: "Stop copying" }).click();
   await expect(place).toHaveCount(0);
@@ -101,7 +104,7 @@ test("a folder says what protects it before it becomes an agent, and the agent s
   await page.goto("/agents/add");
   await page.getByRole("button", { name: "Open Documents" }).click();
   await page.getByRole("button", { name: "Open School" }).click();
-  await expect(page.getByText("Agent Hub will copy this agent to Backup disk.")).toBeVisible();
+  await expect(page.getByText("Agent Hub will copy this agent to Backup disk.")).toBeVisible(slowDisk);
   await page.getByRole("button", { name: "Home", exact: true }).click();
   for (const name of ["Google Drive", "Agents", "Trip planner"])
     await page.getByRole("button", { name: `Open ${name}`, exact: true }).click();

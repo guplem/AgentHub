@@ -1,5 +1,5 @@
 #!/bin/sh
-# Removes Agent Hub from Linux with one line in a terminal:
+# Removes Agent Hub from Linux or from a Mac with one line in a terminal:
 #   curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/uninstall.sh | sh
 # It stops Agent Hub, removes its start at sign-in and the agenthub program. Then it asks whether to
 # delete your settings and chats too. Your agent folders always stay where they are.
@@ -8,8 +8,11 @@
 # Same steps and texts as uninstall.ps1. Techniques from Eva's uninstall.sh (MIT).
 set -eu
 
+# A Mac keeps its language in its settings, as in install.sh.
 lang="en"
-for value in "${AGENTHUB_LANG:-}" "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
+mac_language=""
+[ "$(uname -s)" != "Darwin" ] || mac_language="$(defaults read -g AppleLanguages 2>/dev/null | sed -n 's/^ *"\{0,1\}\([a-z][a-z]\).*/\1/p' | head -n 1)" || true
+for value in "${AGENTHUB_LANG:-}" "$mac_language" "${LC_ALL:-}" "${LC_MESSAGES:-}" "${LANG:-}"; do
   if [ -n "$value" ]; then
     case "$value" in
       es*) lang="es" ;;
@@ -94,9 +97,9 @@ fi
 opening() {
   printf '\n'
   if [ "$drawings" = "1" ]; then
-    printf '   %s\n' "$teal▄▄▄▄▄▄▄▄▄$off"
+    printf '   %s\n' "${teal}▄▄▄▄▄▄▄▄▄$off"
     printf '   %s   Agent Hub\n' "$white  • • •  $off"
-    printf '   %s\n' "$teal▀▀█▀▀▀▀▀▀$off"
+    printf '   %s\n' "${teal}▀▀█▀▀▀▀▀▀$off"
   else
     printf '   %s\n' "${teal}Agent Hub$off"
   fi

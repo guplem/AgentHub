@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Browser } from "@playwright/test";
+import { buildIcns } from "./lib/icns.ts";
 import { buildIco } from "./lib/ico.ts";
 
 const root = join(import.meta.dir, "..");
@@ -9,6 +10,9 @@ const sourceDir = join(root, "assets", "icon");
 const outDir = join(root, "src", "web", "assets", "icons");
 const fallbackBrowser = "/opt/pw-browsers/chromium";
 const icoSizes = [16, 24, 32, 48, 64, 256];
+const icnsSizes = [32, 64, 128, 256, 512, 1024];
+// The icons of a Mac leave a margin: the square takes 824 of 1024 pixels.
+const macScale = 824 / 1024;
 
 async function launch(): Promise<Browser> {
   try {
@@ -54,10 +58,15 @@ async function main(): Promise<void> {
     const images = [];
     for (const size of icoSizes) images.push({ size, png: await render(browser, icon, size, true) });
     await writeFile(join(sourceDir, "agenthub.ico"), buildIco(images));
+    const viewBox = `viewBox="${[(1 - 1 / macScale) * 256, (1 - 1 / macScale) * 256, 512 / macScale, 512 / macScale].join(" ")}"`;
+    const macIcon = icon.replace('viewBox="0 0 512 512"', viewBox);
+    const macImages = [];
+    for (const size of icnsSizes) macImages.push({ size, png: await render(browser, macIcon, size, true) });
+    await writeFile(join(sourceDir, "agenthub.icns"), buildIcns(macImages));
   } finally {
     await browser.close();
   }
-  console.log("Icons written to src/web/assets/icons and assets/icon/agenthub.ico");
+  console.log("Icons written to src/web/assets/icons and assets/icon (agenthub.ico, agenthub.icns)");
 }
 
 await main();

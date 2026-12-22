@@ -1,4 +1,4 @@
-// The tray icon of `agenthub supervise` on Windows: it shows what the supervisor knows and what
+// The tray icon of `agenthub supervise` on Windows, and in the menu bar of a Mac: it shows what the supervisor knows and what
 // the server answers, and turns each menu choice into an action.
 import { readConfig } from "../config.ts";
 import { windowsSystemRoot } from "../platform/background.ts";
@@ -8,7 +8,7 @@ import { localUrl, readLocalStatus } from "../platform/local-server.ts";
 import { nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
 import { systemLanguage } from "../platform/texts.ts";
-import { startTray, trayCommand, type Tray, type TrayChoice } from "../platform/tray/tray.ts";
+import { menuBarCommand, startTray, trayCommand, type Tray, type TrayChoice } from "../platform/tray/tray.ts";
 import type { TrayPhase } from "../platform/tray/view.ts";
 import { agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
@@ -74,14 +74,15 @@ export function portChooser(
   };
 }
 
-// Shows the icon on Windows, and starts it again when the script ends by itself. Null elsewhere,
+// Shows the icon on Windows and macOS, and starts it again when the script ends by itself. Null elsewhere,
 // or with AGENTHUB_TRAY=0.
 export function startSupervisorTray(
   context: CliContext,
   actions: TrayActions,
   start: LineProcessStarter = systemLineProcessStarter,
 ): SupervisorTray | null {
-  if (context.system.platform !== "win32" || context.env["AGENTHUB_TRAY"] === "0") return null;
+  const mac = context.system.platform === "darwin";
+  if ((!mac && context.system.platform !== "win32") || context.env["AGENTHUB_TRAY"] === "0") return null;
   const env = context.env;
   const paths = agenthubPaths(readConfig(env).home);
   const state: { tray: Tray | null; phase: TrayPhase; closed: boolean; restarts: number } = {
@@ -106,7 +107,8 @@ export function startSupervisorTray(
   const show = (): void => {
     const tray = startTray({
       start,
-      command: trayCommand(windowsSystemRoot(env)),
+      command: mac ? menuBarCommand() : trayCommand(windowsSystemRoot(env)),
+      menuFirst: mac,
       cwd: paths.home,
       // No PSModulePath: one from PowerShell 7 breaks the modules of Windows PowerShell.
       environment: Object.fromEntries(

@@ -35,7 +35,10 @@ test("on the computer itself, no text tells the person to check that it is on", 
   }
 });
 
-test("the way to open Agent Hub again is the Start menu on Windows, and the apps elsewhere", () => {
+test("the way to open Agent Hub again is the Start menu on Windows, Spotlight on a Mac, and the apps on Linux", () => {
   expect(openAgainText("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140")).toBe("openFromStartMenu");
   expect(openAgainText("Mozilla/5.0 (X11; Linux x86_64) Firefox/140")).toBe("openFromApps");
+  expect(openAgainText("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605")).toBe(
+    "openFromSpotlight",
+  );
 });

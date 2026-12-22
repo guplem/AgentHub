@@ -1,18 +1,21 @@
 // `bun scripts/smoke-install.ts`: the install path of a person, on this computer, with no GitHub.
 // It builds a first version of Agent Hub into a local release folder, runs the install script of this system
 // on it, checks that Agent Hub runs and opens from the Start menu or the apps, then updates it to a
-// signed second version with `agenthub update`, and uninstalls it. The CI runs it on windows-latest and ubuntu-latest.
+// signed second version with `agenthub update`, and uninstalls it. The CI runs it on Windows, Linux and both kinds of Mac.
 import { generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startTerminal } from "../src/server/platform/terminal.ts";
-import { checksumsText, sha256Hex } from "../src/server/platform/release-files.ts";
+import { assetNameFor, checksumsText, sha256Hex } from "../src/server/platform/release-files.ts";
+import { hostTarget } from "./lib/build-args.ts";
 import { entrySmoke, SmokeFailure } from "./lib/smoke-entry.ts";
+import { checkMacGone, macSmoke, macUpdate } from "./lib/smoke-mac.ts";
 
 const windows = process.platform === "win32";
-const target = windows ? "windows-x64" : `linux-${process.arch}`;
-const asset = windows ? "agenthub-windows-x64.exe" : `agenthub-linux-${process.arch}`;
+const mac = process.platform === "darwin";
+const target = hostTarget(process.platform, process.arch);
+const asset = assetNameFor(process.platform, process.arch) ?? "";
 const root = mkdtempSync(join(tmpdir(), "agenthub-install-smoke-"));
 const installed = windows
   ? join(
@@ -39,8 +42,8 @@ const env = {
   AGENTHUB_LANG: "en",
   AGENTHUB_INSTALL_NO_OPEN: "1",
   AGENTHUB_UNINSTALL_YES: "1",
-  // The tray would wait for a desktop that a CI runner may not show.
-  AGENTHUB_TRAY: "0",
+  // The tray would wait for a desktop that a CI runner may not show. A Mac runner shows one.
+  ...(mac ? {} : { AGENTHUB_TRAY: "0" }),
 };
 
 // Runs the install script as a person does: `irm ... | iex` on Windows, `curl ... | sh` on Linux.
@@ -133,9 +136,10 @@ function expectIn(text: string, part: string, step: string): void {
 
 // Agent Hub looks for updates by itself after a minute. The real release on GitHub is newer than
 // a small test version, so any Agent Hub that this setting does not reach would replace the program in
-// the middle of the test. No real release is newer than these two versions.
+// the middle of the test. No real release is newer than these versions.
 const firstVersion = "999.0.1";
 const secondVersion = "999.0.2";
+const thirdVersion = "999.0.3";
 function turnOffAutomaticUpdates(): void {
   const state = join(home, "state");
   mkdirSync(state, { recursive: true });
@@ -166,6 +170,7 @@ async function smoke(): Promise<void> {
   await entry.checkContent(file);
   await entry.opens(file);
   await entry.explainsTakenPort(file);
+  if (mac) await macSmoke({ installed, home, env });
   expectIn(run([installed, "stop"]).out, "stopped", "the stop");
 
   const second = release(secondVersion, true);
@@ -177,6 +182,12 @@ async function smoke(): Promise<void> {
   expectIn(update.out, `updated to ${secondVersion}`, "the update");
   expectIn(run([installed, "version"]).out, secondVersion, "the version after the update");
   await entry.makesItself(file);
+  if (mac)
+    await macUpdate(
+      { installed, home, env },
+      { AGENTHUB_RELEASE_DIR: release(thirdVersion, true), AGENTHUB_RELEASE_PUBLIC_KEY: publicKey },
+      thirdVersion,
+    );
 
   const uninstall = windows
     ? run([
@@ -190,6 +201,7 @@ async function smoke(): Promise<void> {
     : run(["sh", resolve("install", "uninstall.sh")]);
   if (existsSync(installed)) throw new SmokeFailure(`the uninstall left ${installed}: ${uninstall.out}`);
   if (existsSync(file)) throw new SmokeFailure(`the uninstall left ${file}: ${uninstall.out}`);
+  if (mac) checkMacGone();
   if (!existsSync(home)) throw new SmokeFailure("the uninstall removed the data, though the answer was no");
 }
 

@@ -20,6 +20,7 @@ export function connectionWords(now: {
 }
 
 // Which text says how to open a stopped Agent Hub, for the computer that shows the page.
-export function openAgainText(userAgent: string): "openFromStartMenu" | "openFromApps" {
+export function openAgainText(userAgent: string): "openFromStartMenu" | "openFromSpotlight" | "openFromApps" {
+  if (userAgent.includes("Macintosh")) return "openFromSpotlight";
   return userAgent.includes("Windows") ? "openFromStartMenu" : "openFromApps";
 }
