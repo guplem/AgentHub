@@ -2,17 +2,19 @@
 // made. It also opens the destination of each place.
 import { join } from "node:path";
 import { z } from "zod";
-import type { BackupPlace } from "../../../shared/backups.ts";
+import type { BackupPlace, BackupsChange } from "../../../shared/backups.ts";
 import type { Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
 import { samePath } from "../agents/index.ts";
 import { chatArchive, type ChatArchive } from "../chats/index.ts";
+import { cameTo } from "./arrived.ts";
 import { folderDestination, type Destination } from "./destination.ts";
 import type { RepositoryName } from "./github/api.ts";
 import { githubDestination } from "./github/destination.ts";
 import { commitMessage } from "./github/index.ts";
 import type { GitHubService } from "./github/service.ts";
 import { rootOf } from "./place.ts";
+import { within } from "./scan.ts";
 
 // The first versions kept folders only, with no `kind`.
 const FolderPlace = z.object({
@@ -33,6 +35,8 @@ const Settings = z.object({
   enabled: z.boolean(),
   historyDays: z.number().int(),
   places: z.array(z.union([GitHubPlace, FolderPlace])),
+  // The folders that the person says a program keeps online.
+  online: z.array(z.string()).default([]),
 });
 export type Settings = z.infer<typeof Settings>;
 
@@ -48,7 +52,12 @@ export type PlaceStatus = z.infer<typeof PlaceStatus>;
 export const Status = z.object({ places: z.record(z.string(), PlaceStatus) });
 export type Status = z.infer<typeof Status>;
 
-export const firstSettings = (): Settings => ({ enabled: true, historyDays: 14, places: [] });
+export const firstSettings = (): Settings => ({
+  enabled: true,
+  historyDays: 14,
+  places: [],
+  online: [],
+});
 
 export const settingsStore = (services: Services): JsonStore<Settings> =>
   services.store("backups", Settings, firstSettings);
@@ -74,6 +83,21 @@ export const computerStored = (services: Services): z.infer<typeof FolderPlace> 
   kind: "folder",
   id: computerPlace,
   path: join(services.paths.state, "daily"),
+});
+
+export const withChange = (settings: Settings, change: BackupsChange): Settings => ({
+  ...settings,
+  ...(change.enabled === undefined ? {} : { enabled: change.enabled }),
+  ...(change.historyDays === undefined ? {} : { historyDays: change.historyDays }),
+});
+
+// The person said whether a program keeps `path` online. "No" also takes back a "yes" for a folder
+// around it.
+export const withAnswer = (settings: Settings, path: string, online: boolean): Settings => ({
+  ...settings,
+  online: online
+    ? [...settings.online.filter((folder) => folder !== path), path]
+    : settings.online.filter((folder) => !within(folder, path)),
 });
 
 // How the page names a place.
@@ -118,6 +142,7 @@ export function openDestination(place: StoredPlace, options: OpenOptions): Desti
     hadCopies: options.hadCopies,
     exclude,
     chatsOnly: options.chatsOnly,
+    came: (agentId) => cameTo(services, agentId),
     chats,
   });
 }

@@ -13,23 +13,37 @@ import {
 } from "../../../shared/backups.ts";
 import { chatListed, chatRemoved } from "../../../shared/chat-changes.ts";
 import { readEvent } from "../../../shared/events.ts";
-import type { FolderAbout } from "../../../shared/protection.ts";
+import {
+  FolderBody,
+  HomeBody,
+  UseBody,
+  type CloudChoices,
+  type FolderAbout,
+  type FolderLook,
+  type UsedAgents,
+} from "../../../shared/protection.ts";
 import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import { onChatsStart } from "../chats/index.ts";
 import { seedDemoBackups } from "./demo.ts";
 import { fakeOf } from "./github/index.ts";
 import { backupError } from "./errors.ts";
+import { ChatArrivals } from "./arrivals.ts";
+import { HomeOfAgents } from "./home.ts";
 import { BackupManager } from "./manager.ts";
 import { usualTimes, type BackupTimes } from "./times.ts";
 import { Restorer } from "./restore.ts";
 import type { Surroundings } from "./guard.ts";
 import { DemoBody } from "./scenes.ts";
+import { Turns } from "./turns.ts";
 import { surroundingsOf } from "./surroundings.ts";
 
 const FakeAnswer = z.object({ login: z.enum(["waiting", "approved", "refused"]) });
 
 interface Running {
+  readonly home: HomeOfAgents;
+  readonly arrivals: ChatArrivals;
+  readonly timer: ReturnType<typeof setInterval>;
   readonly manager: BackupManager;
   readonly restorer: Restorer;
   readonly unsubscribe: () => void;
@@ -53,6 +67,7 @@ export function createBackupsFeature(
     routes: (services) => {
       const manager = (): BackupManager => runningOf(services).manager;
       const restorer = (): Restorer => runningOf(services).restorer;
+      const home = (): HomeOfAgents => runningOf(services).home;
       return [
         get("/api/backups", (): Promise<BackupsView> => manager().known()),
         get("/api/backups/about", ({ query }): Promise<FolderAbout> => {
@@ -61,10 +76,19 @@ export function createBackupsFeature(
           return manager().about(path);
         }),
         patch("/api/backups", BackupsChange, ({ body }): Promise<BackupsView> => manager().change(body)),
-        post("/api/backups/now", z.object({}), (): BackupsView => manager().copyNow()),
-        post("/api/backups/places", AddPlaceBody, ({ body }): Promise<BackupsView> =>
-          manager().addPlace(body.path),
+        // Where the agents live.
+        get("/api/backups/choices", (): Promise<CloudChoices> => home().choices()),
+        get("/api/backups/look", ({ query }): Promise<FolderLook> => home().look(query.get("path") ?? "")),
+        post("/api/backups/home", HomeBody, ({ body }): Promise<BackupsView> => home().choose(body)),
+        post("/api/backups/not-online", FolderBody, ({ body }): Promise<BackupsView> =>
+          home().takeBack(body.path),
         ),
+        post("/api/backups/use", UseBody, ({ body }): Promise<UsedAgents> => home().use(body)),
+        post("/api/backups/now", z.object({}), (): BackupsView => manager().copyNow()),
+        post("/api/backups/places", AddPlaceBody, async ({ body }): Promise<BackupsView> => {
+          if (body.onlyCopies === true) await home().leave(body.path);
+          return manager().addPlace(body.path, body.online);
+        }),
         del("/api/backups/places/:id", ({ params }): Promise<BackupsView> =>
           manager().removePlace(params.id),
         ),
@@ -99,12 +123,20 @@ export function createBackupsFeature(
     },
     demo: seedDemoBackups,
     start: async (services) => {
+      const turns = new Turns();
       const manager = new BackupManager(services, times, around(services));
-      const restorer = new Restorer(services, manager);
+      const restorer = new Restorer(services, manager, turns);
       await restorer.recover();
       await manager.start();
+      const arrivals = new ChatArrivals(services, manager, turns);
+      const home = new HomeOfAgents(services, manager, arrivals);
+      const bring = (): void => void arrivals.bring().catch(() => undefined);
+      const timer = setInterval(bring, times.arrivalsMs);
       const unsubscribe = services.bus.subscribe((envelope) => {
-        if (envelope.type === agentsChanged.type) void manager.refresh().catch(() => undefined);
+        if (envelope.type === agentsChanged.type) {
+          void manager.refresh().catch(() => undefined);
+          bring();
+        }
         // A chat that works now is copied when it ends its turn.
         const chat = readEvent(chatListed, envelope);
         if (chat !== null && chat.state !== "working") manager.chatChanged(chat.agentId);
@@ -114,12 +146,14 @@ export function createBackupsFeature(
       onChatsStart(services, () => {
         manager.chatChanged(null);
       });
-      running.set(services, { manager, restorer, unsubscribe });
+      running.set(services, { manager, restorer, unsubscribe, home, arrivals, timer });
     },
     stop: async (services) => {
       const found = running.get(services);
       running.delete(services);
       found?.unsubscribe();
+      clearInterval(found?.timer);
+      found?.arrivals.stop();
       await found?.restorer.stop();
       await found?.manager.stop();
     },

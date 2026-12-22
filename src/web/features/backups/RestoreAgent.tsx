@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { restoreChanged, RestoreStatus, type RestoreBody } from "../../../shared/backups.ts";
+import {
+  restoreChanged,
+  RestoreStatus,
+  type RestoreBody,
+  type RestoreSource,
+} from "../../../shared/backups.ts";
 import { streamReset } from "../../../shared/events.ts";
 import { api } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
@@ -11,7 +16,15 @@ import { Button, Card, Icon, Progress, Spinner, Steps } from "../../app/ui/index
 import { agentPath } from "../agents/index.tsx";
 import { useAgo, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
-import { dayText, goBack, noChoices, restoreBody, stepCount, stepOf } from "./restore-flow.ts";
+import {
+  dayText,
+  goBack,
+  noChoices,
+  restoreBody,
+  stepCount,
+  stepOf,
+  type RestoreChoices,
+} from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { AgentStep, CopyStep, LoadFailed, WhereStep } from "./RestoreSteps.tsx";
 import { ToStep } from "./RestoreTo.tsx";
@@ -127,7 +140,10 @@ function Outcome({
 // also moves agents to a new computer.
 export function RestoreAgent({
   onRestored,
+  start: from = null,
 }: {
+  // Where the backup is, when the person has chosen it already.
+  readonly start?: RestoreSource | null;
   // The setup goes on with the agent instead of opening it.
   readonly onRestored?: (agentId: string) => void;
 }): ReactNode {
@@ -141,7 +157,7 @@ export function RestoreAgent({
   // How many news came. An answer that is older than the last one says nothing new.
   const news = useRef(0);
   const steps = useRef<HTMLDivElement>(null);
-  const [choices, setChoices] = useState(noChoices);
+  const [choices, setChoices] = useState<RestoreChoices>({ ...noChoices, source: from });
   const [error, setError] = useState<string | null>(null);
   const { step, number } = stepOf(choices);
   // The button that was pressed is gone in the next step, so the keyboard goes to the new question.

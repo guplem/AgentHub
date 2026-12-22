@@ -7,7 +7,7 @@ import type {
   PlaceProblem,
   SkippedFile,
 } from "../../../shared/backups.ts";
-import type { Protection, SyncProgram } from "../../../shared/protection.ts";
+import type { AgentsHome, Protection, SyncProgram } from "../../../shared/protection.ts";
 import type { Role } from "./protection.ts";
 import type { AgentResult, CopyingNow } from "./worker.ts";
 
@@ -39,6 +39,7 @@ export interface BackupFacts {
   readonly places: readonly PlaceFacts[];
   readonly now: Date;
   readonly protection: (agentId: string) => Protection;
+  readonly home: AgentsHome;
 }
 
 // A disk that is away is normal for a while. After this long, the person should connect it.
@@ -176,5 +177,6 @@ export function backupsView(facts: BackupFacts): BackupsView {
     lastCopyAt: newest(places.map((place) => place.lastCopyAt ?? undefined)),
     places,
     agents,
+    home: facts.home,
   };
 }

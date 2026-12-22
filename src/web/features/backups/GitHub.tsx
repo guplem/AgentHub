@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { BackupsView, GitHubStatus } from "../../../shared/backups.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, CopyButton, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, Card, CopyButton, Icon, Spinner } from "../../app/ui/index.ts";
 import { githubMessages } from "./github-messages.ts";
-import type { GitHubLogin } from "./use-github.ts";
+import { useGitHub, type GitHubLogin } from "./use-github.ts";
 
 const signUp = "https://github.com/signup";
 
@@ -157,5 +157,18 @@ export function GitHubOffer({
       <h2 className="page__heading">{t("title")}</h2>
       <GitHubConnect login={login} />
     </div>
+  );
+}
+
+// The way to GitHub for the setup. Null while this version has no way to sign in, or once it is
+// connected.
+export function useGitHubSetup(view: BackupsView | undefined): ReactNode {
+  const login = useGitHub();
+  if (view === undefined || login.status === undefined || login.status.state === "not-ready") return null;
+  if (!offersGitHub(view, login.status)) return null;
+  return (
+    <Card>
+      <GitHubOffer view={view} login={login} />
+    </Card>
   );
 }

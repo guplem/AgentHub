@@ -88,6 +88,7 @@ test("the setup suggests the assistant, and its last screen opens the first talk
   await startSetup(page);
   try {
     await changeSetup(page, { do: "settle", part: "ai", as: "done" });
+    await changeSetup(page, { do: "settle", part: "backups", as: "done" });
     await page.goto("/setup");
     await press(page, "Add one more");
     await suggestion(page).click();
@@ -97,7 +98,7 @@ test("the setup suggests the assistant, and its last screen opens the first talk
     await press(page, "Next");
     await press(page, "Create the agent");
     await expect(page.getByText(`${name} is here`)).toBeVisible();
-    for (const part of ["agent", "phone", "backups", "computer"])
+    for (const part of ["agent", "phone", "computer"])
       await changeSetup(page, { do: "settle", part, as: "done" });
     // An open page keeps its own place. Another visit goes on at the last screen.
     await page.goto("/setup");

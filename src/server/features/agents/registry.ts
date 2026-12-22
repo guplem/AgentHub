@@ -18,6 +18,7 @@ import {
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { HttpError } from "../../http/router.ts";
 import type { Services } from "../../services.ts";
+import { documentsFolder } from "../folders/index.ts";
 import { folderNameFor, newAgentFiles, writeNewAgent } from "./create.ts";
 import { exists, isFolder, readLayout, warningsOf } from "./folder.ts";
 import { syncAgentFolder } from "./sync.ts";
@@ -27,6 +28,8 @@ const AgentsState = z.object({
   agents: z.array(Agent),
   // The last place where the person made an agent, offered again for the next one.
   parent: z.string().nullable(),
+  // True once the person chose where their agents live. One agent made somewhere else changes nothing.
+  chosen: z.boolean().default(false),
 });
 type AgentsState = z.infer<typeof AgentsState>;
 
@@ -74,12 +77,18 @@ export interface AgentRegistry {
   readonly update: (id: string, body: UpdateAgentBody) => Promise<Agent>;
   readonly remove: (id: string) => Promise<void>;
   readonly defaults: () => Promise<AgentDefaults>;
+  // The person chose where their agents live. Null goes back to the usual folder.
+  readonly setHome: (parent: string | null) => Promise<void>;
   // Remembers where new agents go, such as a demo folder.
   readonly setDefaultParent: (parent: string) => Promise<void>;
 }
 
 export function createAgentRegistry(services: Services): AgentRegistry {
-  const store = services.store("agents", AgentsState, (): AgentsState => ({ agents: [], parent: null }));
+  const store = services.store("agents", AgentsState, (): AgentsState => ({
+    agents: [],
+    parent: null,
+    chosen: false,
+  }));
 
   const entries = async (): Promise<AgentEntry[]> => {
     const { agents } = await store.read();
@@ -162,7 +171,7 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       );
       if (!written.ok)
         throw agentError(written.reason === "folder-not-empty" ? "name-taken" : written.reason);
-      await store.update((state) => ({ ...state, parent }));
+      await store.update((state) => (state.chosen ? state : { ...state, parent }));
       return insert(() => ({
         ...newAgent({
           name: body.name,
@@ -200,7 +209,12 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       await store.update((state) => ({ ...state, agents: state.agents.filter((agent) => agent.id !== id) }));
       await announce();
     },
-    defaults: async () => ({ parent: (await store.read()).parent ?? join(homedir(), "Documents", "Agents") }),
+    defaults: async () => ({
+      parent: (await store.read()).parent ?? join(await documentsFolder(), "Agents"),
+    }),
+    setHome: async (parent) => {
+      await store.update((state) => ({ ...state, parent, chosen: parent !== null }));
+    },
     setDefaultParent: async (parent) => {
       await store.update((state) => ({ ...state, parent }));
     },

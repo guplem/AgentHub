@@ -4,7 +4,7 @@ import type { Screen } from "../screen.ts";
 import { changeSetup, endSetup, startSetup } from "../setup-demo.ts";
 
 type Do = (page: Page) => Promise<void>;
-const parts = ["ai", "agent", "phone", "backups", "computer"] as const;
+const parts = ["ai", "backups", "agent", "phone", "computer"] as const;
 const post = (page: Page, path: string, data: object): Promise<unknown> =>
   page.request.post(new URL(path, page.url()).toString(), { data });
 const primary = (page: Page): Promise<void> => page.locator(".ui-card .ui-button--primary").last().click();
@@ -71,6 +71,24 @@ const phone =
     await page.locator(shows).first().waitFor();
   };
 
+// The answers about a safe place: one of the cloud folders, or a folder of the demo's computer.
+const cloud =
+  (index: number): Do =>
+  async (page) => {
+    await page.locator(".backups-option").nth(index).click();
+    await page.locator(".backups-safe").waitFor();
+  };
+
+const folder =
+  (name: string): Do =>
+  async (page) => {
+    await page.locator(".backups-option").last().click();
+    await page.locator(".folder-picker__row", { hasText: name }).click();
+    await page.locator(".folder-picker__name", { hasText: name }).waitFor();
+    await page.locator("dialog[open] .ui-button--primary").last().click();
+    await page.locator(".backups-safe").waitFor();
+  };
+
 export const screens: readonly Screen[] = [
   step("ai-choose", "ai", (page) => page.locator(".engine-card").first().waitFor()),
   step("ai-install", "ai", pickPi),
@@ -100,9 +118,29 @@ export const screens: readonly Screen[] = [
   step("phone-sign-in", "phone", phone("needs_login", '.remote-setup a[href*="login"]')),
   step("phone-failed", "phone", phone("refused", '.remote-setup [role="alert"]')),
   step("phone-ready", "phone", phone("ready", ".remote-qr")),
-  step("backups", "backups", (page) => page.locator(".backups-actions").first().waitFor()),
+  step("backups", "backups", (page) => page.locator(".backups-option").nth(2).waitFor()),
+  step("backups-online", "backups", cloud(1)),
+  step("backups-found", "backups", async (page) => {
+    await cloud(0)(page);
+    await primary(page);
+    await page.locator(".backups-found").waitFor();
+  }),
+  step("backups-ask", "backups", folder("Pictures")),
+  step("backups-same-disk", "backups", async (page) => {
+    await folder("Pictures")(page);
+    await page.locator(".backups-safe .ui-button").nth(1).click();
+    await page.locator(".backups-safe .ui-button--primary").waitFor();
+  }),
+  step("backups-disk", "backups", folder("Backup disk")),
+  step("backups-only-disk", "backups", async (page) => {
+    await folder("Backup disk")(page);
+    await page.locator(".backups-safe .ui-button").nth(1).click();
+    await expect(page.locator(".backups-safe .ui-button")).toHaveCount(3);
+  }),
   step("backups-done", "backups", async (page) => {
     await post(page, "/api/backups/demo", { scene: "real" });
+    // The questions stay open while the page shows them, so it starts again.
+    await page.reload();
     await expect(page.locator('.backups-state[data-state="safe"]')).toBeVisible();
   }),
   step("ideas", "agent", async (page) => {

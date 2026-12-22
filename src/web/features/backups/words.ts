@@ -7,7 +7,7 @@ import {
   type BackupState,
   type BackupsView,
 } from "../../../shared/backups.ts";
-import type { FolderAbout, SyncProgram } from "../../../shared/protection.ts";
+import type { AgentsHome, FolderAbout, SyncProgram } from "../../../shared/protection.ts";
 import type { IconName } from "../../app/ui/index.ts";
 
 // "2 minutes ago", "yesterday", in the person's language.
@@ -172,4 +172,21 @@ export function errorKey(failure: unknown): `error-${BackupError}` | "failed" {
   const message = failure instanceof Error ? failure.message : "";
   const known = errors.find((error) => error === message);
   return known === undefined ? "failed" : `error-${known}`;
+}
+
+// The words about the folder of the new agents.
+export type HomeKey = "homeOnline" | "homeCopied" | "homeSameDisk" | "homeHere" | "homeDisk";
+
+export function homeKey(home: AgentsHome): HomeKey {
+  switch (home.protection.by) {
+    case "online":
+      return "homeOnline";
+    case "copied":
+      return "homeCopied";
+    case "same-disk":
+      return "homeSameDisk";
+    case "own-copy":
+    case "none":
+      return home.sameDisk ? "homeHere" : "homeDisk";
+  }
 }

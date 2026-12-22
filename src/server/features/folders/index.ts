@@ -10,6 +10,8 @@ const FoldersState = z.object({
   home: z.string().nullable(),
 });
 
+export { documentsFolder } from "./browse.ts";
+
 function rootsOf(services: Services): () => Promise<FolderRoots> {
   const store = services.store("folders", FoldersState, () => ({ home: null }));
   return async () => {

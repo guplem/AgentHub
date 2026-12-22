@@ -2,19 +2,22 @@ import type { ReactNode } from "react";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Link } from "../../app/router.tsx";
+import { Link, useRouter } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
 import "./backups.css";
 import { BackupsSettings } from "./BackupsSettings.tsx";
-import { useBackupHealth } from "./data.ts";
+import { useBackupHealth, useBackups } from "./data.ts";
 import { messages } from "./messages.ts";
 import { BackupNote, FolderNote } from "./Notes.tsx";
 import { RestoreAgent } from "./RestoreAgent.tsx";
+import { SafePlace } from "./SafePlace.tsx";
+import { safeMessages } from "./safe-messages.ts";
 import { restoreMessages } from "./restore-messages.ts";
 
 // Pieces that settings and the first-run setup embed.
-export { BackupsSummary } from "./BackupsSettings.tsx";
-export { BackupsSetup } from "./BackupsSettings.tsx";
+export { BackupsPlaces, BackupsSummary } from "./BackupsSettings.tsx";
+export { useGitHubSetup } from "./GitHub.tsx";
+export { SafePlace } from "./SafePlace.tsx";
 export { StateLine as BackupsState } from "./StateCard.tsx";
 export { useBackups } from "./data.ts";
 export { hasPicked } from "./words.ts";
@@ -23,7 +26,26 @@ export { RestoreAgent } from "./RestoreAgent.tsx";
 function BackupsPage({ rest }: PageProps): ReactNode {
   const t = useT(messages);
   const tRestore = useT(restoreMessages);
+  const tSafe = useT(safeMessages);
+  const { navigate } = useRouter();
+  const { view } = useBackups();
   const restoring = rest === "/restore";
+  if (rest === "/home")
+    return (
+      <section className="page">
+        <Link to="/settings/backups" className="agent-page__back">
+          <Icon name="chevron-left" size={18} />
+          {t("title")}
+        </Link>
+        <h1 className="page__title">{tSafe("homeTitle")}</h1>
+        <SafePlace
+          hasAgents={(view?.agents.length ?? 0) > 0}
+          onDone={() => {
+            navigate("/settings/backups");
+          }}
+        />
+      </section>
+    );
   return (
     <section className="page">
       <Link to={restoring ? "/settings/backups" : "/settings"} className="agent-page__back">

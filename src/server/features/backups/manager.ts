@@ -10,7 +10,7 @@ import type { RepositoryName } from "./github/api.ts";
 import { createGitHub } from "./github/index.ts";
 import type { Remote } from "./github/remote.ts";
 import type { GitHubService } from "./github/service.ts";
-import { Guard, type Surroundings } from "./guard.ts";
+import { Guard, realOrGiven, type Surroundings } from "./guard.ts";
 import {
   computerPlace,
   computerStored,
@@ -20,6 +20,8 @@ import {
   sameRepository,
   settingsStore,
   shownPlace,
+  withAnswer,
+  withChange,
   Status,
   type PlaceStatus,
   type Settings,
@@ -53,8 +55,8 @@ export class BackupManager {
   #check: ReturnType<typeof setInterval> | null = null;
   #saying: ReturnType<typeof setTimeout> | null = null;
   #refreshing: Promise<void> = Promise.resolve();
-  // Which place takes what of each agent.
-  readonly #guard: Guard;
+  // Which place takes what of each agent. It knows the computer once `known` has answered.
+  readonly guard: Guard;
   // Ends once the first look at the computer is over: until then nobody knows what protects an agent.
   readonly #looked = Promise.withResolvers<undefined>();
   readonly #stopping = Promise.withResolvers<undefined>();
@@ -65,7 +67,7 @@ export class BackupManager {
 
   constructor(services: Services, times: BackupTimes, around: Surroundings) {
     this.#services = services;
-    this.#guard = new Guard(around, computerPlace);
+    this.guard = new Guard(around, computerPlace, services.paths.home);
     this.github = createGitHub(services, (repo) => this.#connected(repo));
     this.#times = times;
     this.#settingsStore = settingsStore(services);
@@ -101,10 +103,17 @@ export class BackupManager {
     return this.view();
   }
 
+  // The person says whether a program keeps a folder online.
+  async say(path: string, online: boolean): Promise<void> {
+    const real = await realOrGiven(path);
+    this.#settings = await this.#settingsStore.update((settings) => withAnswer(settings, real, online));
+    await this.refresh();
+  }
+
   // What a folder would mean for an agent in it.
   async about(folder: string): Promise<FolderAbout> {
     await this.#looked.promise;
-    return this.#guard.about(folder, this.#settings.enabled);
+    return this.guard.about(folder, this.#settings.enabled);
   }
 
   async stop(): Promise<void> {
@@ -130,17 +139,16 @@ export class BackupManager {
     if (this.#ended) return;
     const before = new Map(this.#agents.map((agent) => [agent.id, JSON.stringify(agent)]));
     const agents = await agentsOf(this.#services).list();
+    const { enabled, online: said } = this.#settings;
+    const { parent: home } = await agentsOf(this.#services).defaults();
+    const places = this.#places.map((place) => place.stored);
     // The computer can take long to tell about its disks. The end of the app does not wait for it.
-    const look = this.#guard.look(
-      agents,
-      this.#places.map((place) => place.stored),
-      this.#settings.enabled,
-    );
+    const look = this.guard.look({ agents, places, enabled, said, home });
     await Promise.race([look, this.#stopping.promise]);
     if (this.#over()) return;
     this.#agents = agents;
     const wanted = this.#wanted();
-    if (wanted.some((agent) => this.#guard.role(computerPlace, agent.id) !== "none"))
+    if (wanted.some((agent) => this.guard.role(computerPlace, agent.id) !== "none"))
       await mkdir(computerStored(this.#services).path, { recursive: true }).catch(() => undefined);
     const kept = new Set(wanted.map((agent) => agent.id));
     for (const place of this.#places) {
@@ -176,7 +184,8 @@ export class BackupManager {
       agents: this.#agents,
       halfRestored: this.halfRestored,
       now: this.#services.now(),
-      protection: (id) => this.#guard.protection(id),
+      protection: (id) => this.guard.protection(id),
+      home: this.guard.home,
       places: this.#places.map((place): PlaceFacts => ({
         ...shownPlace(place.stored),
         problem: place.worker.problem,
@@ -184,31 +193,31 @@ export class BackupManager {
         waiting: place.worker.waiting,
         copies: place.status.copies,
         chats: place.status.chats,
-        online: this.#guard.online(place.stored.id),
-        role: (id) => this.#guard.role(place.stored.id, id),
-        elsewhere: (id) => this.#guard.isElsewhere(place.stored.id, id),
+        online: this.guard.online(place.stored.id),
+        role: (id) => this.guard.role(place.stored.id, id),
+        elsewhere: (id) => this.guard.isElsewhere(place.stored.id, id),
         results: place.worker.results,
       })),
     });
   }
 
   async change(change: BackupsChange): Promise<BackupsView> {
-    this.#settings = await this.#settingsStore.update((settings) => ({
-      ...settings,
-      ...(change.enabled === undefined ? {} : { enabled: change.enabled }),
-      ...(change.historyDays === undefined ? {} : { historyDays: change.historyDays }),
-    }));
+    this.#settings = await this.#settingsStore.update((settings) => withChange(settings, change));
     await this.refresh();
     return this.view();
   }
 
-  async addPlace(given: string): Promise<BackupsView> {
+  async addPlace(given: string, online?: boolean): Promise<BackupsView> {
+    // Before anything else: the place may be there already, and the answer still counts.
+    if (online !== undefined) await this.say(given, online);
     const path = await openNewPlace(
       given,
       this.#services.paths.state,
       await agentsOf(this.#services).list(),
       (other) => holdsFolder(this.#settings, other),
     );
+    // What the person does now counts more than a scripted state of the demo.
+    this.#scene = "real";
     await this.#add({ kind: "folder", id: crypto.randomUUID(), path }, (settings) => {
       if (holdsFolder(settings, path)) throw backupError("already-added");
       return settings.places;
@@ -328,7 +337,7 @@ export class BackupManager {
   }
 
   #takes(placeId: string, agentId: string): boolean {
-    return this.#guard.role(placeId, agentId) !== "none";
+    return this.guard.role(placeId, agentId) !== "none";
   }
 
   #mark(ids: Iterable<string>): void {
@@ -345,7 +354,7 @@ export class BackupManager {
       github: this.github,
       historyDays: () => this.#settings.historyDays,
       hadCopies: () => status.opened,
-      chatsOnly: (id) => this.#guard.role(stored.id, id) === "chats",
+      chatsOnly: (id) => this.guard.role(stored.id, id) === "chats",
       backups: () => this.placePaths,
     });
     const worker = new PlaceWorker({
@@ -363,7 +372,7 @@ export class BackupManager {
       onCopied: (id, at) => {
         status.opened = true;
         // A copy of the chats is no copy of the agent.
-        const kept = this.#guard.role(stored.id, id) === "whole" ? status.copies : status.chats;
+        const kept = this.guard.role(stored.id, id) === "whole" ? status.copies : status.chats;
         kept[id] = at;
       },
     });

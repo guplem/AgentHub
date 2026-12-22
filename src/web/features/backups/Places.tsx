@@ -120,7 +120,14 @@ function PlaceRow({
 }
 
 // The places that hold the copies: add one, remove one, and what each one needs.
-export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
+export function BackupPlaces({
+  view,
+  onChange,
+  more = true,
+}: PartProps & {
+  // False shows only the places that are there.
+  readonly more?: boolean;
+}): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
   const toast = useToast();
@@ -175,20 +182,24 @@ export function BackupPlaces({ view, onChange }: PartProps): ReactNode {
           {error}
         </p>
       )}
-      <div>
-        <Button
-          variant={first ? "primary" : "secondary"}
-          icon="folder-plus"
-          busy={adding}
-          onClick={() => {
-            setPicking(true);
-          }}
-        >
-          {first ? t("addFirst") : t("addPlace")}
-        </Button>
-      </div>
-      <p className="page__note">{t("placesHint")}</p>
-      <GitHubOffer view={view} login={github} />
+      {more && (
+        <>
+          <div>
+            <Button
+              variant={first ? "primary" : "secondary"}
+              icon="folder-plus"
+              busy={adding}
+              onClick={() => {
+                setPicking(true);
+              }}
+            >
+              {first ? t("addFirst") : t("addPlace")}
+            </Button>
+          </div>
+          <p className="page__note">{t("placesHint")}</p>
+          <GitHubOffer view={view} login={github} />
+        </>
+      )}
       <FolderPickerDialog
         open={picking}
         start={null}

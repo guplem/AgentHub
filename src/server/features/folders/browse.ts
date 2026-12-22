@@ -119,6 +119,18 @@ function drives(): Promise<FolderPlace[]> {
   return found;
 }
 
+const documentsNames = (home: string, named: string | null | undefined): string[] => [
+  ...(named === null || named === undefined ? [] : [named]),
+  ...["Documents", "OneDrive/Documents", "Documentos", "OneDrive/Documentos"].map((name) => join(home, name)),
+];
+
+// The person's Documents, as the system names it: OneDrive may have moved it into the cloud.
+export async function documentsFolder(): Promise<string> {
+  const home = homedir();
+  const names = documentsNames(home, (await systemFolders(home)).documents);
+  return (await firstFolder(names)) ?? join(home, "Documents");
+}
+
 // Where the picker can start: home, Documents, Desktop and Downloads, as the system names them (also
 // in other languages and in OneDrive), and the drives on Windows. The demo gets no drives.
 export async function placesOf(roots: FolderRoots): Promise<FolderPlace[]> {
@@ -130,12 +142,7 @@ export async function placesOf(roots: FolderRoots): Promise<FolderPlace[]> {
       ...guesses.map((guess) => join(home, guess)),
     ]);
   const places: FolderPlace[] = [{ kind: "home", path: home, name: "" }];
-  const documents = await pick(system?.documents, [
-    "Documents",
-    "OneDrive/Documents",
-    "Documentos",
-    "OneDrive/Documentos",
-  ]);
+  const documents = await firstFolder(documentsNames(home, system?.documents));
   if (documents !== null) places.push({ kind: "documents", path: documents, name: "" });
   const desktop = await pick(system?.desktop, [
     "Desktop",

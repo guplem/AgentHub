@@ -199,3 +199,24 @@
   gap: var(--space-3);
   align-items: flex-start;
 }
+
+/* The questions about a safe place. */
+.backups-safe h2:focus-visible {
+  outline: none;
+}
+
+.backups-found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+
+.backups-found li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

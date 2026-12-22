@@ -51,6 +51,12 @@ const view = (places: readonly PlaceFacts[], protection = copied, agents = [agen
     places,
     now,
     protection: () => protection,
+    home: {
+      path: "/a",
+      protection: { by: "none", program: null, chatsHere: true },
+      online: null,
+      sameDisk: true,
+    },
   });
 const state = (...places: PlaceFacts[]): BackupState => view(places).state;
 

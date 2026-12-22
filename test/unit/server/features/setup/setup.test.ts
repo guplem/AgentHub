@@ -47,10 +47,10 @@ test("a new copy starts with the AI, tells every page, and remembers after a res
     if (state !== null) told.push(state.part);
   });
   await change({ do: "settle", part: "ai", as: "done" });
-  expect(told).toEqual(["agent"]);
+  expect(told).toEqual(["backups"]);
   await app.stop();
   await start();
-  expect(await read()).toMatchObject({ part: "agent", parts: { ai: "done", agent: "todo" } });
+  expect(await read()).toMatchObject({ part: "backups", parts: { ai: "done", backups: "todo" } });
 });
 
 test("a copy that has an agent and an AI needs no setup", async () => {

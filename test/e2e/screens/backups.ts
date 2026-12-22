@@ -88,6 +88,12 @@ export const screens: readonly Screen[] = [
   { name: "backups-safe", path, fullPage: true, prepare: shows("real", "safe") },
   { name: "backups-none", path, fullPage: true, prepare: shows("empty", "no-place"), after: real },
   { name: "backups-online", path, fullPage: true, prepare: online, after: offline },
+  {
+    name: "backups-home",
+    path: `${path}/home`,
+    fullPage: true,
+    prepare: (page: Page) => expect(page.locator(".backups-option")).toHaveCount(3),
+  },
   { name: "backups-copying", path, prepare: shows("copying", "copying"), after: real },
   { name: "backups-offline", path, prepare: shows("offline", "offline"), after: real },
   { name: "backups-full", path, prepare: shows("full", "problem"), after: real },

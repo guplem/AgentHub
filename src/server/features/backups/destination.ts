@@ -38,6 +38,8 @@ export interface FolderDestinationOptions {
   readonly exclude: () => readonly string[];
   // True for an agent whose files are in the same cloud as this place already, so only its chats go here.
   readonly chatsOnly: (agentId: string) => boolean;
+  // The chats of an agent that came from other computers, with their ids here.
+  readonly came: (agentId: string) => Promise<Readonly<Record<string, string>>>;
   // The chats of the agents, asked at each copy. Null while they do not run.
   readonly chats: () => ChatArchive | null;
 }
@@ -100,14 +102,21 @@ export function folderDestination(options: FolderDestinationOptions): Destinatio
       });
       if (options.chatsOnly(agent.id)) {
         const scan = await scanChats(options.chats(), agent.id);
-        const mark = `chats\0${fingerprint(scan)}\0${aboutOf(agent)}\0${real}`;
+        // A chat can also be deleted before it ever came here, and the record tells that too.
+        const deleted = [...(scan.dropped ?? [])].sort().join("\0");
+        const mark = `chats\0${deleted}\0${fingerprint(scan)}\0${aboutOf(agent)}\0${real}`;
         if (done.get(agent.id) === mark && (await hasResident(options.path, agent.id, scan))) {
           onCurrent([]);
           return;
         }
         done.delete(agent.id);
         const place = await realOf(options.path).catch(() => options.path);
-        const skipped = await copyChats(options.path, agent, { agent: real, place }, scan, signal);
+        const skipped = await copyChats(options.path, agent, {
+          real: { agent: real, place },
+          scan,
+          signal,
+          came: await options.came(agent.id),
+        });
         onCurrent(skipped);
         if (skipped.length === 0) done.set(agent.id, mark);
         return;
