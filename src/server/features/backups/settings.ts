@@ -7,7 +7,7 @@ import type { Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
 import { samePath } from "../agents/index.ts";
 import { chatArchive, type ChatArchive } from "../chats/index.ts";
-import { earlierIds } from "./arrived.ts";
+import { cameTo } from "./arrived.ts";
 import { folderDestination, type Destination } from "./destination.ts";
 import type { RepositoryName } from "./github/api.ts";
 import { githubDestination } from "./github/destination.ts";
@@ -142,7 +142,7 @@ export function openDestination(place: StoredPlace, options: OpenOptions): Desti
     hadCopies: options.hadCopies,
     exclude,
     chatsOnly: options.chatsOnly,
-    earlierIds: (agentId, ids) => earlierIds(services, agentId, ids),
+    came: (agentId) => cameTo(services, agentId),
     chats,
   });
 }

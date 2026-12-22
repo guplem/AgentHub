@@ -22,7 +22,8 @@ const residentsFolder = "lives-here";
 const Resident = CopyRecord.pick({ id: true, name: true, color: true, icon: true, engine: true }).extend({
   // The way from the place to the agent's folder, with forward slashes.
   folder: z.string(),
-  // The chats that the person deleted, by every id that they had. No other computer brings them back.
+  // The chats that the person deleted, by their id here, and as "<id of the record>/<chat id>" for one
+  // that came from another computer. No later computer brings them back.
   deleted: z.array(z.string()).default([]),
 });
 type Resident = z.infer<typeof Resident>;
@@ -43,13 +44,25 @@ export async function hasResident(place: string, agentId: string, scan: Scan): P
   return !found.includes(null);
 }
 
-// The chats that this copy held and that the person deleted since, with those of before.
-async function deletedOf(target: string, before: string | null, scan: Scan): Promise<string[]> {
+// The chats that the person deleted, with those of before. One that is there again, such as after a
+// restore, is not deleted any more.
+async function deletedOf(
+  target: string,
+  before: string | null,
+  scan: Scan,
+  came: Readonly<Record<string, string>>,
+): Promise<string[]> {
+  const nameOf = (id: string): string => `${chatsFolder}/${id}.json`;
+  const dropped = (id: string): boolean => scan.dropped?.has(nameOf(id)) === true;
   const old = Resident.safeParse(jsonOf(before ?? ""));
   const names = await readdir(fullPath(join(target, chatsFolder))).catch(() => []);
-  const gone = names.filter((name) => scan.dropped?.has(`${chatsFolder}/${name}`) === true);
-  const all = [...(old.success ? old.data.deleted : []), ...gone.map((name) => name.replace(/\.json$/, ""))];
-  return [...new Set(all)];
+  const all = [
+    ...(old.success ? old.data.deleted : []),
+    ...names.map((name) => name.replace(/\.json$/, "")).filter(dropped),
+    // Also one that went before this place ever held it.
+    ...Object.entries(came).flatMap(([key, id]) => (dropped(id) ? [key, id] : [])),
+  ];
+  return [...new Set(all)].filter((id) => !scan.files.has(nameOf(came[id] ?? id)));
 }
 
 // Brings the chats of an agent in step. Writes only what changed: the cloud program sends each write.
@@ -61,8 +74,8 @@ export async function copyChats(
     readonly real: { readonly agent: string; readonly place: string };
     readonly scan: Scan;
     readonly signal: AbortSignal;
-    // The ids that some chats had on the computers that they came from.
-    readonly earlierIds: (ids: ReadonlySet<string>) => Promise<readonly string[]>;
+    // The chats that came from other computers, with their ids here.
+    readonly came: Readonly<Record<string, string>>;
   },
 ): Promise<readonly SkippedFile[]> {
   const { real, scan, signal } = options;
@@ -70,7 +83,6 @@ export async function copyChats(
   const file = fullPath(`${target}.json`);
   try {
     const before = await readFile(file, "utf8").catch(() => null);
-    const gone = await deletedOf(target, before, scan);
     const about: Resident = {
       id: agent.id,
       name: agent.name,
@@ -78,7 +90,7 @@ export async function copyChats(
       icon: agent.icon,
       engine: agent.engine,
       folder: relative(real.place, real.agent).replaceAll("\\", "/"),
-      deleted: [...new Set([...gone, ...(await options.earlierIds(new Set(gone)))])],
+      deleted: await deletedOf(target, before, scan, options.came),
     };
     const text = `${JSON.stringify(about, null, 2)}\n`;
     // First the record: once the copy of a deleted chat is gone, nothing else tells that it was one.

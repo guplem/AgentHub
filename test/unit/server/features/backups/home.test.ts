@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { withoutTwins } from "../../../../../src/server/features/backups/arrivals.ts";
+import { copyChats } from "../../../../../src/server/features/backups/residents.ts";
 import { inTime, Turns } from "../../../../../src/server/features/backups/turns.ts";
 import { feature as chats } from "../../../../../src/server/features/chats/index.ts";
 import { Agent, AgentDefaults, AgentList } from "../../../../../src/shared/agents.ts";
@@ -332,15 +333,28 @@ test("two computers that went on in one chat keep both ways", () => {
   const turnsOf = (chats: readonly Chat[]): string[] =>
     chats.map((each) => each.turns.map((one) => one.id).join(""));
   const names = (...found: { record: string; chat: Chat }[]): string[] =>
-    turnsOf(withoutTwins(found).map((each) => each.chat)).sort();
+    turnsOf(withoutTwins(found).news).sort();
   expect(names(from("a", "1"), from("b", "1", "2"))).toEqual(["12"]);
   expect(names(from("a", "1", "2"), from("b", "1", "3"))).toEqual(["12", "13"]);
   // What this computer has stays, and a longer one from later comes beside it.
   const here = new Map([["c", chat("1", "2")]]);
-  expect(withoutTwins([from("a", "1")], here)).toEqual([]);
-  const [longer] = withoutTwins([from("a", "1", "2", "3")], here);
-  expect(longer?.chat.turns).toHaveLength(3);
-  expect(longer?.chat.id).not.toBe("c");
+  expect(withoutTwins([from("a", "1")], here).news).toEqual([]);
+  const { news, shown } = withoutTwins([from("a", "1", "2", "3")], here);
+  expect(news[0]?.turns).toHaveLength(3);
+  expect(shown.get("a/c")).toBe(news[0]!.id);
+  expect(news[0]?.id).not.toBe("c");
+  // The next computer goes on in the second way. The one after it gets that way once, and whole.
+  const first = withoutTwins([from("a", "1", "2"), from("b", "1", "3")]);
+  const twin = first.news.find((each) => each.id !== "c")!;
+  const later = { ...twin, turns: [...twin.turns, turn("4")] };
+  const onLast = withoutTwins([
+    from("a", "1", "2"),
+    from("b", "1", "3"),
+    { record: "c", chat: { ...chat("1", "2") } },
+    { record: "c", chat: later },
+  ]).news;
+  expect(turnsOf(onLast).sort()).toEqual(["12", twin.turns.map((one) => one.id).join("") + "4"].sort());
+  expect(new Set(onLast.map((each) => each.id)).size).toBe(2);
 });
 
 const recordOf = async (place: string, id: string): Promise<{ deleted: string[] }> =>
@@ -361,6 +375,36 @@ test("a chat that the person deleted on one computer stays away on the next one"
   await hub.call("POST", "/api/backups/use", { path: cloud, folders: [folder] });
   await Bun.sleep(300);
   expect(await chatIds()).toEqual([]);
+});
+
+test("the record names exactly what the person deleted", async () => {
+  const place = join(root, "Lugar");
+  const agent = { ...(await hub.addAgent("Clase")), id: "mine" };
+  const name = (id: string): string => `.agent-hub-chats/${id}.json`;
+  const source = join(root, "chats");
+  await put(source, { "c.json": "c", "h.json": "h" });
+  const info = { size: 1, mtimeMs: 1, mode: 0o600 };
+  const save = async (files: string[], dropped: string[]): Promise<string[]> => {
+    await copyChats(place, agent, {
+      real: { agent: agent.folder, place },
+      scan: {
+        files: new Map(files.map((id) => [name(id), info])),
+        folders: new Set([".agent-hub-chats"]),
+        unread: [],
+        away: [],
+        elsewhere: new Map(files.map((id) => [name(id), join(source, `${id}.json`)])),
+        dropped: new Set(dropped.map(name)),
+      },
+      signal: new AbortController().signal,
+      came: { "a/c": "c", "b/c": "h" },
+    });
+    return (await recordOf(place, "mine")).deleted.sort();
+  };
+  // Deleted before the place ever held it.
+  expect(await save(["c"], ["h"])).toEqual(["b/c", "h"]);
+  expect(await save([], ["h", "c"])).toEqual(["a/c", "b/c", "c", "h"]);
+  // A restore brought one of them back.
+  expect(await save(["c"], ["h"])).toEqual(["b/c", "h"]);
 });
 
 test("a chat in the middle of its answer waits for the end", async () => {

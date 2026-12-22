@@ -42,31 +42,40 @@ const isStartOf = (short: Chat, long: Chat): boolean =>
   short.turns.every((turn, index) => long.turns[index]?.id === turn.id);
 
 // The same for the same two chats, so a second look finds what the first one brought.
-const otherId = (chat: Chat, record: string): string =>
-  new Bun.CryptoHasher("sha256").update(`${record}\0${chat.id}`).digest("hex").slice(0, 32);
+const otherId = (id: string, record: string): string =>
+  new Bun.CryptoHasher("sha256").update(`${record}\0${id}`).digest("hex").slice(0, 32);
 
 interface Found {
   readonly record: string;
   readonly chat: Chat;
 }
 
+const keyOf = ({ record, chat }: Found): string => `${record}/${chat.id}`;
+
+interface Sorted {
+  // The chats to add, each with the id that it gets here.
+  readonly news: readonly Chat[];
+  // The id here of each found chat, or of the one that holds it already.
+  readonly shown: ReadonlyMap<string, string>;
+}
+
 // Two computers can have gone on in one chat. The longer one holds the other, unless both got
-// something new: then both stay, and the second one gets another id. `here` has the chats of the
-// agent on this computer, which stay as they are.
-export function withoutTwins(found: readonly Found[], here: ReadonlyMap<string, Chat> = new Map()): Found[] {
-  const kept: Found[] = [];
-  for (const next of [...found].sort((a, b) => b.chat.turns.length - a.chat.turns.length)) {
-    const mine = here.get(next.chat.id);
-    if (mine !== undefined && isStartOf(next.chat, mine)) continue;
-    const same = kept.filter((each) => each.chat.id === next.chat.id);
-    if (!same.some((each) => isStartOf(next.chat, each.chat))) kept.push(next);
+// something new: then both stay, and the later one gets another id. `here` has the chats of the agent
+// on this computer, which stay as they are.
+export function withoutTwins(found: readonly Found[], here: ReadonlyMap<string, Chat> = new Map()): Sorted {
+  const news = new Map<string, Chat>();
+  const shown = new Map<string, string>();
+  for (const each of [...found].sort((a, b) => b.chat.turns.length - a.chat.turns.length)) {
+    let id = each.chat.id;
+    for (;;) {
+      const there = here.get(id) ?? news.get(id);
+      if (there === undefined) news.set(id, { ...each.chat, id });
+      if (there === undefined || isStartOf(each.chat, there)) break;
+      id = otherId(id, each.record);
+    }
+    shown.set(keyOf(each), id);
   }
-  const used = new Set(here.keys());
-  return kept.map(({ record, chat }) => {
-    const first = !used.has(chat.id);
-    used.add(chat.id);
-    return { record, chat: first ? chat : { ...chat, id: otherId(chat, record) } };
-  });
+  return { news: [...news.values()], shown };
 }
 
 interface Waiting {
@@ -132,7 +141,10 @@ export class ChatArrivals {
     const reads = await Promise.all(
       others.map((record) =>
         inTime(
-          this.#read(record, (id) => deleted.has(id) || `${record.id}/${id}` in came).catch(() => nothing),
+          this.#read(record, (id) => {
+            const key = `${record.id}/${id}`;
+            return deleted.has(id) || deleted.has(key) || key in came;
+          }).catch(() => nothing),
           nothing,
         ),
       ),
@@ -140,18 +152,9 @@ export class ChatArrivals {
     const found = reads.flatMap((each) => each.found);
     const later = reads.reduce((sum, each) => sum + each.later, 0);
     if (found.length === 0 || this.#ended) return later;
-    const here = await chatsHere(copies, found);
-    const news = withoutTwins(found, here);
-    const held = await archive.hold(
-      news.map((each) => each.chat),
-      { agentId: agent.id, folder: agent.folder },
-    );
+    const { news, shown } = withoutTwins(found, await chatsHere(copies, found));
+    const held = await archive.hold(news, { agentId: agent.id, folder: agent.folder });
     await held.show(agent);
-    const shown = found.map(({ record, chat }): [string, string] => {
-      const other = otherId(chat, record);
-      const id = news.some((each) => each.chat.id === other) ? other : chat.id;
-      return [`${record}/${chat.id}`, id];
-    });
     await store.update((all) => ({ ...all, [agent.id]: { ...came, ...Object.fromEntries(shown) } }));
     return later;
   }
@@ -181,7 +184,8 @@ async function chatsHere(
   found: readonly Found[],
 ): Promise<Map<string, Chat>> {
   const here = new Map<string, Chat>();
-  for (const id of new Set(found.map((each) => each.chat.id))) {
+  const ids = found.flatMap(({ record, chat }) => [chat.id, otherId(chat.id, record)]);
+  for (const id of new Set(ids)) {
     const path = copies.files.get(id);
     if (path === undefined) continue;
     const chat = Chat.safeParse(jsonOf(await readFile(fullPath(path), "utf8")));

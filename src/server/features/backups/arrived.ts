@@ -18,14 +18,8 @@ export function arrivedStore(services: Services): JsonStore<Arrived> {
   return store;
 }
 
-// The names that the chats of `shown` had on the other computers.
-export async function earlierIds(
+// The chats of one agent that came, by "<id in the record>/<chat id>".
+export const cameTo = async (
   services: Services,
   agentId: string,
-  shown: ReadonlySet<string>,
-): Promise<string[]> {
-  const came = (await arrivedStore(services).read())[agentId] ?? {};
-  return Object.entries(came).flatMap(([key, id]) =>
-    shown.has(id) ? [key.slice(key.indexOf("/") + 1)] : [],
-  );
-}
+): Promise<Readonly<Record<string, string>>> => (await arrivedStore(services).read())[agentId] ?? {};
