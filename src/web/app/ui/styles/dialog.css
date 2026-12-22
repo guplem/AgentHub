@@ -27,7 +27,11 @@
   gap: var(--space-4);
   max-height: inherit;
   padding: var(--space-6);
-  overflow-y: auto;
+}
+
+.ui-dialog__header,
+.ui-dialog__actions {
+  flex: none;
 }
 
 .ui-dialog__header {
@@ -45,7 +49,13 @@
   line-height: 1.2;
 }
 
+/* Only the content scrolls, so the title and the buttons stay in sight. The room at the edges is for the
+   ring of a field with the focus. */
 .ui-dialog__body {
+  min-height: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
   color: var(--muted);
   font-size: var(--text-base);
   line-height: 1.5;

@@ -3,10 +3,11 @@ import { FolderListing, type FolderPlace } from "../../../shared/folders.ts";
 import { api } from "../api.ts";
 import { useT } from "../i18n/index.ts";
 import { Button, Icon, Spinner, TextField, type IconName } from "../ui/index.ts";
-import { FolderWay } from "./FolderWay.tsx";
+import { waySteps } from "./friendly-path.ts";
 import { messages } from "./messages.ts";
 import {
   errorKey,
+  folderAbove,
   isFolderMissing,
   listingPath,
   selectedPlace,
@@ -18,6 +19,10 @@ export interface FolderPickerProps {
   readonly value: string | null;
   // Called each time another folder is open, with its full path.
   readonly onChange: (path: string) => void;
+  // The person looks for a folder that is there already, so nothing offers to make one.
+  readonly existing?: boolean;
+  // True while the person gives a name to a new folder that is not there yet.
+  readonly onNaming?: (naming: boolean) => void;
 }
 
 const placeIcons: Readonly<Record<FolderPlace["kind"], IconName>> = {
@@ -28,7 +33,7 @@ const placeIcons: Readonly<Record<FolderPlace["kind"], IconName>> = {
   drive: "drive",
 };
 
-export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode {
+export function FolderPicker({ value, onChange, existing = false, onNaming }: FolderPickerProps): ReactNode {
   const t = useT(messages);
   const [target, setTarget] = useState<string | null>(value);
   const [listing, setListing] = useState<FolderListing | null>(null);
@@ -73,7 +78,23 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
     };
   }, [target, version]);
 
+  // The button that the person pressed goes away with the folder that it opened, so the focus goes on
+  // from where they are now.
+  const root = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    root.current?.querySelector<HTMLElement>('[aria-current], [aria-pressed="true"]')?.focus();
+  }, [listing]);
+
+  useEffect(() => {
+    onNaming?.(creating);
+  }, [creating, onNaming]);
+
   const open = (path: string): void => {
+    moved.current = true;
     setCreating(false);
     setCreateError(null);
     setTarget(path);
@@ -131,8 +152,15 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
     const known = selectedPlace(listing.places, folder.path);
     return known === null ? folder.name : placeLabel(known);
   };
+  const way = waySteps(listing.path, listing.places, {
+    home: t("home"),
+    documents: t("documents"),
+    desktop: t("desktop"),
+    downloads: t("downloads"),
+  });
+  const above = folderAbove(listing, way.length);
   return (
-    <div className="folder-picker">
+    <div ref={root} className="folder-picker">
       <ul className="folder-picker__places" aria-label={t("places")}>
         {listing.places.map((item) => (
           <li key={item.path}>
@@ -150,50 +178,49 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
           </li>
         ))}
       </ul>
-      <section className="folder-picker__current" aria-label={t("current")}>
-        <div className="folder-picker__where">
-          <h3 className="folder-picker__name">{nameOf(listing)}</h3>
-          <FolderWay path={listing.path} />
-        </div>
-        {listing.parent !== null && (
-          <Button
-            iconOnly
-            variant="secondary"
-            icon="arrow-up"
-            label={t("goUp")}
-            onClick={() => {
-              if (listing.parent !== null) open(listing.parent);
-            }}
-          />
-        )}
-      </section>
-      {failure !== null && (
-        <p role="alert" className="folder-picker__error">
-          {t(failure)}
-        </p>
+      {/* At one of the places above, its button says it already. */}
+      {place === null && (
+        <nav aria-label={t("current")}>
+          <ol className="folder-picker__way">
+            {way.map((step, index) => (
+              <li key={index}>
+                {index > 0 && <Icon name="chevron-right" size={16} />}
+                {index === way.length - 1 ? (
+                  <span aria-current="location" tabIndex={-1}>
+                    {step.name}
+                  </span>
+                ) : step.path === null ? (
+                  <span>{step.name}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (step.path !== null) open(step.path);
+                    }}
+                  >
+                    {step.name}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
-      {listing.folders.length === 0 ? (
-        <p className="folder-picker__empty">{t("noFolders")}</p>
-      ) : (
-        <ul className="folder-picker__list" aria-label={t("folders", { name: nameOf(listing) })}>
-          {listing.folders.map((folder) => (
-            <li key={folder.path}>
-              <button
-                type="button"
-                className="folder-picker__row"
-                aria-label={t("open", { name: nameOf(folder) })}
-                onClick={() => {
-                  open(folder.path);
-                }}
-              >
-                <Icon name="folder" />
-                <span className="folder-picker__row-name">{nameOf(folder)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {above !== null && (
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="arrow-up"
+          className="folder-picker__quiet"
+          onClick={() => {
+            open(above);
+          }}
+        >
+          {t("above")}
+        </Button>
       )}
-      {creating ? (
+      {/* Above the list, so a long one does not push it out of reach. */}
+      {existing ? null : creating ? (
         <form className="folder-picker__form" onSubmit={create}>
           <TextField
             label={t("newFolderName")}
@@ -222,13 +249,42 @@ export function FolderPicker({ value, onChange }: FolderPickerProps): ReactNode 
         </form>
       ) : (
         <Button
+          variant="ghost"
+          size="sm"
           icon="folder-plus"
+          className="folder-picker__quiet"
           onClick={() => {
             setCreating(true);
           }}
         >
           {t("newFolder")}
         </Button>
+      )}
+      {failure !== null && (
+        <p role="alert" className="folder-picker__error">
+          {t(failure)}
+        </p>
+      )}
+      {listing.folders.length === 0 ? (
+        <p className="folder-picker__empty">{t("noFolders")}</p>
+      ) : (
+        <ul className="folder-picker__list" aria-label={t("folders", { name: nameOf(listing) })}>
+          {listing.folders.map((folder) => (
+            <li key={folder.path}>
+              <button
+                type="button"
+                className="folder-picker__row"
+                aria-label={t("open", { name: nameOf(folder) })}
+                onClick={() => {
+                  open(folder.path);
+                }}
+              >
+                <Icon name="folder" />
+                <span className="folder-picker__row-name">{nameOf(folder)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

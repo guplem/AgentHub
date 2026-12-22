@@ -188,7 +188,12 @@ const sendMessage = (message: OutMessage): void => {
   outbox().add(message);
 };
 // Sends what the box holds.
-export const sendFromBox = (agentId: string, chatId: string, isNew: boolean, draft: Draft): void => {
+export const sendFromBox = (
+  agentId: string,
+  chatId: string,
+  isNew: boolean,
+  draft: Omit<Draft, "prepared">,
+): void => {
   sendMessage({
     ...draft,
     id: crypto.randomUUID(),

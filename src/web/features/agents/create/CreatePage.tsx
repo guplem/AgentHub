@@ -18,7 +18,6 @@ import {
   Steps,
   StepTitle,
   TextField,
-  useToast,
 } from "../../../app/ui/index.ts";
 import { useStepHistory } from "../../../app/use-step-history.ts";
 import { agentPath } from "../paths.ts";
@@ -47,7 +46,6 @@ export function CreateAgent({
 }): ReactNode {
   const t = useT(messages);
   const noAnswer = useNoAnswer();
-  const toast = useToast();
   const { language } = usePreferences();
   const {
     step: at,
@@ -130,7 +128,6 @@ export function CreateAgent({
     };
     try {
       const agent = await api.post("/api/agents/create", body, Agent);
-      toast.show("success", t("created", { name: agent.name }));
       finish(() => {
         onCreated(agent, purpose);
       });
@@ -266,14 +263,14 @@ export function CreateAgent({
                 </Button>
               </div>
               {parent !== null && <FolderNotes folder={newFolderPreview(parent, name)} />}
-              {error !== null && (
-                <p className="agents-create__error" role="alert">
-                  {error}
-                </p>
-              )}
             </>
           )}
-          <div className="actions agents-create__actions">
+          <div className="actions agents-create__actions page__actions">
+            {step === "place" && error !== null && (
+              <p className="agents-create__error" role="alert">
+                {error}
+              </p>
+            )}
             {step === "place" ? (
               <Button
                 key="create"
@@ -328,13 +325,14 @@ export function CreatePage(): ReactNode {
   };
   return (
     <section className="page">
-      {first && (
-        <Link to="/" className="agent-page__back">
-          <Icon name="chevron-left" size={18} />
-          {t("backToAgents")}
-        </Link>
-      )}
-      <h1 className="page__title">{t("createTitle")}</h1>
+      <div className="page__top">
+        {first && (
+          <Link to="/" className="page__top-back" aria-label={t("backToAgents")} title={t("backToAgents")}>
+            <Icon name="chevron-left" />
+          </Link>
+        )}
+        <h1 className="page__title">{t("createTitle")}</h1>
+      </div>
       <CreateAgent onCreated={open} onStep={setFirst} />
       <HelpLink topic="good" />
     </section>

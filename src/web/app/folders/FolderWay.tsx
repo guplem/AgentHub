@@ -2,7 +2,6 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { FolderListing, type FolderPlace } from "../../../shared/folders.ts";
 import { api } from "../api.ts";
 import { useT } from "../i18n/index.ts";
-import { Icon } from "../ui/index.ts";
 import "./folder-way.css";
 import { friendlyPath, wayText } from "./friendly-path.ts";
 import { messages } from "./messages.ts";
@@ -56,7 +55,6 @@ export function FolderWay({ path }: { readonly path: string }): ReactNode {
     <details className="folder-way">
       <summary title={t("fullPath")}>
         <span>{way(path)}</span>
-        <Icon name="chevron-right" size={16} />
       </summary>
       <p className="folder-way__full" translate="no">
         {path.split(/(?<=[\\/])/).map((part, index) => (

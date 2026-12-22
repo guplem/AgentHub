@@ -3,6 +3,7 @@
 import { fileTypeOf, type FileEntry, type FileType } from "../../../../shared/agent-files.ts";
 import type { AgentLayout } from "../../../../shared/agents.ts";
 import type { IconName } from "../../../app/ui/index.ts";
+import { skillLabel } from "../../../app/names.ts";
 import { agentPath } from "../paths.ts";
 
 // The parts of an agent that the tab names in plain words.
@@ -94,10 +95,51 @@ export function encodePath(path: string): string {
 // The name of a note of the agent without the technical part: "class-notes.md" reads as "Class notes".
 // Other files keep their name, because the person knows them by it.
 export function plainName(name: string): string {
-  const note = /^(.+)\.(?:md|markdown)$/i.exec(name)?.[1];
+  const note = /^(.+)\.(?:md|markdown|json|ya?ml|log)$/i.exec(name)?.[1];
   if (note === undefined) return name;
   const words = note.replace(/[-_]+/g, " ").trim();
   return words === "" ? name : words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+// A name to show: one of the texts of the tab, or the name of the thing itself.
+export type Shown = { readonly t: Exclude<FileArea, "panel"> } | { readonly name: string };
+
+export interface Crumb {
+  readonly shown: Shown;
+  // The folder that it opens. Null for a part that has no folder to show, such as where another app
+  // keeps its skills.
+  readonly path: string | null;
+}
+
+// The same plain name for a file everywhere: "About this agent", "Correct exam", "Class notes".
+export function shownName(path: string, layout: AgentLayout | null): Shown {
+  if (path === "AGENTS.md" || path === "CLAUDE.md") return { t: "about" };
+  const skill = layout?.skills.find((each) => each.path === path);
+  if (skill !== undefined) return { name: skillLabel(skill.name) };
+  const [name = path, folder] = path.split("/").reverse();
+  // A skill that the agent has just made is not in the list yet: its folder has the name.
+  return { name: name === "SKILL.md" && folder !== undefined ? skillLabel(folder) : plainName(name) };
+}
+
+// The way from the top of the files to a place, without the place itself.
+export function crumbsOf(path: string, layout: AgentLayout | null): Crumb[] {
+  const parts = path.split("/");
+  // The skills stand in the first page of the tab, so there is no folder to open.
+  if (layout?.skills.some((skill) => skill.path === path) === true)
+    return [{ shown: { t: "skills" }, path: null }];
+  return parts.slice(0, -1).map((_, index) => {
+    const at = parts.slice(0, index + 1).join("/");
+    return { shown: folderName(at, layout), path: at };
+  });
+}
+
+// The name of a folder: its part of the agent, such as "Made for you", or the skill that it holds.
+export function folderName(path: string, layout: AgentLayout | null): Shown {
+  const parts = path.split("/");
+  const area = layout === null ? null : areaOfFolder(parts[0] ?? "", layout);
+  const name = parts.at(-1) ?? path;
+  if (area !== null && parts.length === 1) return { t: area };
+  return { name: area === "skills" && parts.length === 2 ? skillLabel(name) : name };
 }
 
 export type FilesRoute =

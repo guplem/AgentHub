@@ -31,7 +31,9 @@ test("the suggested assistant is made in a few taps, and its first chat is ready
   await press(page, "Next");
   await press(page, "Create the agent");
   await expect(message(page)).toHaveValue(/Let's get to know each other/);
-  await expect(page.getByRole("button", { name: "Plan my week" })).toBeVisible();
+  await expect(page.getByText("Your first message is written. Press the arrow to send it.")).toBeVisible();
+  // Its skills wait: the one thing to do is to send the message.
+  await expect(page.getByRole("button", { name: "Plan my week" })).toHaveCount(0);
 
   // Its panel offers the same talk, and shows what the memory holds.
   await page.getByRole("tab", { name: "Panel" }).click();

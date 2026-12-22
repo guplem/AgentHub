@@ -55,6 +55,7 @@ export function AddFolder({
       <p>{t("addText")}</p>
       <StepCard>
         <FolderPicker
+          existing
           value={folder}
           onChange={(path) => {
             setError(null);
@@ -66,18 +67,19 @@ export function AddFolder({
         />
       </StepCard>
       {folder !== null && moved && error === null && <FolderNotes folder={folder} />}
-      {error !== null && (
-        <p className="agents-create__error" role="alert">
-          {error}
-        </p>
-      )}
-      {existing !== null && (
-        <Link to={agentPath(existing.id)} className="agent-page__back">
-          {t("openIt", { name: existing.name })}
-          <Icon name="chevron-right" size={18} />
-        </Link>
-      )}
-      <div className="actions agents-create__actions">
+      <div className="actions agents-create__actions page__actions">
+        {/* Beside the button that failed, so the bar never covers why. */}
+        {error !== null && (
+          <p className="agents-create__error" role="alert">
+            {error}
+          </p>
+        )}
+        {existing !== null && (
+          <Link to={agentPath(existing.id)} className="agent-page__back">
+            {t("openIt", { name: existing.name })}
+            <Icon name="chevron-right" size={18} />
+          </Link>
+        )}
         <Button
           variant="primary"
           icon="plus"
@@ -102,11 +104,12 @@ export function AddPage(): ReactNode {
   const { navigate } = useRouter();
   return (
     <section className="page">
-      <Link to="/" className="agent-page__back">
-        <Icon name="chevron-left" size={18} />
-        {t("backToAgents")}
-      </Link>
-      <h1 className="page__title">{t("addTitle")}</h1>
+      <div className="page__top">
+        <Link to="/" className="page__top-back" aria-label={t("backToAgents")} title={t("backToAgents")}>
+          <Icon name="chevron-left" />
+        </Link>
+        <h1 className="page__title">{t("addTitle")}</h1>
+      </div>
       <AddFolder
         onAdded={(agent) => {
           navigate(agentPath(agent.id));

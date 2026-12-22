@@ -394,7 +394,7 @@ test("the backup of an old computer leads to its restore, and the setup goes on 
   await page.getByRole("button", { name: /^In another place/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Open Backup disk", exact: true }).click();
-  await expect(dialog.getByRole("heading", { name: "Backup disk" })).toBeVisible();
+  await expect(dialog.getByRole("navigation").getByText("Backup disk")).toBeVisible();
   await dialog.getByRole("button", { name: "Choose this folder" }).click();
   await press(page, "Keep copies here");
   // The disk also keeps the copies of agents that other specs made.
@@ -427,7 +427,7 @@ test("a folder on the same disk says so, and another disk warns before it holds 
   const pick = async (name: string): Promise<void> => {
     await page.getByRole("button", { name: /^In another place/ }).click();
     await dialog.getByRole("button", { name: `Open ${name}`, exact: true }).click();
-    await expect(dialog.getByRole("heading", { name })).toBeVisible();
+    await expect(dialog.getByRole("navigation").getByText(name)).toBeVisible();
     await dialog.getByRole("button", { name: "Choose this folder" }).click();
   };
   await pick("Pictures");

@@ -9,7 +9,7 @@ import { markdownText } from "../../app/markdown-text.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, CopyButton, Icon, Markdown, useToast } from "../../app/ui/index.ts";
 import type { EngineName } from "../../../shared/engine-port.ts";
-import { agentAiPath, fileIcon, filePath } from "../agents/index.tsx";
+import { agentAiPath, fileIcon, filePath, useShownName } from "../agents/index.tsx";
 import { enginePath } from "../engines/index.tsx";
 import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
@@ -26,7 +26,8 @@ type Key = keyof (typeof messages)["en"];
 export function FileChip({ agent, path }: { readonly agent: Agent; readonly path: string }): ReactNode {
   const t = useT(messages);
   const { pathname } = useRouter();
-  const name = fileName(path);
+  const file = fileName(path);
+  const name = useShownName()(path);
   return (
     <Link
       to={filePath(agent, path)}
@@ -34,10 +35,10 @@ export function FileChip({ agent, path }: { readonly agent: Agent; readonly path
       className="chats-file press"
       aria-label={t("made", { name })}
     >
-      {fileTypeOf(name) === "image" ? (
+      {fileTypeOf(file) === "image" ? (
         <img className="chats-file__picture" src={fileUrl(agent.id, path)} alt="" loading="lazy" />
       ) : (
-        <Icon name={fileIcon(name)} />
+        <Icon name={fileIcon(file)} />
       )}
       <span className="chats-file__name">{name}</span>
     </Link>
@@ -193,7 +194,7 @@ function Ending({
         </p>
       )}
       <p>{t(words.text)}</p>
-      <div className="chats-card__actions">
+      <div className="chats-card__actions chats-card__actions--stack">
         {words.fix === "other-ai" && (
           <Link
             to={agentAiPath(agent.id)}
@@ -288,7 +289,7 @@ export const Turn = memo(function Turn({
                 ))}
               </div>
             )}
-            {!running && said !== "" && (
+            {turn.state !== "failed" && !running && said !== "" && (
               <div className="chats-answer__copy">
                 <CopyButton quiet text={said} label={t("copyAnswer")} />
               </div>
