@@ -26,6 +26,8 @@
   --shadow: 0 2px 10px rgba(31, 42, 40, 0.09);
   --shadow-raised: 0 10px 30px rgba(31, 42, 40, 0.16);
   --focus-ring: 0 0 0 3px rgba(15, 118, 110, 0.4);
+  --veil: rgba(31, 42, 40, 0.06);
+  --veil-press: rgba(31, 42, 40, 0.13);
 
   --agent-blue-bg: #dce8fd;
   --agent-blue-ink: #1e4fbf;
@@ -87,7 +89,7 @@
 
   --nav-width: 248px;
   --side-width: 250px;
-  --side-picture: 64px;
+  --side-picture: 44px;
   --content-width: 1080px;
   --page-pad: 32px;
   --card-pad: 20px;
@@ -164,6 +166,8 @@
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   --shadow-raised: 0 10px 30px rgba(0, 0, 0, 0.5);
   --focus-ring: 0 0 0 3px rgba(60, 191, 177, 0.45);
+  --veil: rgba(230, 238, 236, 0.07);
+  --veil-press: rgba(230, 238, 236, 0.15);
 
   --agent-blue-bg: #1c2c4a;
   --agent-blue-ink: #9dbbfa;

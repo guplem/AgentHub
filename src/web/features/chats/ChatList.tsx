@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Agent } from "../../../shared/agents.ts";
 import type { ChatSummary } from "../../../shared/chats.ts";
 import type { AgentViewProps } from "../../app/feature.ts";
@@ -29,7 +29,7 @@ function Row({ chat, current }: { readonly chat: ChatSummary; readonly current: 
     <li>
       <Link
         to={chatPath(chat.agentId, chat.id)}
-        className={marked ? "chats-list__row chats-list__row--unread" : "chats-list__row"}
+        className={marked ? "chats-list__row chats-list__row--unread press" : "chats-list__row press"}
         {...(current ? { "aria-current": "page" as const } : {})}
       >
         <span className="chats-list__words">
@@ -45,6 +45,30 @@ function Row({ chat, current }: { readonly chat: ChatSummary; readonly current: 
   );
 }
 
+// Marks a list that has more below what shows, so the style sheet fades its last lines.
+function useMoreBelow(count: number): (element: HTMLUListElement | null) => void {
+  const list = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    const element = list.current;
+    if (element === null) return;
+    const mark = (): void => {
+      const more = element.scrollHeight - element.scrollTop - element.clientHeight > 1;
+      element.toggleAttribute("data-more", more);
+    };
+    mark();
+    const watch = new ResizeObserver(mark);
+    watch.observe(element);
+    element.addEventListener("scroll", mark, { passive: true });
+    return () => {
+      watch.disconnect();
+      element.removeEventListener("scroll", mark);
+    };
+  }, [count]);
+  return (element) => {
+    list.current = element;
+  };
+}
+
 // On a phone the list goes away when a chat opens. The search is still there on the way back.
 const lastWords = new Map<string, string>();
 
@@ -58,6 +82,7 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
   const searching = (all?.length ?? 0) >= manyChats && words.trim() !== "";
   const found = useFound(agent.id, searching ? words : "");
   const own = searching ? all?.filter((chat) => found.has(chat)) : all;
+  const rows = useMoreBelow(own?.length ?? 0);
   return (
     <section className="chats-list" aria-label={t("chats")}>
       <Button
@@ -101,7 +126,7 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
         </p>
       )}
       {own !== undefined && own.length > 0 && (
-        <ul className="chats-list__rows">
+        <ul ref={rows} className="chats-list__rows">
           {own.map((chat) => (
             <Row key={chat.id} chat={chat} current={pathname === chatPath(agent.id, chat.id)} />
           ))}

@@ -124,7 +124,7 @@ function Question({
     <fieldset className="chats-question">
       <legend className="chats-question__text">{question.question}</legend>
       {question.options.map((option, index) => (
-        <label key={index} className="chats-question__option">
+        <label key={index} className="chats-question__option press">
           <input
             type={question.multiSelect ? "checkbox" : "radio"}
             name={group}

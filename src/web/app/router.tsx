@@ -66,6 +66,7 @@ export interface LinkProps {
   // The page that the next one offers to go back to.
   readonly from?: string;
   readonly className?: string;
+  readonly title?: string;
   readonly children: ReactNode;
   readonly "aria-current"?: "page";
   readonly "aria-label"?: string;
