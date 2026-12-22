@@ -1,5 +1,6 @@
 // Example agents of the demo, part one: a class helper and a gym coach. All data is invented.
 import { agentsFileText } from "./create.ts";
+import { classPanel, gymPanel } from "./demo-panels.ts";
 import type { DemoAgent } from "./demo-types.ts";
 import { samplePdf, sampleXlsx } from "./sample-files.ts";
 
@@ -88,18 +89,7 @@ export function classHelper(): DemoAgent {
         ["Dana", 8, 9, 9.5],
         ["Elio", 5.5, 6, 7],
       ]),
-      "index.html": [
-        "<!doctype html>",
-        '<html lang="en">',
-        '<head><meta charset="utf-8"><title>Class 4B</title></head>',
-        '<body style="font-family: sans-serif; padding: 16px">',
-        "<h1>Class 4B</h1>",
-        "<p>24 pupils. Ancient Rome this week.</p>",
-        "<ul><li>Monday: Rome quiz</li><li>Wednesday: fractions test</li><li>Friday: story writing</li></ul>",
-        "</body>",
-        "</html>",
-        "",
-      ].join("\n"),
+      ...classPanel,
     },
   };
 }
@@ -118,6 +108,7 @@ export function gymRoutines(): DemoAgent {
         language: "en",
       }),
       "CLAUDE.md": "@AGENTS.md\n",
+      ...gymPanel,
       "memory/progress.md": [
         "# Progress",
         "",
