@@ -91,6 +91,23 @@ test("in a low window, the chats of an agent stay in reach", async ({ browser })
   await page.close();
 });
 
+// A zoom of 150% and 200% on the laptop: the page has that much less room.
+for (const [zoom, viewport] of [
+  ["150%", { width: 911, height: 427 }],
+  ["200%", { width: 683, height: 320 }],
+] as const)
+  test(`no page scrolls sideways at a zoom of ${zoom}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    for (const path of ["/", "/settings", "/settings/backups", "/help", "/connect", "/agents/new"]) {
+      await page.goto(path);
+      await expect(page.locator(".page__title").first()).toBeVisible();
+      expect(await wider(page), path).toBeLessThanOrEqual(0);
+    }
+    await openChat(page);
+    await expect(page.getByRole("textbox", { name: "Write to your agent" })).toBeInViewport();
+    expect(await wider(page)).toBeLessThanOrEqual(0);
+  });
+
 const touchPage = (browser: Browser, viewport: { width: number; height: number }): Promise<Page> =>
   browser.newPage({ viewport, hasTouch: true, isMobile: true });
 
