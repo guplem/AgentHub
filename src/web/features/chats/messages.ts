@@ -89,7 +89,7 @@ export const messages = defineMessages({
     toEnd: "Go to the newest message",
     made: "Open {name}",
     finishAgent:
-      "Help me finish setting you up. Ask me a few short questions, one at a time. Then write down who you are and what you do, and make your first skills.",
+      "Help me finish setting you up. Ask me a few short questions, one at a time. Then write down who you are and what you do, make your first skills, and make a simple panel for me if it helps.",
     finishAgentPurpose: "This is what I want you to help me with: {purpose}",
   },
   es: {
@@ -181,7 +181,7 @@ export const messages = defineMessages({
     toEnd: "Ir al último mensaje",
     made: "Abrir {name}",
     finishAgent:
-      "Ayúdame a terminar de prepararte. Hazme unas pocas preguntas cortas, de una en una. Después escribe quién eres y qué haces, y crea tus primeras habilidades.",
+      "Ayúdame a terminar de prepararte. Hazme unas pocas preguntas cortas, de una en una. Después escribe quién eres y qué haces, crea tus primeras habilidades y, si ayuda, hazme un panel sencillo.",
     finishAgentPurpose: "Quiero que me ayudes con esto: {purpose}",
   },
   ca: {
@@ -273,7 +273,7 @@ export const messages = defineMessages({
     toEnd: "Ves a l'últim missatge",
     made: "Obre {name}",
     finishAgent:
-      "Ajuda'm a acabar de preparar-te. Fes-me unes quantes preguntes curtes, d'una en una. Després escriu qui ets i què fas, i crea les teves primeres habilitats.",
+      "Ajuda'm a acabar de preparar-te. Fes-me unes quantes preguntes curtes, d'una en una. Després escriu qui ets i què fas, crea les teves primeres habilitats i, si ajuda, fes-me un panell senzill.",
     finishAgentPurpose: "Vull que m'ajudis amb això: {purpose}",
   },
 });

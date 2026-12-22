@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AgentDetail,
   AgentList,
@@ -6,6 +6,7 @@ import {
   type Agent,
   type AgentEntry,
 } from "../../../shared/agents.ts";
+import { chatListed } from "../../../shared/chat-changes.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { streamReset } from "../../../shared/events.ts";
@@ -92,6 +93,14 @@ export function useAgentDetail(id: string): DetailState {
     const entry = data.agents.find((item) => item.agent.id === id);
     if (entry === undefined) setError("not-found");
     else setAgent(entry.agent);
+  });
+  // The agent may have made a panel or a skill in the turn that just ended.
+  const working = useRef(false);
+  useEvent(chatListed, (chat) => {
+    if (chat.agentId !== id) return;
+    const before = working.current;
+    working.current = chat.state === "working" || chat.state === "needs-you";
+    if (before && !working.current) reload();
   });
   useEventStream((envelope) => {
     if (envelope.type === streamReset.type) reload();
