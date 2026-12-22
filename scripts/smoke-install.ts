@@ -1,7 +1,7 @@
 // `bun scripts/smoke-install.ts`: the install path of a person, on this computer, with no GitHub.
-// It builds Agent Hub 0.0.1 into a local release folder, runs the install script of this system
+// It builds a first version of Agent Hub into a local release folder, runs the install script of this system
 // on it, checks that Agent Hub runs and opens from the Start menu or the apps, then updates it to a
-// signed 0.0.2 with `agenthub update`, and uninstalls it. The CI runs it on windows-latest and ubuntu-latest.
+// signed second version with `agenthub update`, and uninstalls it. The CI runs it on windows-latest and ubuntu-latest.
 import { generateKeyPairSync, sign } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -132,7 +132,10 @@ function expectIn(text: string, part: string, step: string): void {
 }
 
 // Agent Hub looks for updates by itself after a minute. The real release on GitHub is newer than
-// 0.0.1, so a slow run would replace the program in the middle of the test.
+// a small test version, so any Agent Hub that this setting does not reach would replace the program in
+// the middle of the test. No real release is newer than these two versions.
+const firstVersion = "999.0.1";
+const secondVersion = "999.0.2";
 function turnOffAutomaticUpdates(): void {
   const state = join(home, "state");
   mkdirSync(state, { recursive: true });
@@ -141,11 +144,11 @@ function turnOffAutomaticUpdates(): void {
 
 async function smoke(): Promise<void> {
   turnOffAutomaticUpdates();
-  const first = release("0.0.1", false);
+  const first = release(firstVersion, false);
   const install = installScript(first);
   expectIn(install.out, "[ok]", "the install");
   if (!existsSync(installed)) throw new SmokeFailure(`the install put no program at ${installed}`);
-  expectIn(run([installed, "version"]).out, "0.0.1", "the installed version");
+  expectIn(run([installed, "version"]).out, firstVersion, "the installed version");
   // The start can take a moment after the script ends.
   let status = run([installed, "status"]);
   for (let attempt = 0; attempt < 30 && !status.out.includes("running at"); attempt += 1) {
@@ -165,14 +168,14 @@ async function smoke(): Promise<void> {
   await entry.explainsTakenPort(file);
   expectIn(run([installed, "stop"]).out, "stopped", "the stop");
 
-  const second = release("0.0.2", true);
+  const second = release(secondVersion, true);
   const publicKey = keys.publicKey.export({ type: "spki", format: "der" }).toString("base64");
   const update = run([installed, "update"], {
     AGENTHUB_RELEASE_DIR: second,
     AGENTHUB_RELEASE_PUBLIC_KEY: publicKey,
   });
-  expectIn(update.out, "updated to 0.0.2", "the update");
-  expectIn(run([installed, "version"]).out, "0.0.2", "the version after the update");
+  expectIn(update.out, `updated to ${secondVersion}`, "the update");
+  expectIn(run([installed, "version"]).out, secondVersion, "the version after the update");
   await entry.makesItself(file);
 
   const uninstall = windows
