@@ -48,6 +48,7 @@ export function Question({
               busy={busy && index === 0}
               disabled={busy && index > 0}
               onClick={choice.run}
+              {...(choice.back === true ? { icon: "chevron-left" as const } : {})}
             >
               {choice.label}
             </Button>

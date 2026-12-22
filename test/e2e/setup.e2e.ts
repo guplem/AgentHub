@@ -349,8 +349,16 @@ test("the way back from GitHub leads to the folder", async ({ page }) => {
   await page.goto("/setup");
   await press(page, "Not now");
   await title(page, "Do you want a copy on GitHub?");
+  // One way back on the screen, also in the step that makes an account.
+  const before = page.getByRole("button", { name: /^Go back to/ });
+  await expect(before).toBeHidden();
+  await press(page, "I do not have one");
+  await title(page, "Make your account");
+  await expect(before).toBeHidden();
+  await press(page, "Go back");
   await press(page, "Back");
   await title(page, "Where should your agents live?");
+  await expect(before).toBeVisible();
 });
 
 test("a place that is there leads with the way on, and more places wait behind a button", async ({
