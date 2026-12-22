@@ -18,7 +18,6 @@ export const story = {
   heroLead:
     "Agent Hub és un programa gratuït per al teu ordinador. Et fas un ajudant per a cada feina i hi parles com en un xat. Ell et dona la feina feta: una fitxa, una factura, un pla.",
   heroInstall: "Instal·la'l, és gratis",
-  heroSoon: "Arriba molt aviat",
   heroExamples: "Mira què fan",
   heroNote: "Per a Windows i Linux. El programa és gratis. La IA va a part, i pots començar sense pagar.",
 

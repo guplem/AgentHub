@@ -18,7 +18,6 @@ export const story = {
   heroLead:
     "Agent Hub is a free program for your computer. You make one helper for each job, and talk to it as in a chat. It hands you the work done: a worksheet, an invoice, a plan.",
   heroInstall: "Install it, free",
-  heroSoon: "Coming very soon",
   heroExamples: "See what they do",
   heroNote:
     "For Windows and Linux. The program is free. The AI is separate, and you can start without paying.",

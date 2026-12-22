@@ -22,7 +22,7 @@ const preinstalled = "/opt/pw-browsers/chromium";
 const folder = mkdtempSync(join(tmpdir(), "agenthub-share-"));
 const browser = await chromium.launch(existsSync(preinstalled) ? { executablePath: preinstalled } : {});
 try {
-  await buildSite({ out: folder, release: null });
+  await buildSite({ out: folder, release: "1.0.0" });
   await Promise.all(
     languages.map(async (language) => {
       const page = await browser.newPage({

@@ -1,5 +1,5 @@
-// `bun run site:serve`: builds the website in both states and serves it as GitHub Pages does, under a
-// path: /AgentHub/ before the first release, /released/AgentHub/ after it. The browser specs use it.
+// `bun run site:serve`: builds the website and serves it as GitHub Pages does, under the path /AgentHub/.
+// The browser specs use it.
 import { existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
@@ -7,10 +7,7 @@ import { buildSite } from "./lib/build-site.ts";
 
 const port = Number(process.env["AGENTHUB_SITE_PORT"] ?? 7462);
 const folder = mkdtempSync(join(tmpdir(), "agenthub-site-"));
-await Promise.all([
-  buildSite({ out: join(folder, "AgentHub"), release: null }),
-  buildSite({ out: join(folder, "released/AgentHub"), release: "1.2.3" }),
-]);
+await buildSite({ out: join(folder, "AgentHub"), release: "1.2.3" });
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -34,6 +31,4 @@ const stop = (): void => {
 };
 process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
-process.stdout.write(
-  `http://127.0.0.1:${String(port)}/AgentHub/ (no release), http://127.0.0.1:${String(port)}/released/AgentHub/\n`,
-);
+process.stdout.write(`http://127.0.0.1:${String(port)}/AgentHub/\n`);

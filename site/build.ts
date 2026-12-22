@@ -1,5 +1,5 @@
-// `bun run site [--out folder] [--release auto|none|X.Y.Z]`: builds the public website. With "auto",
-// it asks GitHub whether a release exists, because the install lines work only then.
+// `bun run site [--out folder] [--release auto|X.Y.Z]`: builds the public website. With "auto",
+// it asks GitHub for the latest release.
 import { parseArgs } from "node:util";
 import { buildSite } from "./lib/build-site.ts";
 import { readRelease } from "./lib/release.ts";
@@ -10,7 +10,6 @@ const { values } = parseArgs({
     release: { type: "string", default: "auto" },
   },
 });
-const release =
-  values.release === "auto" ? await readRelease() : values.release === "none" ? null : values.release;
+const release = values.release === "auto" ? await readRelease() : values.release;
 await buildSite({ out: values.out, release });
-process.stdout.write(`${values.out}: ${release === null ? "no release yet" : `release ${release}`}\n`);
+process.stdout.write(`${values.out}: release ${release}\n`);
