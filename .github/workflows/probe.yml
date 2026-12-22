@@ -1,0 +1,41 @@
+name: Probe
+on: { push: { branches: ["141-pleasant-install-probe"] } }
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: mkdir probe/out, probe/rel; powershell.exe -NoProfile -ExecutionPolicy Bypass -File probe/facts.ps1
+      - run: |
+          foreach ($f in 'SHA256SUMS','agenthub-windows-x64.exe') { curl.exe -fsSL -o probe/rel/$f "https://github.com/guplem/AgentHub/releases/latest/download/$f" }
+          Start-Process python -ArgumentList 'probe/server.py','probe/rel' -WindowStyle Hidden
+      - name: pty
+        if: always()
+        continue-on-error: true
+        run: |
+          bun probe/pty.ts probe/out/win-es.json es http://127.0.0.1:8123/slow
+          bun probe/pty.ts probe/out/win-again.json ca http://127.0.0.1:8123/fast
+          bun probe/pty.ts probe/out/win-cut.json en http://127.0.0.1:8123/cut
+          bun probe/pty.ts probe/out/win-cancel.json en http://127.0.0.1:8123/slow 5
+          Get-Content probe/state.txt
+      - name: window
+        if: always()
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $env:PSModulePath = ''
+          $env:AGENTHUB_TRAY='0'; $env:AGENTHUB_LANG='es'; $env:AGENTHUB_INSTALL_FROM='http://127.0.0.1:8123/slow'
+          & probe\shots.ps1 conhost conhost.exe @('powershell.exe','-NoProfile','-NoExit','-Command',"iex([IO.File]::ReadAllText('$pwd\install\install.ps1'))")
+      - name: time
+        if: always()
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $p = Start-Process conhost.exe @('powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File','probe\time.ps1') -PassThru -Wait
+          Get-Content probe\time.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out, path: probe }
