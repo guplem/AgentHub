@@ -38,7 +38,7 @@ async function github(page: Page, login: "waiting" | "approved"): Promise<void> 
 
 async function githubCode(page: Page): Promise<void> {
   await github(page, "waiting");
-  await page.locator(".backups-actions .ui-button--primary").first().click();
+  await page.locator(".backups-github-start").click();
   await expect(page.locator(".backups-code")).toBeVisible();
 }
 

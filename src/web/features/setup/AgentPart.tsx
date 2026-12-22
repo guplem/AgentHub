@@ -98,7 +98,7 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
         variant="ghost"
         size="sm"
         icon="chevron-left"
-        className="setup-start"
+        className="setup-start setup-back"
         onClick={() => {
           setWay("choose");
         }}

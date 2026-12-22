@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // Example agents: who uses it, and what it does for them. Never a medical diagnosis.
 export const ideasMessages = defineMessages({
   en: {
+    see: "See ideas for agents",
     title: "Ideas for agents",
     class: "Class helper",
     classText: "For a teacher: prepares lessons and remembers what each pupil needs.",
@@ -20,6 +21,7 @@ export const ideasMessages = defineMessages({
     appointmentsText: "For a physiotherapist: keeps the schedule and finds free times.",
   },
   es: {
+    see: "Ver ideas de agentes",
     title: "Ideas de agentes",
     class: "Ayudante de clase",
     classText: "Para una maestra o un maestro: prepara clases y recuerda lo que necesita cada alumno.",
@@ -37,6 +39,7 @@ export const ideasMessages = defineMessages({
     appointmentsText: "Para un fisioterapeuta: lleva la agenda y busca huecos libres.",
   },
   ca: {
+    see: "Veure idees d'agents",
     title: "Idees d'agents",
     class: "Ajudant de classe",
     classText: "Per a una mestra o un mestre: prepara classes i recorda el que necessita cada alumne.",

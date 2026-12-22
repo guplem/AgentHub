@@ -26,15 +26,23 @@ export { enginePath, engineProducts, isReady } from "./health.ts";
 export { InstallPart } from "./InstallPart.tsx";
 export { LoginPart } from "./LoginPart.tsx";
 
-// Choose an engine, then set it up. Used for the engine in Settings. `start` opens one engine's steps.
-export function EngineChooser({ start = null }: { readonly start?: EngineName | null }): ReactNode {
+// Choose an engine, then only its own steps, with the way back to the list. `start` opens one
+// engine's steps.
+function EngineChooser({ start }: { readonly start: EngineName | null }): ReactNode {
   const t = useT(messages);
   const engines = useEngines();
   const [picked, setPicked] = useState<EngineName | null>(start);
-  const steps = useRef<HTMLDivElement>(null);
-  // On a phone the steps sit below the cards: a pick brings them into view.
+  const pick = (name: EngineName | null): void => {
+    setPicked(name);
+  };
+  // The pressed button is gone, so the focus and the eye go to the start of what replaced it.
+  const place = useRef<HTMLDivElement>(null);
+  const shown = useRef(picked);
   useEffect(() => {
-    if (picked !== null) steps.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (shown.current === picked) return;
+    shown.current = picked;
+    place.current?.focus({ preventScroll: true });
+    scrollTo({ top: 0 });
   }, [picked]);
   if (engines.failed) {
     return (
@@ -47,20 +55,29 @@ export function EngineChooser({ start = null }: { readonly start?: EngineName | 
     );
   }
   if (engines.list === null) return <Spinner />;
-  const selected = picked ?? engines.defaultEngine;
-  const engine = engines.list.find((item) => item.name === selected) ?? null;
-  return (
-    <div className="stack">
-      <h2 className="page__heading">{t("choose")}</h2>
-      <EnginePicker
-        engines={engines.list}
-        defaultEngine={engines.defaultEngine}
-        selected={selected}
-        onPick={setPicked}
-      />
-      <div ref={steps}>
-        {engine !== null && <EngineSetup engine={engine} defaultEngine={engines.defaultEngine} />}
+  const engine = engines.list.find((item) => item.name === picked && item.available);
+  if (engine !== undefined)
+    return (
+      <div ref={place} tabIndex={-1} className="stack engine-place">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="chevron-left"
+          className="engine-back"
+          onClick={() => {
+            pick(null);
+          }}
+        >
+          {t("other")}
+        </Button>
+        <EngineSetup engine={engine} defaultEngine={engines.defaultEngine} />
       </div>
+    );
+  return (
+    <div ref={place} tabIndex={-1} className="stack engine-place">
+      <p>{t("intro")}</p>
+      <EnginePicker engines={engines.list} defaultEngine={engines.defaultEngine} onPick={pick} />
+      <HelpLink topic="ai" />
     </div>
   );
 }
@@ -74,8 +91,6 @@ function EnginesPage({ rest }: PageProps): ReactNode {
         {t("back")}
       </Link>
       <h1 className="page__title">{t("title")}</h1>
-      <p>{t("intro")}</p>
-      <HelpLink topic="ai" />
       <EngineChooser key={rest} start={engineOfRoute(rest)} />
     </section>
   );

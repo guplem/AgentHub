@@ -9,12 +9,11 @@ import { messages } from "./messages.ts";
 export interface EnginePickerProps {
   readonly engines: readonly EngineInfo[];
   readonly defaultEngine: EngineName | null;
-  readonly selected?: EngineName | null;
   readonly onPick: (name: EngineName) => void;
 }
 
 // Plain cards, one per engine: its name, what you need, and whether it is ready.
-export function EnginePicker({ engines, defaultEngine, selected, onPick }: EnginePickerProps): ReactNode {
+export function EnginePicker({ engines, defaultEngine, onPick }: EnginePickerProps): ReactNode {
   const t = useT(messages);
   return (
     <div className="engine-cards" role="list">
@@ -33,9 +32,8 @@ export function EnginePicker({ engines, defaultEngine, selected, onPick }: Engin
           <div role="listitem" key={engine.name}>
             <Card
               as="button"
-              className={`engine-card${selected === engine.name ? " engine-card--selected" : ""}`}
+              className="engine-card"
               disabled={part === "unavailable"}
-              aria-pressed={selected === engine.name}
               onClick={() => {
                 onPick(engine.name);
               }}

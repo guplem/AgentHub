@@ -2,6 +2,9 @@ import { defineMessages } from "../../app/i18n/define.ts";
 
 export const messages = defineMessages({
   en: {
+    moreText: "Most people do not need this.",
+    moreLabel: "More ways to sign in",
+    more: "One line that hides the rest",
     markdown: "Markdown",
     markdownSample:
       "# Weekly plan\n\nRead the **notes** and visit [the guide](https://example.com).\n\n- Warm up\n- Main set\n  - Squats\n  - Lunges\n\n- [x] Buy mats\n- [ ] Book the room\n\n| Day | Group |\n| --- | --- |\n| Mon | A |\n| Tue | B |\n\n> Keep it simple.\n\n```\nrest 30 s\n```",
@@ -77,6 +80,9 @@ export const messages = defineMessages({
     avatars: "Avatars",
   },
   es: {
+    moreText: "Casi nadie lo necesita.",
+    moreLabel: "Otras formas de iniciar sesión",
+    more: "Una línea que esconde el resto",
     markdown: "Markdown",
     markdownSample:
       "# Plan semanal\n\nLee las **notas** y visita [la guía](https://example.com).\n\n- Calentar\n- Parte principal\n  - Sentadillas\n  - Zancadas\n\n- [x] Comprar colchonetas\n- [ ] Reservar la sala\n\n| Día | Grupo |\n| --- | --- |\n| Lun | A |\n| Mar | B |\n\n> Mantenlo simple.\n\n```\ndescanso 30 s\n```",
@@ -152,6 +158,9 @@ export const messages = defineMessages({
     avatars: "Avatares",
   },
   ca: {
+    moreText: "Gairebé ningú no ho necessita.",
+    moreLabel: "Altres maneres d'iniciar sessió",
+    more: "Una línia que amaga la resta",
     markdown: "Markdown",
     markdownSample:
       "# Pla setmanal\n\nLlegeix les **notes** i visita [la guia](https://example.com).\n\n- Escalfar\n- Part principal\n  - Esquats\n  - Gambades\n\n- [x] Comprar màrfegues\n- [ ] Reservar la sala\n\n| Dia | Grup |\n| --- | --- |\n| Dl | A |\n| Dt | B |\n\n> Fes-ho simple.\n\n```\ndescans 30 s\n```",

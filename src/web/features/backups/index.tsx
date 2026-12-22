@@ -14,6 +14,7 @@ import { restoreMessages } from "./restore-messages.ts";
 // Pieces that settings and the first-run setup embed.
 export { BackupsSummary } from "./BackupsSettings.tsx";
 export { BackupsSetup } from "./BackupsSettings.tsx";
+export { StateLine as BackupsState } from "./StateCard.tsx";
 export { useBackups } from "./data.ts";
 export { RestoreAgent } from "./RestoreAgent.tsx";
 

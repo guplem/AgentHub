@@ -32,7 +32,7 @@ function step(name: string, part: (typeof parts)[number] | "ready", then: Do): S
 const pickPi: Do = async (page) => {
   await page.locator(".engine-card").first().waitFor();
   await pickEngine(page, "pi");
-  await page.locator(".ui-steps").waitFor();
+  await page.locator('.setup__count[data-step="1"]').waitFor();
 };
 
 const login =
@@ -42,7 +42,7 @@ const login =
     await page.locator(".engine-card").first().waitFor();
     await pickEngine(page, engine);
     // The new state comes as an event: wait for the login step.
-    await page.locator(".ui-steps__dot--done").waitFor();
+    await page.locator('.setup__count[data-step="2"]').waitFor();
     await primary(page);
     await page.locator(shows).first().waitFor();
   };
@@ -104,6 +104,12 @@ export const screens: readonly Screen[] = [
   step("backups-done", "backups", async (page) => {
     await post(page, "/api/backups/demo", { scene: "real" });
     await expect(page.locator('.backups-state[data-state="safe"]')).toBeVisible();
+  }),
+  step("ideas", "agent", async (page) => {
+    // Only a phone hides the ideas behind a line.
+    const line = page.locator(".setup-ideas__line");
+    if (await line.isVisible()) await line.click();
+    await page.locator(".setup-ideas__idea").first().waitFor();
   }),
   step("computer", "computer", (page) => page.locator('[role="switch"]').first().waitFor()),
   step("ready", "ready", (page) => page.locator(".setup-ready .ui-button--primary").waitFor()),
