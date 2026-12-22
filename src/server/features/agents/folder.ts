@@ -2,7 +2,14 @@
 // `docs/product.md` and the older layout of the tutorial.
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { AgentLayout, AgentWarning, Skill, SkillPlace } from "../../../shared/agents.ts";
+import {
+  memoryFolders,
+  resultFolders,
+  type AgentLayout,
+  type AgentWarning,
+  type Skill,
+  type SkillPlace,
+} from "../../../shared/agents.ts";
 import { firstLine, isPointer, readSkillHead } from "./skill-text.ts";
 
 export async function isFolder(path: string): Promise<boolean> {
@@ -115,27 +122,30 @@ export async function warningsOf(folder: string): Promise<AgentWarning[]> {
   return (await instructionsOf(folder)) === null ? ["no-instructions"] : [];
 }
 
+async function firstFolder<Name extends string>(
+  folder: string,
+  names: readonly Name[],
+): Promise<Name | null> {
+  for (const name of names) if (await isFolder(join(folder, name))) return name;
+  return null;
+}
+
 export async function readLayout(folder: string): Promise<AgentLayout> {
   if (!(await isFolder(folder))) {
     return {
       instructions: null,
       memory: null,
-      exports: false,
+      exports: null,
       panel: false,
       skills: [],
       warnings: ["missing-folder"],
     };
   }
   const instructions = await instructionsOf(folder);
-  const memory = (await isFolder(join(folder, "memory")))
-    ? "memory"
-    : (await isFolder(join(folder, "data")))
-      ? "data"
-      : null;
   return {
     instructions,
-    memory,
-    exports: await isFolder(join(folder, "exports")),
+    memory: await firstFolder(folder, memoryFolders),
+    exports: await firstFolder(folder, resultFolders),
     panel: await isFile(join(folder, "index.html")),
     skills: await listSkills(folder),
     warnings: instructions === null ? ["no-instructions"] : [],

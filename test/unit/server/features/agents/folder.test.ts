@@ -44,7 +44,7 @@ describe("readLayout", () => {
     expect(await readLayout(root)).toEqual({
       instructions: "agents",
       memory: "memory",
-      exports: true,
+      exports: "exports",
       panel: true,
       skills: [
         {
@@ -72,7 +72,7 @@ describe("readLayout", () => {
     expect(layout).toMatchObject({
       instructions: "claude",
       memory: "data",
-      exports: false,
+      exports: null,
       panel: false,
       warnings: [],
     });
@@ -82,6 +82,13 @@ describe("readLayout", () => {
       ["cover-letter", "commands", "Write a cover letter"],
       ["tailor cv", "commands", "Tailors the CV."],
     ]);
+  });
+
+  test("knows the memory and the results by their Spanish and Catalan names", async () => {
+    await put({ "AGENTS.md": "# A\n", "datos/notas.md": "x", "exportaciones/a.md": "x" });
+    expect(await readLayout(root)).toMatchObject({ memory: "datos", exports: "exportaciones" });
+    await put({ "memory/notes.md": "x" });
+    expect((await readLayout(root)).memory).toBe("memory");
   });
 
   test("warns about a folder with no AGENTS.md and no CLAUDE.md, and about a missing folder", async () => {
