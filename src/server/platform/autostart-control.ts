@@ -30,11 +30,18 @@ const noAnswer = -1;
 const regValueMissing = 1;
 
 export function autostartControl(system: System, env: Env): Autostart {
-  const run = (command: readonly string[]): Promise<number> =>
-    Promise.race([
-      system.spawn(command, { detached: false, env }).catch(() => noAnswer),
-      system.sleep(stepTimeoutMs).then(() => noAnswer),
-    ]);
+  const run = async (command: readonly string[]): Promise<number> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<number>((resolve) => {
+      timer = setTimeout(resolve, stepTimeoutMs, noAnswer);
+    });
+    try {
+      return await Promise.race([system.spawn(command, { detached: false, env }).catch(() => noAnswer), late]);
+    } finally {
+      // A timer that stays keeps the command line alive until it fires.
+      clearTimeout(timer);
+    }
+  };
   const systemctl = (...words: readonly string[]): Promise<number> => run(["systemctl", "--user", ...words]);
 
   if (system.platform === "win32") {
