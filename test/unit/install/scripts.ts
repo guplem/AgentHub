@@ -46,7 +46,7 @@ export function shellTexts(name: string): Texts {
   return texts;
 }
 
-export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | Ending;
+export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | "no-mac" | Ending;
 // A release that arrives well, and whose program ends `service install` in this way.
 export type Ending = "not-saved" | "not-stopped" | "port-taken" | "second-try" | "second-not-saved";
 
@@ -84,10 +84,10 @@ export async function serveRelease(): Promise<{
     return file;
   };
   const assets = [...releaseAssets, ...macosAssets];
-  const sums = (hash: string): string =>
+  const sums = (hash: string, names: readonly string[] = assets): string =>
     checksumsText(
       "9.9.9",
-      assets.map((name) => ({ name, sha256: hash })),
+      names.map((name) => ({ name, sha256: hash })),
     );
   // A plain socket, because a download that breaks off must still tell its whole length first.
   const server = createServer((socket) => {
@@ -103,6 +103,9 @@ export async function serveRelease(): Promise<{
         else socket.end(body);
       };
       if (mode === "gone") send("404 Not Found", Buffer.from("Not found"));
+      else if (mode === "no-mac")
+        if (name === "SHA256SUMS") send("200 OK", Buffer.from(sums(sha256Hex(file), releaseAssets)));
+        else send("404 Not Found", Buffer.from("Not found"));
       else if (name === "SHA256SUMS")
         send("200 OK", Buffer.from(sums(mode === "damaged" ? "0".repeat(64) : sha256Hex(file))));
       else if (mode === "cut" || mode === "slow")
