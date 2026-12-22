@@ -1,6 +1,7 @@
 // Reads what a folder holds, for a copy: every file with its size and time, without the junk.
 import { lstat, readdir, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep, toNamespacedPath } from "node:path";
+import { nameKey } from "../../platform/same-name.ts";
 import { isEnvironmentPart, isJunkFile, isJunkFolder } from "./junk.ts";
 import { AgentFailure, codeOf } from "./problems.ts";
 
@@ -49,8 +50,7 @@ export async function realOf(path: string): Promise<string> {
 }
 
 export function within(folder: string, target: string): boolean {
-  const fold = (path: string): string => (process.platform === "win32" ? path.toLowerCase() : path);
-  const back = relative(fold(folder), fold(target));
+  const back = relative(nameKey(folder), nameKey(target));
   return back === "" || (back !== ".." && !back.startsWith(`..${sep}`) && !isAbsolute(back));
 }
 
