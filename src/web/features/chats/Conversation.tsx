@@ -66,28 +66,30 @@ function Queued({
       note={
         <>
           <p>{t(when)}</p>
-          {state === "stopped" && last && (
+          <span className="chats-said__buttons">
+            {state === "stopped" && last && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  run(chatActions.sendWaiting(chat.id));
+                }}
+              >
+                {t(chat.queue.length > 1 ? "sendAllNow" : "sendNow")}
+              </Button>
+            )}
             <Button
               size="sm"
-              variant="secondary"
+              variant="ghost"
               disabled={busy}
               onClick={() => {
-                run(chatActions.sendWaiting(chat.id));
+                run(takeBack(chat.id, message));
               }}
             >
-              {t(chat.queue.length > 1 ? "sendAllNow" : "sendNow")}
+              {t("takeBack")}
             </Button>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              run(takeBack(chat.id, message));
-            }}
-          >
-            {t("takeBack")}
-          </Button>
+          </span>
         </>
       }
     />

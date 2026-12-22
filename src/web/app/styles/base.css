@@ -123,6 +123,17 @@ a {
   pointer-events: none;
 }
 
+/* On a small phone the title of the setup is large, and a bar over the page would hide the folders. */
+@media (max-width: 599px) {
+  .setup .page__actions {
+    position: static;
+  }
+
+  .setup .page__actions::before {
+    content: none;
+  }
+}
+
 .page .ui-card .page__actions {
   background: var(--surface);
 }
