@@ -1,4 +1,4 @@
-// What the tray icon shows. The PowerShell script only draws it; this file decides it.
+// What the tray icon shows. A script only draws it; this file decides it.
 import type { DesktopStatus } from "../../../shared/desktop.ts";
 import { translate, type Language } from "../texts.ts";
 import { messages } from "./messages.ts";
@@ -19,6 +19,8 @@ export interface TrayInput {
   readonly language: Language;
   // False when AGENTHUB_PORT fixes the port: then the menu offers no other one.
   readonly canChangePort: boolean;
+  // True in the menu bar of a Mac, where a click opens the menu: then no text asks for a click.
+  readonly menuFirst?: boolean;
 }
 
 // One state of the icon. The colours come from the app icon (teal) and the Cercano style.
@@ -41,6 +43,14 @@ export interface TrayView {
   };
 }
 
+const inMenu: Partial<Record<keyof (typeof messages)["en"], keyof (typeof messages)["en"]>> = {
+  running: "runningMenu",
+  needsYou: "needsYouMenu",
+  portTaken: "portTakenMenu",
+  failedSettings: "failedMenu",
+  notAnswering: "notAnsweringMenu",
+};
+
 const teal = "#0F766E";
 const grey = "#6B7280";
 const blue = "#2563EB";
@@ -52,7 +62,7 @@ const tooltipLimit = 63;
 
 export function trayView(input: TrayInput): TrayView {
   const say = (key: keyof (typeof messages)["en"], values?: Record<string, string | number>): string =>
-    translate(messages, input.language, key, values);
+    translate(messages, input.language, (input.menuFirst === true ? inMenu[key] : undefined) ?? key, values);
   const labels = { open: say("open"), restart: say("restart"), usePort: say("usePort"), quit: say("quit") };
   const view = (
     words: string,

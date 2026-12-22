@@ -95,6 +95,13 @@ describe("startSupervisorTray", () => {
     expect(given.fakes).toHaveLength(0);
   });
 
+  test("on a Mac, osascript draws the icon in the menu bar", () => {
+    const given = starter();
+    expect(startSupervisorTray(context("darwin"), actions(), given.start)).not.toBeNull();
+    expect(given.fakes[0]?.command.slice(0, 4)).toEqual(["/usr/bin/osascript", "-l", "JavaScript", "-e"]);
+    expect(given.fakes[0]?.published[0]).toContain("Agent Hub: Starting");
+  });
+
   test("gives no tray with AGENTHUB_TRAY=0", () => {
     const given = starter();
     expect(startSupervisorTray(context("win32", { AGENTHUB_TRAY: "0" }), actions(), given.start)).toBeNull();
