@@ -42,9 +42,9 @@ test("a release signed with the key is read, and only a higher version counts as
   writeRelease(releases, "1.2.4", { "agenthub-linux-x64": "new program" });
   const check = await checkRelease(source());
   expect(check.version).toBe("1.2.4");
-  expect(isUpdate(check, "1.2.3")).toBe(true);
-  expect(isUpdate(check, "1.2.4")).toBe(false);
-  expect(isUpdate(check, "1.10.0")).toBe(false);
+  expect(isUpdate(check, "1.2.3", "linux", "x64")).toBe(true);
+  expect(isUpdate(check, "1.2.4", "linux", "x64")).toBe(false);
+  expect(isUpdate(check, "1.10.0", "linux", "x64")).toBe(false);
 });
 
 test("a release signed with another key is refused", async () => {
@@ -137,4 +137,12 @@ test("the new files of earlier failed tries go, and a person's own files stay", 
     "agenthub",
     "agenthub.new-notes",
   ]);
+});
+
+// The Mac files can miss one release. That is no failed update: the next release brings them.
+test("a release with no Mac files is no update for a Mac, and shows no error", () => {
+  const checksums = new Map([["agenthub-linux-x64", "a"]]);
+  expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(false);
+  checksums.set("agenthub-macos-arm64", "b");
+  expect(isUpdate({ version: "2.0.0", checksums }, "1.0.0", "darwin", "arm64")).toBe(true);
 });
