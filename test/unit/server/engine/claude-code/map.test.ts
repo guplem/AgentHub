@@ -95,6 +95,18 @@ test("a limit that ended before the turn did is no reason for a later failure", 
   expect(last?.kind === "turn_failed" && last.reason).not.toContain("usage limit");
 });
 
+test("extra use that goes on after the limit loses no words and is no reason to fail", async () => {
+  const events = await map([
+    init,
+    rejected({ rateLimitType: "five_hour", isUsingOverage: true }),
+    synthetic("No response requested."),
+    failed,
+  ]);
+  expect(events.map((event) => event.kind)).toContain("text");
+  const last = events.at(-1);
+  expect(last?.kind === "turn_failed" && last.reason).not.toContain("usage limit");
+});
+
 test("an account with no credit says to add some", async () => {
   const events = await map([init, synthetic("Credit balance is too low", "billing_error"), failed]);
   const last = events.at(-1);

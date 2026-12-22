@@ -103,7 +103,8 @@ function startInTerminal(command: readonly string[], options: TerminalOptions): 
       };
     },
     write: (text) => {
-      child.terminal?.write(text);
+      // A closed terminal throws, and the program can end at any time.
+      if (child.terminal?.closed === false) child.terminal.write(text);
     },
     exited,
     stop,

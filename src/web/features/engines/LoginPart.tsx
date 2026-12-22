@@ -113,7 +113,11 @@ export function LoginPart({ engine }: { readonly engine: EngineInfo }): ReactNod
   };
   const answer = (input: LoginInput): Promise<void> =>
     sending ? Promise.resolve() : act(engineActions.answer(engine.name, input));
-  const problem = "problem" in step && step.problem !== undefined ? t("problemWrongCode") : undefined;
+  // "expired": the code is used up, so the login page must give a new one.
+  const problem =
+    "problem" in step && step.problem !== undefined
+      ? t(step.problem === "expired" ? "problemNewCode" : "problemWrongCode")
+      : undefined;
   return (
     <div className="stack">
       <h2 className="page__heading">{t("loginTitle", { name })}</h2>

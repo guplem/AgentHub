@@ -171,7 +171,7 @@ test("a refused code ends the program: it starts again and shows the new address
   expect(started.steps.at(-1)).toMatchObject({
     step: "open-url",
     url: `${address}&state=2`,
-    problem: "wrong-code",
+    problem: "expired",
   });
 });
 
@@ -185,7 +185,7 @@ test("an older program that waits after a refused code is stopped and started ag
   expect(fake.stopped()).toBe(true);
   started.runs.at(-1)?.print(`${address}&state=2\r\n`);
   await answering;
-  expect(started.steps.at(-1)).toMatchObject({ step: "open-url", problem: "wrong-code" });
+  expect(started.steps.at(-1)).toMatchObject({ step: "open-url", problem: "expired" });
 });
 
 test("another bad end after a code says what the program said, without the code", async () => {
@@ -258,5 +258,63 @@ test("a missing program, or one that cannot start, fails in plain words", async 
         ? { step: "failed", problem: "not-installed", detail: "" }
         : { step: "failed", problem: "failed", detail: "Could not start claude." },
     );
+  }
+});
+
+test("a code that is not whole keeps the login and its address, to paste again", async () => {
+  const started = start(() => true);
+  const fake = await atAddress(started);
+  const answering = started.flow.advance({ kind: "code", code: "half" });
+  await settle();
+  // The echo comes in pieces, on the line of the first prompt.
+  fake.print("ha");
+  await settle();
+  expect(started.steps.at(-1)?.step).toBe("waiting");
+  fake.print("lf\r\nThat doesn't look like the full code. Copy all of it.\r\nPaste code here if prompted > ");
+  await answering;
+  expect(started.steps.at(-1)).toMatchObject({ step: "open-url", url: address, problem: "wrong-code" });
+  expect(started.commands).toHaveLength(1);
+  const again = started.flow.advance({ kind: "code", code: "half#whole" });
+  await settle();
+  fake.end(0);
+  await again;
+  expect(started.steps.at(-1)).toEqual({ step: "done" });
+});
+
+test("an address that comes in two pieces shows only when it is whole", async () => {
+  const started = start(() => false);
+  await settle();
+  await started.flow.advance({ kind: "choose", option: "subscription" });
+  const fake = started.runs[0];
+  fake?.print("visit:\r\nhttps://claude.ai/oauth/authorize?code=tr");
+  await settle();
+  expect(started.steps.at(-1)).toEqual({ step: "waiting" });
+  fake?.print("ue&state=1\r\n");
+  await settle();
+  expect(started.steps.at(-1)).toMatchObject({ url: "https://claude.ai/oauth/authorize?code=true&state=1" });
+});
+
+test("a status check that fails after the login ends the login, and never the server", async () => {
+  const started = start(() => {
+    throw new Error("too many open files");
+  });
+  const fake = await atAddress(started);
+  fake.end(0);
+  await settle();
+  expect(started.steps.at(-1)).toMatchObject({ step: "failed", detail: "too many open files" });
+});
+
+test("in pipes, as on Windows, claude asks again with a line and no new prompt", async () => {
+  for (const words of [
+    "That doesn't look like the full code. Copy all of it, including the # in the middle.",
+    "That's a web address, not the code. If it's a sign-in link, open it in your browser.",
+  ]) {
+    const started = start(() => false);
+    const fake = await atAddress(started);
+    const answering = started.flow.advance({ kind: "code", code: "half" });
+    await settle();
+    fake.print(` ${words}\r\n\r\n`);
+    await answering;
+    expect(started.steps.at(-1)).toMatchObject({ step: "open-url", url: address, problem: "wrong-code" });
   }
 });

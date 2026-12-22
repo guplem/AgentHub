@@ -37,11 +37,24 @@ const accounts: readonly (LoginOption & { readonly flag: string })[] = [
   { id: "console", label: "Anthropic Console", needs: "account", flag: "--console" },
 ];
 
-// The login address on the screen. A terminal link keeps the whole address, even where the
-// screen breaks it, so the newest link comes first; the lines that the new output wrote come next.
+// claude asks again when the text was no whole code, and the same login goes on. In a terminal it
+// prints a new prompt line. The first prompt line stays out: the code itself echoes there, piece by
+// piece. In pipes it prints only its words.
+const promptPattern = /paste\s+code\s+here[^>]*>\s*$/i;
+const againPattern = /look\s+like\s+the\s+full\s+code|web\s+address,\s+not\s+the\s+code/i;
+
+// The login address on the screen, once it is whole: a complete terminal link, or a line that the
+// program finished.
 function addressOf(screen: Screen): string | null {
   const link = screen.links.findLast((target) => addressPattern.test(target));
-  return link ?? addressPattern.exec(screen.fresh.join("\n"))?.[0] ?? null;
+  return link ?? addressPattern.exec(screen.drawn)?.[0] ?? null;
+}
+
+function verdictOf(screen: Screen): "refused" | "again" | null {
+  const words = screen.fresh.join("\n");
+  if (refusedPattern.test(words)) return "refused";
+  const prompted = screen.fresh.slice(1).some((line) => promptPattern.test(line));
+  return prompted || againPattern.test(words) ? "again" : null;
 }
 
 // The last line that says something. A line with the person's code never goes into an error.
@@ -103,19 +116,37 @@ export function startClaudeLogin(
   };
   let flag = "";
   let terminal: TerminalProcess | null = null;
+  let address = "";
   // True while the person acts: the program can then end by itself, from this computer's browser.
   let waitingForPerson = false;
   signal.addEventListener("abort", () => terminal?.stop(), { once: true });
 
   // Only a good end counts: an older login still shows as logged in after a new one failed.
   const ended = async (run: TerminalProcess, code?: string): Promise<void> => {
-    if ((await run.exited) === 0 && (await options.loggedIn())) {
-      if (!cancelled()) show({ step: "done" });
-    } else failed("failed", lastWords(run, code));
+    try {
+      if ((await run.exited) === 0 && (await options.loggedIn())) {
+        if (!cancelled()) show({ step: "done" });
+      } else failed("failed", lastWords(run, code));
+    } catch (error) {
+      // Nobody waits for this promise: an error here would end the server.
+      failed("failed", error instanceof Error ? error.message : String(error));
+    }
   };
 
-  // Starts the program and shows its address. A refused code needs a new address, so a new start.
-  const showAddress = async (problem?: "wrong-code"): Promise<void> => {
+  const askCode = (problem?: "wrong-code" | "expired"): void => {
+    waitingForPerson = true;
+    show({
+      step: "open-url",
+      url: address,
+      code: null,
+      then: "paste",
+      where: "any-device",
+      ...(problem === undefined ? {} : { problem }),
+    });
+  };
+
+  // Starts the program and shows its address. A refused code is used up, so it needs a new start.
+  const showAddress = async (problem?: "expired"): Promise<void> => {
     if (program === null || cancelled()) return;
     let run: TerminalProcess;
     try {
@@ -138,21 +169,15 @@ export function startClaudeLogin(
       await ended(run);
       return;
     }
-    waitingForPerson = true;
     if (found === "timeout") {
       // No address to show: claude opens the browser of this computer by itself, and ends when the
       // person logged in there.
+      waitingForPerson = true;
       show({ step: "waiting", where: "this-computer" });
       return;
     }
-    show({
-      step: "open-url",
-      url: found,
-      code: null,
-      then: "paste",
-      where: "any-device",
-      ...(problem === undefined ? {} : { problem }),
-    });
+    address = found;
+    askCode(problem);
   };
 
   const sendCode = async (code: string): Promise<void> => {
@@ -164,17 +189,13 @@ export function startClaudeLogin(
     run.write(code);
     await Bun.sleep(options.enterPauseMs ?? 500);
     run.write("\r");
-    const result = await waitFor(
-      run,
-      (screen) => (refusedPattern.test(screen.fresh.join("\n")) ? "refused" : null),
-      waitMs,
-      from,
-    );
+    const result = await waitFor(run, verdictOf, waitMs, from);
     if (cancelled()) return;
     if (result === "refused") {
       run.stop();
-      await showAddress("wrong-code");
-    } else if (result === "timeout") {
+      await showAddress("expired");
+    } else if (result === "again") askCode("wrong-code");
+    else if (result === "timeout") {
       run.stop();
       failed("timeout", lastWords(run, code));
     } else await ended(run, code);

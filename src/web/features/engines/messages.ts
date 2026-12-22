@@ -89,7 +89,10 @@ export const messages = defineMessages({
     problemWrongCode: "That code or key did not work. Copy it again, whole, and paste it.",
     problemExpired: "The login took too long. Start it again.",
     problemLogin: "The login does not work. Log in again.",
-    problemUsageLimit: "The account reached its limit. Try later, or add credit to the account.",
+    problemNewCode:
+      "That code did not work, and it cannot be used again. Open the login page again, then paste the new code.",
+    problemUsageLimit:
+      "The account reached its limit. Try again later. If you pay for what you use, you can also add credit.",
     problemTimeout: "The program did not answer in time. Try again.",
     problemFailed: "Something went wrong. Try again.",
   },
@@ -182,7 +185,10 @@ export const messages = defineMessages({
     problemWrongCode: "Ese código o clave no ha funcionado. Cópialo otra vez, entero, y pégalo.",
     problemExpired: "El inicio de sesión ha tardado demasiado. Empiézalo otra vez.",
     problemLogin: "El inicio de sesión no funciona. Inicia sesión otra vez.",
-    problemUsageLimit: "La cuenta ha llegado a su límite. Inténtalo más tarde o añade saldo a la cuenta.",
+    problemNewCode:
+      "Ese código no ha funcionado y ya no sirve. Abre otra vez la página de inicio de sesión y pega el código nuevo.",
+    problemUsageLimit:
+      "La cuenta ha llegado a su límite. Inténtalo más tarde. Si pagas por lo que usas, también puedes añadir saldo.",
     problemTimeout: "El programa no ha respondido a tiempo. Vuelve a intentarlo.",
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
@@ -275,7 +281,10 @@ export const messages = defineMessages({
     problemWrongCode: "Aquest codi o clau no ha funcionat. Copia'l un altre cop, sencer, i enganxa'l.",
     problemExpired: "L'inici de sessió ha trigat massa. Torna a començar.",
     problemLogin: "L'inici de sessió no funciona. Torna a iniciar sessió.",
-    problemUsageLimit: "El compte ha arribat al seu límit. Prova-ho més tard o afegeix saldo al compte.",
+    problemNewCode:
+      "Aquest codi no ha funcionat i ja no serveix. Torna a obrir la pàgina d'inici de sessió i enganxa el codi nou.",
+    problemUsageLimit:
+      "El compte ha arribat al seu límit. Prova-ho més tard. Si pagues pel que fas servir, també hi pots afegir saldo.",
     problemTimeout: "El programa no ha respost a temps. Torna-ho a provar.",
     problemFailed: "Alguna cosa ha fallat. Torna-ho a provar.",
   },

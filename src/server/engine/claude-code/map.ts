@@ -5,7 +5,8 @@ import type { EngineEvent, TurnUsage } from "../../../shared/engine-events.ts";
 import { describeTool } from "./tools.ts";
 
 const loginFailed = "The Claude login no longer works. Log in again.";
-const noCredit = "The Claude account is out of credits. Add some in the Anthropic Console, then try again.";
+const noCredit =
+  "Claude could not charge this account: a payment failed, or it is out of credits. Check it on Anthropic's page, then try again.";
 // The program's own lines, such as "run /login", which needs a terminal. Our words replace them.
 const syntheticModel = "<synthetic>";
 
@@ -85,7 +86,8 @@ export async function* mapSdkMessages(
           authFailed = true;
         if (message.error === "rate_limit") refused ??= limitReason({ status: "rejected" });
         if (message.error === "billing_error") refused = noCredit;
-        if ((authFailed || refused !== null) && message.message.model === syntheticModel) break;
+        const known = authFailed || refused !== null;
+        if (known && message.error !== undefined && message.message.model === syntheticModel) break;
         for (const block of message.message.content) {
           if (block.type === "text" && block.text !== "") {
             yield { kind: "text", text: block.text, messageId: message.uuid };
@@ -130,7 +132,10 @@ export async function* mapSdkMessages(
         break;
       }
       case "rate_limit_event": {
-        refused = message.rate_limit_info.status === "rejected" ? limitReason(message.rate_limit_info) : null;
+        // With extra use turned on, the turn goes on after the limit.
+        const info = message.rate_limit_info;
+        const ends = info.status === "rejected" && info.isUsingOverage !== true && info.overageInUse !== true;
+        refused = ends ? limitReason(info) : null;
         break;
       }
       case "result": {
