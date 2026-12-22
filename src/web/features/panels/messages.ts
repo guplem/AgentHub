@@ -33,7 +33,7 @@ export const messages = defineMessages({
     gone: "Aquest panell ja no hi és",
     goneText: "Demana al teu agent en un xat que el torni a fer.",
     problem: "Hi ha alguna cosa d'aquest panell que no funciona.",
-    askFix: "Demanar a l'agent que ho arregli",
+    askFix: "Demana a l'agent que ho arregli",
     fixText:
       "Hi ha alguna cosa del teu panell que no funciona. Busca el problema a index.html i arregla'l, si us plau. L'error és: {detail}",
     failed: "El panell no s'ha carregat",

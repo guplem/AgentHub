@@ -27,7 +27,7 @@ export const messages = defineMessages({
   },
   ca: {
     running: "Agent Hub funciona a {url} (versió {version}).",
-    idle: "Cap agent no treballa ara.",
+    idle: "Ara no treballa cap agent.",
     working: "Un agent està treballant.",
     needsYou: "Un agent et necessita. Obre Agent Hub per respondre.",
     starting: "Agent Hub s'està engegant. Torna-ho a provar d'aquí a un moment.",

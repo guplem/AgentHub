@@ -31,7 +31,7 @@ export const messages = defineMessages({
     upToDate: "Agent Hub {version} és la versió més nova.",
     updated: "Agent Hub s'ha actualitzat a {version}.",
     restarting: "Agent Hub s'ha actualitzat a {version} i es torna a engegar ara.",
-    waiting: "Agent Hub {version} s'instal·la tan aviat com cap agent no estigui treballant.",
+    waiting: "Agent Hub {version} s'instal·larà quan cap agent no estigui treballant.",
     restartNeeded:
       "Agent Hub s'ha actualitzat a {version}. Torna a engegar-lo per fer-la servir: agenthub restart",
     failed: "L'actualització no ha funcionat i no ha canviat res. Torna-ho a provar més tard.",

@@ -88,10 +88,9 @@ export const messages = defineMessages({
     loadError: "Aquests fitxers no s'han carregat. Torna-ho a provar.",
     tryAgain: "Torna-ho a provar",
     notFound: "Aquest fitxer ja no hi és.",
-    download: "Descarregar",
-    openNew: "Obrir en una altra pestanya",
-    noPreview:
-      "Aquest fitxer s'obre amb un altre programa, com l'Excel o el Word. Descarrega'l per obrir-lo.",
+    download: "Baixa",
+    openNew: "Obre en una pestanya nova",
+    noPreview: "Aquest fitxer s'obre amb un altre programa, com l'Excel o el Word. Baixa'l per obrir-lo.",
     kindFolder: "Carpeta",
     kindDocument: "Document",
     kindText: "Text",

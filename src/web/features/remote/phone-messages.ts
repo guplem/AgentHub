@@ -74,7 +74,7 @@ export const phoneMessages = defineMessages({
   },
   ca: {
     installTitle: "Afegeix Agent Hub a la pantalla d'inici",
-    installText: "Així s'obre com qualsevol app, amb la seva pròpia icona.",
+    installText: "Després s'obre com qualsevol app, amb la seva pròpia icona.",
     installed: "Agent Hub està instal·lat en aquest dispositiu.",
     installButton: "Instal·la Agent Hub",
     installOr: "O segueix aquests passos:",
@@ -83,8 +83,8 @@ export const phoneMessages = defineMessages({
     android: "Android",
     iphoneSafari: "Obre aquesta pàgina a Safari. En altres navegadors els passos poden canviar.",
     iphoneShare:
-      "Toca el botó Comparteix, un quadrat amb una fletxa cap amunt. És a baix o a dalt a la pantalla.",
-    iphoneAdd: "Baixa si cal, toca Afegeix a la pantalla d'inici i després Afegeix.",
+      "Toca el botó Comparteix, un quadrat amb una fletxa cap amunt. És a baix o a dalt de la pantalla.",
+    iphoneAdd: "Desplaça't cap avall si cal, toca Afegeix a la pantalla d'inici i després Afegeix.",
     androidChrome: "Obre aquesta pàgina a Chrome.",
     androidMenu: "Toca el menú: tres punts a dalt a la dreta.",
     androidAdd: "Toca Afegeix a la pantalla d'inici i després Instal·la.",
@@ -105,6 +105,6 @@ export const phoneMessages = defineMessages({
     pushTest: "Envia una prova",
     pushTestTitle: "Agent Hub",
     pushTestBody: "Les notificacions funcionen en aquest dispositiu.",
-    pushTestSent: "Un avís de prova està a punt d'arribar.",
+    pushTestSent: "Ara t'arribarà un avís de prova.",
   },
 });

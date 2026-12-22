@@ -29,7 +29,7 @@ export const helpTitles = defineMessages({
     phone: "Com el faig servir des del mòbil?",
     backups: "Per a què serveixen les còpies de seguretat?",
     red: "Hi ha una cosa en vermell. Què faig?",
-    ai: "Què és el programa d'IA i quant costa?",
+    ai: "Què és la IA i quant costa?",
     privacy: "Qui pot veure les meves coses?",
   },
 });

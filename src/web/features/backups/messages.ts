@@ -183,7 +183,7 @@ export const messages = defineMessages({
   },
   ca: {
     healthText: "Els últims canvis dels teus agents no tenen una segona còpia.",
-    healthFix: "Veure què cal fer",
+    healthFix: "Mira què has de fer",
     title: "Còpies de seguretat",
     back: "Configuració",
     explain:
@@ -192,13 +192,13 @@ export const messages = defineMessages({
     retry: "Torna-ho a provar",
     failed: "No ha funcionat. Torna-ho a provar.",
 
-    "state-safe": "Tots els teus agents estan fora de perill",
+    "state-safe": "Tots els teus agents estan protegits",
     "state-copying": "S'estan copiant els teus agents",
     "state-offline": "Un lloc de còpia no està connectat",
     "state-problem": "Hi ha un problema amb la teva còpia de seguretat",
     "state-no-place": "Els teus agents encara no tenen còpia de seguretat",
     "state-nothing": "Encara no hi ha cap agent per copiar",
-    "state-off": "Les còpies de seguretat estan apagades",
+    "state-off": "Les còpies de seguretat estan desactivades",
     "text-copying": "Pots continuar fent servir Agent Hub.",
     "text-offline": "No passa res durant uns dies. La còpia es posa al dia quan el tornis a connectar.",
     "text-problem": "El lloc amb la marca vermella et diu què has de fer.",
@@ -252,10 +252,9 @@ export const messages = defineMessages({
     agentNever: "Encara sense còpia",
     agentOff: "No es copia",
     "agent-missing": "La seva carpeta no hi és. La pots recuperar d'una còpia de seguretat.",
-    "agent-empty":
-      "La seva carpeta és buida. La teva còpia anterior està fora de perill i la pots recuperar.",
+    "agent-empty": "La seva carpeta és buida. La còpia anterior es conserva i la pots recuperar.",
     "agent-half-restored":
-      "La recuperació d'aquest agent va quedar a mitges, així que la seva còpia bona no es toca. Recupera'l una altra vegada.",
+      "La recuperació d'aquest agent va quedar a mitges, així que la còpia bona no es toca. Recupera'l una altra vegada.",
     "agent-inside-place": "Viu dins de la mateixa còpia de seguretat, així que no es copia.",
     skippedSecret: "Els fitxers amb contrasenyes es queden només en aquest ordinador",
     "skipped-secret": "{path}: conté una contrasenya, així que no va a internet.",
@@ -268,7 +267,7 @@ export const messages = defineMessages({
     days: "{count} dies",
 
     restoreTitle: "Recupera un agent",
-    restoreText: "Torna a tenir un agent des d'una còpia, en aquest ordinador o en un de nou.",
+    restoreText: "Recupera un agent d'una còpia de seguretat, en aquest ordinador o en un de nou.",
     restoreButton: "Tria una còpia",
     seeBackups: "Mostra les meves còpies de seguretat",
   },

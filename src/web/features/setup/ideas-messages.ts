@@ -39,10 +39,10 @@ export const ideasMessages = defineMessages({
     appointmentsText: "Para fisioterapia: lleva la agenda y busca huecos libres.",
   },
   ca: {
-    see: "Veure idees d'agents",
+    see: "Mira idees d'agents",
     title: "Idees d'agents",
     class: "Ajudant de classe",
-    classText: "Per a una mestra o un mestre: prepara classes i recorda el que necessita cada alumne.",
+    classText: "Per a docents: prepara classes i recorda el que necessita cada alumne.",
     gym: "Rutines de gimnàs",
     gymText: "Per a qui entrena: planifica la setmana i apunta el progrés.",
     recipes: "Receptes de casa",
@@ -52,9 +52,8 @@ export const ideasMessages = defineMessages({
     invoices: "Factures",
     invoicesText: "Per a un negoci petit: fa les factures i diu qui no ha pagat.",
     exams: "Correcció d'exàmens",
-    examsText:
-      "Per a un professor o una professora: corregeix amb les teves solucions i comenta cada examen.",
+    examsText: "Per a docents: corregeix amb les teves solucions i comenta cada examen.",
     appointments: "Cites",
-    appointmentsText: "Per a un fisioterapeuta: porta l'agenda i busca forats lliures.",
+    appointmentsText: "Per a fisioterapeutes: porta l'agenda i busca hores lliures.",
   },
 });
