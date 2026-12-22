@@ -86,7 +86,14 @@ export const command: Command = {
     if (action === "install") return install(context, config);
     if (action === "remove") return remove(context, config);
     if (action === "status") {
-      context.out(say(context, (await autostart(context).isOn()) === true ? "statusOn" : "statusOff"));
+      context.out(
+        say(
+          context,
+          ((await autostart(context).isOn()) ?? hasSystemdUnit(context.system.userHome))
+            ? "statusOn"
+            : "statusOff",
+        ),
+      );
       return exitCodes.clean;
     }
     context.err(say(context, "usage"));
