@@ -94,12 +94,6 @@ export function currentStep(turn: ChatTurn): string | null {
   return last?.t === "step" && last.state === "running" ? last.summary : null;
 }
 
-// "create-exercise" reads as "Create exercise".
-export function skillLabel(name: string): string {
-  const words = name.replace(/[-_]+/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 export const fileName = (path: string): string => path.split("/").at(-1) ?? path;
 
 // The path inside the agent's folder that a link of an answer points at, or null. An AI also writes

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Chat, ChatBlock, ChatSummary, ChatTurn } from "../../../../../src/shared/chats.ts";
+import { skillLabel } from "../../../../../src/web/app/names.ts";
 import { emptyDraft } from "../../../../../src/web/features/chats/drafts.ts";
 import { nameSays } from "../../../../../src/web/features/chats/search.ts";
 import {
@@ -16,7 +17,6 @@ import {
   partsOf,
   pathInFolder,
   restingPlace,
-  skillLabel,
   turnViews,
   withChat,
   type Ask,

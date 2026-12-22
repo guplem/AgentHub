@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { ChatSkill } from "../../../shared/chats.ts";
-import { skillLabel } from "./view.ts";
+import { skillLabel } from "../../app/names.ts";
 
 // What the person has not sent yet: the text, the files and the skill. Kept in the browser across a
 // reload. The box to write shows it, and any part of the page may add to it.

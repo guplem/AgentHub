@@ -2,13 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import type { Agent, AgentLayout, Skill } from "../../../shared/agents.ts";
 import { maxUploadBytes } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { skillLabel } from "../../app/names.ts";
 import { Button, Icon, Spinner, useToast, type IconName } from "../../app/ui/index.ts";
 import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
 import { drafts, emptyDraft, isEmptyDraft, useDraft, type Draft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { useToastsAbove } from "./toasts-above.ts";
-import { fileName, skillLabel } from "./view.ts";
+import { fileName } from "./view.ts";
 
 // On a phone, Enter makes a new line: the send button is right there.
 const hasKeyboard = (): boolean => matchMedia("(hover: hover) and (pointer: fine)").matches;

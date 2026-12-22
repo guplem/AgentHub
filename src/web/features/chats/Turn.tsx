@@ -3,6 +3,7 @@ import { fileTypeOf, fileUrl } from "../../../shared/agent-files.ts";
 import type { Agent } from "../../../shared/agents.ts";
 import type { ChatMessage, FailureKind } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
+import { skillLabel } from "../../app/names.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { markdownText } from "../../app/markdown-text.ts";
 import { Link, useRouter } from "../../app/router.tsx";
@@ -17,7 +18,7 @@ import { chatPath } from "./paths.ts";
 import { untilText } from "./until.ts";
 import { stepMessages } from "./steps-messages.ts";
 import { stepWords } from "./steps.ts";
-import { currentStep, fileName, pathInFolder, skillLabel, type Part, type TurnView } from "./view.ts";
+import { currentStep, fileName, pathInFolder, type Part, type TurnView } from "./view.ts";
 
 type Key = keyof (typeof messages)["en"];
 
