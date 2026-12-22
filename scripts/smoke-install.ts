@@ -91,7 +91,16 @@ function expectIn(text: string, part: string, step: string): void {
   if (!text.includes(part)) throw new SmokeFailure(`${step}: expected "${part}"`);
 }
 
+// Agent Hub looks for updates by itself after a minute. The real release on GitHub is newer than
+// 0.0.1, so a slow run would replace the program in the middle of the test.
+function turnOffAutomaticUpdates(): void {
+  const state = join(root, "home", "state");
+  mkdirSync(state, { recursive: true });
+  writeFileSync(join(state, "updates.settings.json"), JSON.stringify({ auto: false }));
+}
+
 async function smoke(): Promise<void> {
+  turnOffAutomaticUpdates();
   const first = release("0.0.1", false);
   const install = installScript(first);
   expectIn(install.out, "[ok]", "the install");
