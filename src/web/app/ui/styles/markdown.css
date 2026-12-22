@@ -98,6 +98,27 @@
   line-height: 1.5;
 }
 
+/* The button to copy stands over the corner of the block, and the text keeps clear of it. */
+.ui-md__block {
+  position: relative;
+  margin: 0 0 var(--space-3);
+}
+
+.ui-md__block > .ui-md__pre {
+  margin: 0;
+}
+
+.ui-md__block:has(> .ui-button) > .ui-md__pre {
+  padding-right: calc(var(--control-height-sm) + var(--space-3));
+}
+
+.ui-md__block > .ui-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--surface-sunken);
+}
+
 .ui-md__pre code {
   white-space: pre;
 }

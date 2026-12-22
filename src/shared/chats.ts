@@ -5,7 +5,7 @@ import { actionKinds } from "./engine-events.ts";
 // A chat of an agent, as the server keeps it and the page shows it. `chat-changes.ts` holds the
 // changes that both apply, so they always agree.
 
-// The skill that the person started with one tap.
+// The skill that the person picked for a message.
 export const ChatSkill = z.object({ name: z.string().min(1).max(200), path: z.string().min(1).max(500) });
 export type ChatSkill = z.infer<typeof ChatSkill>;
 
@@ -140,6 +140,10 @@ export type ChatSummary = z.infer<typeof ChatSummary>;
 export const ChatList = z.object({ chats: z.array(ChatSummary), seq: z.number().int().nonnegative() });
 export type ChatList = z.infer<typeof ChatList>;
 
+// The answer of a search in the chats of an agent.
+export const FoundChats = z.object({ ids: z.array(z.string()) });
+export type FoundChats = z.infer<typeof FoundChats>;
+
 export const ChatSnapshot = z.object({ chat: Chat, seq: z.number().int().nonnegative() });
 export type ChatSnapshot = z.infer<typeof ChatSnapshot>;
 
@@ -188,7 +192,7 @@ export const maxUploadBytes = 50 * 1024 * 1024;
 
 // The reason in an error answer of the chats API. The page shows a text for each one.
 // "already-answered": another device answered first. "not-now": the chat moved on, such as a retry
-// of a turn that is no longer the last one.
+// of a turn that is no longer the last one, or a message that already left the queue.
 export const chatErrors = [
   "chat-not-found",
   "already-answered",

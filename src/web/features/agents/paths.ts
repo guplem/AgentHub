@@ -2,6 +2,10 @@
 export const agentPath = (id: string, tab?: string): string =>
   `/agents/${encodeURIComponent(id)}${tab === undefined ? "" : `/${tab}`}`;
 
+// The settings of an agent, at its AI.
+export const aiAnchor = "ai";
+export const agentAiPath = (id: string): string => `${agentPath(id, "settings")}#${aiAnchor}`;
+
 export type AgentsRoute =
   | { readonly kind: "list" }
   | { readonly kind: "create" }

@@ -31,6 +31,8 @@ export function onApiRefusal(listener: (error: ApiRequestError) => void): () => 
 async function request<T>(method: string, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
+    // A small change of a setting still arrives when the person closes the page right after it.
+    keepalive: method === "PATCH",
     headers: body === undefined ? {} : { "content-type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
