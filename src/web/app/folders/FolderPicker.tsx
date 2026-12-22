@@ -7,6 +7,7 @@ import { waySteps } from "./friendly-path.ts";
 import { messages } from "./messages.ts";
 import {
   errorKey,
+  folderAbove,
   isFolderMissing,
   listingPath,
   selectedPlace,
@@ -75,7 +76,19 @@ export function FolderPicker({ value, onChange, existing = false }: FolderPicker
     };
   }, [target, version]);
 
+  // The button that the person pressed goes away with the folder that it opened, so the focus goes on
+  // from where they are now.
+  const root = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    root.current?.querySelector<HTMLElement>('[aria-current], [aria-pressed="true"]')?.focus();
+  }, [listing]);
+
   const open = (path: string): void => {
+    moved.current = true;
     setCreating(false);
     setCreateError(null);
     setTarget(path);
@@ -139,8 +152,9 @@ export function FolderPicker({ value, onChange, existing = false }: FolderPicker
     desktop: t("desktop"),
     downloads: t("downloads"),
   });
+  const above = folderAbove(listing, way.length);
   return (
-    <div className="folder-picker">
+    <div ref={root} className="folder-picker">
       <ul className="folder-picker__places" aria-label={t("places")}>
         {listing.places.map((item) => (
           <li key={item.path}>
@@ -166,7 +180,9 @@ export function FolderPicker({ value, onChange, existing = false }: FolderPicker
               <li key={index}>
                 {index > 0 && <Icon name="chevron-right" size={16} />}
                 {index === way.length - 1 ? (
-                  <span aria-current="location">{step.name}</span>
+                  <span aria-current="location" tabIndex={-1}>
+                    {step.name}
+                  </span>
                 ) : step.path === null ? (
                   <span>{step.name}</span>
                 ) : (
@@ -183,6 +199,19 @@ export function FolderPicker({ value, onChange, existing = false }: FolderPicker
             ))}
           </ol>
         </nav>
+      )}
+      {above !== null && (
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="arrow-up"
+          className="folder-picker__quiet"
+          onClick={() => {
+            open(above);
+          }}
+        >
+          {t("above")}
+        </Button>
       )}
       {failure !== null && (
         <p role="alert" className="folder-picker__error">
@@ -242,7 +271,7 @@ export function FolderPicker({ value, onChange, existing = false }: FolderPicker
           variant="ghost"
           size="sm"
           icon="folder-plus"
-          className="folder-picker__new"
+          className="folder-picker__quiet"
           onClick={() => {
             setCreating(true);
           }}

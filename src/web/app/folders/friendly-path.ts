@@ -34,7 +34,10 @@ export function waySteps(path: string, places: readonly FolderPlace[], names: Pl
   if (nearest === undefined) {
     if (path.startsWith("\\\\"))
       return from("\\\\", partsOf(path)).map((step, index) => (index === 0 ? { ...step, path: null } : step));
-    return from(windows ? "" : "/", partsOf(path));
+    // "Z:" alone is no whole path of Windows: its top is "Z:\\".
+    return from(windows ? "" : "/", partsOf(path)).map((step) =>
+      /^[a-z]:$/i.test(step.path ?? "") ? { ...step, path: `${step.path ?? ""}\\` } : step,
+    );
   }
   const { place, root } = nearest;
   const start = place.path.replace(/[\\/]+$/, "") + separator;

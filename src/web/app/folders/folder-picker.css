@@ -99,7 +99,7 @@
   box-shadow: var(--focus-ring);
 }
 
-.folder-picker__new {
+.folder-picker__quiet {
   align-self: flex-start;
 }
 

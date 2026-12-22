@@ -49,6 +49,11 @@ test("each part of the way opens its folder", () => {
     { name: "srv", path: "/srv" },
     { name: "shared", path: "/srv/shared" },
   ]);
+  // A disk that was too slow to be among the places.
+  expect(waySteps("Z:\\Copies", windows, names)).toEqual([
+    { name: "Z:", path: "Z:\\" },
+    { name: "Copies", path: "Z:\\Copies" },
+  ]);
   // The name of another computer is no folder that can be listed.
   expect(waySteps("\\\\server\\school\\agents", windows, names)).toEqual([
     { name: "server", path: null },

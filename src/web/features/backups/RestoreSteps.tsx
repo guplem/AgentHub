@@ -141,6 +141,7 @@ export function WhereStep({
         </Card>
       )}
       <FolderPickerDialog
+        existing
         open={picking}
         start={null}
         title={t("pickTitle")}

@@ -9,6 +9,8 @@ export interface FolderPickerDialogProps {
   // The folder to show first. Null shows the home folder.
   readonly start: string | null;
   readonly title?: string;
+  // The person looks for a folder that is there already.
+  readonly existing?: boolean;
   readonly onClose: () => void;
   readonly onPick: (path: string) => void;
 }
@@ -17,6 +19,7 @@ export function FolderPickerDialog({
   open,
   start,
   title,
+  existing = false,
   onClose,
   onPick,
 }: FolderPickerDialogProps): ReactNode {
@@ -52,7 +55,7 @@ export function FolderPickerDialog({
         </>
       }
     >
-      {open && <FolderPicker value={start} onChange={setCurrent} />}
+      {open && <FolderPicker existing={existing} value={start} onChange={setCurrent} />}
     </Dialog>
   );
 }
