@@ -5,7 +5,7 @@ import { actionKinds } from "./engine-events.ts";
 // A chat of an agent, as the server keeps it and the page shows it. `chat-changes.ts` holds the
 // changes that both apply, so they always agree.
 
-// The skill that the person started with one tap.
+// The skill that the person picked for a message.
 export const ChatSkill = z.object({ name: z.string().min(1).max(200), path: z.string().min(1).max(500) });
 export type ChatSkill = z.infer<typeof ChatSkill>;
 

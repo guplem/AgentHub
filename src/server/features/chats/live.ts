@@ -11,6 +11,8 @@ export interface LiveChat {
   saveTimer: ReturnType<typeof setTimeout> | null;
   // The messages that the person took back. A late copy of one does not bring it back.
   readonly takenBack: Set<string>;
+  // The messages that waited when the person stopped the turn. They do not start by themselves.
+  held: ReadonlySet<string>;
 }
 
 export const liveChat = (chat: Chat, file: LiveChat["file"]): LiveChat => ({
@@ -20,4 +22,5 @@ export const liveChat = (chat: Chat, file: LiveChat["file"]): LiveChat => ({
   removed: false,
   saveTimer: null,
   takenBack: new Set(),
+  held: new Set(),
 });

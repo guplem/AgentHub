@@ -164,6 +164,16 @@ test("stop ends the turn, keeps its text, and is no news; what waited stays", as
   expect(h.engine.turns).toHaveLength(3);
 });
 
+test("a message sent right after a stop runs, also while the turn still ends", async () => {
+  await h.send(chatA, "message-1", "One", true);
+  await turn(0);
+  await h.send(chatA, "message-2", "Two");
+  const stopped = h.chats.stop(chatA);
+  const sent = h.send(chatA, "message-3", "Do this instead");
+  await Promise.all([stopped, sent]);
+  expect((await turn(1)).request.prompt).toContain("Two\n\nDo this instead");
+});
+
 test("a message that waits can be taken back, and one that runs cannot", async () => {
   await h.send(chatA, "message-1", "One", true);
   const first = await turn(0);
@@ -189,6 +199,13 @@ test("a chat is found by its name and by what was said in it", async () => {
   expect(await found("EXCURSION")).toEqual([chatA]);
   expect(await found("ruins roman")).toEqual([chatA]);
   expect(await found("parents")).toEqual([chatB]);
+  await h.send(chatB, "message-3", "Ask me");
+  void (await turn(2)).request.askQuestions([question]);
+  await h.chats.answer(chatB, await openAsk(chatB), {
+    answer: "answers",
+    answers: [{ selected: [], other: "On a bicycle" }],
+  });
+  expect(await found("bicycle")).toEqual([chatB]);
   expect(await found("nothing like it")).toEqual([]);
   expect(await found("  ")).toEqual([]);
   expect(await h.chats.search("another", "parents")).toEqual([]);

@@ -11,7 +11,6 @@ import type {
   ChatSnapshot,
   ChatSummary,
   SendMessageBody,
-  TurnFailure,
 } from "../../../shared/chats.ts";
 import { chatAtStart, holdChats, type ChatsTarget, type HeldChats } from "./archive.ts";
 import type { ChatDeps, NewsKind } from "./deps.ts";
@@ -21,7 +20,7 @@ import { liveChat, type LiveChat } from "./live.ts";
 import { newChat, newTurn, readPatiently } from "./recover.ts";
 import { searchChats } from "./search.ts";
 import { titleOf, wantsTitle } from "./title.ts";
-import { RunningTurn, type TurnResult } from "./turn.ts";
+import { failed, RunningTurn, type TurnResult } from "./turn.ts";
 
 export class ChatManager {
   private readonly live = new Map<string, Promise<LiveChat | null>>();
@@ -70,7 +69,9 @@ export class ChatManager {
   }
 
   async stop(id: string): Promise<void> {
-    (await this.mustOpen(id)).turn?.stop("person");
+    const live = await this.mustOpen(id);
+    live.held = new Set(live.chat.queue.map((message) => message.id));
+    live.turn?.stop("person");
   }
 
   // Takes a message that waits out of the chat, before the agent hears it.
@@ -83,7 +84,7 @@ export class ChatManager {
     await this.save(live);
   }
 
-  // Starts a turn with the messages that wait, such as after a stop.
+  // Starts a turn with the messages that wait.
   async sendWaiting(id: string): Promise<void> {
     const live = await this.mustOpen(id);
     if (live.turn !== null || live.chat.queue.length === 0) return;
@@ -96,9 +97,9 @@ export class ChatManager {
     await this.ready;
     const ids = [...this.summaries.values()].flatMap((each) => (each.agentId === agentId ? [each.id] : []));
     // A chat that is not open is only read, so a search does not keep them all in memory.
-    return searchChats(ids, text, async (id) => {
-      return (await this.live.get(id))?.chat ?? (await this.deps.files.open(id).read());
-    });
+    const read = async (id: string): Promise<Chat | null> =>
+      (await this.live.get(id))?.chat ?? this.deps.files.open(id).read();
+    return searchChats(ids, text, read);
   }
 
   // Tries the last turn again, with the messages that wait.
@@ -342,11 +343,6 @@ export class ChatManager {
     running: RunningTurn,
     messages: readonly ChatMessage[],
   ): Promise<TurnResult> {
-    const failed = (kind: TurnFailure["kind"]): TurnResult => ({
-      state: "failed",
-      failure: { kind, detail: "" },
-      files: [],
-    });
     const stopped = (): TurnResult => ({ ...running.resultOf(null), files: [] });
     const agent = this.agentsById.get(live.chat.agentId);
     if (agent === undefined) return failed("folder-missing");
@@ -378,7 +374,9 @@ export class ChatManager {
     if (result.state !== "stopped") this.news(live, result.state === "done" ? "finished" : "failed");
     // After a failure or a stop nothing starts by itself: the messages that wait stay for the person.
     // Nor for an agent that the person took off the list.
-    const goesOn = result.state === "done" && this.agentsById.has(live.chat.agentId);
+    // A message that came after the stop is a new wish, and takes the others along.
+    const wished = result.state === "stopped" && live.chat.queue.some(({ id }) => !live.held.has(id));
+    const goesOn = (result.state === "done" || wished) && this.agentsById.has(live.chat.agentId);
     if (goesOn && live.chat.queue.length > 0) this.start(live, live.chat.queue, null);
   }
 

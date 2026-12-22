@@ -1,5 +1,5 @@
 // Finds the chats that hold some words, in their name or in what was said.
-import type { Chat } from "../../../shared/chats.ts";
+import type { Chat, ChatBlock } from "../../../shared/chats.ts";
 
 // Without capitals and accents, so "excursion" finds "Excursión".
 const plain = (text: string): string => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -9,6 +9,19 @@ const wordsOf = (text: string): string[] =>
     .split(/\s+/)
     .filter((word) => word !== "");
 
+function wordsIn(block: ChatBlock): string[] {
+  if (block.t === "text") return [block.text];
+  if (block.t !== "questions") return [];
+  return [
+    ...block.questions.map((question) => question.question),
+    // What the person picked, and what they wrote.
+    ...(block.answers ?? []).flatMap((answer, index) => [
+      ...answer.selected.map((option) => block.questions[index]?.options[option]?.label ?? ""),
+      answer.other ?? "",
+    ]),
+  ];
+}
+
 function saysAll(chat: Chat, words: readonly string[]): boolean {
   const said = plain(
     [
@@ -16,7 +29,7 @@ function saysAll(chat: Chat, words: readonly string[]): boolean {
       ...chat.queue.map((message) => message.text),
       ...chat.turns.flatMap((turn) => [
         ...turn.messages.map((message) => message.text),
-        ...turn.blocks.map((block) => (block.t === "text" ? block.text : "")),
+        ...turn.blocks.flatMap(wordsIn),
       ]),
     ].join("\n"),
   );
