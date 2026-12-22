@@ -2,7 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
-    healthText: "The newest changes of your agents have no second copy.",
+    healthText: "The newest changes of your agents are not in a backup yet.",
     healthFix: "See what to do",
     title: "Backups",
     back: "Settings",
@@ -87,7 +87,7 @@ export const messages = defineMessages({
     days: "{count} days",
 
     restoreTitle: "Restore an agent",
-    restoreText: "Bring an agent back from a backup, on this computer or on a new one.",
+    restoreText: "Get an agent from a backup, on this computer or on a new one.",
     restoreButton: "Choose a backup",
     seeBackups: "See my backups",
   },

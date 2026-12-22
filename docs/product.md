@@ -62,7 +62,7 @@ Anthropic's terms, read on 2026-12-21, are not clear-cut here. The Claude Code p
 - **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent.
 - **Agent settings:** name, colour, engine, trust, backup.
 - **Settings:** everything from setup, changeable. A red mark shows when something is broken, with a guided fix.
-- **Open on another device:** the address in large type, copy and share buttons, and a QR code.
+- **Other devices:** the address in large type, copy and share buttons, and a QR code.
 - **Help:** short pages.
 - Notifications when a chat finishes. Unread marks. No notifications page.
 

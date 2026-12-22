@@ -3,7 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // Language names stay in their own language in every catalogue, so each person finds their own.
 export const messages = defineMessages({
   en: {
-    openOnDevice: "Open on another device",
+    openOnDevice: "Connect another device",
     devices: "Other devices and notifications",
     devicesText: "Phones and computers that can open Agent Hub from other places.",
     nav: "Settings",

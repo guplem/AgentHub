@@ -33,7 +33,7 @@ export const restoreMessages = defineMessages({
     overYes: "Restore it",
     cancel: "Cancel",
     restore: "Restore",
-    running: "Bringing back {name}",
+    running: "Restoring {name}",
     runningText: "This can take some minutes. You can leave this page.",
     progress: "{done} of {total} files",
     doneTitle: "{name} is back",

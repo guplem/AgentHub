@@ -24,9 +24,9 @@ test("a person goes from the install to the first chat", async ({ page }) => {
 
   await pickEngine(page, "claude-code");
   await press(page, "Install");
-  await press(page, "Log in");
+  await press(page, "Sign in");
   await page.getByRole("button", { name: "I pay for Claude: Pro or Max" }).click();
-  await page.getByLabel("Code from the login page").fill("abc123");
+  await page.getByLabel("Code from the sign-in page").fill("abc123");
   await press(page, "Send");
   await press(page, "Check");
   await press(page, "Use for my agents");
@@ -109,7 +109,7 @@ test("a failed install says what to do, and the retry goes on", async ({ page })
   await page.getByText("What the program said").click();
   await expect(page.getByText("Could not resolve host")).toBeVisible();
   await press(page, "Try again");
-  await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await press(page, "Choose another AI");
   await expect(page.locator(".engine-card")).toHaveCount(4);
 });

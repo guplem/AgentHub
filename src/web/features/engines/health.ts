@@ -1,4 +1,4 @@
-// What is broken about the AI programs. Pure, so tests reach it.
+// What is broken about the AIs. Pure, so tests reach it.
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import type { HealthProblem } from "../../app/feature.ts";

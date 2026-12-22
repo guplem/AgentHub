@@ -19,10 +19,10 @@ export const messages = defineMessages({
     agent2:
       "An agent remembers. It lives in a folder on your computer. There it keeps who it is, what it knows about you, and what it has made for you.",
     agent3:
-      "The AI program is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
+      "The AI is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
     agentPicture: "The brain and the folder together make an agent",
     brain: "The brain",
-    brainText: "the AI program",
+    brainText: "the AI",
     home: "The folder",
     homeText: "its home and its memory",
     result: "Your agent",
@@ -57,7 +57,7 @@ export const messages = defineMessages({
     phoneLink: "Open “Other devices”",
 
     backups1:
-      "A backup is a second copy of your agents in another place. If the computer breaks, or you delete something, you bring them back.",
+      "A backup is a second copy of your agents in another place. If the computer breaks, or you delete something, you restore them.",
     backupsPicture: "Each change goes from the computer to your backup places",
     backupsDisk: "Another disk",
     backupsCloud: "The internet",
@@ -65,7 +65,7 @@ export const messages = defineMessages({
       "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks.",
     backups3: "Good places: another disk, or your folder of Google Drive, OneDrive or Dropbox.",
     backupsLink: "See my backups",
-    restoreLink: "Bring back an agent",
+    restoreLink: "Restore an agent",
 
     red1: "Do not worry. Your agents and their files are still there. Red means that something needs you.",
     redStep1: "Open Settings. The problem is at the top.",
@@ -82,7 +82,7 @@ export const messages = defineMessages({
     redUpdateText: "Install it again, the same way as the first time. Your agents and your settings stay.",
     installLink: "How to install (opens a new tab)",
 
-    ai1: "The AI program is the brain of your agents. Agent Hub is free. The AI program belongs to another company, with its own account and its own price.",
+    ai1: "The AI is the brain of your agents. Agent Hub is free. The AI belongs to another company, with its own account and its own price.",
     ai2: "You can change it whenever you want. Your agents stay the same.",
     ai3: "If it says that you reached your limit, wait until later. In an account that you pay by use, you can also add credit.",
     aiLink: "Choose or change the AI",
@@ -90,7 +90,7 @@ export const messages = defineMessages({
     privacy1:
       "Your agents, their files and your chats are on your computer. Agent Hub has no place of its own on the internet, and nobody at Agent Hub sees them.",
     privacy2:
-      "To answer you, the AI has to read. What you write, and the files that the agent reads, go to the company of your AI program: Anthropic for Claude, OpenAI for ChatGPT, Google for Antigravity. With Pi, they go to the service that you chose.",
+      "To answer you, the AI has to read. What you write, and the files that the agent reads, go to the company of your AI: Anthropic for Claude, OpenAI for ChatGPT, Google for Antigravity. With Pi, they go to the service that you chose.",
     privacy3:
       "So do not give an agent things that you may not share, such as data about pupils or patients. Ask at work first. Initials instead of names help a little, but people may still guess who it is.",
     privacy4: "Your copies go only to the places that you choose.",

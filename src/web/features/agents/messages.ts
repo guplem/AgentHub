@@ -6,7 +6,7 @@ export const messages = defineMessages({
     backupSection: "Backups",
     trustSection: "What it may do",
     lookSection: "Name and look",
-    openElsewhere: "Open on another device",
+    openElsewhere: "Use it on other devices",
     nav: "Agents",
     title: "My agents",
     emptyTitle: "You have no agents yet",

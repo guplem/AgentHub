@@ -1,13 +1,13 @@
 import { defineMessages } from "../../app/i18n/index.ts";
 
-// The texts of "Open on another device" and of its guided setup.
+// The texts of "Other devices" and of its guided setup.
 export const connectMessages = defineMessages({
   en: {
     operatorWhy:
       "Tailscale does not let Agent Hub use it yet. It needs your permission once, on this computer. If somebody helps you with the computer, show them this page.",
     operatorLabel: "For Linux: the exact step",
     nav: "Other devices",
-    title: "Open on another device",
+    title: "Other devices",
     loadFailed: "Agent Hub could not read the state of Tailscale. Try again.",
     addressTitle: "On your phone or another computer",
     addressText: "Open this address, or scan the code with the phone's camera.",
@@ -18,7 +18,7 @@ export const connectMessages = defineMessages({
     copyFailed: "The address could not be copied. Select it and copy it by hand.",
     share: "Share",
     qrLabel: "QR code of the address",
-    devices: "Your devices",
+    devices: "Connected devices",
     setupIntro:
       "Agent Hub uses Tailscale, a free app that links your phone and your computer privately. Only your own devices can open Agent Hub.",
     onComputer: "On this computer",

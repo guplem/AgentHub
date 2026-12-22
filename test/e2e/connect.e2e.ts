@@ -14,7 +14,7 @@ test("the guided setup moves on by itself and ends with the address and a QR cod
 }) => {
   await page.goto("/");
   await page.getByRole("navigation").getByRole("link", { name: "Other devices" }).click();
-  await expect(page.getByRole("heading", { name: "Open on another device" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Other devices" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
   await expect(page.getByText("Step 1 of 5")).toBeVisible();
 
@@ -53,6 +53,6 @@ test("a refused step leads with plain words, and the command waits behind one li
 
 test("settings lead to the screen", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("link", { name: "Open on another device" }).click();
-  await expect(page.getByRole("heading", { name: "Open on another device" })).toBeVisible();
+  await page.getByRole("link", { name: "Connect another device" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Other devices" })).toBeVisible();
 });

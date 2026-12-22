@@ -15,7 +15,7 @@ export { NotificationsSwitch } from "./NotificationsSwitch.tsx";
 export { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
 export { useRemoteStatus } from "./use-remote-status.ts";
 
-// Use from the phone and other devices: "Open on another device" with its guided setup, the
+// Use from the phone and other devices: "Other devices" with its guided setup, the
 // pairing screen of a new device, the prompt that allows it, and the paired devices.
 export const feature: WebFeature = {
   id: "remote",

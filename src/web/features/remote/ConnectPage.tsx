@@ -13,7 +13,7 @@ import { PhoneSteps, RemoteSetup } from "./RemoteSetup.tsx";
 import { isLocalPage } from "./setup-steps.ts";
 import { useRemoteStatus } from "./use-remote-status.ts";
 
-// "Open on another device": the guided setup until remote access works, then the address with
+// "Other devices": the guided setup until remote access works, then the address with
 // copy, share and a QR code, and the steps for the phone. On the computer, also its own address.
 // Once the phone opens Agent Hub: put it on the home screen, and turn on notifications.
 function OnThePhone(): ReactNode {

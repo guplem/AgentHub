@@ -36,7 +36,7 @@ export const messages = defineMessages({
     promptDeny: "Do not allow",
     promptAllowed: "The device is connected.",
     promptFailed: "The device could not be allowed. Try again.",
-    devicesTitle: "Your devices",
+    devicesTitle: "Connected devices",
     devicesIntro: "Phones and computers that can open Agent Hub from other places.",
     devicesEmpty: "No other device is connected yet.",
     devicesThis: "This device",

@@ -67,7 +67,7 @@ export const messages = defineMessages({
     notFinished: "It could not finish.",
     failEngine: "It could not finish",
     failEngineText: "Something went wrong with the AI. Trying again often helps.",
-    failLogin: "The AI asks you to log in again",
+    failLogin: "The AI asks you to sign in again",
     failLoginText: "It takes a minute. Then come back to this chat and try again.",
     failLimit: "You have used all that this AI gives you for now",
     failLimitText:
@@ -93,7 +93,7 @@ export const messages = defineMessages({
     failNoAnswer: "The AI stopped answering",
     failNoAnswerText: "It said nothing for a long time, so we stopped it.",
     details: "What happened",
-    signInAgain: "Log in again",
+    signInAgain: "Sign in again",
     chooseAi: "Set up the AI",
     askRead: "{name} wants to read something outside its folder",
     askWrite: "{name} wants to save or change something outside its folder",

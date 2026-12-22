@@ -9,7 +9,7 @@ export const helpTitles = defineMessages({
     phone: "How do I use it from my phone?",
     backups: "What do backups do?",
     red: "Something is red. What do I do?",
-    ai: "What is the AI program, and what does it cost?",
+    ai: "What is the AI, and what does it cost?",
     privacy: "Who can see my things?",
   },
   es: {
