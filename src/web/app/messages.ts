@@ -7,9 +7,9 @@ export const messages = defineMessages({
       "Check that it is on and connected to the internet. On a phone, check that the Tailscale app says Connected. This page connects again by itself.",
     unreachableHereTitle: "Agent Hub does not answer",
     openFromStartMenu:
-      "It usually comes back by itself in a moment. If it does not, open Agent Hub from the Start menu of Windows. If that does not help, restart the computer.",
+      "It usually comes back by itself in a moment. If it does not, open Agent Hub from the Windows Start menu. If that does not help, restart the computer.",
     openFromApps:
-      "It usually comes back by itself in a moment. If it does not, open Agent Hub from the apps of this computer. If that does not help, restart the computer.",
+      "It usually comes back by itself in a moment. If it does not, open Agent Hub from the apps on this computer. If that does not help, restart the computer.",
     reconnectingHere: "Waiting for Agent Hub…",
     appName: "Agent Hub",
     navigation: "Main menu",

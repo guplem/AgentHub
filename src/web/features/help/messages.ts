@@ -77,7 +77,7 @@ export const messages = defineMessages({
     redLink: "Open Settings",
     redPageTitle: "The page does not open on the computer",
     redPageText:
-      "On Windows, look for the Agent Hub icon near the clock. It may be behind the small arrow. Click it with the right button. Choose “Use another address” if you see it, or else “Restart”. If there is no icon, turn the computer off and on again.",
+      "Open Agent Hub from the Start menu of the computer, or from its apps on Linux. If it cannot start, it says why and what to do. If the page still does not open, turn the computer off and on again.",
     redPhoneTitle: "The phone does not connect",
     redPhoneText:
       "Check that the computer is on and not asleep. Then check that the Tailscale app says Connected on both.",
@@ -174,7 +174,7 @@ export const messages = defineMessages({
     redLink: "Abrir Ajustes",
     redPageTitle: "La página no se abre en el ordenador",
     redPageText:
-      "En Windows, busca el icono de Agent Hub cerca del reloj. Puede estar detrás de la flecha pequeña. Haz clic en él con el botón derecho. Elige «Usar otra dirección» si aparece. Si no, elige «Reiniciar». Si no hay ningún icono, apaga el ordenador y vuelve a encenderlo.",
+      "Abre Agent Hub desde el menú Inicio del ordenador, o desde sus aplicaciones en Linux. Si no puede arrancar, te dirá por qué y qué hacer. Si la página sigue sin abrirse, apaga el ordenador y vuelve a encenderlo.",
     redPhoneTitle: "El móvil no se conecta",
     redPhoneText:
       "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale indica «Connected» en los dos.",
@@ -271,7 +271,7 @@ export const messages = defineMessages({
     redLink: "Obre Configuració",
     redPageTitle: "La pàgina no s'obre a l'ordinador",
     redPageText:
-      "A Windows, busca la icona d'Agent Hub a prop del rellotge. Pot ser darrere de la fletxa petita. Fes-hi clic amb el botó dret. Tria «Fes servir una altra adreça» si hi surt. Si no, tria «Reinicia». Si no hi ha cap icona, apaga l'ordinador i torna'l a engegar.",
+      "Obre Agent Hub des del menú Inici de l'ordinador, o des de les seves aplicacions a Linux. Si no es pot engegar, et dirà per què i què has de fer. Si la pàgina encara no s'obre, apaga l'ordinador i torna'l a engegar.",
     redPhoneTitle: "El mòbil no es connecta",
     redPhoneText:
       "Comprova que l'ordinador està engegat i no està en repòs. Després, comprova que l'app de Tailscale diu Connected a tots dos.",
