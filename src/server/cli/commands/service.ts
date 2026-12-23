@@ -84,7 +84,7 @@ async function remove(context: CliContext, config: AppConfig): Promise<number> {
       .catch(() => 0);
   // After the stop: a server that starts makes the entry.
   endLaunches(context.env);
-  await stopSharing(config.home, context.env, system);
+  await stopSharing(config.home, context.env, system.platform);
   const entryGone = await menuEntry(context).remove();
   if (!removed || !entryGone || stopped === "failed") {
     context.err(say(context, "notRemoved"));
