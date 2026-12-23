@@ -7,6 +7,7 @@
  * The newest line waits in a file, not in the child's input: Windows PowerShell, a .NET
  * Framework program, never reads a line from the input pipe that Bun gives it.
  */
+import { inTime } from "./in-time.ts";
 import { renameSync, rmSync, writeFileSync } from "node:fs";
 import { killProcessTree } from "./process-tree.ts";
 
@@ -75,7 +76,7 @@ export const systemLineProcessStarter: LineProcessStarter = (command, options) =
   // The exit can come before the last error output: a reader of stderrTail waits for both. A child
   // of the child can keep the error output open, so that wait has a bound.
   const exited = child.exited.then(async (code) => {
-    await Promise.race([stderrRead, Bun.sleep(stderrWaitMs)]);
+    await inTime(stderrRead, undefined, stderrWaitMs);
     return code;
   });
   let closed = false;
@@ -95,14 +96,11 @@ export const systemLineProcessStarter: LineProcessStarter = (command, options) =
     close: async (timeoutMs) => {
       closed = true;
       removeLineFile(options.lineFile);
-      const ended = await Promise.race([
-        child.exited.then(() => true),
-        Bun.sleep(timeoutMs).then(() => false),
-      ]);
+      const ended = (await inTime(child.exited, null, timeoutMs)) !== null;
       if (ended) return;
       await killProcessTree(child.pid);
       // A hard stop can fail too, so even this wait has a bound.
-      await Promise.race([child.exited, Bun.sleep(timeoutMs)]);
+      await inTime(child.exited, null, timeoutMs);
     },
     stderrTail: () => stderr,
   };

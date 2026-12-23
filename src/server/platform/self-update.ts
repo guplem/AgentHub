@@ -3,6 +3,7 @@
 // Agent Hub carries, the version that the signed file names, the checksum of the download, and a
 // run of the new file. Only then does it take the old file's place, and the old file stays aside
 // to roll back. A running file cannot be overwritten on Windows, but it can be renamed.
+import { inTime } from "./in-time.ts";
 import { chmodSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
@@ -87,7 +88,7 @@ export const systemVersionProbe: VersionProbe = async (path) => {
     if (ended === null) {
       child.kill();
       // The file must be free again before it is removed.
-      await Promise.race([child.exited, Bun.sleep(5_000)]);
+      await inTime(child.exited, null, 5_000);
       return null;
     }
     if (ended !== 0) return null;

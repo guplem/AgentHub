@@ -1,5 +1,6 @@
 // The `pi --mode rpc` child: JSON records, one per line, on its input and output. Tests replace the
 // starter with a fake that replays records. Adapted from Eva (guplem/eva, MIT).
+import { inTime } from "../../platform/in-time.ts";
 import { killProcessTree } from "../../platform/process-tree.ts";
 
 export type PiRecord = Readonly<Record<string, unknown>>;
@@ -51,10 +52,7 @@ export const startPi: PiStarter = (command, options) => {
       void Promise.resolve()
         .then(() => child.stdin.end())
         .catch(() => undefined);
-      const exited = await Promise.race([
-        child.exited.then(() => true),
-        Bun.sleep(timeoutMs).then(() => false),
-      ]);
+      const exited = (await inTime(child.exited, null, timeoutMs)) !== null;
       if (!exited) await killProcessTree(child.pid);
     },
     stderrTail: () => stderr,

@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { storePort } from "../../../../src/server/platform/port.ts";
 import { readStartProblem } from "../../../../src/server/platform/start-problem.ts";
 import { cli, runningUrl, startCli } from "./harness.ts";
@@ -28,6 +37,43 @@ test("a quit request stops the server with the clean code, and frees the lock", 
   expect(await run.code).toBe(0);
   expect(existsSync(join(home, "state", "instance.lock"))).toBe(false);
 });
+
+// A question to the computer, such as to Tailscale or Windows PowerShell, can take long. Agent Hub was then
+// away for as long after each stop, and the supervisor killed it.
+test.skipIf(process.platform === "win32")(
+  "a program that hangs does not keep a stopped server alive",
+  async () => {
+    const bin = join(home, "bin");
+    mkdirSync(bin);
+    writeFileSync(join(bin, "tailscale"), "#!/bin/sh\nexec sleep 30\n");
+    chmodSync(join(bin, "tailscale"), 0o755);
+    const main = resolve(import.meta.dir, "../../../../src/server/main.ts");
+    const server = Bun.spawn([process.execPath, main, "run"], {
+      env: {
+        HOME: home,
+        AGENTHUB_HOME: join(home, "data"),
+        AGENTHUB_PORT: "0",
+        PATH: `${bin}:/usr/bin:/bin`,
+      },
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "inherit",
+    });
+    const reader = server.stdout.getReader();
+    let out = "";
+    while (!/127\.0\.0\.1:\d+/.test(out)) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      out += new TextDecoder().decode(value);
+    }
+    const url = /http:\/\/127\.0\.0\.1:\d+/.exec(out)?.[0] ?? "";
+    await fetch(`${url}/api/desktop/quit`, { method: "POST" });
+    const ended = await Promise.race([server.exited, Bun.sleep(4_000).then(() => "still there")]);
+    server.kill("SIGKILL");
+    expect(ended).toBe(0);
+  },
+  20_000,
+);
 
 test("a restart request stops the server with the restart code 4", async () => {
   const run = startCli(["run"], env());

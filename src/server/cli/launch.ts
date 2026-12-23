@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 import { readConfig } from "../config.ts";
 import { openInBrowser } from "../platform/browser.ts";
 import { exitCodes } from "../platform/exit-codes.ts";
+import { runningInstancePid } from "../platform/instance-lock.ts";
 import { localUrl } from "../platform/local-server.ts";
 import { isPortFree, nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
@@ -12,6 +13,7 @@ import { busyCodes } from "../state/files.ts";
 import { agenthubHome, agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
 import { serveLaunchPage, type LaunchAction, type LaunchState } from "./launch-page.ts";
+import { lookAtPort } from "./launch-look.ts";
 import { restartAgentHub, runsHere, startAgentHub, type StartResult } from "./lifecycle.ts";
 
 // A start that is slower than this shows the page, so that the person sees that something happens.
@@ -218,6 +220,10 @@ export async function launch(
     const opened = await open(now.state.url);
     endClaim(claim);
     return opened ? exitCodes.clean : exitCodes.crash;
+  }
+  if (now.state.kind === "starting") {
+    const { port, home } = readConfig(context.env);
+    void lookAtPort(port, runningInstancePid(agenthubPaths(home).lockFile, context.system)).then(log);
   }
   const page = serveLaunchPage({
     state: () => now.state,
