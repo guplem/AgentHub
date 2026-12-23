@@ -37,6 +37,7 @@ const neverCame = (job: MacJob): boolean =>
 export async function watchMacs(github: MacJobs, limits: WatchLimits): Promise<MacVerdict> {
   const began = github.now();
   let jobs: readonly MacJob[] | null = null;
+  let inTime: ReadonlySet<string> | null = null;
   for (;;) {
     // GitHub fails to answer now and then: the next look tells.
     jobs = await github.find().catch(() => jobs);
@@ -49,11 +50,16 @@ export async function watchMacs(github: MacJobs, limits: WatchLimits): Promise<M
     if (all.length > 0 && over.length === all.length) return { passed: true, missing };
 
     const waited = github.now() - began;
-    const working = all.find((job) => job.started && job.status !== "completed");
-    if (waited >= (working === undefined ? limits.startMs : limits.wholeMs)) {
-      await github.cancel().catch(() => undefined);
-      if (working !== undefined) return { passed: false, problem: `${working.name} took too long.` };
-      return { passed: true, missing: all.length === 0 ? ["every Mac"] : missing };
+    if (waited >= limits.startMs) {
+      // From here on, only the jobs that a Mac took in time count. One that a Mac takes later may just end.
+      inTime ??= new Set(all.filter((job) => job.started).map((job) => job.name));
+      const working = all.find((job) => inTime?.has(job.name) === true && job.status !== "completed");
+      if (working === undefined) {
+        await github.cancel().catch(() => undefined);
+        const late = all.filter((job) => job.status !== "completed" || neverCame(job)).map((job) => job.name);
+        return { passed: true, missing: all.length === 0 ? ["every Mac"] : late };
+      }
+      if (waited >= limits.wholeMs) return { passed: false, problem: `${working.name} took too long.` };
     }
     await github.sleep(lookEveryMs);
   }

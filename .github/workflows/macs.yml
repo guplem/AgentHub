@@ -2,7 +2,7 @@ name: Macs
 
 # The checks on a Mac, for each pull request. The job `macs` of checks.yml watches them, and ends this run when
 # no Mac comes in time (scripts/watch-macs.ts). So `check` never waits long for a Mac, and only a job that ran and
-# failed stops a pull request.
+# failed stops a pull request. The time limit of each job is shorter than what the watcher waits.
 on:
   pull_request:
 
@@ -17,7 +17,7 @@ jobs:
   macos:
     name: macos
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -30,7 +30,7 @@ jobs:
   install-macos:
     name: install-macos
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:

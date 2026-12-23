@@ -13,6 +13,7 @@ if ((option !== "--commit" && option !== "--run") || !value || !process.env["GH_
 }
 
 const Runs = z.object({ workflow_runs: z.array(z.object({ id: z.number() })) });
+const Run = z.object({ status: z.string(), conclusion: z.string().nullable() });
 const Jobs = z.object({
   jobs: z.array(
     z.object({
@@ -34,6 +35,11 @@ async function find(): Promise<readonly MacJob[] | null> {
     run = String(id);
   }
   const { jobs } = Jobs.parse(await (await askActions(`runs/${run}/jobs?per_page=50`)).json());
+  if (jobs.length === 0) {
+    // A workflow file with a mistake ends at once, with no job at all.
+    const { status, conclusion } = Run.parse(await (await askActions(`runs/${run}`)).json());
+    if (status === "completed") return [{ name: "The run for macOS", status, conclusion, started: true }];
+  }
   return jobs
     .filter((job) => job.name.includes("macos"))
     .map(({ steps, ...job }) => ({
@@ -58,4 +64,7 @@ if (!verdict.passed) {
   process.exit(1);
 }
 if (verdict.missing.length === 0) console.log("Every Mac passed.");
-else console.log(`::warning title=No Mac came::Not checked on a Mac: ${verdict.missing.join(", ")}.`);
+else
+  console.log(
+    `::warning title=No Mac came::Not checked on a Mac: ${verdict.missing.join(", ")}. To check it, run its workflow again.`,
+  );
