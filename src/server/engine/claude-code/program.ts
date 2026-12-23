@@ -1,9 +1,9 @@
 // The `claude` program on this computer: where it is, its version, its login, and its install.
 // Anthropic's official installer puts it in the person's own folder, with no administrator rights.
 import { posix, win32 } from "node:path";
-import { SetupError, type EngineStatus } from "../../../shared/engine-setup.ts";
+import type { EngineStatus } from "../../../shared/engine-setup.ts";
 import { CommandMissingError, type RunCommand } from "../../platform/command.ts";
-import { macProgramFolders } from "../installer.ts";
+import { macProgramFolders, runInstaller, type InstallInputs, type InstallScripts } from "../installer.ts";
 
 export interface ProgramPlaces {
   readonly platform: NodeJS.Platform;
@@ -32,20 +32,11 @@ export function locateClaude(places: ProgramPlaces): string | null {
   return macProgramFolders.map((folder) => posix.join(folder, "claude")).find(places.exists) ?? null;
 }
 
-// The installer command, run with no shell profile so a person's settings cannot break it.
-export function installCommand(platform: NodeJS.Platform): string[] {
-  if (platform === "win32") {
-    return [
-      "powershell.exe",
-      "-NoProfile",
-      "-ExecutionPolicy",
-      "Bypass",
-      "-Command",
-      "irm https://claude.ai/install.ps1 | iex",
-    ];
-  }
-  return ["bash", "-c", "curl -fsSL https://claude.ai/install.sh | bash"];
-}
+const scripts: InstallScripts = {
+  sh: "https://claude.ai/install.sh",
+  ps1: "https://claude.ai/install.ps1",
+  shell: "bash",
+};
 
 // Reads `claude auth status --json`. Any login of the program counts: a Claude subscription, the
 // Console, an API key or a cloud provider. The program itself picks which one a turn uses.
@@ -84,20 +75,4 @@ export async function detectClaude(inputs: DetectInputs): Promise<EngineStatus> 
   }
 }
 
-export interface InstallInputs {
-  readonly platform: NodeJS.Platform;
-  readonly run: RunCommand;
-  readonly environment: Readonly<Record<string, string>>;
-}
-
-export async function installClaude(inputs: InstallInputs): Promise<void> {
-  const result = await inputs
-    .run(installCommand(inputs.platform), { timeoutMs: 10 * 60_000, env: inputs.environment })
-    .catch((error: unknown) => {
-      throw new SetupError("failed", error instanceof Error ? error.message : String(error));
-    });
-  if (result.exitCode === 0) return;
-  const words = `${result.stderr}\n${result.stdout}`.trim().split("\n").at(-1)?.slice(0, 300) ?? "";
-  const network = /could not resolve|timed out|connection|network|unable to connect|ssl/i.test(words);
-  throw new SetupError(network ? "network" : "failed", words);
-}
+export const installClaude = (inputs: InstallInputs): Promise<void> => runInstaller(inputs, scripts);
