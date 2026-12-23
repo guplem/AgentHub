@@ -9,6 +9,7 @@ import { runCommand, type RunCommand } from "../../platform/command.ts";
 import { startPipeProcess, type PipeProcessStarter } from "../../platform/pipe-process.ts";
 import { locateProgram, runInstaller } from "../installer.ts";
 import { createLoginMemory } from "../login-memory.ts";
+import { runLogout } from "../logout.ts";
 import type { EngineAdapter } from "../registry.ts";
 import { startChatGptLogin } from "./login.ts";
 import { codexInstallEnvironment, codexScripts, codexWindowsFolder, detectCodex } from "./program.ts";
@@ -71,7 +72,7 @@ export function createCodexEngine(deps: CodexDependencies): EnginePort {
         ),
       logout: async () => {
         const command = deps.locate();
-        if (command !== null) await deps.run([...command, "logout"], { timeoutMs: 30_000, env: environment });
+        if (command !== null) await runLogout(deps.run, [...command, "logout"], environment);
       },
     },
   };

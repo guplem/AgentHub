@@ -199,7 +199,7 @@ export const messages = defineMessages({
     signOut: "Cerrar sesión",
     signOutTitle: "¿Cerrar sesión en {name}?",
     signOutText:
-      "Los agentes que usan {name} dejarán de responder hasta que vuelvas a iniciar sesión. Tus agentes y sus chats se quedan.",
+      "Los agentes que usan {name} dejarán de responder hasta que vuelvas a iniciar sesión. Tus agentes y sus chats se conservan.",
     signOutOthers:
       "Puede que otros programas de este ordenador que usan la misma cuenta también te pidan iniciar sesión otra vez.",
     signedOut: "Has cerrado sesión en {name}.",
@@ -314,7 +314,7 @@ export const messages = defineMessages({
     signOut: "Tanca sessió",
     signOutTitle: "Vols tancar sessió a {name}?",
     signOutText:
-      "Els agents que fan servir {name} deixaran de respondre fins que tornis a iniciar sessió. Els teus agents i els seus xats es queden.",
+      "Els agents que fan servir {name} deixaran de respondre fins que tornis a iniciar sessió. Els teus agents i els seus xats es conserven.",
     signOutOthers:
       "Pot ser que altres programes d'aquest ordinador que fan servir el mateix compte també et demanin que tornis a iniciar sessió.",
     signedOut: "Has tancat sessió a {name}.",

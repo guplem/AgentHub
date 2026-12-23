@@ -17,12 +17,16 @@ export function SignOut({
 }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
+  const [working, setWorking] = useState(false);
   const [asking, setAsking] = useState(false);
   const name = t(engineKeys[engine.name].name);
   const close = (): void => {
     setAsking(false);
   };
+  // The question closes at once: a sign-out that runs cannot be cancelled.
   const signOut = async (): Promise<void> => {
+    close();
+    setWorking(true);
     try {
       const { status } = await engineActions.logout(engine.name);
       // A login that comes from elsewhere, such as a key in the settings of the computer, stays.
@@ -34,12 +38,13 @@ export function SignOut({
     } catch {
       toast.show("error", t("actionFailed"));
     }
-    close();
+    setWorking(false);
   };
   return (
     <>
       <Button
         variant="ghost"
+        busy={working}
         onClick={() => {
           setAsking(true);
         }}
