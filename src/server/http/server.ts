@@ -73,6 +73,8 @@ export function startHttpServer(options: HttpServerOptions): Server<SocketData> 
     port: options.port,
     idleTimeout: 255,
     development: false,
+    // With `development: false`, Bun would let a second Agent Hub share the port, on every system.
+    reusePort: false,
     routes: {
       ...Object.fromEntries(
         Object.entries(options.webFiles ?? {}).map(([path, file]) => [
