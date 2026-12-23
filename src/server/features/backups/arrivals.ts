@@ -15,7 +15,8 @@ import { realOrGiven } from "./guard.ts";
 import type { BackupManager } from "./manager.ts";
 import { foldersIn, residentsIn, type FoundResident } from "./residents.ts";
 import { fullPath, within } from "./scan.ts";
-import { inTime, type Turns } from "./turns.ts";
+import type { Turns } from "./turns.ts";
+import { inTime } from "../../platform/in-time.ts";
 
 const forMs = 7 * 24 * 60 * 60_000;
 // A turn that has run for this long on another computer does not end any more.

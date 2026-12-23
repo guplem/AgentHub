@@ -258,7 +258,14 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
     async explainsTakenPort(file: string): Promise<void> {
       await cli("stop");
       const old = port();
-      const blocker = Bun.serve({ hostname: "127.0.0.1", port: old, fetch: () => new Response("") });
+      // Windows can hold a port for a moment after its program ended.
+      const blocker = await until("a free port", () => {
+        try {
+          return Bun.serve({ hostname: "127.0.0.1", port: old, fetch: () => new Response("") });
+        } catch {
+          return null;
+        }
+      });
       try {
         const count = opened().length;
         await click(file);

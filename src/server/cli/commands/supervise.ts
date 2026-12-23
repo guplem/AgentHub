@@ -140,7 +140,7 @@ async function superviseUntilDone(context: CliContext, log: LogFile): Promise<nu
         // Only the server that this supervisor started: the port may now belong to another one.
         askStop: async (pid) => {
           const port = readConfig(context.env).port;
-          if ((await readLocalStatus(port, 2_000))?.pid === pid) await requestLocal(port, "quit");
+          return (await readLocalStatus(port, 2_000))?.pid === pid && (await requestLocal(port, "quit"));
         },
         // The icon shows a start until the server answers, and the wait after a crash.
         // After an update of this very program, the supervisor itself must run the new one too.

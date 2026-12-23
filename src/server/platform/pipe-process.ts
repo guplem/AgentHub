@@ -1,5 +1,6 @@
 // The seam for a program that Agent Hub talks to line by line, on its input and output. The caller
 // closes it; it has no run timeout.
+import { inTime } from "./in-time.ts";
 import { CommandMissingError } from "./command.ts";
 import { killProcessTree } from "./process-tree.ts";
 
@@ -39,10 +40,7 @@ export const startPipeProcess: PipeProcessStarter = (command, options) => {
     void Promise.resolve()
       .then(() => child.stdin.end())
       .catch(() => undefined);
-    const exited = await Promise.race([
-      child.exited.then(() => true),
-      Bun.sleep(timeoutMs).then(() => false),
-    ]);
+    const exited = (await inTime(child.exited, null, timeoutMs)) !== null;
     if (!exited) await killProcessTree(child.pid);
   };
   return {
