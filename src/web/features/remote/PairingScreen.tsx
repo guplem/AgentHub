@@ -80,7 +80,7 @@ export function PairingScreen({
           <p className="page__note">{removed ? t("pairRemoved") : t("pairIntro")}</p>
           {view.kind === "starting" && (
             <p className="remote-busy" role="status">
-              <Spinner decorative />
+              <Spinner />
               {t("pairStarting")}
             </p>
           )}
@@ -97,7 +97,7 @@ export function PairingScreen({
                 <li>{t("pairStepAllow")}</li>
               </ol>
               <p className="remote-busy" role="status">
-                <Spinner decorative />
+                <Spinner />
                 {t("pairWaiting")}
               </p>
             </>

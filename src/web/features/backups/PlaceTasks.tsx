@@ -3,7 +3,7 @@ import { BackupsView, type BackupPlace } from "../../../shared/backups.ts";
 import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Dialog, useToast } from "../../app/ui/index.ts";
+import { Button, Dialog, useToast, type Press } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
@@ -63,7 +63,7 @@ export function PlaceFix({
   readonly place: BackupPlace;
   readonly onChange: OnChange;
   // Starts the sign-in, whose code shows under the places.
-  readonly onSignIn: () => void;
+  readonly onSignIn: Press;
   // True where it is the first thing to do.
   readonly main?: boolean;
 }): ReactNode {
@@ -133,6 +133,8 @@ export function PlaceFix({
 
 export interface PlaceTasks {
   readonly adding: boolean;
+  // The places that go away now, by id.
+  readonly leaving: readonly string[];
   // Opens the folder picker for one more place.
   readonly pick: () => void;
   // Asks before it stops the copies to a place.
@@ -151,6 +153,7 @@ export function usePlaceTasks(onChange: OnChange): PlaceTasks {
   const words = usePlaceWords();
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [leaving, setLeaving] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<BackupPlace | null>(null);
   const add = async (path: string): Promise<void> => {
@@ -165,20 +168,24 @@ export function usePlaceTasks(onChange: OnChange): PlaceTasks {
     }
     setAdding(false);
   };
+  // The dialog closes at once, because its Cancel could not take this back. The button of the place shows it.
   const remove = async (place: BackupPlace): Promise<void> => {
     setRemoving(null);
+    setLeaving((now) => [...now, place.id]);
     try {
       onChange(await api.delete(`/api/backups/places/${place.id}`, BackupsView));
       toast.show("success", t("removed", { name: words(place).name }));
     } catch {
       toast.show("error", t("failed"));
     }
+    setLeaving((now) => now.filter((id) => id !== place.id));
   };
   const cancel = (): void => {
     setRemoving(null);
   };
   return {
     adding,
+    leaving,
     pick: () => {
       setPicking(true);
     },

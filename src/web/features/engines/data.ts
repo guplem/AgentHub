@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import {
@@ -15,13 +15,15 @@ import {
 import { api } from "../../app/api.ts";
 import { useConnected, useEvent } from "../../app/events.tsx";
 import { sorted, withEngine } from "./flow.ts";
+import type { Press } from "../../app/ui/index.ts";
+import { useAgain } from "../../app/use-again.ts";
 
 export interface Engines {
   // Null while the list loads.
   readonly list: readonly EngineInfo[] | null;
   readonly defaultEngine: EngineName | null;
   readonly failed: boolean;
-  readonly reload: () => void;
+  readonly reload: Press;
 }
 
 // Every engine with its live state: the list once, then each `engines.changed` event.
@@ -29,7 +31,7 @@ export function useEngines(): Engines {
   const [list, setList] = useState<EngineInfo[] | null>(null);
   const [defaultEngine, setDefault] = useState<EngineName | null>(null);
   const [failed, setFailed] = useState(false);
-  const [version, setVersion] = useState(0);
+  const { version, loaded, reload } = useAgain();
   // After the connection comes back, events may be missing: load the list again.
   const connected = useConnected();
   // What came while the list was on its way: it is newer than the list.
@@ -38,20 +40,23 @@ export function useEngines(): Engines {
     let current = true;
     news.current = [];
     api.get("/api/engines", EngineList).then(
-      (loaded) => {
+      (came) => {
         if (!current) return;
-        setList(sorted(news.current.reduce<EngineInfo[]>(withEngine, loaded.engines)));
-        setDefault(loaded.default);
+        setList(sorted(news.current.reduce<EngineInfo[]>(withEngine, came.engines)));
+        setDefault(came.default);
         setFailed(false);
+        loaded();
       },
       () => {
-        if (current) setFailed(true);
+        if (!current) return;
+        setFailed(true);
+        loaded();
       },
     );
     return () => {
       current = false;
     };
-  }, [version, connected]);
+  }, [version, connected, loaded]);
   useEvent(engineChanged, (info) => {
     news.current = withEngine(news.current, info);
     setList((old) => (old === null ? old : sorted(withEngine(old, info))));
@@ -59,9 +64,6 @@ export function useEngines(): Engines {
   useEvent(defaultEngineChanged, (data) => {
     setDefault(data.engine);
   });
-  const reload = useCallback(() => {
-    setVersion((value) => value + 1);
-  }, []);
   return { list, defaultEngine, failed, reload };
 }
 

@@ -13,7 +13,16 @@ import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
-import { AgentAvatar, Button, Card, EmptyState, Icon, Spinner, type IconName } from "../../app/ui/index.ts";
+import {
+  AgentAvatar,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Spinner,
+  type IconName,
+  type Press,
+} from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { githubMessages } from "./github-messages.ts";
 import { GitHubConnect } from "./GitHub.tsx";
@@ -53,7 +62,7 @@ export const mark = (name: IconName): ReactNode => (
   </span>
 );
 
-export function LoadFailed({ onRetry }: { readonly onRetry: () => void }): ReactNode {
+export function LoadFailed({ onRetry }: { readonly onRetry: Press }): ReactNode {
   const t = useT(restoreMessages);
   const noAnswer = useNoAnswer();
   return (
@@ -209,7 +218,7 @@ export function AgentStep({
   if (found === null)
     return (
       <p className="backups-looking" role="status">
-        <Spinner decorative /> {t("looking")}
+        <Spinner /> {t("looking")}
       </p>
     );
   if (found === "failed" || found.length === 0)

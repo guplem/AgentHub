@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { ApiError } from "../../shared/api.ts";
+import type { Press } from "./ui/use-press.ts";
+import { useAgain } from "./use-again.ts";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -67,13 +69,14 @@ export const api = {
 export interface Loaded<T> {
   readonly data: T | undefined;
   readonly error: string | null;
-  readonly reload: () => void;
+  // Give it to a button as it is, and the button shows its work.
+  readonly reload: Press;
 }
 
 export function useApi<T>(path: string, schema: z.ZodType<T>): Loaded<T> {
   const [data, setData] = useState<T | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
+  const { version, loaded, reload } = useAgain();
   useEffect(() => {
     let current = true;
     api.get(path, schema).then(
@@ -81,17 +84,17 @@ export function useApi<T>(path: string, schema: z.ZodType<T>): Loaded<T> {
         if (!current) return;
         setData(value);
         setError(null);
+        loaded();
       },
       (failure: unknown) => {
-        if (current) setError(failure instanceof Error ? failure.message : String(failure));
+        if (!current) return;
+        setError(failure instanceof Error ? failure.message : String(failure));
+        loaded();
       },
     );
     return () => {
       current = false;
     };
-  }, [path, schema, version]);
-  const reload = useCallback(() => {
-    setVersion((value) => value + 1);
-  }, []);
+  }, [path, schema, version, loaded]);
   return { data, error, reload };
 }

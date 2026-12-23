@@ -6,7 +6,7 @@ import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { useRouter } from "../../app/router.tsx";
 import { useScale } from "../../app/scale.ts";
-import { Button, Card, EmptyState, Spinner } from "../../app/ui/index.ts";
+import { Button, Card, EmptyState, Loading } from "../../app/ui/index.ts";
 import { prepareChat } from "../chats/index.tsx";
 import { preparedText, readPanelMessage, tappedInPanel } from "./logic.ts";
 import { messages } from "./messages.ts";
@@ -97,7 +97,7 @@ export function PanelTab({ agent }: AgentViewProps): ReactNode {
       />
     );
   }
-  if (frame === null) return <Spinner />;
+  if (frame === null) return <Loading what="panel" />;
   // The panel before stays in view until the new one is ready, so nothing flashes. The order never
   // changes, because a frame that moves loads again.
   const frames = [before, frame].filter((each): each is PanelFrame => each !== null);

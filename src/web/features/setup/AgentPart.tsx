@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { SetupAgent } from "../../../shared/setup.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Card, Disclosure, Icon, Spinner, StepTitle, type IconName } from "../../app/ui/index.ts";
+import { Card, Disclosure, Icon, Loading, StepTitle, type IconName } from "../../app/ui/index.ts";
 import { AddFolder, CreateAgent, useAgents } from "../agents/index.tsx";
 import { RestoreAgent } from "../backups/index.tsx";
 import { messages } from "./messages.ts";
@@ -23,7 +23,8 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
   useEffect(() => {
     if (none) setWay((before) => before ?? "created");
   }, [none]);
-  if (agents === undefined) return error === null ? <Spinner /> : <LoadFailed onRetry={reload} />;
+  if (agents === undefined)
+    return error === null ? <Loading what="agents" /> : <LoadFailed onRetry={reload} />;
   const got = (how: SetupAgent["how"], id: string, purpose = ""): void => {
     act({ do: "agent", agent: { id, how, purpose } });
     setWay(null);
@@ -43,11 +44,7 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
       <Ask good title={title}>
         <p>{mine === undefined ? t("agentHereText") : t("agentGotText")}</p>
         <div className="setup-actions">
-          <GoOn
-            onPress={() => {
-              settle("done");
-            }}
-          />
+          <GoOn onPress={() => settle("done")} />
           <Quiet onPress={back}>{t("agentMore")}</Quiet>
         </div>
       </Ask>
@@ -112,11 +109,7 @@ export function AgentPart({ state, act, settle }: PartProps): ReactNode {
               {t("back")}
             </Quiet>
           ) : (
-            <NotNow
-              onPress={() => {
-                settle("skipped");
-              }}
-            />
+            <NotNow onPress={() => settle("skipped")} />
           )}
         </>
       }

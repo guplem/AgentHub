@@ -15,6 +15,7 @@ export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Disclosure, type DisclosureProps } from "./Disclosure.tsx";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.tsx";
 export { Icon, iconNames, type IconName, type IconProps } from "./Icon.tsx";
+export { Loading, type LoadingProps } from "./Loading.tsx";
 export { Markdown, type MarkdownProps } from "./Markdown.tsx";
 export { Progress, type ProgressProps } from "./Progress.tsx";
 export { Row, Rows, type RowProps } from "./Row.tsx";
@@ -31,5 +32,6 @@ export {
 } from "./Steps.tsx";
 export { TabPanel, Tabs, type TabItem, type TabPanelProps, type TabsProps } from "./Tabs.tsx";
 export { TextField, type TextFieldProps } from "./TextField.tsx";
+export type { Press } from "./use-press.ts";
 export { ToastProvider, useToast, type ToastApi, type ToastKind } from "./Toast.tsx";
 export { Toggle, type ToggleProps } from "./Toggle.tsx";

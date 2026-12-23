@@ -1,17 +1,20 @@
-import type { ComponentPropsWithRef, CSSProperties, ReactNode } from "react";
+import type { ComponentPropsWithRef, CSSProperties, MouseEvent, ReactNode } from "react";
 import type { AgentColor } from "../../../shared/agent-colors.ts";
 import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { Spinner } from "./Spinner.tsx";
+import { usePress } from "./use-press.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "md" | "sm";
 
-interface ButtonBase extends Omit<ComponentPropsWithRef<"button">, "children" | "aria-label"> {
+interface ButtonBase extends Omit<ComponentPropsWithRef<"button">, "children" | "aria-label" | "onClick"> {
   readonly variant?: ButtonVariant;
   readonly size?: ButtonSize;
   readonly icon?: IconName;
+  // Work that this button started in another way, such as a form. A promise from `onClick` shows by itself.
   readonly busy?: boolean;
+  readonly onClick?: ((event: MouseEvent<HTMLButtonElement>) => unknown) | undefined;
   readonly agentColor?: AgentColor;
 }
 
@@ -44,8 +47,11 @@ export function Button(props: ButtonProps): ReactNode {
     iconOnly = false,
     label,
     children,
+    onClick,
     ...native
   } = props;
+  const [working, press] = usePress();
+  const shown = busy || working;
   const colorStyle =
     agentColor === undefined
       ? style
@@ -63,13 +69,19 @@ export function Button(props: ButtonProps): ReactNode {
         className,
       )}
       style={colorStyle}
-      disabled={disabled === true || busy}
-      aria-busy={busy || undefined}
+      disabled={disabled === true}
+      // A button that works keeps the focus, so it is not disabled: it only takes no press, and sends no form.
+      aria-busy={shown || undefined}
+      aria-disabled={shown || undefined}
+      onClick={(event) => {
+        if (busy) event.preventDefault();
+        else if (onClick !== undefined) press(() => onClick(event));
+      }}
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
     >
-      {busy ? (
-        <Spinner size={18} decorative />
+      {shown ? (
+        <Spinner size={18} />
       ) : (
         icon !== undefined && <Icon name={icon} size={size === "sm" ? 18 : 20} />
       )}

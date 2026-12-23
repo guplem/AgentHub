@@ -10,21 +10,20 @@ import { chatListed } from "../../../shared/chat-changes.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { streamReset } from "../../../shared/events.ts";
+import type { Press } from "../../app/ui/index.ts";
+import { useAgain } from "../../app/use-again.ts";
 
 export interface AgentsState {
   readonly agents: readonly AgentEntry[] | undefined;
   readonly error: string | null;
-  readonly reload: () => void;
+  readonly reload: Press;
 }
 
 // The list of agents, kept fresh by the `agents.changed` event.
 export function useAgents(): AgentsState {
   const [agents, setAgents] = useState<readonly AgentEntry[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-  const reload = useCallback(() => {
-    setVersion((value) => value + 1);
-  }, []);
+  const { version, loaded, reload } = useAgain();
   useEffect(() => {
     let current = true;
     api.get("/api/agents", AgentList).then(
@@ -32,15 +31,18 @@ export function useAgents(): AgentsState {
         if (!current) return;
         setAgents(list);
         setError(null);
+        loaded();
       },
       (failure: unknown) => {
-        if (current) setError(failure instanceof Error ? failure.message : String(failure));
+        if (!current) return;
+        setError(failure instanceof Error ? failure.message : String(failure));
+        loaded();
       },
     );
     return () => {
       current = false;
     };
-  }, [version]);
+  }, [version, loaded]);
   useEvent(agentsChanged, (data) => {
     setAgents(data.agents);
   });
@@ -54,7 +56,7 @@ export interface DetailState {
   readonly detail: AgentDetail | undefined;
   // "not-found" when the agent is not in the list, else the error message.
   readonly error: string | null;
-  readonly reload: () => void;
+  readonly reload: Press;
   // Shows a changed agent at once, such as the answer of a saved setting.
   readonly setAgent: (agent: Agent) => void;
 }
@@ -65,10 +67,7 @@ export interface DetailState {
 export function useAgentDetail(id: string): DetailState {
   const [detail, setDetail] = useState<AgentDetail | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-  const reload = useCallback(() => {
-    setVersion((value) => value + 1);
-  }, []);
+  const { version, loaded, reload } = useAgain();
   useEffect(() => {
     let current = true;
     api.get(`/api/agents/${encodeURIComponent(id)}`, AgentDetail).then(
@@ -76,16 +75,18 @@ export function useAgentDetail(id: string): DetailState {
         if (!current) return;
         setDetail(value);
         setError(null);
+        loaded();
       },
       (failure: unknown) => {
         if (!current) return;
         setError(failure instanceof ApiRequestError ? failure.message : String(failure));
+        loaded();
       },
     );
     return () => {
       current = false;
     };
-  }, [id, version]);
+  }, [id, version, loaded]);
   const setAgent = useCallback((agent: Agent) => {
     setDetail((before) => (before === undefined ? before : { ...before, agent }));
   }, []);

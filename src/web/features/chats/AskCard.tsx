@@ -24,17 +24,17 @@ const askTitles: Readonly<Record<ActionKind, Key>> = {
 // Sends the person's answer. When another device answered first, the card changes by itself.
 interface Answering {
   readonly busy: boolean;
-  readonly send: (body: AskAnswerBody) => void;
+  readonly send: (body: AskAnswerBody) => Promise<void>;
 }
 
 function useAnswer(chatId: string, askId: string): Answering {
   const t = useT(messages);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const send = (body: AskAnswerBody): void => {
-    if (busy) return;
+  const send = (body: AskAnswerBody): Promise<void> => {
+    if (busy) return Promise.resolve();
     setBusy(true);
-    chatActions.answer(chatId, askId, body).catch((error: unknown) => {
+    return chatActions.answer(chatId, askId, body).catch((error: unknown) => {
       setBusy(false);
       if (error instanceof ApiRequestError && error.message === "already-answered") return;
       toast.show("error", t("actionError"));
@@ -67,28 +67,18 @@ function Approval({
           variant="primary"
           agentColor={agent.color}
           disabled={busy}
-          onClick={() => {
-            send({ answer: "allow", remember: false });
-          }}
+          onClick={() => send({ answer: "allow", remember: false })}
         >
           {t("allow")}
         </Button>
-        <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() => {
-            send({ answer: "deny" });
-          }}
-        >
+        <Button variant="secondary" disabled={busy} onClick={() => send({ answer: "deny" })}>
           {t("deny")}
         </Button>
         <Button
           variant="ghost"
           className="chats-card__always"
           disabled={busy}
-          onClick={() => {
-            send({ answer: "allow", remember: true });
-          }}
+          onClick={() => send({ answer: "allow", remember: true })}
         >
           {t("allowAlways")}
         </Button>
@@ -165,9 +155,14 @@ function Questions({
   const t = useT(messages);
   const title = useId();
   const [answers, setAnswers] = useState<readonly ChatAnswer[]>(() => ask.questions.map(() => noAnswer));
+  const [submitting, setSubmitting] = useState(false);
   const submit = (event: SyntheticEvent): void => {
     event.preventDefault();
-    if (answers.every(isGiven)) send({ answer: "answers", answers: [...answers] });
+    if (busy || !answers.every(isGiven)) return;
+    setSubmitting(true);
+    void send({ answer: "answers", answers: [...answers] }).finally(() => {
+      setSubmitting(false);
+    });
   };
   return (
     <form className="chats-card" data-waits aria-labelledby={title} onSubmit={submit}>
@@ -190,17 +185,12 @@ function Questions({
           type="submit"
           variant="primary"
           agentColor={agent.color}
+          busy={submitting}
           disabled={busy || !answers.every(isGiven)}
         >
           {t("sendAnswers")}
         </Button>
-        <Button
-          variant="ghost"
-          disabled={busy}
-          onClick={() => {
-            send({ answer: "skip" });
-          }}
-        >
+        <Button variant="ghost" disabled={busy} onClick={() => send({ answer: "skip" })}>
           {t("skip")}
         </Button>
       </div>

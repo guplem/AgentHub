@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../../app/i18n/index.ts";
-import { Spinner } from "../../app/ui/index.ts";
+import { Loading } from "../../app/ui/index.ts";
 import { BackupsPlaces, hasPicked, SafePlace, useBackups, useGitHubSetup } from "../backups/index.tsx";
 import { messages } from "./messages.ts";
 import { Ask, GoOn, GoOnAnyway, LoadFailed, NotNow, Quiet, type PartProps } from "./parts.tsx";
@@ -18,9 +18,7 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
   // The person answered, also with a folder that is no backup place.
   const [chosen, setChosen] = useState(false);
   const picked = view !== undefined && hasPicked(view);
-  const end = (): void => {
-    settle(picked || chosen ? "done" : "skipped");
-  };
+  const end = (): unknown => settle(picked || chosen ? "done" : "skipped");
   const askFolder = (): void => {
     setSeen(false);
     setAsking(true);
@@ -41,8 +39,8 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
   useEffect(() => {
     if (view !== undefined) setAsking((before) => before ?? !hasPicked(view));
   }, [view]);
-  if (view === undefined) return failed ? <LoadFailed onRetry={reload} /> : <Spinner />;
-  if (asking === null) return <Spinner />;
+  if (view === undefined) return failed ? <LoadFailed onRetry={reload} /> : <Loading what="backups" />;
+  if (asking === null) return <Loading what="backups" />;
   const step = safeStep({
     asking,
     seen,
@@ -52,9 +50,10 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
     broken: view.state === "problem",
   });
   if (step === "github") return github;
-  const goOn = (): void => {
-    if (github === null) end();
-    else setSeen(true);
+  const goOn = (): unknown => {
+    if (github === null) return end();
+    setSeen(true);
+    return null;
   };
   if (step === "place") {
     const close = (): void => {
@@ -82,7 +81,7 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
             <NotNow
               onPress={() => {
                 close();
-                goOn();
+                return goOn();
               }}
             />
           )

@@ -4,7 +4,7 @@ import { HelpLink, type HelpTopic } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { useRouter } from "../../app/router.tsx";
-import { Button, EmptyState, Spinner, StepsHost, useToast, type StepPlace } from "../../app/ui/index.ts";
+import { Button, EmptyState, Loading, StepsHost, useToast, type StepPlace } from "../../app/ui/index.ts";
 import { AgentPart } from "./AgentPart.tsx";
 import { AiPart } from "./AiPart.tsx";
 import { ComputerPart } from "./ComputerPart.tsx";
@@ -47,12 +47,11 @@ export function SetupPage(): ReactNode {
   // in on the computer; the marks of the map are shared.
   const [place, setPlace] = useState<SetupState["part"] | undefined>(undefined);
   const act = useCallback(
-    (change: SetupChange): void => {
-      void save(change).then((saved) => {
+    (change: SetupChange): Promise<void> =>
+      save(change).then((saved) => {
         if (saved === null) toast.show("error", t("saveFailed"));
         else if (change.do === "open" || change.do === "settle") setPlace(saved.part);
-      });
-    },
+      }),
     [save, toast, t],
   );
   // The steps inside a part tell their place here, so the page shows one progress.
@@ -77,7 +76,7 @@ export function SetupPage(): ReactNode {
         }
       />
     ) : (
-      <Spinner />
+      <Loading what="setup" />
     );
   const leave = (
     <Button
@@ -93,11 +92,7 @@ export function SetupPage(): ReactNode {
   if (!state.welcomed)
     return (
       <div className="setup-first">
-        <Welcome
-          onBegin={() => {
-            act({ do: "begin" });
-          }}
-        />
+        <Welcome onBegin={() => act({ do: "begin" })} />
         <footer className="setup-foot">{leave}</footer>
       </div>
     );
@@ -105,13 +100,11 @@ export function SetupPage(): ReactNode {
   const Panel = panels[part];
   const index = setupParts.indexOf(part);
   const before = setupParts[index - 1];
-  const open = (to: SetupPart): void => {
-    act({ do: "open", part: to });
-  };
+  const open = (to: SetupPart): Promise<void> => act({ do: "open", part: to });
   const count = { number: index + 1, total: setupParts.length };
   return (
     <div className="setup">
-      <SetupMap state={state} current={part} onOpen={open} />
+      <SetupMap state={state} current={part} onOpen={(to) => void open(to)} />
       <div className="setup__main">
         <div className="setup__count">
           {before !== undefined && (
@@ -121,9 +114,7 @@ export function SetupPage(): ReactNode {
               iconOnly
               icon="chevron-left"
               label={t("backTo", { name: t(before) })}
-              onClick={() => {
-                open(before);
-              }}
+              onClick={() => open(before)}
             />
           )}
           <p data-step={step?.current}>
@@ -134,14 +125,7 @@ export function SetupPage(): ReactNode {
         </div>
         <section className="setup__step">
           <StepsHost value={host}>
-            <Panel
-              key={part}
-              state={state}
-              act={act}
-              settle={(as) => {
-                act({ do: "settle", part, as });
-              }}
-            />
+            <Panel key={part} state={state} act={act} settle={(as) => act({ do: "settle", part, as })} />
           </StepsHost>
           <div ref={setBelow} />
         </section>

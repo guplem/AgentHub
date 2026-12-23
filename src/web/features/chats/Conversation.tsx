@@ -4,7 +4,7 @@ import type { Chat, ChatMessage } from "../../../shared/chats.ts";
 import { ApiRequestError } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { Button, Spinner, useToast } from "../../app/ui/index.ts";
+import { Button, Loading, useToast } from "../../app/ui/index.ts";
 import { chatActions, dropMessages, retryMessage, sendFromBox } from "./data.ts";
 import { drafts, newChatDraft } from "./drafts.ts";
 import { messages } from "./messages.ts";
@@ -42,9 +42,9 @@ function Queued({
   const t = useT(messages);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const run = (work: Promise<unknown>): void => {
+  const run = (work: Promise<unknown>): Promise<unknown> => {
     setBusy(true);
-    work.catch((error: unknown) => {
+    return work.catch((error: unknown) => {
       setBusy(false);
       const gone = error instanceof ApiRequestError && error.message === "not-now";
       toast.show(gone ? "info" : "error", t(gone ? "tookBackGone" : "actionError"));
@@ -72,21 +72,12 @@ function Queued({
                 size="sm"
                 variant="secondary"
                 disabled={busy}
-                onClick={() => {
-                  run(chatActions.sendWaiting(chat.id));
-                }}
+                onClick={() => run(chatActions.sendWaiting(chat.id))}
               >
                 {t(chat.queue.length > 1 ? "sendAllNow" : "sendNow")}
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => {
-                run(takeBack(chat.id, message));
-              }}
-            >
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(takeBack(chat.id, message))}>
               {t("takeBack")}
             </Button>
           </span>
@@ -178,7 +169,7 @@ export function Conversation({
     <div className="chats-scroll">
       <div ref={scroller} className="chats-scroll__area" tabIndex={-1} onScroll={onScroll}>
         <div ref={content} className="chats-scroll__content">
-          {chat === undefined && unsent.length === 0 && <Spinner />}
+          {chat === undefined && unsent.length === 0 && <Loading what="chat" />}
           {views.map((view) => (
             <Turn
               key={view.turn.id}

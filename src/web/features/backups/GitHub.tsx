@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { BackupsView, GitHubStatus } from "../../../shared/backups.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, CopyButton, Disclosure, Icon, Spinner, StepTitle } from "../../app/ui/index.ts";
+import {
+  Button,
+  CopyButton,
+  Disclosure,
+  Icon,
+  Loading,
+  Spinner,
+  StepTitle,
+  type Press,
+} from "../../app/ui/index.ts";
 import { githubMessages } from "./github-messages.ts";
 import { useGitHub, type GitHubLogin } from "./use-github.ts";
 
@@ -19,7 +28,7 @@ function OpenLink({ to, label }: { readonly to: string; readonly label: string }
 function Busy({ text }: { readonly text: string }): ReactNode {
   return (
     <p className="backups-looking" role="status">
-      <Spinner decorative /> {text}
+      <Spinner /> {text}
     </p>
   );
 }
@@ -37,7 +46,7 @@ function Code({
 }: {
   readonly main: boolean;
   readonly status: GitHubStatus;
-  readonly onCancel: () => void;
+  readonly onCancel: Press;
 }): ReactNode {
   const t = useT(githubMessages);
   const code = status.code ?? "";
@@ -93,7 +102,7 @@ export function GitHubConnect({
       start.current?.querySelector("button")?.focus();
   }, [status?.state]);
   const head = title === undefined ? null : <StepTitle>{title}</StepTitle>;
-  if (status === undefined) return <Spinner />;
+  if (status === undefined) return <Loading what="github" />;
   switch (status.state) {
     case "not-ready":
       return (
@@ -146,9 +155,9 @@ export function GitHubConnect({
         <div className="actions backups-actions">
           <Button
             icon="check"
-            onClick={() => {
+            onClick={async () => {
+              await connect();
               setMaking(false);
-              connect();
             }}
           >
             {t("makeDone")}

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
-import { Button, StepCard, Steps } from "../../app/ui/index.ts";
+import { Button, StepCard, Steps, type Press } from "../../app/ui/index.ts";
 import { CheckPart } from "./CheckPart.tsx";
 import { EngineLogo } from "./EngineLogo.tsx";
 import { engineActions } from "./data.ts";
@@ -14,11 +14,11 @@ export interface EngineSetupProps {
   readonly defaultEngine: EngineName | null;
   // True for the AI that the agents use, also when nobody chose it.
   readonly used?: boolean;
-  readonly onReady?: () => void;
+  readonly onReady?: Press;
   // False where the page shows the logo already.
   readonly logo?: boolean;
   // The way to another AI, below the step. It also ends a login that runs.
-  readonly other?: { readonly label: string; readonly onPress: () => void };
+  readonly other?: { readonly label: string; readonly onPress: Press };
 }
 
 const order = ["install", "login", "check"] as const;
@@ -59,7 +59,7 @@ export function EngineSetup({
             icon="chevron-left"
             onClick={() => {
               if (part === "login") void engineActions.cancelLogin(engine.name).catch(() => undefined);
-              other.onPress();
+              return other.onPress();
             }}
           >
             {other.label}

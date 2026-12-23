@@ -4,7 +4,7 @@ import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
-import { Button, Disclosure, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, Disclosure, Icon, Loading } from "../../app/ui/index.ts";
 import { useEngines, type Engines } from "./data.ts";
 import { EngineLogo } from "./EngineLogo.tsx";
 import { EnginePicker } from "./EnginePicker.tsx";
@@ -43,7 +43,7 @@ function List({ engines }: { readonly engines: Engines }): ReactNode {
         </Button>
       </div>
     );
-  if (list === null) return <Spinner />;
+  if (list === null) return <Loading what="ais" />;
   const used = engineInUse(list, defaultEngine);
   const { first, more } = listed(list, used);
   const pick = (name: EngineName): void => {

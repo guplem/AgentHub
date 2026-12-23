@@ -6,7 +6,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { useRouter } from "../../app/router.tsx";
-import { AgentTile, Button, EmptyState, NewAgentTile, Spinner } from "../../app/ui/index.ts";
+import { AgentTile, Button, EmptyState, Loading, NewAgentTile } from "../../app/ui/index.ts";
 import type { AgentsState } from "./data.ts";
 import { activityText } from "./format.ts";
 import { messages } from "./messages.ts";
@@ -75,7 +75,7 @@ export function MyAgents({ state }: { readonly state: AgentsState }): ReactNode 
       />
     );
   } else if (state.agents === undefined) {
-    body = <Spinner />;
+    body = <Loading what="agents" />;
   } else if (state.agents.length === 0) {
     body = (
       <>

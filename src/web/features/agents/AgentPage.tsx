@@ -8,7 +8,7 @@ import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link, useRouter } from "../../app/router.tsx";
-import { AgentAvatar, Button, EmptyState, Icon, Spinner, TabPanel, Tabs } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, EmptyState, Icon, Loading, TabPanel, Tabs } from "../../app/ui/index.ts";
 import { removingAgents, useAgentDetail } from "./data.ts";
 import { filesTab } from "./files/index.ts";
 import { messages } from "./messages.ts";
@@ -122,7 +122,7 @@ export function AgentPage({
   const { navigate } = useRouter();
   const features = useFeatures();
   const { detail, error, reload, setAgent } = useAgentDetail(id);
-  if (error === "not-found" && removingAgents.has(id)) return <Spinner />;
+  if (error === "not-found" && removingAgents.has(id)) return <Loading what="removing" />;
   if (error === "not-found") {
     return (
       <EmptyState
@@ -152,7 +152,7 @@ export function AgentPage({
       />
     );
   }
-  if (detail === undefined) return <Spinner />;
+  if (detail === undefined) return <Loading what="agent" />;
   const tabs = agentTabs(
     features.flatMap((feature) => feature.agent?.tabs ?? []),
     detail.layout,

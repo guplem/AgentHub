@@ -65,7 +65,7 @@ export function AccessGate({ children }: { readonly children: ReactNode }): Reac
     <main className="remote-gate">
       {gate === "checking" ? (
         <p className="remote-busy" role="status">
-          <Spinner decorative />
+          <Spinner />
           {t("checking")}
         </p>
       ) : (

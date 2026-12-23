@@ -14,11 +14,7 @@ export function ComputerPart({ settle }: PartProps): ReactNode {
       <div className="setup-box">
         <ComputerSettings updates={false} />
       </div>
-      <GoOn
-        onPress={() => {
-          settle("done");
-        }}
-      />
+      <GoOn onPress={() => settle("done")} />
     </Ask>
   );
 }

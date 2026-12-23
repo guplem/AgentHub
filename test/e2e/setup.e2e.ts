@@ -23,6 +23,50 @@ test.afterEach(async ({ page }) => {
   await endSetup(page);
 });
 
+test("a slow computer says what Agent Hub looks for", async ({ page }) => {
+  await page.route("**/api/engines", async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500));
+    await route.continue();
+  });
+  await page.goto("/setup");
+  await expect(page.getByText("Looking for the AIs on your computer…")).toBeVisible();
+  await title(page, "Which AI do you use already?");
+  await expect(page.getByText("Looking for the AIs on your computer…")).toHaveCount(0);
+});
+
+test("a button shows its work inside it, and a second press sends nothing", async ({ page }) => {
+  await startSetup(page, true);
+  let sent = 0;
+  await page.route("**/api/setup", async (route) => {
+    if (route.request().method() === "POST") {
+      sent += 1;
+      await new Promise((done) => setTimeout(done, 1_500));
+    }
+    await route.continue();
+  });
+  await page.goto("/setup");
+  const start = page.getByRole("button", { name: "Start", exact: true });
+  await start.click();
+  await expect(start.locator(".ui-spinner")).toBeVisible();
+  await expect(start).toBeFocused();
+  // Playwright waits for a button that says it takes no press; a person does not.
+  await start.click({ force: true });
+  await title(page, "Which AI do you use already?");
+  expect(sent).toBe(1);
+});
+
+test("Try again shows that it tries, also when the answer is quick and bad", async ({ page }) => {
+  await page.route("**/api/engines", (route) => route.abort());
+  await page.goto("/setup");
+  const again = page.getByRole("button", { name: "Try again" });
+  await again.click();
+  await expect(again).toHaveAttribute("aria-busy", "true");
+  await expect(again).not.toHaveAttribute("aria-busy");
+  await page.unroute("**/api/engines");
+  await again.click();
+  await title(page, "Which AI do you use already?");
+});
+
 test("a person goes from the install to the first chat", async ({ page }) => {
   await startSetup(page, true);
   await page.goto("/");

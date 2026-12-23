@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { BackupPlace, BackupsView } from "../../../shared/backups.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Icon } from "../../app/ui/index.ts";
+import { Button, Icon, type Press } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { GitHubOffer } from "./GitHub.tsx";
 import { githubMessages } from "./github-messages.ts";
@@ -20,6 +20,7 @@ interface PartProps {
 function PlaceRow({
   place,
   onChange,
+  leaving,
   onRemove,
   fixedAbove,
   onSignIn,
@@ -31,8 +32,9 @@ function PlaceRow({
   readonly onChange: (view: BackupsView) => void;
   // The top card has the button for this place already.
   readonly fixedAbove: boolean;
+  readonly leaving: boolean;
   readonly onRemove: () => void;
-  readonly onSignIn: () => void;
+  readonly onSignIn: Press;
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);
@@ -77,6 +79,7 @@ function PlaceRow({
           variant="ghost"
           icon="trash"
           label={t("remove", { name })}
+          busy={leaving}
           onClick={onRemove}
         />
       )}
@@ -125,6 +128,7 @@ export function BackupPlaces({
               onSignIn={github.connect}
               fixedAbove={more && trouble?.kind === "place" && trouble.place.id === place.id}
               shown={more ? lastShown(view, ago) : null}
+              leaving={tasks.leaving.includes(place.id)}
               onRemove={() => {
                 tasks.remove(place);
               }}

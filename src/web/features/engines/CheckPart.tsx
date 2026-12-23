@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { EngineInfo, ValidateResult } from "../../../shared/engine-setup.ts";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Meanwhile, Progress, StepTitle } from "../../app/ui/index.ts";
+import { Button, Meanwhile, Progress, StepTitle, type Press } from "../../app/ui/index.ts";
 import { engineActions } from "./data.ts";
 import { engineKeys } from "./flow.ts";
 import { messages } from "./messages.ts";
@@ -16,7 +16,7 @@ export interface CheckPartProps {
   readonly used?: boolean;
   // The setup wizard has picked this AI: it checks at once, uses it for the agents, and then goes on.
   // The settings page asks before each of the two, and stays.
-  readonly onReady?: () => void;
+  readonly onReady?: Press;
 }
 
 // A real one-line turn that proves the engine works, with a clear yes or a plain error.
@@ -82,7 +82,7 @@ export function CheckPart({ engine, defaultEngine, used = false, onReady }: Chec
         <>
           {inUse && <p>{t("using", { name })}</p>}
           <p>{t("checkText", { name })}</p>
-          <Button variant="primary" onClick={() => void run()}>
+          <Button variant="primary" onClick={run}>
             {t("check")}
           </Button>
         </>
@@ -97,7 +97,7 @@ export function CheckPart({ engine, defaultEngine, used = false, onReady }: Chec
         <div className="stack engine-works" role="status">
           {inUse && <p>{t("using", { name })}</p>}
           {!inUse && (!guided || failed) && (
-            <Button variant="primary" onClick={() => void choose()}>
+            <Button variant="primary" onClick={choose}>
               {t("useIt")}
             </Button>
           )}
@@ -110,7 +110,7 @@ export function CheckPart({ engine, defaultEngine, used = false, onReady }: Chec
         </div>
       )}
       {result !== null && result !== "running" && !result.ok && (
-        <Problem problem={result.problem} detail={result.detail} onRetry={() => void run()} />
+        <Problem problem={result.problem} detail={result.detail} onRetry={run} />
       )}
     </div>
   );

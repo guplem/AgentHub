@@ -7,6 +7,8 @@ import { api, ApiRequestError } from "../../app/api.ts";
 import { useConnected, useEvent, useEventStream } from "../../app/events.tsx";
 import type { Scale } from "../../app/scale.ts";
 import type { Theme } from "../../app/theme.ts";
+import type { Press } from "../../app/ui/index.ts";
+import { useAgain } from "../../app/use-again.ts";
 
 const nothing = z.undefined();
 
@@ -20,7 +22,7 @@ export interface PanelState {
   readonly before: PanelFrame | null;
   readonly loaded: () => void;
   readonly problem: "gone" | "failed" | null;
-  readonly reload: () => void;
+  readonly reload: Press;
 }
 
 const close = (frame: PanelAddress | null): void => {
@@ -33,12 +35,9 @@ export function usePanel(agent: Agent, theme: Theme, scale: Scale): PanelState {
   const [frame, setFrame] = useState<PanelFrame | null>(null);
   const [before, setBefore] = useState<PanelFrame | null>(null);
   const [problem, setProblem] = useState<PanelState["problem"]>(null);
-  const [version, setVersion] = useState(0);
+  const { version, loaded: answered, reload } = useAgain();
   const connected = useConnected();
   const open = useRef<PanelFrame | null>(null);
-  const reload = useCallback(() => {
-    setVersion((value) => value + 1);
-  }, []);
 
   useEffect(() => {
     let current = true;
@@ -48,6 +47,7 @@ export function usePanel(agent: Agent, theme: Theme, scale: Scale): PanelState {
           close(address);
           return;
         }
+        answered();
         const old = open.current;
         const next = { ...address, theme };
         open.current = next;
@@ -59,6 +59,7 @@ export function usePanel(agent: Agent, theme: Theme, scale: Scale): PanelState {
       },
       (error: unknown) => {
         if (!current) return;
+        answered();
         const gone = error instanceof ApiRequestError && error.status === 404;
         // Without the computer, the panel that shows is better than a message.
         if (gone || open.current === null) setProblem(gone ? "gone" : "failed");
@@ -67,7 +68,7 @@ export function usePanel(agent: Agent, theme: Theme, scale: Scale): PanelState {
     return () => {
       current = false;
     };
-  }, [agent.id, agent.color, theme, scale, version]);
+  }, [agent.id, agent.color, theme, scale, version, answered]);
 
   useEffect(
     () => () => {

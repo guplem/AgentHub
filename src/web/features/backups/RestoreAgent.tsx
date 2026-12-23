@@ -10,15 +10,16 @@ import { api } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { loadSeen } from "../../app/use-again.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
 import {
   Button,
   Icon,
+  Loading,
   Meanwhile,
   Progress,
-  Spinner,
   StepCard,
   Steps,
   StepTitle,
@@ -43,7 +44,7 @@ function Outcome({
 }: {
   readonly status: RestoreStatus;
   readonly onRestored?: ((agentId: string) => void) | undefined;
-  readonly onAgain: (fresh: boolean) => void;
+  readonly onAgain: (fresh: boolean) => Promise<unknown>;
 }): ReactNode {
   // A screen reader hears what happens, and not the count of each file.
   const t = useT(restoreMessages);
@@ -64,12 +65,7 @@ function Outcome({
         </p>
         {status.canCancel && (
           <div>
-            <Button
-              icon="stop"
-              onClick={() => {
-                onAgain(false);
-              }}
-            >
+            <Button icon="stop" onClick={() => onAgain(false)}>
               {t("stop")}
             </Button>
           </div>
@@ -112,9 +108,9 @@ function Outcome({
           <Button
             variant="primary"
             onClick={() => {
-              if (status.agentId === null) return;
+              if (status.agentId === null) return null;
               onRestored(status.agentId);
-              onAgain(true);
+              return onAgain(true);
             }}
           >
             {t("goOn")}
@@ -125,12 +121,7 @@ function Outcome({
             <span className="ui-button__text">{t("openAgent", { name })}</span>
           </Link>
         )}
-        <Button
-          variant={done ? "secondary" : "primary"}
-          onClick={() => {
-            onAgain(done);
-          }}
-        >
+        <Button variant={done ? "secondary" : "primary"} onClick={() => onAgain(done)}>
           {done ? t("another") : t("retry")}
         </Button>
       </div>
@@ -172,25 +163,29 @@ export function RestoreAgent({
     if (shown.current !== number) steps.current?.focus();
     shown.current = number;
   }, [number]);
-  const load = (): void => {
+  const load = (): Promise<unknown> => {
     const before = news.current;
-    api.get("/api/backups/restore", RestoreStatus).then(
-      (value) => {
-        setFailed(false);
-        if (news.current === before) setStatus(value);
-      },
-      () => {
-        setFailed(true);
-      },
+    return loadSeen(
+      api.get("/api/backups/restore", RestoreStatus).then(
+        (value) => {
+          setFailed(false);
+          if (news.current === before) setStatus(value);
+        },
+        () => {
+          setFailed(true);
+        },
+      ),
     );
   };
-  useEffect(load, []);
+  useEffect(() => {
+    void load();
+  }, []);
   useEvent(restoreChanged, (value) => {
     news.current += 1;
     setStatus(value);
   });
   useEventStream((envelope) => {
-    if (envelope.type === streamReset.type) load();
+    if (envelope.type === streamReset.type) void load();
   });
   const start = async (to: RestoreBody["to"]): Promise<void> => {
     const body = restoreBody(choices, to, language);
@@ -205,10 +200,10 @@ export function RestoreAgent({
       setError(tBackups(errorKey(failure)));
     }
   };
-  const again = (fresh: boolean): void => {
+  const again = (fresh: boolean): Promise<unknown> => {
     if (fresh) reset(noChoices);
     else reopen();
-    api.delete("/api/backups/restore", RestoreStatus).then(setStatus, load);
+    return api.delete("/api/backups/restore", RestoreStatus).then(setStatus, load);
   };
   if (status === null)
     return failed ? (
@@ -225,7 +220,7 @@ export function RestoreAgent({
         )}
       </div>
     ) : (
-      <Spinner />
+      <Loading what="backups" />
     );
   if (status.state !== "idle")
     return (
@@ -272,9 +267,7 @@ export function RestoreAgent({
           }}
         />
       )}
-      {step === "to" && agent !== null && (
-        <ToStep agent={agent} when={when} error={error} onStart={(to) => void start(to)} />
-      )}
+      {step === "to" && agent !== null && <ToStep agent={agent} when={when} error={error} onStart={start} />}
       {(step !== "where" || onBack !== undefined) && (
         <div>
           <Button
