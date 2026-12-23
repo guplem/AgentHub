@@ -40,13 +40,12 @@ const shell = {
   script: `${repository}/blob/main/install/install.sh`,
 };
 
-// The same lines as README.md and docs/install/*.md.
+// The same lines as README.md and docs/install/*.md. On Windows, a person removes it in the settings.
 export const installLines: Readonly<
-  Record<InstallSystem, { readonly install: string; readonly remove: string; readonly script: string }>
+  Record<InstallSystem, { readonly install: string; readonly remove?: string; readonly script: string }>
 > = {
   windows: {
     install: `irm ${download}/install.ps1 | iex`,
-    remove: `irm ${download}/uninstall.ps1 | iex`,
     script: `${repository}/blob/main/install/install.ps1`,
   },
   linux: shell,

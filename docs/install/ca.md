@@ -100,18 +100,22 @@ Fes clic esquerre a la icona per obrir Agent Hub. Fes clic dret per obrir el men
 
 ## Desinstal·lació
 
-Obre PowerShell com al pas 1 i enganxa aquesta línia:
+1. Obre el menú Inici i entra a **Configuració**, **Aplicacions**, **Aplicacions instal·lades**. A Windows 10, l'última es diu **Aplicacions i característiques**.
+2. Busca **Agent Hub** i tria **Desinstal·la**. A Windows 11 és al menú dels tres punts. A Windows 10, fes clic abans al nom.
+3. S'obre una finestra que fa dues preguntes. Escriu `s` i prem Retorn per dir que sí, o `n` per dir que no.
 
-```
-irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
-```
-
-Fa dues preguntes. Escriu `s` i prem Retorn per dir que sí, o `n` per dir que no.
+Les preguntes:
 
 1. "Vols treure Agent Hub d'aquest ordinador? (s/n)" Si respons que sí, es treu el programa.
 2. "Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" Si respons que sí, s'esborren. Si respons que no, es conserven, i una instal·lació futura els trobarà.
 
 Les teves carpetes d'agents sempre es queden on són.
+
+Si Agent Hub no surt en aquesta llista, obre PowerShell com al pas 1 i enganxa aquesta línia. Pregunta el mateix.
+
+```
+irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
+```
 
 ## Mac, en proves
 

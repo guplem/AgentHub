@@ -66,6 +66,8 @@ export const install = {
   linuxNeedsText: "Un ordinador de 64 bits amb Linux (Intel, AMD o ARM), internet i un compte d'una IA.",
   macNeedsText: "Un Mac amb macOS 13 o més nou, amb xip d'Apple o d'Intel, internet i un compte d'una IA.",
   remove: "Com el trec?",
+  removeWindowsText:
+    "A Windows, obre Configuració, Aplicacions, Aplicacions instal·lades, busca Agent Hub i tria Desinstal·la. Pregunta abans d'esborrar res, i les carpetes dels teus agents es queden sempre.",
   removeText:
     "Obre la mateixa finestra i enganxa-hi aquesta línia. Pregunta abans d'esborrar res, i les carpetes dels teus agents es queden sempre.",
   guide: "La guia sencera, amb què has de fer si alguna cosa falla",

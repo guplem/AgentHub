@@ -100,18 +100,22 @@ Left-click the icon to open Agent Hub. Right-click it to open the menu:
 
 ## Uninstall
 
-Open PowerShell as in step 1 and paste this line:
+1. Open the Start menu, then **Settings**, **Apps**, **Installed apps**. On Windows 10 the last one is **Apps & features**.
+2. Find **Agent Hub** and choose **Uninstall**. On Windows 11 it is in the menu with three dots. On Windows 10, click the name first.
+3. A window opens and asks two questions. Type `y` and press Enter to say yes, or `n` for no.
 
-```
-irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
-```
-
-It asks two questions. Type `y` and press Enter to say yes, or `n` for no.
+The questions:
 
 1. "Remove Agent Hub from this computer? (y/n)" Yes removes the program.
 2. "Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)" Yes deletes them. No keeps them, and a later install finds them.
 
 Your agent folders always stay where they are.
+
+If Agent Hub is not in that list, open PowerShell as in step 1 and paste this line. It asks the same.
+
+```
+irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
+```
 
 ## Mac, in testing
 

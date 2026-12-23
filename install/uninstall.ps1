@@ -3,6 +3,9 @@
 # It stops Agent Hub, removes its start at sign-in, deletes %LOCALAPPDATA%\Programs\AgentHub and
 # takes that folder out of the PATH. Then it asks whether to delete your settings and chats too.
 # Your agent folders always stay where they are.
+# Uninstall in the installed apps of Windows runs a copy of this file that lies beside the program
+# (src/server/platform/windows-app-list.ts). That copy and its entry in the list go last, so a person
+# can press Uninstall again after a part that could not go.
 # AGENTHUB_UNINSTALL_YES=1 answers yes to the first question and no to the second, for the CI.
 # The script never calls `exit`: under `irm | iex`, that would close the person's window. All of it
 # runs inside `& { ... }`, so its functions do not stay in the person's session.
@@ -25,9 +28,10 @@
       keptData = 'Your settings and chats stay.'
       done = 'Agent Hub is removed.'
       stopped = 'The uninstall stopped: {0}'
-      incomplete = 'Agent Hub could not be removed completely. Restart the computer, then run the same line again.'
-      dataHeld = 'Some of your settings could not be deleted. Restart the computer, then run the same line again.'
-      again = 'Run the same line again. If it stops again, see the uninstall guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md'
+      incomplete = 'Agent Hub could not be removed completely. Restart the computer, then uninstall it again.'
+      dataHeld = 'Some of your settings could not be deleted. Restart the computer, then uninstall Agent Hub again.'
+      close = 'Press Enter to close this window.'
+      again = 'Try to uninstall it again. If it stops again, see the uninstall guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md'
     }
     es = @{
       title = 'Esto quita Agent Hub. Las carpetas de tus agentes se quedan siempre.'
@@ -41,9 +45,10 @@
       keptData = 'Tus ajustes y chats se quedan.'
       done = 'Agent Hub se ha quitado.'
       stopped = 'La desinstalaci\u00f3n se ha detenido: {0}'
-      incomplete = 'Agent Hub no se ha podido quitar del todo. Reinicia el ordenador y vuelve a ejecutar la misma l\u00ednea.'
-      dataHeld = 'No se han podido borrar algunos de tus ajustes. Reinicia el ordenador y vuelve a ejecutar la misma l\u00ednea.'
-      again = 'Vuelve a ejecutar la misma l\u00ednea. Si se detiene otra vez, mira la gu\u00eda: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md'
+      incomplete = 'Agent Hub no se ha podido quitar del todo. Reinicia el ordenador y vuelve a desinstalarlo.'
+      dataHeld = 'No se han podido borrar algunos de tus ajustes. Reinicia el ordenador y vuelve a desinstalar Agent Hub.'
+      close = 'Pulsa Intro para cerrar esta ventana.'
+      again = 'Prueba a desinstalarlo otra vez. Si se detiene otra vez, mira la gu\u00eda: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md'
     }
     ca = @{
       title = 'Aix\u00f2 treu Agent Hub. Les carpetes dels teus agents es queden sempre.'
@@ -57,9 +62,10 @@
       keptData = 'Els teus ajustos i xats es queden.'
       done = "Agent Hub s'ha tret."
       stopped = "La desinstal\u00b7laci\u00f3 s'ha aturat: {0}"
-      incomplete = "No s'ha pogut treure Agent Hub del tot. Reinicia l'ordinador i torna a executar la mateixa l\u00ednia."
-      dataHeld = "No s'han pogut esborrar alguns dels teus ajustos. Reinicia l'ordinador i torna a executar la mateixa l\u00ednia."
-      again = "Torna a executar la mateixa l\u00ednia. Si s'atura un altre cop, mira la guia: https://github.com/guplem/AgentHub/blob/main/docs/install/ca.md"
+      incomplete = "No s'ha pogut treure Agent Hub del tot. Reinicia l'ordinador i torna'l a desinstal\u00b7lar."
+      dataHeld = "No s'han pogut esborrar alguns dels teus ajustos. Reinicia l'ordinador i torna a desinstal\u00b7lar Agent Hub."
+      close = 'Prem Retorn per tancar aquesta finestra.'
+      again = "Prova de desinstal\u00b7lar-lo un altre cop. Si s'atura un altre cop, mira la guia: https://github.com/guplem/AgentHub/blob/main/docs/install/ca.md"
     }
   }
 
@@ -163,15 +169,13 @@
 
     Write-Host "   $(Get-Text 'removing')"
     # A file can stay held for a few seconds after Agent Hub stops, so this tries for about 20 seconds.
-    # A leftover `agenthub.exe.old*` file alone is fine.
-    $leftover = { @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike 'agenthub.exe.old*' }) }
-    for ($try = 0; $try -lt 20 -and (Test-Path -LiteralPath $folder); $try++) {
-      try { Remove-Item -Recurse -Force -LiteralPath $folder -ErrorAction Stop } catch { }
-      if (-not (Test-Path -LiteralPath $folder)) { break }
-      if ((& $leftover).Count -eq 0) { break }
-      Start-Sleep -Seconds 1
+    # A leftover `agenthub.exe.old*` file alone is fine, and this script goes at the end.
+    $leftover = { @(Get-ChildItem -LiteralPath $folder -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike 'agenthub.exe.old*' -and $_.Name -ne 'uninstall.ps1' }) }
+    for ($try = 0; $try -lt 20 -and (& $leftover).Count -gt 0; $try++) {
+      if ($try -gt 0) { Start-Sleep -Seconds 1 }
+      & $leftover | ForEach-Object { try { Remove-Item -Recurse -Force -LiteralPath $_.FullName -ErrorAction Stop } catch { } }
     }
-    $programGone = (-not (Test-Path -LiteralPath $folder)) -or ((& $leftover).Count -eq 0)
+    $programGone = (& $leftover).Count -eq 0
 
     if ($programGone) {
       # Takes the folder out of the user's PATH, as install.ps1 added it. The raw value keeps the
@@ -214,6 +218,9 @@
     } else {
       Write-Host "   $(Get-Text 'keptData')"
     }
+    # Windows PowerShell read this file whole before it began, so the file can go now.
+    Remove-Item -Recurse -Force -LiteralPath $folder -ErrorAction SilentlyContinue
+    [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('Software\Microsoft\Windows\CurrentVersion\Uninstall\AgentHub', $false)
     Write-Host ''
     Write-Ink "   $(Get-Text 'done')" 'green'
     Write-Host ''
@@ -221,6 +228,10 @@
   }
 
   $before = $env:AGENTHUB_LANG
+  # Started from a file, such as by the settings of Windows, the window closes with the script.
+  # A window that stands in the folder of the program would hold it.
+  $ownWindow = [bool]$PSCommandPath
+  if ($ownWindow) { [Environment]::CurrentDirectory = [IO.Path]::GetTempPath() }
   try {
     Open-Screen
     Uninstall-AgentHub
@@ -231,5 +242,9 @@
     Write-Host "   $(Get-Text 'again')"
   } finally {
     $env:AGENTHUB_LANG = $before
+  }
+  if ($ownWindow -and $env:AGENTHUB_UNINSTALL_YES -ne '1') {
+    Write-Host "`n   $(Get-Text 'close')"
+    [void](Read-Host)
   }
 }

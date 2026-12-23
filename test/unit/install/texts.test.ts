@@ -114,3 +114,18 @@ test("the guide names each problem and what to do, in the words of the script", 
     expect(guide).toContain(texts["noBuild"]!);
   }
 });
+
+test("the uninstall of Windows also reads well from its settings, where there is no line to run", () => {
+  for (const language of languages)
+    for (const text of Object.values(scripts["uninstall.ps1"]![language]))
+      expect(text).not.toMatch(/same line|misma línea|mateixa línia/);
+});
+
+test("the guide of Windows leads to the installed apps before it shows a line", () => {
+  const names = { en: "Installed apps", es: "Aplicaciones instaladas", ca: "Aplicacions instal·lades" };
+  for (const language of languages) {
+    const guide = readFileSync(join(root, "docs/install", `${language}.md`), "utf8");
+    expect(guide.indexOf(`**${names[language]}**`)).toBeGreaterThan(0);
+    expect(guide.indexOf(`**${names[language]}**`)).toBeLessThan(guide.indexOf("uninstall.ps1"));
+  }
+});

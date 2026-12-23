@@ -120,7 +120,7 @@ function isUsualHome(env: Env): boolean {
 }
 
 // A release, and not the source, a local build or a demo.
-function isInstalledCopy({ system, env, build }: MenuEntryOptions): boolean {
+export function isInstalledCopy({ system, env, build }: MenuEntryOptions): boolean {
   return (
     ["win32", "linux", "darwin"].includes(system.platform) &&
     system.self.length === 1 &&

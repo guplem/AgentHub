@@ -68,7 +68,7 @@ export const facts = {
   q4: "Can I use it with data about pupils or patients?",
   a4: "Ask at work first, and leave the names out. The agent does not need them to prepare an exercise, a letter or a plan. What it reads goes to the company of your AI.",
   q5: "What if I do not like it?",
-  a5: "You remove it with one line. Your folders stay where they are, and they also open in the programs of the AI companies.",
+  a5: "You remove it whenever you want. Your folders stay where they are, and they also open in the programs of the AI companies.",
   q6: "Do I have to update it?",
   a6: "No. It updates itself when no agent is working. You can switch that off.",
   q7: "What does this page know about me?",

@@ -69,7 +69,7 @@ export const facts = {
   q4: "El puc fer servir amb dades d'alumnes o de pacients?",
   a4: "Pregunta-ho primer a la feina, i deixa'n fora els noms. L'agent no els necessita per preparar un exercici, una carta o un pla. El que llegeix va a l'empresa de la teva IA.",
   q5: "I si no m'agrada?",
-  a5: "El treus amb una línia. Les teves carpetes es queden on són, i també s'obren amb els programes de les empreses d'IA.",
+  a5: "El treus quan vulguis. Les teves carpetes es queden on són, i també s'obren amb els programes de les empreses d'IA.",
   q6: "L'he d'actualitzar?",
   a6: "No. S'actualitza sol quan cap agent no està treballant. Ho pots desactivar.",
   q7: "Què sap de mi aquesta pàgina?",

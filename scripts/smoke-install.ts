@@ -10,6 +10,12 @@ import { startTerminal } from "../src/server/platform/terminal.ts";
 import { assetNameFor, checksumsText, sha256Hex } from "../src/server/platform/release-files.ts";
 import { hostTarget } from "./lib/build-args.ts";
 import { entrySmoke, SmokeFailure } from "./lib/smoke-entry.ts";
+import {
+  checkAppList,
+  checkAppListGone,
+  sayNoToUninstall,
+  uninstallFromAppList,
+} from "./lib/smoke-app-list.ts";
 import { checkMacGone, macSmoke, macUpdate } from "./lib/smoke-mac.ts";
 
 const windows = process.platform === "win32";
@@ -168,6 +174,7 @@ async function smoke(): Promise<void> {
   const file = await entry.entryFile();
   if (!existsSync(file)) throw new SmokeFailure(`the install made no entry at ${file}`);
   await entry.checkContent(file);
+  if (windows) await checkAppList(installed, firstVersion);
   await entry.opens(file);
   await entry.explainsTakenPort(file);
   if (mac) await macSmoke({ installed, home, env });
@@ -182,6 +189,11 @@ async function smoke(): Promise<void> {
   expectIn(update.out, `updated to ${secondVersion}`, "the update");
   expectIn(run([installed, "version"]).out, secondVersion, "the version after the update");
   await entry.makesItself(file);
+  if (windows) {
+    await checkAppList(installed, secondVersion);
+    await sayNoToUninstall(env);
+    if (!existsSync(installed)) throw new SmokeFailure("a no removed the program");
+  }
   if (mac)
     await macUpdate(
       { installed, home, env },
@@ -190,17 +202,11 @@ async function smoke(): Promise<void> {
     );
 
   const uninstall = windows
-    ? run([
-        "powershell.exe",
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        resolve("install", "uninstall.ps1"),
-      ])
+    ? run(await uninstallFromAppList())
     : run(["sh", resolve("install", "uninstall.sh")]);
   if (existsSync(installed)) throw new SmokeFailure(`the uninstall left ${installed}: ${uninstall.out}`);
   if (existsSync(file)) throw new SmokeFailure(`the uninstall left ${file}: ${uninstall.out}`);
+  if (windows) await checkAppListGone(installed);
   if (mac) checkMacGone();
   if (!existsSync(home)) throw new SmokeFailure("the uninstall removed the data, though the answer was no");
 }
