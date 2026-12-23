@@ -101,7 +101,7 @@ Left-click the icon to open Agent Hub. Right-click it to open the menu:
 ## Uninstall
 
 1. Open the Start menu, then **Settings**, **Apps**, **Installed apps**. On Windows 10 the last one is **Apps & features**.
-2. Find **Agent Hub**, open its menu (the three dots) and choose **Uninstall**.
+2. Find **Agent Hub** and choose **Uninstall**. On Windows 11 it is in the menu with three dots. On Windows 10, click the name first.
 3. A window opens and asks two questions. Type `y` and press Enter to say yes, or `n` for no.
 
 The questions:

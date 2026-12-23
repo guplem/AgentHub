@@ -101,7 +101,7 @@ Fes clic esquerre a la icona per obrir Agent Hub. Fes clic dret per obrir el men
 ## Desinstal·lació
 
 1. Obre el menú Inici i entra a **Configuració**, **Aplicacions**, **Aplicacions instal·lades**. A Windows 10, l'última es diu **Aplicacions i característiques**.
-2. Busca **Agent Hub**, obre el seu menú (els tres punts) i tria **Desinstal·la**.
+2. Busca **Agent Hub** i tria **Desinstal·la**. A Windows 11 és al menú dels tres punts. A Windows 10, fes clic abans al nom.
 3. S'obre una finestra que fa dues preguntes. Escriu `s` i prem Retorn per dir que sí, o `n` per dir que no.
 
 Les preguntes:

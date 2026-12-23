@@ -101,7 +101,7 @@ Haz clic izquierdo en el icono para abrir Agent Hub. Haz clic derecho para abrir
 ## Desinstalar
 
 1. Abre el menú Inicio y entra en **Configuración**, **Aplicaciones**, **Aplicaciones instaladas**. En Windows 10, lo último se llama **Aplicaciones y características**.
-2. Busca **Agent Hub**, abre su menú (los tres puntos) y elige **Desinstalar**.
+2. Busca **Agent Hub** y elige **Desinstalar**. En Windows 11 está en el menú de los tres puntos. En Windows 10, haz clic antes en el nombre.
 3. Se abre una ventana que hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.
 
 Las preguntas:
