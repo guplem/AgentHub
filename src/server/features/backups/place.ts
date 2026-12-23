@@ -32,6 +32,14 @@ export const CopyRecord = z.object({
   historyAt: z.string().nullable(),
   // True while the live copy changes. It stays when a copy broke off: then the live copy is a mix.
   changing: z.boolean().optional(),
+  // On GitHub: the newest commit when this agent took its folder. What is older there is of another agent.
+  since: z.string().optional().catch(undefined),
+  // On GitHub: the folders that the copy had before a change of name, oldest first, each with the last
+  // commit that holds it there. The days before the change are found with them.
+  earlier: z
+    .array(z.object({ folder: z.string(), since: z.string().optional(), commit: z.string() }))
+    .optional()
+    .catch(undefined),
 });
 export type CopyRecord = z.infer<typeof CopyRecord>;
 
