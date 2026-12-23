@@ -1,7 +1,8 @@
 name: Installed release
 
 # After each release, installs it on real Macs with the line that a person pastes, and removes it again. It
-# comes after the release, so it stops nothing: a red run says that the line does not work on a Mac.
+# comes after the release, so it stops nothing: a red run says that the line does not work on a Mac. When no Mac
+# comes, the job `watch` ends the run, which then shows as cancelled.
 on:
   workflow_run:
     workflows: [Release]
@@ -54,3 +55,20 @@ jobs:
           curl -fsSL "$LATEST/uninstall.sh" | AGENTHUB_UNINSTALL_YES=1 sh
           test ! -e "$HOME/.local/bin/agenthub"
           test ! -e "$HOME/Applications/Agent Hub.app"
+
+  watch:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun scripts/watch-macs.ts --run "$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
