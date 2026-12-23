@@ -44,20 +44,28 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test
 
-  # The Macs check each pull request, and not main: the Release workflow waits for the whole run on main,
-  # and a Mac that is broken, or that nobody can get for an hour, must not hold Windows and Linux back.
-  macos:
-    name: macos
-    runs-on: macos-latest
-    timeout-minutes: 20
+  # The Macs work in a workflow of their own (macs.yml), and this job waits for them, at most 5 minutes for
+  # each to start: GitHub often has no free Mac, and that must not hold a change back. A job that a Mac ran and
+  # that did not pass still fails here. Not on main, because the Release workflow waits for the whole run there.
+  macs:
+    name: macs
+    runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      # To read the jobs on a Mac, and to end those that no Mac took.
+      actions: write
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
-      - run: bun test
+      - run: bun scripts/watch-macs.ts --commit "$COMMIT"
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
 
   e2e:
     name: e2e
@@ -116,38 +124,20 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun scripts/smoke-install.ts
 
-  # Both kinds of Mac. GitHub keeps Intel runners until autumn 2027.
-  install-macos:
-    name: install-macos
-    runs-on: ${{ matrix.os }}
-    if: github.event_name == 'pull_request'
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, macos-15-intel]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.4
-      - run: bun install --frozen-lockfile
-      - run: bun scripts/smoke-install.ts
-
   # The ruleset "Requirements for merge" requires the job `check` by its name, and an agent
   # cannot change the ruleset. So `check` needs every other job and fails when any of them did not
   # pass. Add each new job to `needs`, and never rename this job.
   check:
     name: check
     if: always()
-    needs: [gate, windows, macos, e2e, languages, install-windows, install-linux, install-macos]
+    needs: [gate, windows, macs, e2e, languages, install-windows, install-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          # Only the jobs on a Mac skip, and only on main.
+          # Only the job that waits for the Macs skips, and only on main.
           MAY_SKIP: ${{ github.event_name == 'push' }}
         run: |
           for result in $RESULTS; do

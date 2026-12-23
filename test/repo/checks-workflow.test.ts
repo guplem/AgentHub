@@ -19,8 +19,13 @@ test("check needs every other job", () => {
   expect(needs.toSorted()).toEqual([...jobs.keys()].filter((name) => name !== "check").toSorted());
 });
 
-test("only the Macs skip main, so that they never hold back the release of Windows and Linux", () => {
+test("no check waits for a Mac itself, and main does not wait for them at all", () => {
+  expect(workflow).not.toMatch(/runs-on: macos|os: \[?macos/);
   const onlyInPullRequests = /^ {4}if: github\.event_name == 'pull_request'$/m;
   for (const [name, text] of jobs)
-    expect([name, onlyInPullRequests.test(text)]).toEqual([name, text.includes("macos-latest")]);
+    expect([name, onlyInPullRequests.test(text)]).toEqual([name, name === "macs"]);
+  const macs = readFileSync(join(import.meta.dir, "..", "..", ".github/workflows/macs.yml"), "utf8");
+  // The watcher knows them by this word.
+  expect(macs.match(/^ {2}(?!pull)[a-z-]+:$/gm)).toEqual(["  macos:", "  install-macos:"]);
+  expect(macs).not.toContain("push:");
 });
