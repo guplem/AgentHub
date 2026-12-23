@@ -14,3 +14,10 @@ process.exitCode = await runCli({
   out: (text) => process.stdout.write(text),
   err: (text) => process.stderr.write(text),
 });
+
+// The server has stopped and its lock is free. A program that it asked something, such as PowerShell, can still
+// take long, and must not keep this process: the supervisor would kill it. A last write gets a moment.
+if (process.argv[2] === "run")
+  setTimeout(() => {
+    process.exit(process.exitCode);
+  }, 2_000).unref();

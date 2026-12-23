@@ -4,6 +4,7 @@ import type { Agent } from "../../../shared/agents.ts";
 import type { AgentCopyProblem, PlaceProblem, SkippedFile } from "../../../shared/backups.ts";
 import type { Destination } from "./destination.ts";
 import { AgentFailure, PlaceFailure, Stopped } from "./problems.ts";
+import { inTime } from "./turns.ts";
 
 export interface WorkerOptions {
   readonly destination: Destination;
@@ -102,7 +103,7 @@ export class PlaceWorker {
   async hold(): Promise<void> {
     this.#held += 1;
     this.#stop.abort();
-    await Promise.race([this.#running, Bun.sleep(endWithinMs)]);
+    await inTime(this.#running ?? Promise.resolve(), undefined, endWithinMs);
   }
 
   release(): void {
@@ -117,7 +118,7 @@ export class PlaceWorker {
     if (this.#laterTimer !== null) clearTimeout(this.#laterTimer);
     // One very large file, or a network folder that hangs, must not hold up the end. What it leaves
     // is a working file, which the next copy removes.
-    await Promise.race([this.#running, Bun.sleep(endWithinMs)]);
+    await inTime(this.#running ?? Promise.resolve(), undefined, endWithinMs);
   }
 
   #dropped(): boolean {
