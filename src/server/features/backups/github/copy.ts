@@ -98,12 +98,11 @@ async function planOf(
   options: CopyOptions,
 ): Promise<Plan> {
   const copies = await remote.copies(known);
-  let folder = pickFolder(agent, copies);
-  const old = copies.find((copy) => copy.folder === folder);
-  const oldName = old?.record?.name;
-  if (oldName !== undefined && folderNameFor(oldName) !== folderNameFor(agent.name)) {
-    folder = pickFolder({ id: "", name: agent.name }, copies);
-  }
+  // A change of name that broke off leaves two: the copy goes on in the one with the new name.
+  const mine = copies.filter((copy) => copy.record?.id === agent.id);
+  const right = mine.find((copy) => folderNameFor(copy.record?.name ?? "") === folderNameFor(agent.name));
+  const folder = right?.folder ?? pickFolder({ id: "", name: agent.name }, copies);
+  const old = mine.find((copy) => copy !== right) ?? right;
   const skipped: SkippedFile[] = scan.unread.map((path) => ({ path, reason: "busy" }));
   const changed: { path: string; mode: string; name: string }[] = [];
   const keep = new Set<string>();
@@ -175,15 +174,17 @@ async function copyOnce(
   const { old } = plan;
   const moved = old !== null && old.folder !== folder;
   const names = moved
-    ? [
+    ? (before?.earlier ??
+      [
         ...(old.record?.earlier ?? []),
         { folder: old.folder, since: old.record?.since, commit: known.commit },
-      ].slice(-mostNames)
+      ].slice(-mostNames))
     : before?.earlier;
   const since = before === null ? known.commit : before.since;
   const total = plan.changed.length;
   const lastChange = before?.copiedAt ?? null;
-  const touched = total + plan.removed.length > 0 || lastChange === null;
+  const broken = before?.changing === true;
+  const touched = total + plan.removed.length > 0 || lastChange === null || broken;
   const record: CopyRecord = {
     ...about,
     copiedAt: touched ? options.now.toISOString() : lastChange,
@@ -200,13 +201,13 @@ async function copyOnce(
     agent.name,
     total + plan.removed.filter((path) => !path.startsWith(".")).length,
   );
-  // The record goes first, so a first copy that breaks off keeps its folder.
+  // The record goes first, so a copy that breaks off keeps its folder, and the next one ends it.
   const first = {
     path: recordPath(folder),
     mode: "100644",
-    content: recordText({ ...record, copiedAt: null }),
+    content: recordText({ ...record, copiedAt: lastChange, changing: true }),
   };
-  let batch: TreeChange[] = before === null ? [first] : [];
+  let batch: TreeChange[] = [first];
   let texts = 0;
   let bytes = 0;
   let uploads = 0;

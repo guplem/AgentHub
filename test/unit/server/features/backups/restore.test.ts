@@ -3,6 +3,9 @@ import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises
 import { basename, dirname, join } from "node:path";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import { FoundBackup, RestoreStatus, type FoundAgent } from "../../../../../src/shared/backups.ts";
+import { ChatSnapshot, type Chat } from "../../../../../src/shared/chats.ts";
+import { feature as chats } from "../../../../../src/server/features/chats/index.ts";
+import { feature as engines } from "../../../../../src/server/features/engines/index.ts";
 import { rootOf } from "../../../../../src/server/features/backups/place.ts";
 import { zipFolder } from "../../../../../src/server/features/backups/zip.ts";
 import { put, read, tempFolder } from "./disk.ts";
@@ -367,3 +370,36 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     }
   },
 );
+
+test("an agent whose folder cannot be read keeps what is there", async () => {
+  const agent = await backedUp();
+  // Any failure to read the folder, but one that is gone, stops the restore.
+  await rm(agent.folder, { recursive: true });
+  await writeFile(agent.folder, "not a folder");
+  const end = await restore("Clase de 3º", { kind: "over", agentId: agent.id });
+  expect(end.state).toBe("failed");
+  expect(await readFile(agent.folder, "utf8")).toBe("not a folder");
+});
+
+test("a message during a restore waits, and its turn starts after it", async () => {
+  await hub.app.stop();
+  hub = await startHub(join(root, "second"), {}, [chats, engines]);
+  const many = Object.fromEntries(Array.from({ length: 300 }, (_, index) => [`f${String(index)}`, "x"]));
+  const agent = await hub.addAgent("Clase", { ...files, ...many });
+  await hub.addPlace();
+  await hub.until((view) => view.state === "safe");
+  const source = { kind: "folder", path: hub.place };
+  const to = { kind: "over", agentId: agent.id };
+  await hub.call("POST", "/api/backups/restore", { source, key: "Clase", day: null, to });
+  const id = crypto.randomUUID();
+  const message = { id: crypto.randomUUID(), text: "hello", newChatFor: agent.id };
+  expect((await hub.call("POST", `/api/chats/${id}/messages`, message)).status).toBeLessThan(300);
+  const chat = async (): Promise<Chat> =>
+    ChatSnapshot.parse(await (await hub.call("GET", `/api/chats/${id}`)).json()).chat;
+  while ((await status()).state === "running") {
+    expect((await chat()).turns.at(-1)?.blocks).toEqual([]);
+    await Bun.sleep(5);
+  }
+  expect((await status()).state).toBe("done");
+  while ((await chat()).turns.at(-1)?.state !== "done") await Bun.sleep(5);
+});

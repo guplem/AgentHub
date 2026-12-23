@@ -33,6 +33,7 @@ import { chatError } from "./errors.ts";
 import { saveAttachment } from "./files.ts";
 import { ChatManager } from "./manager.ts";
 import { chatNotice } from "./notices.ts";
+import { Pauses } from "./pauses.ts";
 
 // The chats of the agents. Each chat is one file in `state/chats/`.
 
@@ -95,6 +96,17 @@ export function onChatsStart(services: Services, listener: () => void): void {
   else waiting.set(services, (waiting.get(services) ?? new Set()).add(listener));
 }
 
+const pauses = new WeakMap<Services, Pauses>();
+function pausesOf(services: Services): Pauses {
+  const found = pauses.get(services) ?? new Pauses();
+  pauses.set(services, found);
+  return found;
+}
+
+// Makes the next turns of the agent in this folder wait until the answer is called.
+export const holdTurns = (services: Services, folder: string): (() => void) =>
+  pausesOf(services).hold(folder);
+
 const isFolder = (path: string): Promise<boolean> =>
   stat(path).then(
     (info) => info.isDirectory(),
@@ -148,7 +160,10 @@ function createChats(services: Services, copies: CopyFiles): ChatManager {
     },
     agents: () => agents.list(),
     sameFolder: samePath,
-    folderExists: isFolder,
+    folderExists: async (path) => {
+      await pausesOf(services).free(path);
+      return isFolder(path);
+    },
     engineFor: (agent) => engineFor(services, agent.engine),
     approve: (agent, request, ask) =>
       gate.answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
