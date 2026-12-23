@@ -20,6 +20,15 @@ export class CommandMissingError extends Error {
   }
 }
 
+const running = new Set<Bun.Subprocess>();
+let ending = false;
+
+/** Ends every command that runs, and each later one at once, as its time limit does. For the end of the process. */
+export function endCommands(): void {
+  ending = true;
+  for (const child of running) child.kill();
+}
+
 export const runCommand: RunCommand = async (argv, options) => {
   const [program, ...args] = argv;
   if (program === undefined) throw new CommandMissingError("");
@@ -37,6 +46,8 @@ export const runCommand: RunCommand = async (argv, options) => {
     if (code === "ENOENT" || code === "EACCES") throw new CommandMissingError(program);
     throw error;
   }
+  running.add(child);
+  if (ending) child.kill();
   const timer = setTimeout(() => {
     child.kill();
   }, options.timeoutMs);
@@ -49,5 +60,6 @@ export const runCommand: RunCommand = async (argv, options) => {
     return { exitCode, stdout, stderr };
   } finally {
     clearTimeout(timer);
+    running.delete(child);
   }
 };
