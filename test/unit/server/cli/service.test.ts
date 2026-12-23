@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { exitCodes } from "../../../../src/server/platform/exit-codes.ts";
 import { readStoredPort } from "../../../../src/server/platform/port.ts";
 import { realSystem, type System } from "../../../../src/server/platform/system.ts";
@@ -143,6 +143,17 @@ test("on Windows, install saves the Run value and starts Agent Hub hidden", asyn
   expect((await cli(["service", "status"], env(), system)).out).toContain("starts by itself");
   await cli(["service", "remove"], env(), system);
   expect(saved).toBe(false);
+});
+
+test("remove takes the address inside Tailscale away, when there is one", async () => {
+  const { commands, system } = fakeSystem("linux");
+  await cli(["service", "remove"], env(), system);
+  expect(commands.filter((line) => line.includes("serve"))).toEqual([]);
+  const access = join(home, "state", "remote.access.json");
+  mkdirSync(dirname(access), { recursive: true });
+  writeFileSync(access, JSON.stringify({ wasReady: true, port: 7460 }));
+  await cli(["service", "remove"], env(), system);
+  expect(commands.filter((line) => line.endsWith("serve --https=7460 off"))).toHaveLength(1);
 });
 
 test("a stored port stays as it is", async () => {

@@ -314,7 +314,7 @@ The help pages (`src/web/features/help/`) each answer one question. `src/web/app
 - When something did not load, say what to do with `useNoAnswer()` (`src/web/app/no-answer.ts`). On another device it says to check that the computer is on; on the computer itself, that Agent Hub does not answer.
 - Report only what the person must fix. A part that they never set up, or a disk that is away for a day, is no problem.
 - `useProblems()` (`src/web/app/health.tsx`) gives every problem. The settings entry of the navigation shows a red mark (`nav.useAlert`), and `/settings` lists each problem once, at the top. The line of the area only gets a small mark.
-- Remote access is `broken` (`RemoteStatus`) only when it worked before and has been away for 5 minutes. The `remote.access` store remembers that it worked; `POST /api/remote/forget` clears it.
+- Remote access is `broken` (`RemoteStatus`) only when it worked before and has been away for 5 minutes. The `remote.access` store remembers that it worked, and the port that Tailscale publishes: Tailscale keeps an address for good, so a change of the port and `service remove` take the last one away; `POST /api/remote/forget` clears it.
 - `recheckEngines(services)` tells the pages about a login that ended. The chats call it after a turn whose login was refused. `/settings/engines/<name>` opens the steps of one AI (`enginePath`).
 
 ### Add to the agents screens

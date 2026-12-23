@@ -1,5 +1,6 @@
 import { rmSync } from "node:fs";
 import { readConfig, type AppConfig } from "../../config.ts";
+import { stopSharing } from "../../features/remote/index.ts";
 import { autostartControl, type Autostart } from "../../platform/autostart-control.ts";
 import { hasSystemdUnit, systemdUnitPath } from "../../platform/autostart.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
@@ -83,6 +84,7 @@ async function remove(context: CliContext, config: AppConfig): Promise<number> {
       .catch(() => 0);
   // After the stop: a server that starts makes the entry.
   endLaunches(context.env);
+  await stopSharing(config.home, context.env, system);
   const entryGone = await menuEntry(context).remove();
   if (!removed || !entryGone || stopped === "failed") {
     context.err(say(context, "notRemoved"));

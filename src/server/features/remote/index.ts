@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { z } from "zod";
 import {
   type PushMessage,
   devicesChanged,
@@ -9,6 +8,7 @@ import {
 } from "../../../shared/remote.ts";
 import { runCommand } from "../../platform/command.ts";
 import type { Services, ServerFeature } from "../../services.ts";
+import { StoredAccess } from "./access.ts";
 import { DevicePairing, hashOf, StoredDevices } from "./pairing.ts";
 import { WebPush, StoredPush } from "./push.ts";
 import { pushRoutes } from "./push-routes.ts";
@@ -30,7 +30,6 @@ interface Running {
 
 const running = new WeakMap<Services, Running>();
 const watchEveryMs = 30_000;
-const StoredAccess = z.object({ wasReady: z.boolean() });
 
 function runningOf(services: Services): Running {
   const found = running.get(services);
@@ -92,15 +91,15 @@ export const feature: ServerFeature = {
     });
     listDevices = () => new Set(pairing.list(null).map((device) => device.id));
     const tailscale = tailscaleFor(services);
-    const access = services.store("remote.access", StoredAccess, () => ({ wasReady: false }));
+    const access = services.store("remote.access", StoredAccess, () => ({ wasReady: false, port: null }));
     const watcher = new RemoteWatcher({
       client: tailscale.client,
       port: services.config.port,
       allowHost: services.allowHost,
       onChange: (status) => services.bus.publish(remoteStatusChanged, status),
       memory: {
-        wasReady: (await access.read()).wasReady,
-        save: (wasReady) => void access.write({ wasReady }).catch(() => undefined),
+        ...(await access.read()),
+        save: (memory) => void access.write(memory).catch(() => undefined),
       },
     });
     watcher.watch(watchEveryMs);
@@ -126,3 +125,5 @@ export const feature: ServerFeature = {
 export function notify(services: Services, message: PushMessage): Promise<void> {
   return running.get(services)?.push.notify(message) ?? Promise.resolve();
 }
+
+export { stopSharing } from "./access.ts";

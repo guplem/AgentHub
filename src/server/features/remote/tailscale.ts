@@ -34,6 +34,8 @@ export interface TailscaleClient {
   read(): Promise<TailscaleState>;
   // Publishes http://127.0.0.1:<port> at https://<name>:<port> in the tailnet.
   serve(port: number): Promise<PublishResult>;
+  // Takes the address of a port away. Tailscale keeps it for good otherwise. Never throws.
+  unserve(port: number): Promise<void>;
   // Asks for a fresh sign-in link.
   signIn(): Promise<{
     readonly link: string | null;
@@ -139,6 +141,14 @@ export function serveCommand(program: string, port: number): string[] {
   return [program, "serve", "--bg", `--https=${String(port)}`, `http://127.0.0.1:${String(port)}`];
 }
 
+export function unserveCommand(program: string, port: number): string[] {
+  return [program, "serve", `--https=${String(port)}`, "off"];
+}
+
+// The app of a Mac opens its window without this.
+export const tailscaleEnv = (platform: NodeJS.Platform): Record<string, string> =>
+  platform === "darwin" ? { TAILSCALE_BE_CLI: "1" } : {};
+
 export function tailnetAddress(hostName: string, port: number): string {
   return port === 443 ? `https://${hostName}` : `https://${hostName}:${String(port)}`;
 }
@@ -148,8 +158,7 @@ export function realTailscale(
   program: () => string,
   platform: NodeJS.Platform = process.platform,
 ): TailscaleClient {
-  // The app of a Mac opens its window without this.
-  const env = platform === "darwin" ? { env: { ...process.env, TAILSCALE_BE_CLI: "1" } } : {};
+  const env = platform === "darwin" ? { env: { ...process.env, ...tailscaleEnv(platform) } } : {};
   const output = async (
     args: readonly string[],
     ms = timeoutMs,
@@ -184,6 +193,9 @@ export function realTailscale(
         problem: link === null ? firstLine(result.text) : null,
         hint: hintOf(result.text, platform),
       };
+    },
+    unserve: async (port) => {
+      await output(unserveCommand(program(), port).slice(1));
     },
     signIn: async () => {
       // `login`, not `up`: `up` refuses when the saved settings differ from its defaults.
