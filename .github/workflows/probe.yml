@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      max-parallel: 18
+      max-parallel: 19
       matrix:
         n:
           [
@@ -62,4 +62,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.4.4 }
+      - run: bun install --frozen-lockfile
       - run: ./scripts/probe-listen.ps1
