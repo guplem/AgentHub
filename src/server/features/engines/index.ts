@@ -69,6 +69,19 @@ export function approvalGate({ main: services }: Services): ApprovalGate {
   return gate;
 }
 
+// The gate of the chats with no agent. Their id is the same in every profile, so what one person
+// allowed there stays in the store of their own profile.
+const ownGates = new WeakMap<Services, ApprovalGate>();
+
+export function ownApprovalGate(services: Services): ApprovalGate {
+  let gate = ownGates.get(services);
+  if (gate === undefined) {
+    gate = createApprovalGate(services.store("chats.permissions", Remembered, () => ({})));
+    ownGates.set(services, gate);
+  }
+  return gate;
+}
+
 const settingsOf = ({ main }: Services): JsonStore<Settings> =>
   main.store<Settings>("engines", Settings, () => ({ default: null }));
 

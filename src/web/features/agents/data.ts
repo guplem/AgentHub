@@ -3,6 +3,7 @@ import {
   AgentDetail,
   AgentList,
   agentsChanged,
+  directId,
   type Agent,
   type AgentEntry,
 } from "../../../shared/agents.ts";
@@ -92,8 +93,8 @@ export function useAgentDetail(id: string): DetailState {
   }, []);
   useEvent(agentsChanged, (data) => {
     const entry = data.agents.find((item) => item.agent.id === id);
-    if (entry === undefined) setError("not-found");
-    else setAgent(entry.agent);
+    if (entry !== undefined) setAgent(entry.agent);
+    else if (id !== directId) setError("not-found");
   });
   // The agent may have made a panel or a skill in the turn that just ended.
   const busy = useRef(new Map<string, boolean>());

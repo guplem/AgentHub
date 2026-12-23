@@ -16,14 +16,20 @@ import {
   type FoundChats,
   type UploadedFile,
 } from "../../../shared/chats.ts";
-import { agentsChanged } from "../../../shared/agents.ts";
+import { agentsChanged, directId } from "../../../shared/agents.ts";
 import { readEvent } from "../../../shared/events.ts";
 import { engineNames, type EnginePort } from "../../../shared/engine-port.ts";
 import { del, get, json, patch, post, respondToError, type Route } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
-import { agentsOf, samePath } from "../agents/index.ts";
-import { approvalGate, defaultEngine, recheckEngines } from "../engines/index.ts";
+import { agentsOf, directAgent, mustGetPlace, openDirect, samePath } from "../agents/index.ts";
+import {
+  approvalGate,
+  defaultEngine,
+  ownApprovalGate,
+  recheckEngines,
+  type ApprovalGate,
+} from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
 import type { ChatArchive } from "./archive.ts";
 import { CopyFiles } from "./copies.ts";
@@ -147,7 +153,9 @@ const fileOf = (services: Services, id: string): JsonStore<Chat | null> =>
 function createChats(services: Services, copies: CopyFiles): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
-  const gate = approvalGate(services);
+  const direct = directAgent(services);
+  const gateOf = (id: string): ApprovalGate =>
+    id === directId ? ownApprovalGate(services) : approvalGate(services);
   // A login was refused, and no turn has worked since.
   let refused = false;
   return new ChatManager({
@@ -168,15 +176,16 @@ function createChats(services: Services, copies: CopyFiles): ChatManager {
     deleted: async (id) => {
       await deletedOf(services).update(({ ids }) => ({ ids: [...ids, id].slice(-mostDeleted) }));
     },
-    agents: () => agents.list(),
+    agents: async () => [...(await agents.list()), direct],
     sameFolder: samePath,
     folderExists: async (path) => {
       await pausesOf(services).free(path);
+      if (path === direct.folder) await openDirect(services);
       return isFolder(path);
     },
     engineFor: (agent) => engineFor(services, agent.engine),
     approve: (agent, request, ask) =>
-      gate.answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
+      gateOf(agent.id).answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
     environment: environmentOf(services),
     publish: {
       seq: () => services.bus.seq(),
@@ -206,7 +215,7 @@ function uploadRoute(services: Services): Route {
     path: "/api/agents/:id/attachments",
     handle: async (request, params) => {
       try {
-        const agent = await agentsOf(services).mustGet(params["id"] ?? "");
+        const agent = await mustGetPlace(services, params["id"] ?? "");
         if (Number(request.headers.get("content-length") ?? 0) > maxUploadBytes)
           throw chatError("file-too-big");
         const content = new Uint8Array(await request.arrayBuffer());
@@ -232,7 +241,8 @@ export const feature: ServerFeature = {
     const chats = createChats(services, copies);
     const undo = services.bus.subscribe((envelope) => {
       const changed = readEvent(agentsChanged, envelope);
-      if (changed !== null) void chats.agentsChanged(changed.agents.map((entry) => entry.agent));
+      if (changed !== null)
+        void chats.agentsChanged([...changed.agents.map((entry) => entry.agent), directAgent(services)]);
     });
     running.set(services, { chats, copies, undo });
     for (const listener of waiting.get(services) ?? []) listener();
@@ -248,6 +258,11 @@ export const feature: ServerFeature = {
     const chats = chatsOf(services);
     return [
       get("/api/chats", (): Promise<ChatList> => chats.list()),
+      // What the person allowed for good in the chats with no agent.
+      get("/api/chat-permissions", async () => ({
+        kinds: await ownApprovalGate(services).remembered(directId),
+      })),
+      del("/api/chat-permissions", () => ownApprovalGate(services).forget(directId)),
       get("/api/chats/:id", ({ params }): Promise<ChatSnapshot> => chats.get(params.id)),
       // The chats of an agent that hold every word of `text`.
       get("/api/agents/:id/chats/search", async ({ params, query }): Promise<FoundChats> => ({

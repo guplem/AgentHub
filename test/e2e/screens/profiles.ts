@@ -2,7 +2,11 @@ import type { Page } from "@playwright/test";
 import type { Screen } from "../screen.ts";
 import { addProfiles, demoPassword, endProfiles, setPassword } from "../profiles-demo.ts";
 
-const people = (page: Page): Promise<void> => addProfiles(page, ["Marc", "Àvia Rosa"]);
+// A page that is not connected yet never hears of the new people.
+const people = async (page: Page): Promise<void> => {
+  await page.locator('.shell__connection[data-connected="true"]').waitFor({ state: "attached" });
+  await addProfiles(page, ["Marc", "Àvia Rosa"]);
+};
 
 const field = (page: Page): Promise<void> => page.locator(".page form input").waitFor();
 

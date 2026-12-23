@@ -32,7 +32,7 @@ export function agentTabs(tabs: readonly AgentTab[], layout: AgentLayout): Agent
 
 // Inside the page of an agent, its colour takes the place of the colour of the app, so every button,
 // link, switch and field there is the agent's.
-function agentAccent(color: AgentColor): CSSProperties {
+export function agentAccent(color: AgentColor): CSSProperties {
   const ink = `var(--agent-${color}-ink)`;
   return {
     "--agent-ink": ink,

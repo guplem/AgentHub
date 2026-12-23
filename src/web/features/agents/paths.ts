@@ -1,10 +1,18 @@
 // The addresses of the agents screens.
+import { directId } from "../../../shared/agents.ts";
+
+const chatTab = "chat";
+// The chats with no agent have the page "/chat", which holds what an agent has in tabs.
+export const directPath = "/chat";
 export const agentPath = (id: string, tab?: string): string =>
-  `/agents/${encodeURIComponent(id)}${tab === undefined ? "" : `/${tab}`}`;
+  id === directId
+    ? `${directPath}${tab === undefined || tab === chatTab ? "" : `/${tab}`}`
+    : `/agents/${encodeURIComponent(id)}${tab === undefined ? "" : `/${tab}`}`;
 
 // The settings of an agent, at its AI.
 export const aiAnchor = "ai";
-export const agentAiPath = (id: string): string => `${agentPath(id, "settings")}#${aiAnchor}`;
+export const agentAiPath = (id: string): string =>
+  id === directId ? "/settings/engines" : `${agentPath(id, "settings")}#${aiAnchor}`;
 
 export type AgentsRoute =
   | { readonly kind: "list" }

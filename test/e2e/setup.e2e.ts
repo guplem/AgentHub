@@ -336,6 +336,8 @@ test("a check that ends after the person left does not choose that AI", async ({
   await pickEngine(page, "claude-code");
   await title(page, "Checking that Claude answers");
   await press(page, "Choose another AI");
+  // The person has left only once the next screen shows.
+  await title(page, "Which AI do you want to use?");
   const answered = page.waitForResponse("**/claude-code/validate");
   end();
   await answered;

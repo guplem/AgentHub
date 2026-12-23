@@ -45,6 +45,9 @@ export const Agent = z.object({
 });
 export type Agent = z.infer<typeof Agent>;
 
+// The id of the chats with the AI and no agent (`server/features/agents/direct.ts`). No agent has it.
+export const directId = "direct";
+
 // Something the person may want to know about an agent's folder. None of them stops the agent.
 // "missing-folder": the folder is gone or cannot be read. "no-instructions": neither AGENTS.md nor CLAUDE.md.
 export const AgentWarning = z.enum(["missing-folder", "no-instructions"]);

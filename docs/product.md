@@ -65,6 +65,7 @@ Anthropic's terms, read on 2026-12-21, are not clear-cut here. The Claude Code p
   - Every part but the AI can wait. A long step shows that it is alive. An error says what happened and what to do.
 - **My agents:** a grid of agents, with unread marks and a "working" state. Create an agent, or add an existing folder.
 - **An agent:** the list of chats at the side. Tabs for the panel, the chat and the files. The files view marks each kind with its own icon: the agent's information, its memory, its skills, its exports. A tap on a skill in the chat puts it in the message, and the person sends it.
+- **Chat:** the same chat with the AI and no agent, for a general question. A new one says that it uses none of the agents, and leads to them. The backups do not copy these chats.
 - **Create an agent:** the person picks the place on the computer, then a chat with a prepared prompt finishes the agent. A ready-made agent (a template) can be suggested first, never forced, and not when the person already has one like it.
 - **Agent settings:** name, colour, engine, trust, backup.
 - **The logo of each AI** stands beside its name wherever the person chooses one or sees its state (decided on 2026-12-22). It names the product and suggests no link with its vendor. The website does not show them.

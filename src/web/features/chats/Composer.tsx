@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { Agent, AgentLayout, Skill } from "../../../shared/agents.ts";
+import { directId, type Agent, type AgentLayout, type Skill } from "../../../shared/agents.ts";
 import { maxMessageFiles, maxUploadBytes } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { skillLabel } from "../../app/names.ts";
@@ -123,9 +123,8 @@ export function Composer({
   };
   // With a skill or a file it is a message, which waits.
   const answering = answers && draft.skill === null && draft.files.length === 0;
-  const placeholder = t(
-    answering ? "placeholderAnswer" : draft.skill === null ? "placeholder" : "placeholderSkill",
-  );
+  const plain = agent.id === directId ? "directPlaceholder" : "placeholder";
+  const placeholder = t(answering ? "placeholderAnswer" : draft.skill === null ? plain : "placeholderSkill");
   const attach = async (files: readonly File[]): Promise<void> => {
     for (const file of files) {
       if (drafts().read(draftKey).files.length >= maxMessageFiles) {
@@ -227,7 +226,7 @@ export function Composer({
             ref={box}
             className="chats-composer__text"
             rows={1}
-            aria-label={t(answering ? "placeholderAnswer" : "placeholder")}
+            aria-label={t(answering ? "placeholderAnswer" : plain)}
             placeholder={placeholder}
             value={draft.text}
             onChange={(event) => {

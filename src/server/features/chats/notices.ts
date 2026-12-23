@@ -1,5 +1,5 @@
 // The words of a notification about a chat, in every language: each device reads its own.
-import type { Agent } from "../../../shared/agents.ts";
+import { directId, type Agent } from "../../../shared/agents.ts";
 import type { ChatSummary } from "../../../shared/chats.ts";
 import type { PushMessage } from "../../../shared/remote.ts";
 import { defineMessages, languages, translate } from "../../platform/texts.ts";
@@ -30,8 +30,9 @@ export function chatNotice(agent: Agent, chat: ChatSummary, kind: NewsKind): Pus
       { title: agent.name, body: translate(messages, language, kind, { title: chat.title }) },
     ]),
   ) as PushMessage["texts"];
+  const place = agent.id === directId ? "" : `/agents/${encodeURIComponent(agent.id)}`;
   return {
-    url: `/agents/${encodeURIComponent(agent.id)}/chat/${encodeURIComponent(chat.id)}`,
+    url: `${place}/chat/${encodeURIComponent(chat.id)}`,
     tag: `chat-${chat.id}`,
     texts,
   };
