@@ -255,9 +255,9 @@ test("a renamed agent moves on GitHub, with nothing sent twice", async () => {
   expect(github.calls).not.toContain("POST /git/blobs");
 });
 
-async function restoreFromGitHub(day: string | null): Promise<string> {
+async function restoreFromGitHub(day: string | null, key = "Clase"): Promise<string> {
   const to = { kind: "new", parent: join(root, "nuevo") };
-  const body = { source: { kind: "github" }, key: "Clase", day, to };
+  const body = { source: { kind: "github" }, key, day, to };
   expect((await hub.call("POST", "/api/backups/restore", body)).status).toBe(200);
   for (;;) {
     const now = RestoreStatus.parse(await (await hub.call("GET", "/api/backups/restore")).json());
@@ -299,6 +299,56 @@ test("a new computer finds the agents on GitHub and brings one back, also from a
   expect((await read(earlier))["memory/año.md"]).toBe("uno");
   // The newest copy goes on in its own place, and the earlier one gets another.
   await hub.until((view) => safe(view) && "Clase (2)/AGENTS.md" in saved());
+});
+
+async function rename(agent: Agent, from: string, to: string): Promise<void> {
+  await hub.call("PATCH", `/api/agents/${agent.id}`, { name: to });
+  await hub.until((view) => safe(view) && `${to}/AGENTS.md` in saved() && !(`${from}/AGENTS.md` in saved()));
+}
+
+async function foundOnGitHub(name: string): Promise<FoundBackup["agents"][number]> {
+  const answer = await hub.call("POST", "/api/backups/restore/find", { kind: "github" });
+  return FoundBackup.parse(await answer.json()).agents.find((agent) => agent.name === name)!;
+}
+
+const daysAgo = (count: number) => (): Date => new Date(Date.now() - count * 24 * 60 * 60_000);
+
+test("the days before a change of name come back too", async () => {
+  github.now = daysAgo(4);
+  const agent = await connected();
+  github.now = daysAgo(2);
+  await rename(agent, "Clase", "Aula");
+  // Another agent takes the old name. Its days are its own.
+  github.now = daysAgo(1);
+  await hub.addAgent("Clase", { "AGENTS.md": "otra" });
+  await hub.until((view) => safe(view) && saved()["Clase/AGENTS.md"] === "otra");
+  github.now = () => new Date();
+  await writeFile(join(agent.folder, "memory", "año.md"), "dos");
+  await hub.until((view) => safe(view) && saved()["Aula/memory/año.md"] === "dos");
+
+  const found = await foundOnGitHub("Aula");
+  expect(found.days).toHaveLength(3);
+  expect(found.sameAsNewest).toBe(found.days[0]!);
+  const first = await read(await restoreFromGitHub(found.days[2]!, "Aula"));
+  expect(first).toMatchObject(files);
+});
+
+test("a name that comes back gives each day the files it had", async () => {
+  github.now = daysAgo(6);
+  const agent = await connected();
+  github.now = daysAgo(4);
+  await rename(agent, "Clase", "Aula");
+  github.now = daysAgo(2);
+  await writeFile(join(agent.folder, "memory", "año.md"), "dos");
+  await hub.until((view) => safe(view) && saved()["Aula/memory/año.md"] === "dos");
+  github.now = () => new Date();
+  await rename(agent, "Aula", "Clase");
+
+  const { days } = await foundOnGitHub("Clase");
+  expect(days).toHaveLength(4);
+  const texts: (string | undefined)[] = [];
+  for (const day of days) texts.push((await read(await restoreFromGitHub(day)))["memory/año.md"]);
+  expect(texts).toEqual(["dos", "dos", "uno", "uno"]);
 });
 
 test("taking GitHub away forgets the login, and keeps the copies there", async () => {

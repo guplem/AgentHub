@@ -176,15 +176,21 @@ export class GitHubApi {
     return { commit: made.sha, tree: tree.sha };
   }
 
-  // One page of the commits that changed `path`, newest first. A page of fewer than 100 is the last.
-  async commitsOf(repo: RepositoryName, path: string, page: number): Promise<ListedCommit[]> {
+  // One page of the commits that changed `path`, newest first, from `from` (or the newest) back. A page
+  // of fewer than 100 is the last.
+  async commitsOf(
+    repo: RepositoryName,
+    path: string,
+    page: number,
+    from: string = repo.branch,
+  ): Promise<ListedCommit[]> {
     const Listed = z.array(
       z.object({
         sha: z.string(),
         commit: z.object({ message: z.string(), committer: z.object({ date: z.string() }) }),
       }),
     );
-    const query = new URLSearchParams({ path, sha: repo.branch, per_page: "100", page: String(page) });
+    const query = new URLSearchParams({ path, sha: from, per_page: "100", page: String(page) });
     const list = await this.#json("GET", `${at(repo)}/commits?${query.toString()}`, Listed);
     return list.map(({ sha, commit }) => ({ sha, at: commit.committer.date, message: commit.message }));
   }

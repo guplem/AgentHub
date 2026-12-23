@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import type { Agent } from "../../../../shared/agents.ts";
 import type { SkippedFile } from "../../../../shared/backups.ts";
-import { pickFolder, type CopyRecord } from "../place.ts";
+import { pickFolder, type CopyRecord, type FoundCopy } from "../place.ts";
 import { AgentFailure, codeOf, Stopped } from "../problems.ts";
 import { isGoneFrom } from "../chats.ts";
 import { fullPath, sourceOf, type Scan, type ScannedFile } from "../scan.ts";
@@ -47,6 +47,8 @@ const mostBytes = 40 * 1024 * 1024;
 const largestText = 256 * 1024;
 const mostUploads = 40;
 const mostRemoved = 200;
+// How many earlier names a copy remembers. Each one costs a question to GitHub at a restore.
+const mostNames = 10;
 // GitHub takes about 80 saves in a minute. Slower from the start is faster than being made to wait.
 const uploadEveryMs = 800;
 
@@ -79,6 +81,8 @@ function asText(bytes: Uint8Array): string | null {
 
 interface Plan {
   readonly folder: string;
+  // The copy that the agent has now, which is in another folder after a change of name.
+  readonly old: FoundCopy | null;
   readonly changed: readonly { readonly path: string; readonly mode: string; readonly name: string }[];
   readonly removed: readonly string[];
   readonly skipped: SkippedFile[];
@@ -141,7 +145,7 @@ async function planOf(
       removed.push(at);
   }
   if (old !== undefined && old.folder !== folder) removed.push(recordPath(old.folder));
-  return { folder, changed, removed, skipped };
+  return { folder, old: old ?? null, changed, removed, skipped };
 }
 
 // Marks a save that is only a part of a copy, so a restore never offers it as a whole day.
@@ -165,6 +169,12 @@ async function copyOnce(
     icon: agent.icon,
     engine: agent.engine,
   };
+  // A change of name moves the copy to another folder. The days before it stay under the old one.
+  const { old } = plan;
+  const earlier =
+    old === null || old.folder === folder
+      ? before?.earlier
+      : [...(old.record?.earlier ?? []), { folder: old.folder, commit: known.commit }].slice(-mostNames);
   const total = plan.changed.length;
   const lastChange = before?.copiedAt ?? null;
   const touched = total + plan.removed.length > 0 || lastChange === null;
@@ -172,6 +182,7 @@ async function copyOnce(
     ...about,
     copiedAt: touched ? options.now.toISOString() : lastChange,
     historyAt: null,
+    ...(earlier === undefined ? {} : { earlier }),
   };
   const text = recordText(record);
   const sameRecord = known.files.get(recordPath(folder))?.sha === blobName(text);

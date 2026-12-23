@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { FoundAgent } from "../../../../shared/backups.ts";
 import { insidePath } from "../../agents/index.ts";
-import { dayOf } from "../place.ts";
+import { dayOf, type CopyRecord } from "../place.ts";
 import { PlaceFailure, Stopped } from "../problems.ts";
 import { fullPath } from "../scan.ts";
 import type { CopySource } from "../sources.ts";
@@ -14,20 +14,52 @@ const mostDays = 30;
 const mostPages = 10;
 const atOnce = 4;
 
+interface SavedDay {
+  readonly commit: string;
+  readonly folder: string;
+}
+
+interface SavedDays {
+  readonly days: ReadonlyMap<string, SavedDay>;
+  readonly whole: boolean;
+}
+
 export function githubSource(remote: Remote): CopySource {
-  // The commit at the end of each day, by agent folder. `whole` is false while a save in parts has not
-  // ended: then the files of now are not those of any day.
-  const daysOf = async (folder: string): Promise<{ days: Map<string, string>; whole: boolean }> => {
-    const days = new Map<string, string>();
+  // The commit at the end of each day and the folder that the agent had in it. `whole` is false while a
+  // save in parts has not ended: then the files of now are not those of any day.
+  const daysOf = async (folder: string, record: CopyRecord | null): Promise<SavedDays> => {
+    // Newest first. An agent has a folder only since the last commit of the name before it: what is
+    // older there belongs to an earlier time, or to another agent.
+    const names = [{ folder, commit: undefined }, ...(record?.earlier ?? []).toReversed()];
+    const firsts = await Promise.all(
+      names.map(({ folder: name, commit }) =>
+        remote.api.commitsOf(remote.repo, name, 1, commit).catch((error: unknown) => {
+          // The earlier commits can be gone when the person made the repository again.
+          if (commit !== undefined && error instanceof PlaceFailure && error.reason === "changed") return [];
+          throw error;
+        }),
+      ),
+    );
+    const days = new Map<string, SavedDay>();
     let whole: boolean | null = null;
-    for (let page = 1; page <= mostPages && days.size < mostDays; page += 1) {
-      const commits = await remote.api.commitsOf(remote.repo, folder, page);
-      for (const { sha, at, message } of commits) {
-        whole ??= !message.endsWith(partMark);
-        const day = dayOf(new Date(at));
-        if (!message.endsWith(partMark) && !days.has(day) && days.size < mostDays) days.set(day, sha);
+    for (const [index, name] of names.entries()) {
+      const before = firsts.slice(index + 1).find((commits) => commits.length > 0) ?? [];
+      const end = before[0]?.at ?? "";
+      const moved = new Set(before.map(({ sha }) => sha));
+      let commits = firsts[index] ?? [];
+      for (let page = 1; ;) {
+        for (const { sha, at, message } of commits) {
+          if (at < end || moved.has(sha)) continue;
+          whole ??= !message.endsWith(partMark);
+          const day = dayOf(new Date(at));
+          if (!message.endsWith(partMark) && !days.has(day) && days.size < mostDays)
+            days.set(day, { commit: sha, folder: name.folder });
+        }
+        const past = (commits.at(-1)?.at ?? "") < end;
+        if (commits.length < 100 || past || page >= mostPages || days.size >= mostDays) break;
+        page += 1;
+        commits = await remote.api.commitsOf(remote.repo, name.folder, page, name.commit);
       }
-      if (commits.length < 100) break;
     }
     return { days, whole: whole === true };
   };
@@ -53,7 +85,7 @@ export function githubSource(remote: Remote): CopySource {
       const known = await remote.now();
       const found: FoundAgent[] = [];
       for (const { folder, record } of await remote.copies(known)) {
-        const saved = await daysOf(folder);
+        const saved = await daysOf(folder, record);
         const days = [...saved.days.keys()];
         found.push({
           key: folder,
@@ -71,12 +103,14 @@ export function githubSource(remote: Remote): CopySource {
     },
     fetch: async (key, day, target, options) => {
       let known: Known = await remote.now();
+      let folder = key;
       if (day !== null) {
-        const commit = (await daysOf(key)).days.get(day);
-        if (commit === undefined) throw new Error("That day has no copy.");
-        known = await remote.at(commit);
+        const saved = (await daysOf(key, await remote.record(known, key))).days.get(day);
+        if (saved === undefined) throw new Error("That day has no copy.");
+        known = await remote.at(saved.commit);
+        folder = saved.folder;
       }
-      const files = [...known.files].filter(([path]) => path.startsWith(`${key}/`));
+      const files = [...known.files].filter(([path]) => path.startsWith(`${folder}/`));
       await mkdir(fullPath(target), { recursive: true });
       const skipped: string[] = [];
       let done = 0;
@@ -84,7 +118,7 @@ export function githubSource(remote: Remote): CopySource {
       const work = async (): Promise<void> => {
         for (const [at, file] of queue) {
           if (options.signal.aborted) throw new Stopped();
-          const path = at.slice(key.length + 1);
+          const path = at.slice(folder.length + 1);
           const full = insidePath(target, path);
           // A name from Linux that Windows does not take.
           if (full === null) skipped.push(path);

@@ -127,7 +127,8 @@ export function fakeGitHub(): FakeGitHub {
           [...(trees.get(tree) ?? [])].filter(([at]) => at.startsWith(`${query.get("path") ?? ""}/`)).sort(),
         );
       const list: object[] = [];
-      for (let sha: string | null = repo.head; sha !== null;) {
+      const from = query.get("sha") ?? "main";
+      for (let sha: string | null = from === "main" ? repo.head : from; sha !== null;) {
         const commit: FakeCommit | undefined = repo.commits.get(sha);
         if (commit === undefined) break;
         const before = commit.parent === null ? "[]" : under(repo.commits.get(commit.parent)?.tree ?? "");
