@@ -137,7 +137,7 @@ function createChats(services: Services, copies: CopyFiles): ChatManager {
           .map((name) => name.slice(0, -".json".length))
           .filter((id) => ClientId.safeParse(id).success);
       },
-      open: (id) => fileOf(services, id),
+      open: (id) => copies.follow(id, fileOf(services, id)),
       remove: async (id) => {
         await copies.remove(id);
         await rm(services.paths.stateFile(`chats/${id}`), { force: true });
