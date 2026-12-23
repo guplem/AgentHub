@@ -446,7 +446,7 @@ test("a restore to a folder that a record names shows each chat once", async () 
   await comes(41);
   await Bun.sleep(400);
   expect(await chatIds()).toHaveLength(41);
-});
+}, 20_000); // Many files: the disk of a Windows runner can be slow.
 
 test("work that hangs gives way to the next after a while", async () => {
   const gate = Promise.withResolvers<undefined>();

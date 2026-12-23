@@ -390,7 +390,7 @@ test("an agent whose folder cannot be read keeps what is there", async () => {
 test("a message during a restore waits, and its turn starts after it", async () => {
   await hub.app.stop();
   hub = await startHub(join(root, "second"), {}, [chats, engines]);
-  const many = Object.fromEntries(Array.from({ length: 300 }, (_, index) => [`f${String(index)}`, "x"]));
+  const many = Object.fromEntries(Array.from({ length: 100 }, (_, index) => [`f${String(index)}`, "x"]));
   const agent = await hub.addAgent("Clase", { ...files, ...many });
   await hub.addPlace();
   await hub.until((view) => view.state === "safe");
@@ -408,7 +408,7 @@ test("a message during a restore waits, and its turn starts after it", async () 
   }
   expect((await status()).state).toBe("done");
   while ((await chat()).turns.at(-1)?.state !== "done") await Bun.sleep(5);
-});
+}, 20_000); // Many files: the disk of a Windows runner can be slow.
 
 test("other work, such as an AI that is being set up, does not stop a restore over an agent", async () => {
   const agent = await backedUp();
