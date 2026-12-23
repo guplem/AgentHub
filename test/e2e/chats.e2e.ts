@@ -333,3 +333,16 @@ test("an AI at its limit says so calmly, with the time, and one with no credit s
     page.getByRole("heading", { name: "The account of this AI has no credit left" }),
   ).toBeVisible();
 });
+
+test("a first message that was refused never says that the chat was deleted, and goes back to the box", async ({
+  page,
+}) => {
+  await page.route("**/api/chats/*/messages", (route) =>
+    route.fulfill({ status: 400, json: { error: "no" } }),
+  );
+  await startChat(page, "A blue bracelet");
+  await expect(page.getByText("This was not sent.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.getByRole("button", { name: "Do not send" }).click();
+  await expect(box(page)).toHaveValue("A blue bracelet");
+});
