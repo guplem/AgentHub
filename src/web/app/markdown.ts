@@ -10,6 +10,8 @@ export interface MdItem {
 export interface MdList {
   readonly t: "list";
   readonly ordered: boolean;
+  // The number of the first item: a list goes on after a piece of code between two steps.
+  readonly start: number;
   readonly items: readonly MdItem[];
 }
 export type MdBlock =
@@ -77,11 +79,13 @@ function makeItem(text: string): Omit<MdItem, "sub"> {
     : { checked: task[1] !== " ", inline: parseInline(task[2] ?? "") };
 }
 
+const numberOf = (mark = ""): number => (/\d/.test(mark) ? Number.parseInt(mark, 10) : 1);
+
 // Reads a list that starts at `start`. Items indented by 2 or more spaces go into the sub list of the item above.
 function readList(lines: readonly string[], start: number): { block: MdList; next: number } {
   const first = ITEM.exec(lines[start] ?? "");
   const ordered = /\d/.test(first?.[2] ?? "");
-  const tops: { text: string; subs: { ordered: boolean; texts: string[] }[] }[] = [];
+  const tops: { text: string; subs: { ordered: boolean; start: number; texts: string[] }[] }[] = [];
   let i = start;
   while (i < lines.length) {
     let line = lines[i] ?? "";
@@ -97,7 +101,7 @@ function readList(lines: readonly string[], start: number): { block: MdList; nex
       const indent = (m[1] ?? "").length;
       if (indent >= 2 && last !== undefined) {
         const isOrdered = /\d/.test(m[2] ?? "");
-        const sub = last.subs[0] ?? { ordered: isOrdered, texts: [] };
+        const sub = last.subs[0] ?? { ordered: isOrdered, start: numberOf(m[2]), texts: [] };
         if (last.subs.length === 0) last.subs.push(sub);
         sub.texts.push(m[3] ?? "");
       } else if (/\d/.test(m[2] ?? "") !== ordered) break;
@@ -115,10 +119,15 @@ function readList(lines: readonly string[], start: number): { block: MdList; nex
     const subList: MdList | null =
       sub === undefined
         ? null
-        : { t: "list", ordered: sub.ordered, items: sub.texts.map((x) => ({ ...makeItem(x), sub: null })) };
+        : {
+            t: "list",
+            ordered: sub.ordered,
+            start: sub.start,
+            items: sub.texts.map((x) => ({ ...makeItem(x), sub: null })),
+          };
     return { ...makeItem(top.text), sub: subList };
   });
-  return { block: { t: "list", ordered, items }, next: i };
+  return { block: { t: "list", ordered, start: numberOf(first?.[2]), items }, next: i };
 }
 
 function stripFrontMatter(lines: string[]): string[] {

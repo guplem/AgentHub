@@ -23,3 +23,9 @@ test("an answer copies as plain text, with its lists, tables and addresses", () 
   );
   expect(markdownText("")).toBe("");
 });
+
+test("the steps keep their numbers around a piece of code", () => {
+  expect(markdownText("1. One\n\n```\ncode\n```\n\n2. Two\n3. Three")).toBe(
+    "1. One\n\ncode\n\n2. Two\n3. Three",
+  );
+});
