@@ -156,7 +156,7 @@ Después se ve así:
 
 La ventana muestra estas líneas en el idioma de tu Mac.
 
-Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar Terminal. Otro día, pulsa Comando y la barra espaciadora, escribe `Agent Hub` y pulsa Intro. También está en la carpeta Aplicaciones que hay dentro de tu carpeta de inicio.
+Cuando leas «¡Agent Hub está listo!», el navegador abre Agent Hub. La preparación sigue allí, paso a paso. Puedes cerrar Terminal. Otro día, pulsa Comando y la barra espaciadora, escribe `Agent Hub` y pulsa Intro. También está en la carpeta Aplicaciones (o «Applications») que hay dentro de tu carpeta de inicio.
 
 ![El navegador con Agent Hub](pictures/browser.svg)
 

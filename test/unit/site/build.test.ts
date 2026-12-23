@@ -49,7 +49,8 @@ for (const language of languages) {
 
   test(`"${language}" offers a Mac its line and its part of the guide, and says that it is in testing`, () => {
     const html = page(ready, `${language}/index.html`);
-    const sheet = html.slice(html.indexOf('id="mac"'), html.indexOf("install__version"));
+    const mac = html.indexOf('id="mac"');
+    const sheet = html.slice(mac, html.indexOf("install__version", mac));
     expect(sheet).toContain("releases/latest/download/install.sh | sh");
     expect(sheet).toContain("releases/latest/download/uninstall.sh | sh");
     const testing = { en: "Mac, in testing", es: "Mac, en pruebas", ca: "Mac, en proves" }[language];

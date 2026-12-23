@@ -119,7 +119,7 @@ Les proves automàtiques han fet servir Agent Hub en Macs de debò, però encara
 
 Necessites:
 
-- Un Mac amb macOS 13 o més nou, amb xip d'Apple o d'Intel. Per veure quin tens, obre el menú Apple, a dalt a l'esquerra, i tria "Quant a aquest Mac".
+- Un Mac amb macOS 13 o més nou, amb xip d'Apple o d'Intel. Per veure quin tens, obre el menú Apple, a dalt a l'esquerra, i tria "Sobre aquest Mac".
 - Connexió a internet.
 - Uns 5 minuts.
 - No cal la contrasenya d'administrador.
@@ -156,7 +156,7 @@ Després es veu així:
 
 La finestra mostra aquestes línies en l'idioma del teu Mac.
 
-Quan llegeixis "Agent Hub ja està a punt!", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar el Terminal. Un altre dia, prem Ordre i la barra d'espai, escriu `Agent Hub` i prem Retorn. També és a la carpeta Aplicacions que hi ha dins la teva carpeta d'inici.
+Quan llegeixis "Agent Hub ja està a punt!", el navegador obre Agent Hub. La preparació continua allà, pas a pas. Pots tancar el Terminal. Un altre dia, prem Ordre i la barra d'espai, escriu `Agent Hub` i prem Retorn. També és a la carpeta Aplicacions (o "Applications") que hi ha dins la teva carpeta d'inici.
 
 ![El navegador amb Agent Hub](pictures/browser.svg)
 
