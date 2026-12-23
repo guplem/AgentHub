@@ -7,9 +7,9 @@ import { loginCommandName, loginRecordPrefix } from "./extensions.ts";
 import type { PiProcess, PiRecord, PiStarter } from "./process.ts";
 import { withoutAnthropicLogin } from "./program.ts";
 
-const commandsRequestId = "agenthub-login-commands";
+export const commandsRequestId = "agenthub-login-commands";
 
-function hasLoginCommand(data: unknown): boolean {
+export function hasLoginCommand(data: unknown): boolean {
   const commands = (data as { commands?: unknown } | undefined)?.commands;
   return (
     Array.isArray(commands) &&
@@ -59,7 +59,7 @@ export function loginOptions(providers: readonly Provider[]): LoginOption[] {
 }
 
 // A record of the login command: a notice whose text starts with the prefix and holds JSON.
-function commandRecord(record: PiRecord): Record<string, unknown> | null {
+export function commandRecord(record: PiRecord): Record<string, unknown> | null {
   const message = record["message"] ?? record["title"];
   if (typeof message !== "string" || !message.startsWith(loginRecordPrefix)) return null;
   try {

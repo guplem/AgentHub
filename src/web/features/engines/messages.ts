@@ -82,6 +82,15 @@ export const messages = defineMessages({
     waiting: "Waiting until you sign in…",
     waitingHere: "Finish in the browser that opened on the computer.",
     cancel: "Cancel",
+    signOut: "Sign out",
+    signOutTitle: "Sign out of {name}?",
+    signOutText:
+      "The agents that use {name} stop answering until you sign in again. Your agents and their chats stay.",
+    signOutOthers:
+      "Other programs on this computer that use the same account may ask you to sign in again too.",
+    signedOut: "You signed out of {name}.",
+    signOutStays:
+      "{name} is still signed in. Its account comes from the settings of this computer, not from Agent Hub.",
     tryAgain: "Try again",
     checkTitle: "Check that it works",
     checkText: "Agent Hub asks {name} a short question.",
@@ -187,6 +196,15 @@ export const messages = defineMessages({
     waiting: "Esperando a que inicies sesión…",
     waitingHere: "Termina el inicio de sesión en el navegador que se abrió en el ordenador.",
     cancel: "Cancelar",
+    signOut: "Cerrar sesión",
+    signOutTitle: "¿Cerrar sesión en {name}?",
+    signOutText:
+      "Los agentes que usan {name} dejarán de responder hasta que vuelvas a iniciar sesión. Tus agentes y sus chats se quedan.",
+    signOutOthers:
+      "Puede que otros programas de este ordenador que usan la misma cuenta también te pidan iniciar sesión otra vez.",
+    signedOut: "Has cerrado sesión en {name}.",
+    signOutStays:
+      "{name} sigue con la sesión iniciada. Su cuenta viene de los ajustes de este ordenador, no de Agent Hub.",
     tryAgain: "Volver a intentar",
     checkTitle: "Comprueba que funciona",
     checkText: "Agent Hub hace una pregunta corta a {name}.",
@@ -293,6 +311,15 @@ export const messages = defineMessages({
     waiting: "Esperant que iniciïs sessió…",
     waitingHere: "Acaba l'inici de sessió al navegador que s'ha obert a l'ordinador.",
     cancel: "Cancel·la",
+    signOut: "Tanca sessió",
+    signOutTitle: "Vols tancar sessió a {name}?",
+    signOutText:
+      "Els agents que fan servir {name} deixaran de respondre fins que tornis a iniciar sessió. Els teus agents i els seus xats es queden.",
+    signOutOthers:
+      "Pot ser que altres programes d'aquest ordinador que fan servir el mateix compte també et demanin que tornis a iniciar sessió.",
+    signedOut: "Has tancat sessió a {name}.",
+    signOutStays:
+      "{name} encara té la sessió iniciada. El seu compte ve de la configuració d'aquest ordinador, no d'Agent Hub.",
     tryAgain: "Torna-ho a provar",
     checkTitle: "Comprova que funciona",
     checkText: "Agent Hub fa una pregunta curta a {name}.",

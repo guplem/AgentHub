@@ -46,6 +46,22 @@ test("a wrong code says what to do, and the right one logs in", async ({ page })
   await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
 });
 
+test("sign out says what stops, and another account can sign in", async ({ page }) => {
+  await pickEngine(page, "codex");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  const question = page.getByRole("dialog");
+  await expect(question).toContainText("The agents that use ChatGPT stop answering");
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: "Check" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await question.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("You signed out of ChatGPT.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "ChatGPT" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator(".engine-code")).toBeVisible();
+});
+
 test("a failed install says what happened, and the retry works", async ({ page }) => {
   await setEngine(page, "codex", { installed: false, loggedIn: false, installFails: true });
   await page.goto("/settings/engines");

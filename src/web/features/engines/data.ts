@@ -78,6 +78,7 @@ export const engineActions = {
   cancelLogin: async (name: EngineName): Promise<void> => {
     await api.delete(path(name, "/login"), z.undefined());
   },
+  logout: (name: EngineName): Promise<EngineInfo> => api.post(path(name, "/logout"), {}, EngineInfo),
   validate: (name: EngineName): Promise<ValidateResult> =>
     api.post(path(name, "/validate"), {}, ValidateResult),
   setDefault: (engine: EngineName): Promise<DefaultEngine> =>

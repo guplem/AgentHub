@@ -238,7 +238,6 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
 
   const logout = async (name: EngineName): Promise<EngineInfo> => {
     const engine = port(name);
-    if (engine.setup.logout === undefined) throw new HttpError(409, "This engine has no log out.");
     cancelLogin(name);
     try {
       await engine.setup.logout();

@@ -97,6 +97,14 @@ export const screens: readonly Screen[] = [
     after: allReady,
   },
   {
+    name: "engines-sign-out",
+    path: "/settings/engines/claude-code",
+    prepare: async (page: Page): Promise<void> => {
+      await page.locator(".page > .stack > .ui-button--ghost").click();
+      await expect(page.locator("dialog[open]")).toBeVisible();
+    },
+  },
+  {
     name: "engines-check-ok",
     path: "/settings/engines",
     fullPage: true,
