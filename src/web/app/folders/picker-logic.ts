@@ -28,6 +28,7 @@ export function folderAbove(
 export type PickerErrorKey =
   | "error-folder-missing"
   | "error-cannot-read"
+  | "error-not-allowed"
   | "error-already-exists"
   | "error-bad-name"
   | "error-cannot-write"
@@ -36,6 +37,7 @@ export type PickerErrorKey =
 const keys: Readonly<Record<FolderError, PickerErrorKey>> = {
   "folder-missing": "error-folder-missing",
   "cannot-read": "error-cannot-read",
+  "not-allowed": "error-not-allowed",
   "already-exists": "error-already-exists",
   "bad-name": "error-bad-name",
   "cannot-write": "error-cannot-write",

@@ -13,6 +13,9 @@ export interface ProgramPlaces {
   readonly exists: (path: string) => boolean;
 }
 
+// Where Homebrew and npm put programs on a Mac, which are not on the short PATH of a start at sign-in.
+export const macProgramFolders: readonly string[] = ["/opt/homebrew/bin", "/usr/local/bin"];
+
 // The name on the PATH, then the installer's own folder: a fresh install is often not on the PATH
 // of a program that was already running. `windowsFolder` counts from the local application data.
 export function locateProgram(
@@ -28,7 +31,9 @@ export function locateProgram(
   const installed = windows
     ? win32.join(localData, ...windowsFolder, `${name}.exe`)
     : posix.join(places.homeFolder, ".local", "bin", name);
-  return places.exists(installed) ? installed : null;
+  if (places.exists(installed)) return installed;
+  if (places.platform !== "darwin") return null;
+  return macProgramFolders.map((folder) => posix.join(folder, name)).find(places.exists) ?? null;
 }
 
 export interface InstallScripts {

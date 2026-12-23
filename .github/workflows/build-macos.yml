@@ -2,8 +2,8 @@ name: Build for macOS
 
 # Builds and signs both Mac programs on an Intel Mac: Apple chip runners are often not free, and this Mac can
 # build and sign for both. The Release workflow starts it (scripts/build-on-mac.ts) and takes its files. It is
-# apart, because a job can wait a day for a runner, and a release must not. The program for Apple chips ran on
-# one in the checks of its pull request, and `installed.yml` tries it after the release.
+# apart, because a job can wait a day for a runner, and a release must not. No Apple chip runs
+# this file before the release: `installed.yml` does it right after, and each installed copy before it updates.
 run-name: Mac programs ${{ inputs.version }} for release run ${{ inputs.release }}
 
 on:

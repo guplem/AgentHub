@@ -1,6 +1,7 @@
 import type { Agent } from "../../../shared/agents.ts";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import type { ChatArchive } from "../chats/index.ts";
+import { isRefusedByMac } from "../../platform/mac-facts.ts";
 import { withChats } from "./chats.ts";
 import { copyChats, hasResident, scanChats } from "./residents.ts";
 import { copyLive, dayOf, dropOldDays, keepHistory, openPlace, ownFolder, rootOf } from "./place.ts";
@@ -64,8 +65,8 @@ async function inTime<T>(work: Promise<T>, late: () => Error): Promise<T> {
 export async function readAgent(agent: Agent, exclude: readonly string[]): Promise<Scan> {
   try {
     return await scanFolder(agent.folder, exclude);
-  } catch {
-    throw new AgentFailure("missing");
+  } catch (error) {
+    throw new AgentFailure(isRefusedByMac(error) ? "not-allowed" : "missing");
   }
 }
 

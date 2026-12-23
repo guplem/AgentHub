@@ -1,5 +1,5 @@
 // Keeps the GitHub token. The system's own password store (Windows Credential Manager, or the keyring
-// of Linux) holds it. A Linux with no keyring gets a file in Agent Hub's data that only this user can
+// of Linux) holds it. A Mac, and a Linux with no keyring, get a file in Agent Hub's data that only this user can
 // read. No backup copies that folder.
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";

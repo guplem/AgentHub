@@ -592,7 +592,9 @@ main() {
   start_step downloading
   get_file SHA256SUMS
   # A release goes out also when its build for the Mac failed.
-  [ "$mac" != "1" ] || [ -n "$(expected_hash)" ] || fail noMacFile "$asset"
+  if [ "$mac" = "1" ] && [ -z "$(expected_hash)" ] && grep -q '^# version ' "$temp/SHA256SUMS"; then
+    fail noMacFile "$asset"
+  fi
   get_file "$asset"
   complete_step downloaded
   start_step checking

@@ -48,6 +48,12 @@ export const enableHttpsPage = "https://login.tailscale.com/admin/dns";
 const loginLinkPattern = /https:\/\/login\.tailscale\.com\/\S+/;
 const wholeLoginLinkPattern = /^https:\/\/login\.tailscale\.com\/\S+$/;
 
+const macPrograms = [
+  "/usr/local/bin/tailscale",
+  "/opt/homebrew/bin/tailscale",
+  "/Applications/Tailscale.app/Contents/MacOS/Tailscale",
+];
+
 // The program. A service's PATH may miss it on Windows, so the installer's place comes next.
 export function findTailscale(input: {
   readonly platform: NodeJS.Platform;
@@ -62,6 +68,8 @@ export function findTailscale(input: {
     const installed = win32.join(programFiles, "Tailscale", "tailscale.exe");
     if (input.exists(installed)) return installed;
   }
+  // Both apps of a Mac hold the program inside. The one of the website can also put a short way to it.
+  if (input.platform === "darwin") return macPrograms.find((path) => input.exists(path)) ?? "tailscale";
   return "tailscale";
 }
 
@@ -140,12 +148,14 @@ export function realTailscale(
   program: () => string,
   platform: NodeJS.Platform = process.platform,
 ): TailscaleClient {
+  // The app of a Mac opens its window without this.
+  const env = platform === "darwin" ? { env: { ...process.env, TAILSCALE_BE_CLI: "1" } } : {};
   const output = async (
     args: readonly string[],
     ms = timeoutMs,
   ): Promise<{ code: number | null; text: string }> => {
     try {
-      const result = await run([program(), ...args], { timeoutMs: ms });
+      const result = await run([program(), ...args], { timeoutMs: ms, ...env });
       return { code: result.exitCode, text: `${result.stdout}\n${result.stderr}` };
     } catch (error) {
       return { code: null, text: error instanceof Error ? error.message : String(error) };
@@ -154,7 +164,7 @@ export function realTailscale(
   return {
     read: async () => {
       try {
-        const result = await run([program(), "status", "--json"], { timeoutMs });
+        const result = await run([program(), "status", "--json"], { timeoutMs, ...env });
         if (result.exitCode !== 0 && result.stdout.trim() === "")
           return { kind: "stopped", detail: firstLine(result.stderr) };
         return parseStatus(result.stdout);

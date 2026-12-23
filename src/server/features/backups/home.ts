@@ -1,7 +1,7 @@
 // Where the agents live. The person picks a folder, new agents go there, and the agents that another
 // computer left in it join the list. Nothing here moves or copies the files of an agent.
 import { mkdir, rm, stat, writeFile } from "node:fs/promises";
-import { basename, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { Agent } from "../../../shared/agents.ts";
 import type { BackupsView } from "../../../shared/backups.ts";
 import {
@@ -14,6 +14,7 @@ import {
   type UsedAgents,
 } from "../../../shared/protection.ts";
 import { HttpError } from "../../http/router.ts";
+import { isDriveTop, ownFolderOf } from "../../platform/cloud-folders.ts";
 import type { Services } from "../../services.ts";
 import { agentsOf, samePath } from "../agents/index.ts";
 import { recordsAround, type ChatArrivals } from "./arrivals.ts";
@@ -58,7 +59,7 @@ export class HomeOfAgents {
     for (const { program, path } of (await this.#guard()).clouds) {
       // The first folder of a Google Drive is the person's own one. The others belong to a team.
       const other = program === "google-drive" && found.some((each) => each.program === program);
-      if (!other && (await isFolder(path))) found.push({ program, path });
+      if (!other && (await isFolder(path))) found.push({ program, path: await ownFolderOf(path) });
     }
     return found;
   }
@@ -203,7 +204,9 @@ export class HomeOfAgents {
 
 // The top of a cloud folder holds everything of the person, so the agents get a folder of their own.
 const homeIn = (path: string, root: string | null): string =>
-  root !== null && samePath(root, path) ? join(path, agentsFolder) : path;
+  root !== null && (samePath(root, path) || (isDriveTop(root) && samePath(root, dirname(path))))
+    ? join(path, agentsFolder)
+    : path;
 
 async function mustTakeFiles(folder: string): Promise<void> {
   const probe = fullPath(join(folder, `.agent-hub-${crypto.randomUUID()}`));

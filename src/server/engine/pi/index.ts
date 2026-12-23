@@ -6,9 +6,11 @@ import { join } from "node:path";
 import { readConfig, type Env } from "../../config.ts";
 import type { EnginePort } from "../../../shared/engine-port.ts";
 import { runCommand, type RunCommand } from "../../platform/command.ts";
+import { startTerminal, type TerminalStarter } from "../../platform/terminal.ts";
 import { createLoginMemory } from "../login-memory.ts";
 import type { EngineAdapter } from "../registry.ts";
 import { approvalExtension, loginExtension, questionExtension } from "./extensions.ts";
+import { installPiOnMac } from "./install-mac.ts";
 import { startPiLogin } from "./login.ts";
 import { startPi, type PiStarter } from "./process.ts";
 import { installPi, locatePi, piAgentFolder, readPiLogin, readVersion } from "./program.ts";
@@ -23,6 +25,8 @@ export interface PiDependencies {
   readonly locate: () => string | null;
   readonly run: RunCommand;
   readonly start: PiStarter;
+  // For the installer on a Mac. A test gives its own.
+  readonly terminal?: TerminalStarter;
   readonly readLogin: () => string | null;
 }
 
@@ -75,7 +79,10 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
       },
       install: async (progress) => {
         progress({ phase: "downloading", percent: null });
-        await installPi({ platform: deps.platform, run: deps.run, environment: deps.environment });
+        const { platform, run, environment, homeFolder } = deps;
+        if (platform === "darwin")
+          await installPiOnMac({ homeFolder, environment, start: deps.terminal ?? startTerminal });
+        else await installPi({ platform, run, environment });
         progress({ phase: "checking", percent: null });
       },
       login: (show, signal) =>

@@ -46,7 +46,7 @@ export function shellTexts(name: string): Texts {
   return texts;
 }
 
-export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | "no-mac" | Ending;
+export type Mode = "ok" | "cut" | "damaged" | "gone" | "slow" | "no-mac" | "sign-in-page" | Ending;
 // A release that arrives well, and whose program ends `service install` in this way.
 export type Ending = "not-saved" | "not-stopped" | "port-taken" | "second-try" | "second-not-saved";
 
@@ -103,6 +103,7 @@ export async function serveRelease(): Promise<{
         else socket.end(body);
       };
       if (mode === "gone") send("404 Not Found", Buffer.from("Not found"));
+      else if (mode === "sign-in-page") send("200 OK", Buffer.from("<html>Sign in to the Wi-Fi</html>"));
       else if (mode === "no-mac")
         if (name === "SHA256SUMS") send("200 OK", Buffer.from(sums(sha256Hex(file), releaseAssets)));
         else send("404 Not Found", Buffer.from("Not found"));
