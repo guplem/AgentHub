@@ -1,6 +1,7 @@
 // Talks to the Agent Hub that runs on this computer, through its local address. The command line
 // and the supervisor use it; the Host guard lets 127.0.0.1 through.
 import { DesktopStatus } from "../../shared/desktop.ts";
+import { probe } from "./probe.ts";
 
 const answerTimeoutMs = 3_000;
 
@@ -13,14 +14,19 @@ export async function readLocalStatus(
   port: number,
   timeoutMs = answerTimeoutMs,
 ): Promise<DesktopStatus | null> {
+  const began = performance.now();
+  const id = crypto.randomUUID().slice(0, 6);
+  const took = (): string => `${id} ${String(Math.round(performance.now() - began))}ms`;
   try {
-    const response = await fetch(`${localUrl(port)}/api/desktop/status`, {
+    const response = await fetch(`${localUrl(port)}/api/desktop/status?probe=${id}`, {
       signal: AbortSignal.timeout(timeoutMs),
     });
+    probe(`status ${took()} ${String(response.status)}`);
     if (!response.ok) return null;
     const parsed = DesktopStatus.safeParse(await response.json());
     return parsed.success ? parsed.data : null;
-  } catch {
+  } catch (error) {
+    probe(`status ${took()} ${String(error)}`);
     return null;
   }
 }

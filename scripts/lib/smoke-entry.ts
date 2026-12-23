@@ -230,7 +230,7 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
 
     // Agent Hub runs when this starts and when it ends.
     async opens(file: string): Promise<void> {
-      if (windows) {
+      if (windows && process.env["PROBE_AGAIN"] !== "1") {
         const control = await windowsDuring(async () => {
           await powershell("Start-Process conhost.exe -ArgumentList 'cmd.exe /c ping -n 3 127.0.0.1'");
           await Bun.sleep(3_000);

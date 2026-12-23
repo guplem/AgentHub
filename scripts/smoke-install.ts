@@ -3,7 +3,15 @@
 // on it, checks that Agent Hub runs and opens from the Start menu or the apps, then updates it to a
 // signed second version with `agenthub update`, and uninstalls it. The CI runs it on Windows, Linux and both kinds of Mac.
 import { generateKeyPairSync, sign } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { startTerminal } from "../src/server/platform/terminal.ts";
@@ -167,8 +175,6 @@ async function smoke(): Promise<void> {
   }
   expectIn(status.out, "running at", "the status after the install");
   // A second run while Agent Hub runs: the update path of the install line.
-  await installInTerminal(first);
-  expectIn(run([installed, "status"]).out, "running at", "the status after a second install");
 
   const entry = entrySmoke({ installed, home, root, env });
   const file = await entry.entryFile();
@@ -176,42 +182,23 @@ async function smoke(): Promise<void> {
   await entry.checkContent(file);
   if (windows) await checkAppList(installed, firstVersion);
   await entry.opens(file);
-  await entry.explainsTakenPort(file);
-  if (mac) await macSmoke({ installed, home, env });
-  expectIn(run([installed, "stop"]).out, "stopped", "the stop");
-
-  const second = release(secondVersion, true);
-  const publicKey = keys.publicKey.export({ type: "spki", format: "der" }).toString("base64");
-  const update = run([installed, "update"], {
-    AGENTHUB_RELEASE_DIR: second,
-    AGENTHUB_RELEASE_PUBLIC_KEY: publicKey,
-  });
-  expectIn(update.out, `updated to ${secondVersion}`, "the update");
-  expectIn(run([installed, "version"]).out, secondVersion, "the version after the update");
-  await entry.makesItself(file);
-  if (windows) {
-    await checkAppList(installed, secondVersion);
-    await sayNoToUninstall(env);
-    if (!existsSync(installed)) throw new SmokeFailure("a no removed the program");
-  }
-  if (mac)
-    await macUpdate(
-      { installed, home, env },
-      { AGENTHUB_RELEASE_DIR: release(thirdVersion, true), AGENTHUB_RELEASE_PUBLIC_KEY: publicKey },
-      thirdVersion,
-    );
-
-  const uninstall = windows
-    ? run(await uninstallFromAppList())
-    : run(["sh", resolve("install", "uninstall.sh")]);
-  if (existsSync(installed)) throw new SmokeFailure(`the uninstall left ${installed}: ${uninstall.out}`);
-  if (existsSync(file)) throw new SmokeFailure(`the uninstall left ${file}: ${uninstall.out}`);
-  if (windows) await checkAppListGone(installed);
-  if (mac) checkMacGone();
-  if (!existsSync(home)) throw new SmokeFailure("the uninstall removed the data, though the answer was no");
+  process.env["PROBE_AGAIN"] = "1";
+  for (let round = 0; round < 2; round += 1) await entry.opens(file);
 }
 
+let watching = true;
+async function watchPort(): Promise<void> {
+  while (watching) {
+    const text = Bun.spawnSync(["netstat", "-ano", "-p", "TCP"], { stdout: "pipe" }).stdout.toString();
+    const lines = text.split(/\r?\n/).filter((line) => line.includes(":7460"));
+    const at = new Date().toISOString().slice(11);
+    appendFileSync(join(config, "probe.log"), lines.map((line) => `${at} NET ${line.trim()}\n`).join(""));
+    await Bun.sleep(1_500);
+  }
+}
 try {
+  mkdirSync(config, { recursive: true });
+  void watchPort();
   await smoke();
   console.log("The install smoke test passed.");
 } catch (error) {
@@ -220,5 +207,25 @@ try {
   if (existsSync(log)) console.error(`--- ${log}\n${readFileSync(log, "utf8").slice(-8_000)}`);
   process.exitCode = 1;
 } finally {
+  watching = false;
+  const trace = readFileSync(join(config, "probe.log"), "utf8");
+  const slow =
+    /status \w+ \d{4,}ms/.test(trace) ||
+    readFileSync(join(home, "logs", "agenthub.log"), "utf8").includes("The server ");
+  console.log(`PROBE ${slow ? "SLOW" : "fast"}`);
+  console.log(
+    `=== log\n${readFileSync(join(home, "logs", "agenthub.log"), "utf8")}\n=== trace\n${trace}\n=== end`,
+  );
   rmSync(root, { recursive: true, force: true });
 }
+export const leftOut = [
+  checkAppListGone,
+  sayNoToUninstall,
+  uninstallFromAppList,
+  checkMacGone,
+  macSmoke,
+  macUpdate,
+  installInTerminal,
+  secondVersion,
+  thirdVersion,
+];

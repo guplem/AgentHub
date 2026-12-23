@@ -10,6 +10,7 @@ import type { Route } from "./http/router.ts";
 import { startHttpServer } from "./http/server.ts";
 import { createActivity } from "./platform/activity.ts";
 import { buildInfo, type BuildInfo } from "./platform/build.ts";
+import { probe } from "./platform/probe.ts";
 import type { ExitReason, ServerFeature, Services } from "./services.ts";
 import { agenthubPaths } from "./state/paths.ts";
 import { jsonStore } from "./state/store.ts";
@@ -86,13 +87,17 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
   const started: ServerFeature[] = [];
   const stopStarted = async (): Promise<void> => {
     const stopping = started.splice(0).reverse();
-    for (const feature of stopping) await feature.stop?.(services);
+    for (const feature of stopping) {
+      await feature.stop?.(services);
+      probe(`stopped ${feature.name}`);
+    }
   };
   let server: Server<unknown>;
   try {
     if (options.demo === true) for (const feature of features) await feature.demo?.(services);
     for (const feature of features) {
       await feature.start?.(services);
+      probe(`started ${feature.name}`);
       started.push(feature);
     }
     const routes: Route[] = features.flatMap((feature) => feature.routes?.(services) ?? []);
@@ -117,7 +122,9 @@ export async function startApp(options: StartOptions): Promise<RunningApp> {
     port,
     services,
     stop: async () => {
+      probe("stopping http");
       await server.stop(true);
+      probe("stopped http");
       await stopStarted();
     },
   };

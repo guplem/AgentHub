@@ -11,6 +11,7 @@ import { isParked, sendSupervisorRequest } from "../platform/supervisor-request.
 import { agenthubPaths, type AgentHubPaths } from "../state/paths.ts";
 import type { DesktopStatus } from "../../shared/desktop.ts";
 import type { CliContext } from "./command.ts";
+import { probe } from "../platform/probe.ts";
 
 const pollMs = 250;
 const loadAttempts = 8;
@@ -39,7 +40,9 @@ function supervisorRuns(paths: AgentHubPaths, context: CliContext): boolean {
 // Another person on this computer can have an Agent Hub on the same port. It is not ours: this home
 // must never open it, and for this home the port is taken.
 function isOurs(status: DesktopStatus, paths: AgentHubPaths, context: CliContext): boolean {
-  return runningInstancePid(paths.lockFile, context.system) === status.pid;
+  const holder = runningInstancePid(paths.lockFile, context.system);
+  if (holder !== status.pid) probe(`not ours: lock ${String(holder)} status ${String(status.pid)}`);
+  return holder === status.pid;
 }
 
 // True when the Agent Hub of this home answers on its port.
@@ -140,7 +143,9 @@ export async function startAgentHub(context: CliContext, config: AppConfig): Pro
   // waitForStart sends.
   const ranBefore = supervisorRuns(paths, context) || heldNow(paths.lockFile, context);
   if (!ranBefore) {
+    probe("launching the supervisor");
     const launched = await launchSupervisor(context, true).catch(() => false);
+    probe(`launched ${String(launched)}`);
     if (!launched) return { kind: "failed" };
   }
   return waitForStart(context, since, () => true, ranBefore);
