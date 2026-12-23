@@ -192,7 +192,7 @@ export const messages = defineMessages({
     cardText: "Una targeta suau amb una ombra lleugera.",
     cardButton: "Una targeta que es pot prémer",
     tabs: "Pestanyes",
-    tabPanel: "Tauler",
+    tabPanel: "Panell",
     tabChat: "Xat",
     tabFiles: "Fitxers",
     dialogs: "Finestra",

@@ -75,7 +75,7 @@ Si se detiene otra vez, vuelve a esta guía. Envía la línea gris del final, «
 
 1. Busca «Agent Hub» en el menú Inicio y ábrelo. Si algo falla, te dice qué pasa y te da el botón para arreglarlo.
 2. O busca el icono de Agent Hub junto al reloj. Mira «El icono de la bandeja» más abajo. Haz clic en él. O haz clic derecho y elige «Abrir Agent Hub».
-3. O escribe `http://127.0.0.1:7460` en el navegador. El número puede ser otro si un programa usa el 7460. Pasa el ratón por el icono para ver el correcto, o ejecuta `agenthub status` en PowerShell.
+3. O escribe `http://127.0.0.1:7460` en el navegador. El número puede ser otro si un programa usa el 7460. Para ver el correcto, ejecuta `agenthub status` en PowerShell.
 
 ## El icono de la bandeja
 
@@ -88,7 +88,7 @@ Los colores:
 - Verde azulado: en marcha. El texto dice «Agent Hub: Listo. Haz clic para abrir».
 - Verde azulado con un punto azul: un agente está trabajando.
 - Verde azulado con un punto naranja: un agente te necesita. El texto dice «Agent Hub: Un agente te necesita. Haz clic para abrir».
-- Rojo con «!» en el globo: hay un problema. Pasa el ratón por el icono para leerlo. Dice el siguiente paso, por ejemplo «Agent Hub: No responde. Clic derecho, Reiniciar».
+- Rojo con «!» en el globo: hay un problema. Pasa el ratón por el icono para leerlo. Dice el siguiente paso, por ejemplo «Agent Hub: Detenido por un error. Clic derecho, Reiniciar».
 - Gris: arrancando o detenido.
 
 Haz clic izquierdo en el icono para abrir Agent Hub. Haz clic derecho para abrir el menú:

@@ -75,7 +75,7 @@ Si s'atura un altre cop, torna a aquesta guia. Envia la línia grisa del final, 
 
 1. Busca "Agent Hub" al menú Inici i obre'l. Si alguna cosa falla, et diu què passa i et dona el botó per arreglar-ho.
 2. O busca la icona d'Agent Hub al costat del rellotge. Mira "La icona de la safata" més avall. Fes-hi clic. O fes-hi clic dret i tria "Obre Agent Hub".
-3. O escriu `http://127.0.0.1:7460` al navegador. El número pot ser un altre si un programa fa servir el 7460. Passa el ratolí per la icona per veure el correcte, o executa `agenthub status` a PowerShell.
+3. O escriu `http://127.0.0.1:7460` al navegador. El número pot ser un altre si un programa fa servir el 7460. Per veure el correcte, executa `agenthub status` a PowerShell.
 
 ## La icona de la safata
 
@@ -88,7 +88,7 @@ Els colors:
 - Verd blavós: en marxa. El text diu "Agent Hub: A punt. Fes clic per obrir".
 - Verd blavós amb un punt blau: un agent està treballant.
 - Verd blavós amb un punt taronja: un agent et necessita. El text diu "Agent Hub: Un agent et necessita. Fes clic per obrir".
-- Vermell amb "!" a la bafarada: hi ha un problema. Passa el ratolí per la icona per llegir-lo. Diu el pas següent, per exemple "Agent Hub: No respon. Clic dret, Reinicia".
+- Vermell amb "!" a la bafarada: hi ha un problema. Passa el ratolí per la icona per llegir-lo. Diu el pas següent, per exemple "Agent Hub: Aturat per un error. Clic dret, Reinicia".
 - Gris: engegant-se o aturat.
 
 Fes clic esquerre a la icona per obrir Agent Hub. Fes clic dret per obrir el menú:

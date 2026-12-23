@@ -282,7 +282,7 @@ export const messages = defineMessages({
     installLink: "Com s'instal·la (s'obre en una altra pestanya)",
 
     ai1: "La IA és el cervell dels teus agents. Agent Hub és gratuït. La IA és d'una altra empresa, amb el seu compte i el seu preu.",
-    ai2: "El pots canviar quan vulguis. Els teus agents continuen igual.",
+    ai2: "La pots canviar quan vulguis. Els teus agents continuen igual.",
     ai3: "Si et diu que has arribat al límit, espera una estona. Si en aquell compte pagues pel que fas servir, també hi pots afegir saldo.",
     aiLink: "Tria o canvia la IA",
 

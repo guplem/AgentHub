@@ -11,22 +11,22 @@ const tutorial = {
   es: "https://triunitystudios.com/blog/tu-primer-agente/",
 };
 
-const macPart: Readonly<Record<Language, string>> = {
-  en: "#mac-in-testing",
-  es: "#mac-en-pruebas",
-  ca: "#mac-en-proves",
-};
-
 export type InstallSystem = "windows" | "linux" | "mac";
+
+// The guide starts with Windows. The other systems go straight to their own part.
+const guidePart: Readonly<Record<InstallSystem, Readonly<Record<Language, string>>>> = {
+  windows: { en: "", es: "", ca: "" },
+  linux: { en: "#linux", es: "#linux", ca: "#linux" },
+  mac: { en: "#mac-in-testing", es: "#mac-en-pruebas", ca: "#mac-en-proves" },
+};
 
 export const links = {
   repository,
   issues: `${repository}/issues`,
   maker: "https://triunitystudios.com/",
   license: `${repository}/blob/main/LICENSE`,
-  // The guide starts with Windows. A Mac goes straight to its own part.
   installGuide: (language: Language, system: InstallSystem): string =>
-    `${repository}/blob/main/docs/install/${language}.md${system === "mac" ? macPart[language] : ""}`,
+    `${repository}/blob/main/docs/install/${language}.md${guidePart[system][language]}`,
   // The tutorial has no Catalan version, so Catalan leads to the Spanish one.
   tutorial: (language: Language): string => (language === "en" ? tutorial.en : tutorial.es),
 } as const;

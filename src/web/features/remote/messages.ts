@@ -153,7 +153,7 @@ export const messages = defineMessages({
     devicesIntro: "Mòbils i ordinadors que poden obrir Agent Hub des d'altres llocs.",
     devicesEmpty: "Encara no hi ha cap altre dispositiu connectat.",
     devicesThis: "Aquest dispositiu",
-    devicesAdded: "Afegit el {date}",
+    devicesAdded: "Afegit el dia {date}",
     devicesRemove: "Treu {label}",
     devicesRemoveTitle: "Vols treure aquest dispositiu?",
     devicesRemoveText: "{label} necessitarà un codi nou per tornar a connectar-se.",
