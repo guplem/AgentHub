@@ -75,7 +75,7 @@ If it stops again, come back to this guide. Send the grey line at the end, "If y
 
 1. Find "Agent Hub" in the Start menu and open it. If something fails, it says what happened and gives you the button that fixes it.
 2. Or look for the Agent Hub icon near the clock. See "The tray icon" below. Click it. Or right-click it, then click "Open Agent Hub".
-3. Or type `http://127.0.0.1:7460` in your browser. The number can differ if another program uses 7460. Hold the mouse over the icon to see the right one, or run `agenthub status` in PowerShell.
+3. Or type `http://127.0.0.1:7460` in your browser. The number can differ if another program uses 7460. To see the right one, run `agenthub status` in PowerShell.
 
 ## The tray icon
 
@@ -88,7 +88,7 @@ The colours:
 - Teal: running. The tooltip says "Agent Hub: Ready. Click to open".
 - Teal with a blue dot: an agent is working.
 - Teal with an orange dot: an agent needs you. The tooltip says "Agent Hub: An agent needs you. Click to open".
-- Red with "!" in the bubble: a problem. Hold the mouse over the icon to read it. It says the next step, for example "Agent Hub: Not answering. Right-click, then Restart".
+- Red with "!" in the bubble: a problem. Hold the mouse over the icon to read it. It says the next step, for example "Agent Hub: Stopped on an error. Right-click, then Restart".
 - Grey: starting or stopped.
 
 Left-click the icon to open Agent Hub. Right-click it to open the menu:
