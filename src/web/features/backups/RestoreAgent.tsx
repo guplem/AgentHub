@@ -10,6 +10,7 @@ import { api } from "../../app/api.ts";
 import { useEvent, useEventStream } from "../../app/events.tsx";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { loadSeen } from "../../app/use-again.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link } from "../../app/router.tsx";
@@ -162,25 +163,29 @@ export function RestoreAgent({
     if (shown.current !== number) steps.current?.focus();
     shown.current = number;
   }, [number]);
-  const load = (): void => {
+  const load = (): Promise<unknown> => {
     const before = news.current;
-    api.get("/api/backups/restore", RestoreStatus).then(
-      (value) => {
-        setFailed(false);
-        if (news.current === before) setStatus(value);
-      },
-      () => {
-        setFailed(true);
-      },
+    return loadSeen(
+      api.get("/api/backups/restore", RestoreStatus).then(
+        (value) => {
+          setFailed(false);
+          if (news.current === before) setStatus(value);
+        },
+        () => {
+          setFailed(true);
+        },
+      ),
     );
   };
-  useEffect(load, []);
+  useEffect(() => {
+    void load();
+  }, []);
   useEvent(restoreChanged, (value) => {
     news.current += 1;
     setStatus(value);
   });
   useEventStream((envelope) => {
-    if (envelope.type === streamReset.type) load();
+    if (envelope.type === streamReset.type) void load();
   });
   const start = async (to: RestoreBody["to"]): Promise<void> => {
     const body = restoreBody(choices, to, language);

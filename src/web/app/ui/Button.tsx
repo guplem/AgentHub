@@ -69,16 +69,14 @@ export function Button(props: ButtonProps): ReactNode {
         className,
       )}
       style={colorStyle}
-      disabled={disabled === true || busy}
-      // A press that works keeps the focus, so it is not disabled.
+      disabled={disabled === true}
+      // A button that works keeps the focus, so it is not disabled: it only takes no press, and sends no form.
       aria-busy={shown || undefined}
-      onClick={
-        onClick === undefined
-          ? undefined
-          : (event) => {
-              press(() => onClick(event));
-            }
-      }
+      aria-disabled={shown || undefined}
+      onClick={(event) => {
+        if (busy) event.preventDefault();
+        else if (onClick !== undefined) press(() => onClick(event));
+      }}
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
     >

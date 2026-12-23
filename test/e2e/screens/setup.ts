@@ -104,7 +104,25 @@ const folder =
     await page.locator(".backups-safe").waitFor();
   };
 
+// The wait for the computer, held here for as long as the picture takes.
+const waits: Screen = {
+  name: "setup-waits",
+  path: "/help",
+  fullPage: true,
+  prepare: async (page) => {
+    await startSetup(page);
+    await page.route("**/api/engines", () => undefined);
+    await page.goto(new URL("/setup", page.url()).toString());
+    await page.locator(".setup__step .ui-spinner").waitFor();
+    await page.waitForFunction(() =>
+      document.getAnimations().every((each) => each.effect?.getTiming().iterations === Infinity),
+    );
+  },
+  after: endSetup,
+};
+
 export const screens: readonly Screen[] = [
+  waits,
   step("welcome", "ai", (page) => page.locator(".scene").waitFor(), true),
   step("ai-known", "ai", async (page) => {
     // One of them is there, and only needs a sign-in.

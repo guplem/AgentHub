@@ -31,17 +31,19 @@ export function ToStep({
   const [picking, setPicking] = useState(false);
   const [asking, setAsking] = useState<Agent | null>(null);
   const [placing, setPlacing] = useState(false);
+  // The dialog closes at once, because its Cancel could not stop a restore that began.
+  const [starting, setStarting] = useState(false);
+  const start = (to: RestoreBody["to"]): void => {
+    setStarting(true);
+    void onStart(to).finally(() => {
+      setStarting(false);
+    });
+  };
   if (agents.data === undefined || defaults.data === undefined) {
     if (agents.error === null && defaults.error === null) return <Loading what="agents" />;
-    return (
-      <LoadFailed
-        onRetry={() => {
-          agents.reload();
-          defaults.reload();
-        }}
-      />
-    );
+    return <LoadFailed onRetry={() => Promise.all([agents.reload(), defaults.reload()])} />;
   }
+  if (starting) return <Loading what="restore" />;
   const parent = chosen ?? defaults.data.parent;
   const same = matchingAgent(
     agent,
@@ -92,9 +94,9 @@ export function ToStep({
             </Button>
             <Button
               variant="primary"
-              onClick={async () => {
-                await onStart({ kind: "new", parent });
+              onClick={() => {
                 setPlacing(false);
+                start({ kind: "new", parent });
               }}
             >
               {t("restore")}
@@ -134,8 +136,8 @@ export function ToStep({
             </Button>
             <Button
               variant="primary"
-              onClick={async () => {
-                if (asking !== null) await onStart({ kind: "over", agentId: asking.id });
+              onClick={() => {
+                if (asking !== null) start({ kind: "over", agentId: asking.id });
                 setAsking(null);
               }}
             >

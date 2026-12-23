@@ -20,6 +20,7 @@ interface PartProps {
 function PlaceRow({
   place,
   onChange,
+  leaving,
   onRemove,
   fixedAbove,
   onSignIn,
@@ -31,6 +32,7 @@ function PlaceRow({
   readonly onChange: (view: BackupsView) => void;
   // The top card has the button for this place already.
   readonly fixedAbove: boolean;
+  readonly leaving: boolean;
   readonly onRemove: () => void;
   readonly onSignIn: Press;
 }): ReactNode {
@@ -77,6 +79,7 @@ function PlaceRow({
           variant="ghost"
           icon="trash"
           label={t("remove", { name })}
+          busy={leaving}
           onClick={onRemove}
         />
       )}
@@ -125,6 +128,7 @@ export function BackupPlaces({
               onSignIn={github.connect}
               fixedAbove={more && trouble?.kind === "place" && trouble.place.id === place.id}
               shown={more ? lastShown(view, ago) : null}
+              leaving={tasks.leaving.includes(place.id)}
               onRemove={() => {
                 tasks.remove(place);
               }}

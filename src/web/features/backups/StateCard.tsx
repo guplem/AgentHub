@@ -205,6 +205,7 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
         {folder && place !== null && other !== null && (
           <Button
             size="sm"
+            busy={tasks.leaving.includes(place.id)}
             onClick={() => {
               tasks.remove(place);
             }}
