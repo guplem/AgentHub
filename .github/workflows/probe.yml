@@ -54,3 +54,13 @@ jobs:
         with: { bun-version: 1.4.4 }
       - run: bun install --frozen-lockfile
       - run: bun scripts/smoke-install.ts
+  listen:
+    strategy:
+      matrix: { os: [windows-latest, ubuntu-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with: { bun-version: 1.4.4 }
+      - run: bun scripts/probe-listen.ts

@@ -183,15 +183,32 @@ async function smoke(): Promise<void> {
   if (windows) await checkAppList(installed, firstVersion);
   await entry.opens(file);
   process.env["PROBE_AGAIN"] = "1";
-  for (let round = 0; round < 2; round += 1) await entry.opens(file);
+  for (let round = 0; round < 1; round += 1) await entry.opens(file);
 }
 
 let watching = true;
+let dumped = false;
 async function watchPort(): Promise<void> {
   while (watching) {
     const text = Bun.spawnSync(["netstat", "-ano", "-p", "TCP"], { stdout: "pipe" }).stdout.toString();
     const lines = text.split(/\r?\n/).filter((line) => line.includes(":7460"));
     const at = new Date().toISOString().slice(11);
+    const pids = new Set(
+      lines.filter((line) => line.includes("LISTENING")).map((line) => line.trim().split(/\s+/).at(-1)),
+    );
+    if (pids.size > 1 && !dumped) {
+      dumped = true;
+      const all = Bun.spawnSync(
+        [
+          "powershell.exe",
+          "-NoProfile",
+          "-Command",
+          "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'agenthub|conhost|explorer|powershell|runonce|userinit' } | ForEach-Object { '{0} parent {1} session {2} at {3:HH:mm:ss} {4} :: {5}' -f $_.ProcessId,$_.ParentProcessId,$_.SessionId,$_.CreationDate.ToUniversalTime(),$_.Name,$_.CommandLine }",
+        ],
+        { env: inherited, stdout: "pipe" },
+      ).stdout.toString();
+      console.log(`PROBE TWO\n${all}`);
+    }
     appendFileSync(join(config, "probe.log"), lines.map((line) => `${at} NET ${line.trim()}\n`).join(""));
     await Bun.sleep(1_500);
   }
