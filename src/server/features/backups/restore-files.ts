@@ -1,10 +1,15 @@
 // The small steps of a restore on the disk, and what a failure of one means for the person.
+import { homedir, hostname } from "node:os";
 import { readdir, rename, rm, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import type { RestoreBody, RestoreProblem, RestoreStatus } from "../../../shared/backups.ts";
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { AgentFailure, codeOf, PlaceFailure } from "./problems.ts";
 import { fullPath, realOf, within } from "./scan.ts";
+
+// With a mark of this computer: another one that shares a cloud folder must not take its folders away.
+const mark = Bun.hash(`${hostname()}\0${homedir()}`).toString(36);
+export const stagePrefix = `.agent-hub-restore-${mark}-`;
 
 // No restore runs, and none ended.
 export const idle: RestoreStatus = {

@@ -257,3 +257,15 @@ describe("a new agent", () => {
     expect(folderNameFor("///")).toBe("Agent");
   });
 });
+
+test("an AGENTS.md in the encoding of an older program is never rewritten", async () => {
+  await put({ "skills/plan/SKILL.md": skillMd("plan", "Plans.") });
+  for (const encoding of ["latin1", "utf16le"] as const) {
+    const bytes = Buffer.from("Soy la clase de 3º, año\n", encoding);
+    // A file of UTF-16 starts with this mark.
+    const file = encoding === "latin1" ? bytes : Buffer.concat([Buffer.from([0xff, 0xfe]), bytes]);
+    await writeFile(join(root, "AGENTS.md"), file);
+    await syncAgentFolder(root);
+    expect(await readFile(join(root, "AGENTS.md"))).toEqual(file);
+  }
+});

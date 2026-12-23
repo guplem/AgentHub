@@ -2,9 +2,7 @@
 // a backup that goes away in the middle changes nothing. What an agent held before is kept in a
 // safety copy, and put back when the restore cannot end.
 import { copyFile, mkdir, readdir, rename, rmdir } from "node:fs/promises";
-import { homedir, hostname } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import { z } from "zod";
 import type { Agent } from "../../../shared/agents.ts";
 import {
   restoreChanged,
@@ -25,6 +23,7 @@ import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
 import { PlaceFailure, Stopped } from "./problems.ts";
+import { afterPutBack, newRecord, Replacing, withoutAgent, type Replaced } from "./restore-record.ts";
 import {
   checkParent,
   idle,
@@ -35,18 +34,11 @@ import {
   removeFolder,
   RestoreFailure,
   safetyName,
+  stagePrefix,
 } from "./restore-files.ts";
 import { fullPath, holdsNothing, scanFolder } from "./scan.ts";
 import type { Turns } from "./turns.ts";
 import { folderSource, type CopySource } from "./sources.ts";
-
-// Kept on the disk while an agent's files are being replaced, so a power cut is not forgotten.
-const Replacing = z.object({ agentId: z.string(), name: z.string(), safetyCopy: z.string() }).nullable();
-type Replacing = z.infer<typeof Replacing>;
-
-// With a mark of this computer: another one that shares a cloud folder must not take its folders away.
-const mark = Bun.hash(`${hostname()}\0${homedir()}`).toString(36);
-export const stagePrefix = `.agent-hub-restore-${mark}-`;
 
 interface Job {
   readonly source: CopySource;
@@ -98,13 +90,13 @@ export class Restorer {
     }
     const agent = agents.find((each) => each.id === left?.agentId);
     if (left === null || agent === undefined) return;
-    const back = await this.#putBack(agent, left.safetyCopy);
+    const half = await this.#putBack(agent, left);
     this.#set({
       ...idle,
       state: "failed",
       name: left.name,
-      safetyCopy: back ? null : left.safetyCopy,
-      halfDone: !back,
+      safetyCopy: half?.safetyCopy ?? null,
+      halfDone: half !== null,
       problem: "interrupted",
     });
   }
@@ -277,8 +269,7 @@ export class Restorer {
       throw error;
     }
     if (moved) await keepLeftOut(aside, agent.folder);
-    this.#manager.halfRestored = null;
-    await this.#replacing.write(null);
+    await this.#keepRecord(withoutAgent(await this.#replacing.read(), agent.id));
   }
 
   // Keeps a safety copy, then replaces the files. All or nothing: a file that cannot be replaced
@@ -299,8 +290,9 @@ export class Restorer {
       await removeFolder(safetyCopy);
       throw new RestoreFailure("cannot-write");
     }
-    this.#manager.halfRestored = agent.id;
-    await this.#replacing.write({ agentId: agent.id, name: this.status.name, safetyCopy });
+    const last = await this.#replacing.read();
+    const record = newRecord(last, { agentId: agent.id, name: this.status.name, safetyCopy });
+    await this.#keepRecord(record);
     this.#set({ ...this.status, safetyCopy });
     try {
       const result = await mirror(stage, agent.folder, await scanFolder(stage), { work, all: true });
@@ -308,29 +300,37 @@ export class Restorer {
     } catch (error) {
       // The room that the arrived copy takes may be what is missing.
       await removeFolder(stage);
-      const back = await this.#putBack(agent, safetyCopy);
-      this.#set({ ...this.status, halfDone: !back, safetyCopy: back ? null : safetyCopy });
+      const half = await this.#putBack(agent, record);
+      this.#set({ ...this.status, halfDone: half !== null, safetyCopy: half?.safetyCopy ?? null });
       throw error;
     }
-    this.#manager.halfRestored = null;
-    await this.#replacing.write(null);
+    await this.#keepRecord(withoutAgent(last, agent.id));
   }
 
-  // Makes the agent's folder equal to its safety copy again. False when that fails too: then the
-  // agent stays out of the backups until a restore ends well.
-  async #putBack(agent: Agent, safetyCopy: string): Promise<boolean> {
-    try {
-      const work = join(dirname(agent.folder), `${stagePrefix}back`);
-      const result = await mirror(safetyCopy, agent.folder, await scanFolder(safetyCopy), { work });
-      if (result.skipped.length > 0) return false;
-    } catch {
-      return false;
+  // The agent of the record stays out of the backups.
+  async #keepRecord(record: Replacing): Promise<void> {
+    this.#manager.halfRestored = record?.agentId ?? null;
+    await this.#replacing.write(record);
+  }
+
+  // Makes the agent's folder equal to its safety copy again. When that fails too, it gives the record
+  // of the mix, and the agent stays out of the backups until a restore ends well.
+  async #putBack(agent: Agent, record: Replaced): Promise<Replacing> {
+    let back = false;
+    if (!record.givenUp) {
+      try {
+        const work = join(dirname(agent.folder), `${stagePrefix}back`);
+        const files = await scanFolder(record.safetyCopy);
+        back = (await mirror(record.safetyCopy, agent.folder, files, { work })).skipped.length === 0;
+      } catch {
+        // The page tells the person where the safety copy is.
+      }
     }
-    this.#manager.halfRestored = null;
-    await this.#replacing.write(null);
+    const { half, keep } = afterPutBack(record, back);
+    await this.#keepRecord(keep);
     // Both folders hold the same now.
-    await removeFolder(safetyCopy);
-    return true;
+    if (back) await removeFolder(record.safetyCopy);
+    return half;
   }
 
   // Brings the whole copy next to where it will live.

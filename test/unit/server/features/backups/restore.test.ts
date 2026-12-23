@@ -1,13 +1,12 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { Agent } from "../../../../../src/shared/agents.ts";
 import { FoundBackup, RestoreStatus, type FoundAgent } from "../../../../../src/shared/backups.ts";
 import { rootOf } from "../../../../../src/server/features/backups/place.ts";
 import { zipFolder } from "../../../../../src/server/features/backups/zip.ts";
 import { put, read, tempFolder } from "./disk.ts";
-import { safetyName } from "../../../../../src/server/features/backups/restore-files.ts";
-import { stagePrefix } from "../../../../../src/server/features/backups/restore.ts";
+import { safetyName, stagePrefix } from "../../../../../src/server/features/backups/restore-files.ts";
 import { startHub, type Hub } from "./hub.ts";
 
 let root = "";
@@ -283,6 +282,9 @@ test("an agent that stays half restored keeps its good copy", async () => {
     (now) => now.agents[0]?.problem === "half-restored" && now.state === "problem",
   );
   expect(view.agents[0]?.backup).toBe(true);
+  // What the person does in the folder from now on stays: no later start puts the old files back.
+  const record = join(root, "home", "state", "backups.replacing.json");
+  expect(JSON.parse(await readFile(record, "utf8"))).toMatchObject({ givenUp: true });
   await hub.call("POST", "/api/backups/now", {});
   await Bun.sleep(200);
   expect(await read(join(hub.backup, "Clase de 3º"))).toMatchObject(files);
@@ -291,3 +293,77 @@ test("an agent that stays half restored keeps its good copy", async () => {
   await hub.until((now) => now.state === "safe");
   expect(await read(agent.folder)).toMatchObject(files);
 });
+
+test("a start never puts old files over the work that came after a restore that failed", async () => {
+  const agent = await backedUp();
+  await hub.app.stop();
+  const safetyCopy = `${agent.folder} (before 2026-12-21)`;
+  await put(safetyCopy, { "AGENTS.md": "old" });
+  await writeFile(join(agent.folder, "work of days.md"), "new");
+  await writeFile(
+    join(root, "home", "state", "backups.replacing.json"),
+    JSON.stringify({ agentId: agent.id, name: agent.name, safetyCopy, givenUp: true }),
+  );
+  hub = await startHub(root);
+  await hub.until(async () => (await status()).state === "failed");
+  expect(await status()).toMatchObject({ halfDone: true, safetyCopy });
+  expect(await read(agent.folder)).toEqual({ ...files, "work of days.md": "new" });
+  expect(await read(safetyCopy)).toEqual({ "AGENTS.md": "old" });
+});
+
+test("a power cut in a second try leaves the agent marked, with its first safety copy", async () => {
+  const agent = await backedUp();
+  await hub.app.stop();
+  const first = `${agent.folder} (before 2026-12-21)`;
+  const second = `${first} 2`;
+  await put(first, { "AGENTS.md": "mine" });
+  await put(second, { "AGENTS.md": "a mix" });
+  const record = { agentId: agent.id, name: agent.name, safetyCopy: first, givenUp: true };
+  await writeFile(
+    join(root, "home", "state", "backups.replacing.json"),
+    JSON.stringify({ ...record, safetyCopy: second, givenUp: false, earlier: record }),
+  );
+  hub = await startHub(root);
+  await hub.until(async () => (await status()).state === "failed");
+  expect(await status()).toMatchObject({ halfDone: true, safetyCopy: first });
+  expect(await read(agent.folder)).toEqual({ "AGENTS.md": "a mix" });
+  expect((await hub.view()).agents[0]?.problem).toBe("half-restored");
+});
+
+test("a restore of another agent leaves the mark of the first one", async () => {
+  const agent = await backedUp();
+  const other = await hub.addAgent("Otra", { "AGENTS.md": "other" });
+  await hub.until((view) => view.state === "safe" && view.agents.length === 2);
+  await hub.app.stop();
+  const record = { agentId: agent.id, name: agent.name, safetyCopy: join(root, "gone"), givenUp: true };
+  await writeFile(join(root, "home", "state", "backups.replacing.json"), JSON.stringify(record));
+  hub = await startHub(root);
+  await hub.until((view) => view.agents.some((each) => each.problem === "half-restored"));
+  expect((await restore("Otra", { kind: "over", agentId: other.id })).state).toBe("done");
+  expect((await hub.view()).agents.find((each) => each.id === agent.id)?.problem).toBe("half-restored");
+});
+
+// The system refuses nothing to the root user, and Windows has no such permissions.
+test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
+  "a second try that fails keeps the agent marked, with its first safety copy",
+  async () => {
+    const agent = await backedUp();
+    await hub.app.stop();
+    const safetyCopy = `${agent.folder} (before 2026-12-21)`;
+    await put(safetyCopy, { "AGENTS.md": "mine" });
+    await writeFile(join(agent.folder, "memory", "año.md"), "a mix");
+    const record = { agentId: agent.id, name: agent.name, safetyCopy, givenUp: true };
+    const recordFile = join(root, "home", "state", "backups.replacing.json");
+    await writeFile(recordFile, JSON.stringify(record));
+    hub = await startHub(root);
+    await chmod(join(agent.folder, "memory"), 0o555);
+    try {
+      const ended = await restore("Clase de 3º", { kind: "over", agentId: agent.id });
+      expect(ended).toMatchObject({ state: "failed", halfDone: true, safetyCopy });
+      expect(JSON.parse(await readFile(recordFile, "utf8"))).toEqual({ ...record, earlier: null });
+      expect((await hub.view()).agents[0]?.problem).toBe("half-restored");
+    } finally {
+      await chmod(join(agent.folder, "memory"), 0o755);
+    }
+  },
+);

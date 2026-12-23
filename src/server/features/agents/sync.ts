@@ -15,9 +15,13 @@ const pointerBases = [".agents/skills", ".claude/skills"] as const;
 // cannot be read is never taken for a missing one and written over.
 type FileState = { kind: "text"; text: string } | { kind: "missing" } | { kind: "unreadable" };
 
+// Fails on a file in another encoding, such as one of an older Windows program: read as UTF-8, it
+// would lose its accents for good when it is written again.
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
 async function readState(path: string): Promise<FileState> {
   try {
-    return { kind: "text", text: await readFile(path, "utf8") };
+    return { kind: "text", text: utf8.decode(await readFile(path)) };
   } catch (error) {
     return { kind: (error as NodeJS.ErrnoException).code === "ENOENT" ? "missing" : "unreadable" };
   }

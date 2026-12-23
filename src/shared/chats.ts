@@ -150,11 +150,14 @@ export type ChatSnapshot = z.infer<typeof ChatSnapshot>;
 // The page makes the ids of chats and messages, so a message goes out again safely after a lost answer.
 export const ClientId = z.string().regex(/^[a-zA-Z0-9-]{8,64}$/);
 
+// The most files that one message can have: the photos of a class fit.
+export const maxMessageFiles = 100;
+
 export const SendMessageBody = z
   .object({
     id: ClientId,
     text: z.string().max(200_000),
-    files: z.array(z.string().min(1).max(1000)).max(20).default([]),
+    files: z.array(z.string().min(1).max(1000)).max(maxMessageFiles).default([]),
     skill: ChatSkill.nullable().default(null),
     // Set on the first message of a new chat: the agent that gets the chat.
     newChatFor: z.string().nullable().default(null),

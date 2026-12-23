@@ -2,11 +2,11 @@ import { expect, test } from "bun:test";
 import {
   detectClaude,
   installClaude,
-  installCommand,
   locateClaude,
   readAuthStatus,
   readVersion,
 } from "../../../../../src/server/engine/claude-code/program.ts";
+import { runCommand } from "../../../../../src/server/platform/command.ts";
 import { SetupError } from "../../../../../src/shared/engine-setup.ts";
 
 test("the program is found on the PATH, else in the installer's folder", () => {
@@ -24,9 +24,19 @@ test("the program is found on the PATH, else in the installer's folder", () => {
   expect(locateClaude({ ...places, exists: () => false })).toBeNull();
 });
 
-test("the installer is Anthropic's own, with no administrator rights", () => {
-  expect(installCommand("linux").join(" ")).toContain("https://claude.ai/install.sh");
-  expect(installCommand("win32").join(" ")).toContain("https://claude.ai/install.ps1");
+test("the installer is Anthropic's own, with no administrator rights", async () => {
+  const ran: string[] = [];
+  for (const platform of ["linux", "win32"] as const)
+    await installClaude({
+      platform,
+      environment: {},
+      run: (command) => {
+        ran.push(command.join(" "));
+        return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+      },
+    });
+  expect(ran[0]).toContain("https://claude.ai/install.sh");
+  expect(ran[1]).toContain("https://claude.ai/install.ps1");
 });
 
 test("any login of the program counts: a subscription, the Console, a key or a cloud provider", () => {
@@ -78,3 +88,21 @@ test("a failed install names a network problem with the program's last words", a
   expect(error instanceof SetupError && error.problem).toBe("network");
   expect(error instanceof SetupError && error.detail).toContain("Could not resolve host");
 });
+
+test.skipIf(process.platform === "win32")(
+  "an install with no internet fails, and never looks done",
+  async () => {
+    // Nothing listens there, so the download fails as it does with no internet.
+    const environment = {
+      ...process.env,
+      https_proxy: "http://127.0.0.1:1",
+      HTTPS_PROXY: "http://127.0.0.1:1",
+    };
+    const error: unknown = await installClaude({
+      platform: "linux",
+      environment: { ...environment, PATH: process.env["PATH"] ?? "" },
+      run: runCommand,
+    }).catch((caught: unknown) => caught);
+    expect(error instanceof SetupError && error.problem).toBe("network");
+  },
+);
