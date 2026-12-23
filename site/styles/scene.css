@@ -50,10 +50,12 @@
   font-size: 20px;
 }
 
+/* The words end before the phone, which stands in front. */
 .steps {
   display: grid;
   gap: 12px;
   margin-top: 20px;
+  max-width: calc(100cqi - 300px);
 }
 
 .steps li {
@@ -294,10 +296,11 @@
   display: none;
 }
 
-/* On a phone the three stand one after the other: the computer, the phone, and the paper in front. */
+/* On a phone the three stand one after the other: the computer, the phone, and the paper in front. The
+   two frames have the same dark colour, so they never touch: each has its words above it. */
 @container (max-width: 480px) {
   .scene {
-    min-height: 956px;
+    min-height: 1040px;
   }
 
   .computer {
@@ -314,6 +317,7 @@
 
   .steps {
     margin-top: 14px;
+    max-width: none;
   }
 
   .steps li {
@@ -321,7 +325,8 @@
   }
 
   .handset {
-    top: 220px;
+    top: 310px;
+    right: calc(50% - 118px);
     width: 236px;
     height: 436px;
   }
@@ -335,29 +340,25 @@
     display: none;
   }
 
-  .scene__caption--phone {
-    top: 290px;
-    right: auto;
+  .computer .scene__caption {
     left: 0;
-    width: calc(100% - 250px);
-    font-size: 15px;
-    text-align: left;
+    width: 100%;
+  }
+
+  .scene__caption--phone {
+    top: 278px;
+    width: 100%;
   }
 
   .scene__paper {
-    margin: 644px 0 12px;
+    margin: 734px auto 12px;
     width: 284px;
   }
 }
 
-/* A very narrow screen has no place beside the phone for its words. */
 @container (max-width: 330px) {
-  .scene__caption--phone {
-    display: none;
-  }
-
   .handset {
-    top: 236px;
+    right: calc(50% - 112px);
     width: 224px;
     height: 422px;
   }
