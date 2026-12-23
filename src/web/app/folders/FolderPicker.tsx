@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from
 import { FolderListing, type FolderPlace } from "../../../shared/folders.ts";
 import { api } from "../api.ts";
 import { useT } from "../i18n/index.ts";
-import { Button, Icon, Spinner, TextField, type IconName } from "../ui/index.ts";
+import { Button, Icon, Loading, TextField, type IconName } from "../ui/index.ts";
 import { waySteps } from "./friendly-path.ts";
 import { messages } from "./messages.ts";
 import {
@@ -125,7 +125,7 @@ export function FolderPicker({ value, onChange, existing = false, onNaming }: Fo
     return (
       <div className="folder-picker">
         {failure === null ? (
-          <Spinner />
+          <Loading what="folder" />
         ) : (
           <div className="folder-picker__problem">
             <p role="alert" className="folder-picker__error">

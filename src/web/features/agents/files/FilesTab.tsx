@@ -6,7 +6,7 @@ import type { AgentViewProps } from "../../../app/feature.ts";
 import { HelpLink } from "../../../app/help.tsx";
 import { useT } from "../../../app/i18n/index.ts";
 import { Link, useRouter } from "../../../app/router.tsx";
-import { Button, Icon, Spinner } from "../../../app/ui/index.ts";
+import { Button, Icon, Loading } from "../../../app/ui/index.ts";
 import { skillLabel } from "../../../app/names.ts";
 import { agentPath } from "../paths.ts";
 import { FileView } from "./FileView.tsx";
@@ -53,7 +53,7 @@ function Listing({
       </div>
     );
   }
-  if (data === undefined) return <Spinner />;
+  if (data === undefined) return <Loading what="files" />;
   const entries = data.entries.filter((entry) => hide?.(entry.name) !== true);
   if (entries.length === 0) return heading !== undefined ? null : <p className="page__note">{t("empty")}</p>;
   return (
@@ -164,7 +164,7 @@ export function FilesTab({ agent, layout, rest }: AgentViewProps): ReactNode {
   const t = useT(messages);
   const { from } = useRouter();
   const route = readFilesRoute(rest);
-  if (layout === null) return <Spinner />;
+  if (layout === null) return <Loading what="files" />;
   if (route.kind === "overview") return <Overview agent={agent} layout={layout} />;
   return (
     <div className="agent-files">

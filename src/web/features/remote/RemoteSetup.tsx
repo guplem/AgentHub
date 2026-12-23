@@ -6,6 +6,7 @@ import {
   CopyButton,
   Disclosure,
   Icon,
+  Loading,
   Spinner,
   StepCard,
   Steps,
@@ -127,7 +128,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
   const t = useT(connectMessages);
   const tBase = useT(messages);
   const status = remote.status;
-  if (status === undefined) return <Spinner />;
+  if (status === undefined) return <Loading what="devices" />;
   const step = status.step;
   if (step === "ready") return null;
   const looking = remote.look === "looking";
@@ -230,7 +231,7 @@ export function RemoteSetup({ remote }: { readonly remote: RemoteStatusApi }): R
         {(hint !== null || step === "failed") && <Detail status={status} />}
         {step !== "failed" && hint === null && remote.look === "idle" && (
           <p className="remote-busy" role="status">
-            <Spinner decorative />
+            <Spinner />
             {t("live")}
           </p>
         )}

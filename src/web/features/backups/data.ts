@@ -9,11 +9,13 @@ import { text, useT } from "../../app/i18n/index.ts";
 import { messages } from "./messages.ts";
 import { stateMessages } from "./state-messages.ts";
 import { agoText } from "./words.ts";
+import type { Press } from "../../app/ui/index.ts";
+import { loadSeen } from "../../app/use-again.ts";
 
 export interface Backups {
   readonly view: BackupsView | undefined;
   readonly failed: boolean;
-  readonly reload: () => void;
+  readonly reload: Press;
   // Shows an answer of the server at once.
   readonly set: (view: BackupsView) => void;
 }
@@ -22,18 +24,22 @@ export interface Backups {
 export function useBackups(): Backups {
   const [view, setView] = useState<BackupsView | undefined>(undefined);
   const [failed, setFailed] = useState(false);
-  const reload = useCallback(() => {
-    api.get("/api/backups", BackupsView).then(
-      (value) => {
-        setView(value);
-        setFailed(false);
-      },
-      () => {
-        setFailed(true);
-      },
+  const reload: Press = useCallback(() => {
+    return loadSeen(
+      api.get("/api/backups", BackupsView).then(
+        (value) => {
+          setView(value);
+          setFailed(false);
+        },
+        () => {
+          setFailed(true);
+        },
+      ),
     );
   }, []);
-  useEffect(reload, [reload]);
+  useEffect(() => {
+    reload();
+  }, [reload]);
   useEvent(backupsChanged, setView);
   useEventStream((envelope) => {
     if (envelope.type === streamReset.type) reload();

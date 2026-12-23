@@ -6,8 +6,8 @@ import { useEvent, useEventStream } from "../../app/events.tsx";
 
 export interface GitHubLogin {
   readonly status: GitHubStatus | undefined;
-  readonly connect: () => void;
-  readonly cancel: () => void;
+  readonly connect: () => Promise<void>;
+  readonly cancel: () => Promise<void>;
 }
 
 const path = "/api/backups/github";
@@ -19,9 +19,9 @@ export function useGitHub(): GitHubLogin {
   const [status, setStatus] = useState<GitHubStatus | undefined>(undefined);
   // How many news came. An answer that is older than the last one says nothing new.
   const news = useRef(0);
-  const run = useCallback((request: Promise<GitHubStatus>) => {
+  const run = useCallback((request: Promise<GitHubStatus>): Promise<void> => {
     const before = news.current;
-    request.then(
+    return request.then(
       (value) => {
         if (news.current === before) setStatus(value);
       },
@@ -61,11 +61,7 @@ export function useGitHub(): GitHubLogin {
   });
   return {
     status,
-    connect: () => {
-      run(api.post(`${path}/connect`, {}, GitHubStatus));
-    },
-    cancel: () => {
-      run(api.delete(`${path}/connect`, GitHubStatus));
-    },
+    connect: () => run(api.post(`${path}/connect`, {}, GitHubStatus)),
+    cancel: () => run(api.delete(`${path}/connect`, GitHubStatus)),
   };
 }

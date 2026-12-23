@@ -5,7 +5,7 @@ import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { Link, useRouter } from "../../app/router.tsx";
-import { Button, Icon, Spinner } from "../../app/ui/index.ts";
+import { Button, Icon, Loading } from "../../app/ui/index.ts";
 import { activityText } from "../agents/index.tsx";
 import { useChatList } from "./data.ts";
 import { manyChats, useFound } from "./search.ts";
@@ -111,7 +111,7 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
           />
         </label>
       )}
-      {own === undefined && !failed && <Spinner />}
+      {own === undefined && !failed && <Loading what="chats" />}
       {own === undefined && failed && (
         <div className="chats-list__none">
           <p>{t("listError")}</p>
@@ -120,11 +120,14 @@ export function ChatList({ agent }: { readonly agent: Agent }): ReactNode {
           </Button>
         </div>
       )}
-      {own?.length === 0 && (
-        <p className="chats-list__none" role="status">
-          {!searching ? t("noChats") : found.failed ? t("searchError") : found.busy ? "…" : t("searchNone")}
-        </p>
-      )}
+      {own?.length === 0 &&
+        (searching && found.busy && !found.failed ? (
+          <Loading what="search" />
+        ) : (
+          <p className="chats-list__none" role="status">
+            {!searching ? t("noChats") : found.failed ? t("searchError") : t("searchNone")}
+          </p>
+        ))}
       {own !== undefined && own.length > 0 && (
         <ul ref={rows} className="chats-list__rows">
           {own.map((chat) => (

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { EngineName } from "../../../shared/engine-port.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Disclosure, Spinner } from "../../app/ui/index.ts";
+import { Disclosure, Loading } from "../../app/ui/index.ts";
 import {
   EngineLogo,
   EnginePicker,
@@ -24,25 +24,21 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
   // The person wants another AI than the ones that are ready.
   const [other, setOther] = useState(false);
   const { list, defaultEngine } = engines;
-  if (list === null) return engines.failed ? <LoadFailed onRetry={engines.reload} /> : <Spinner />;
-  const pick = (engine: EngineName | null): void => {
-    act({ do: "engine", engine });
-  };
+  if (list === null) return engines.failed ? <LoadFailed onRetry={engines.reload} /> : <Loading what="ais" />;
+  const pick = (engine: EngineName | null): unknown => act({ do: "engine", engine });
   const picked = list.find((info) => info.name === state.engine);
   if (picked !== undefined)
     return (
       <EngineSetup
         engine={picked}
         defaultEngine={defaultEngine}
-        onReady={() => {
-          settle("done");
-        }}
+        onReady={() => settle("done")}
         other={{
           label: t("aiOther"),
           onPress: () => {
             // Else the only AI that is ready would come right back.
             setOther(true);
-            pick(null);
+            return pick(null);
           },
         }}
       />
@@ -56,12 +52,7 @@ export function AiPart({ state, act, settle }: PartProps): ReactNode {
         <Ask title={t("aiHave", { name })}>
           <p>{t("aiHaveText")}</p>
           <div className="setup-actions">
-            <GoOn
-              label={t("aiUse", { name })}
-              onPress={() => {
-                pick(question.engine.name);
-              }}
-            />
+            <GoOn label={t("aiUse", { name })} onPress={() => pick(question.engine.name)} />
             <Quiet
               onPress={() => {
                 setOther(true);

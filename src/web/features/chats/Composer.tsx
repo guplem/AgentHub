@@ -3,7 +3,7 @@ import type { Agent, AgentLayout, Skill } from "../../../shared/agents.ts";
 import { maxUploadBytes } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { skillLabel } from "../../app/names.ts";
-import { Button, Icon, Spinner, useToast, type IconName } from "../../app/ui/index.ts";
+import { Button, Icon, Spinner, useToast, type IconName, type Press } from "../../app/ui/index.ts";
 import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
 import { drafts, emptyDraft, isEmptyDraft, useDraft, type Draft } from "./drafts.ts";
@@ -89,7 +89,7 @@ export function Composer({
   readonly showSkills: boolean;
   readonly autoFocus: boolean;
   readonly onSend: (message: Draft) => void;
-  readonly onStop: () => void;
+  readonly onStop: Press;
 }): ReactNode {
   const t = useT(messages);
   const toast = useToast();
@@ -192,7 +192,7 @@ export function Composer({
             ))}
             {coming.map((name, index) => (
               <li key={`coming-${String(index)}`} className="chats-composer__file">
-                <Spinner size={18} decorative />
+                <Spinner size={18} />
                 <span className="chats-composer__name">{t("attaching", { name })}</span>
               </li>
             ))}

@@ -86,6 +86,8 @@ export function LoginPart({
   const [failed, setFailed] = useState(false);
   // True while one answer is on its way: a second tap waits.
   const [sending, setSending] = useState(false);
+  // The way to sign in that the person chose, while its next step comes.
+  const [picked, setPicked] = useState<string | null>(null);
   const step: LoginStep = engine.login;
   // The person went to the sign-in page, so now the field for its code has a use.
   const [opened, setOpened] = useState(false);
@@ -109,9 +111,7 @@ export function LoginPart({
         setSending(false);
       });
   };
-  const start = (): void => {
-    void act(engineActions.startLogin(engine.name));
-  };
+  const start = (): Promise<void> => act(engineActions.startLogin(engine.name));
   const answer = (input: LoginInput): Promise<void> =>
     sending ? Promise.resolve() : act(engineActions.answer(engine.name, input));
   // "expired": the code is used up, so the login page must give a new one.
@@ -130,6 +130,7 @@ export function LoginPart({
         className="engine-option"
         disabled={sending}
         onClick={() => {
+          setPicked(option.id);
           void answer({ kind: "choose", option: option.id });
         }}
       >
@@ -137,7 +138,7 @@ export function LoginPart({
           <span className="engine-card__name">{words === undefined ? option.label : t(words.name)}</span>
           {note !== null && <span className="engine-card__need">{t(note)}</span>}
         </span>
-        <Icon name="chevron-right" />
+        {sending && picked === option.id ? <Spinner /> : <Icon name="chevron-right" />}
       </Card>
     );
   };
@@ -216,7 +217,7 @@ export function LoginPart({
           )}
           {step.then === "wait" && (
             <p className="engine-waiting" aria-live="polite">
-              <Spinner decorative />
+              <Spinner />
               <span>{t("waiting")}</span>
             </p>
           )}
@@ -247,18 +248,13 @@ export function LoginPart({
       )}
       {step.step === "waiting" && (
         <p className="engine-waiting" aria-live="polite">
-          <Spinner decorative />
+          <Spinner />
           <span>{step.where === "this-computer" ? t("waitingHere") : t("waiting")}</span>
         </p>
       )}
       {step.step === "failed" && <Problem problem={step.problem} detail={step.detail} onRetry={start} />}
       {cancels && step.step !== "idle" && step.step !== "done" && step.step !== "failed" && (
-        <Button
-          variant="ghost"
-          onClick={() => {
-            void act(engineActions.cancelLogin(engine.name));
-          }}
-        >
+        <Button variant="ghost" onClick={() => act(engineActions.cancelLogin(engine.name))}>
           {t("cancel")}
         </Button>
       )}

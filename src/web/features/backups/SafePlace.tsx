@@ -6,7 +6,7 @@ import { api, useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { AgentAvatar, Button, Spinner, StepTitle, useToast } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Loading, Spinner, StepTitle, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 import { PlaceMark } from "./PlaceMark.tsx";
 import { Question, type Choice } from "./Question.tsx";
@@ -91,8 +91,8 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
     }
     setBusy(false);
   };
-  const save = (to: "home" | "places"): void => {
-    void run(async () => {
+  const save = (to: "home" | "places"): Promise<void> =>
+    run(async () => {
       if (look === null) return;
       let saved: BackupsView | null = null;
       const said = answer === undefined ? {} : { online: answer };
@@ -106,7 +106,6 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
       onSaved?.(saved);
       goOn(new Set());
     });
-  };
 
   if (asked !== null && look !== null) {
     const waiting = waitingIn(look, asked);
@@ -147,7 +146,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
               primary: true,
               label: t(living.length === 1 ? "useOne" : "useMany"),
               run: () => {
-                void run(async () => {
+                return run(async () => {
                   const folders = living.map((agent) => agent.folder);
                   const body = { path: look.path, folders };
                   const used = await api.post("/api/backups/use", body, UsedAgents);
@@ -252,7 +251,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
             {
               label: t("askNo"),
               run: () => {
-                void run(async () => {
+                return run(async () => {
                   // Taking back an earlier "yes" counts at once: agents there would look safe.
                   if (look.online !== null)
                     await api.post("/api/backups/not-online", { path: look.path }, BackupsView);
@@ -270,16 +269,12 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
     const copiesHere = (label: string, primary = false): Choice => ({
       label,
       primary,
-      run: () => {
-        save("places");
-      },
+      run: () => save("places"),
     });
     const live = (label: string, primary = false): Choice => ({
       label,
       primary,
-      run: () => {
-        save("home");
-      },
+      run: () => save("home"),
     });
     if (kind === "online") {
       const program = programName(safeProgram(look, answer), tBackups("otherProgram"));
@@ -336,7 +331,7 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
 
   // All the answers come at once, so none moves under the finger. Without the list, the person can still
   // pick any folder.
-  if (clouds.data === undefined && clouds.error === null) return <Spinner />;
+  if (clouds.data === undefined && clouds.error === null) return <Loading what="clouds" />;
   // Two folders of one program differ only by their place.
   const twice = (program: string): boolean =>
     (clouds.data ?? []).filter((cloud) => cloud.program === program).length > 1;

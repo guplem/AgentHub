@@ -3,7 +3,7 @@ import { BackupsView, type BackupPlace } from "../../../shared/backups.ts";
 import { api } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Dialog, useToast } from "../../app/ui/index.ts";
+import { Button, Dialog, useToast, type Press } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { githubMessages } from "./github-messages.ts";
 import { messages } from "./messages.ts";
@@ -63,7 +63,7 @@ export function PlaceFix({
   readonly place: BackupPlace;
   readonly onChange: OnChange;
   // Starts the sign-in, whose code shows under the places.
-  readonly onSignIn: () => void;
+  readonly onSignIn: Press;
   // True where it is the first thing to do.
   readonly main?: boolean;
 }): ReactNode {
@@ -166,13 +166,13 @@ export function usePlaceTasks(onChange: OnChange): PlaceTasks {
     setAdding(false);
   };
   const remove = async (place: BackupPlace): Promise<void> => {
-    setRemoving(null);
     try {
       onChange(await api.delete(`/api/backups/places/${place.id}`, BackupsView));
       toast.show("success", t("removed", { name: words(place).name }));
     } catch {
       toast.show("error", t("failed"));
     }
+    setRemoving(null);
   };
   const cancel = (): void => {
     setRemoving(null);
@@ -207,12 +207,7 @@ export function usePlaceTasks(onChange: OnChange): PlaceTasks {
           actions={
             <>
               <Button onClick={cancel}>{t("cancel")}</Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  if (removing !== null) void remove(removing);
-                }}
-              >
+              <Button variant="danger" onClick={() => (removing === null ? null : remove(removing))}>
                 {t("removeYes")}
               </Button>
             </>

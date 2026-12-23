@@ -23,13 +23,15 @@ import type { Draft } from "./drafts.ts";
 import { Outbox, type OutEntry, type OutMessage } from "./outbox.ts";
 import { heard, loaded, notSynced, startLoad, type Apply, type Synced } from "./synced.ts";
 import { withChat } from "./view.ts";
+import type { Press } from "../../app/ui/index.ts";
+import { loadSeen } from "../../app/use-again.ts";
 
 const nothing = z.undefined();
 
 // A load that failed tries again by itself, so an old chat never stays on the screen.
 const loadAgainMs = 4_000;
 
-function useLoadAgain(failed: boolean, load: () => void): void {
+function useLoadAgain(failed: boolean, load: Press): void {
   useEffect(() => {
     if (!failed) return;
     const timer = setInterval(load, loadAgainMs);
@@ -40,8 +42,10 @@ function useLoadAgain(failed: boolean, load: () => void): void {
 }
 
 // Calls `load` at the start and at each new connection: what happened in between may be missing.
-function useLoad(load: () => void): void {
-  useEffect(load, [load]);
+function useLoad(load: Press): void {
+  useEffect(() => {
+    load();
+  }, [load]);
   useEventStream((envelope) => {
     if (envelope.type === streamHello.type || envelope.type === streamReset.type) load();
   });
@@ -55,25 +59,27 @@ export interface ChatsState {
   // The chats of every agent, the newest activity first.
   readonly chats: readonly ChatSummary[] | undefined;
   readonly failed: boolean;
-  readonly reload: () => void;
+  readonly reload: Press;
 }
 
 export function useChatList(): ChatsState {
   const [state, setState] = useState<Synced<ChatSummary[], ListChange>>(notSynced);
   const [failed, setFailed] = useState(false);
   const run = useRef(0);
-  const reload = useCallback(() => {
+  const reload: Press = useCallback(() => {
     const mine = (run.current += 1);
     setState(startLoad);
-    api.get("/api/chats", ChatList).then(
-      ({ chats, seq }) => {
-        if (run.current !== mine) return;
-        setFailed(false);
-        setState((before) => loaded(before, chats, seq, applyList));
-      },
-      () => {
-        if (run.current === mine) setFailed(true);
-      },
+    return loadSeen(
+      api.get("/api/chats", ChatList).then(
+        ({ chats, seq }) => {
+          if (run.current !== mine) return;
+          setFailed(false);
+          setState((before) => loaded(before, chats, seq, applyList));
+        },
+        () => {
+          if (run.current === mine) setFailed(true);
+        },
+      ),
     );
   }, []);
   useLoad(reload);
@@ -92,7 +98,7 @@ export interface ChatState {
   readonly chat: Chat | undefined;
   // "gone": the server has no such chat, or no longer.
   readonly problem: "gone" | "failed" | null;
-  readonly reload: () => void;
+  readonly reload: Press;
 }
 
 // One chat, live. Give the component that uses it `key={id}`.
@@ -100,19 +106,21 @@ export function useChat(id: string): ChatState {
   const [state, setState] = useState<Synced<Chat, ChatChange>>(notSynced);
   const [problem, setProblem] = useState<ChatState["problem"]>(null);
   const run = useRef(0);
-  const reload = useCallback(() => {
+  const reload: Press = useCallback(() => {
     const mine = (run.current += 1);
     setState(startLoad);
-    api.get(`/api/chats/${encodeURIComponent(id)}`, ChatSnapshot).then(
-      ({ chat, seq }) => {
-        if (run.current !== mine) return;
-        setProblem(null);
-        setState((before) => loaded(before, chat, seq, applyChange));
-      },
-      (error: unknown) => {
-        if (run.current !== mine) return;
-        setProblem(error instanceof ApiRequestError && error.status === 404 ? "gone" : "failed");
-      },
+    return loadSeen(
+      api.get(`/api/chats/${encodeURIComponent(id)}`, ChatSnapshot).then(
+        ({ chat, seq }) => {
+          if (run.current !== mine) return;
+          setProblem(null);
+          setState((before) => loaded(before, chat, seq, applyChange));
+        },
+        (error: unknown) => {
+          if (run.current !== mine) return;
+          setProblem(error instanceof ApiRequestError && error.status === 404 ? "gone" : "failed");
+        },
+      ),
     );
   }, [id]);
   useLoad(reload);

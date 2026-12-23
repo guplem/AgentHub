@@ -11,16 +11,8 @@ export function PhonePart({ settle }: PartProps): ReactNode {
   const remote = useRemoteStatus();
   const [started, setStarted] = useState(false);
   const { status } = remote;
-  const done = (): void => {
-    settle("done");
-  };
-  const later = (
-    <NotNow
-      onPress={() => {
-        settle("skipped");
-      }}
-    />
-  );
+  const done = (): unknown => settle("done");
+  const later = <NotNow onPress={() => settle("skipped")} />;
   if (!isLocalPage(location.hostname))
     return (
       <Ask good title={t("phoneAwayTitle")}>

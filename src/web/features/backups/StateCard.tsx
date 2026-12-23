@@ -105,7 +105,7 @@ export function StateLine({
   return (
     <div className="backups-state" data-state={view.state}>
       <span className={`backups-state__icon backups-state__icon--${tone}`}>
-        {view.state === "copying" ? <Spinner size={26} decorative /> : <Icon name={icon} size={28} />}
+        {view.state === "copying" ? <Spinner size={26} /> : <Icon name={icon} size={28} />}
       </span>
       <div className="backups-state__text">
         <p className="backups-state__title" role="status">

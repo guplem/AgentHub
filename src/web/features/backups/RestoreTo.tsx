@@ -5,7 +5,7 @@ import { useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { FolderWay, useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { AgentAvatar, Button, Dialog, Spinner } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Dialog, Loading } from "../../app/ui/index.ts";
 import { isRepeated, matchingAgent, repeatedNames } from "./restore-flow.ts";
 import { restoreMessages } from "./restore-messages.ts";
 import { LoadFailed, mark, Option } from "./RestoreSteps.tsx";
@@ -21,7 +21,7 @@ export function ToStep({
   // The chosen copy, in words.
   readonly when: string;
   readonly error: string | null;
-  readonly onStart: (to: RestoreBody["to"]) => void;
+  readonly onStart: (to: RestoreBody["to"]) => Promise<void>;
 }): ReactNode {
   const t = useT(restoreMessages);
   const way = useFolderWay();
@@ -32,7 +32,7 @@ export function ToStep({
   const [asking, setAsking] = useState<Agent | null>(null);
   const [placing, setPlacing] = useState(false);
   if (agents.data === undefined || defaults.data === undefined) {
-    if (agents.error === null && defaults.error === null) return <Spinner />;
+    if (agents.error === null && defaults.error === null) return <Loading what="agents" />;
     return (
       <LoadFailed
         onRetry={() => {
@@ -92,9 +92,9 @@ export function ToStep({
             </Button>
             <Button
               variant="primary"
-              onClick={() => {
+              onClick={async () => {
+                await onStart({ kind: "new", parent });
                 setPlacing(false);
-                onStart({ kind: "new", parent });
               }}
             >
               {t("restore")}
@@ -134,8 +134,8 @@ export function ToStep({
             </Button>
             <Button
               variant="primary"
-              onClick={() => {
-                if (asking !== null) onStart({ kind: "over", agentId: asking.id });
+              onClick={async () => {
+                if (asking !== null) await onStart({ kind: "over", agentId: asking.id });
                 setAsking(null);
               }}
             >

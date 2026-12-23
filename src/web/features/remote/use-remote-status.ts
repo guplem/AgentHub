@@ -3,6 +3,7 @@ import { RemoteStatus, remoteStatusChanged, type RemoteStep } from "../../../sha
 import { api } from "../../app/api.ts";
 import { useEvent } from "../../app/events.tsx";
 import { lookAfter, lookAfterSignIn, shouldPoll, type Look } from "./setup-steps.ts";
+import type { Press } from "../../app/ui/index.ts";
 
 // While the setup is not done, the page asks Tailscale this often, so a step that the person
 // finished shows at once.
@@ -14,18 +15,18 @@ export interface RemoteStatusApi {
   readonly status: RemoteStatus | undefined;
   readonly failed: boolean;
   // The person pressed "I did it" or "Try again": `look` tells what came of it.
-  readonly check: () => void;
+  readonly check: Press;
   readonly look: Look;
-  readonly signIn: () => void;
+  readonly signIn: Press;
   // The person does not use other devices any more.
-  readonly forget: () => void;
+  readonly forget: Press;
 }
 
 export function useRemoteStatus(): RemoteStatusApi {
   const [status, setStatus] = useState<RemoteStatus | undefined>(undefined);
   const [failed, setFailed] = useState(false);
-  const run = useCallback((request: Promise<RemoteStatus>) => {
-    request.then(
+  const run = useCallback((request: Promise<RemoteStatus>): Promise<void> => {
+    return request.then(
       (value) => {
         setStatus(value);
         setFailed(false);
@@ -41,22 +42,22 @@ export function useRemoteStatus(): RemoteStatusApi {
     const before = shown.current;
     setLook("looking");
     const request = api.post("/api/remote/status/check", {}, RemoteStatus);
-    run(request);
-    void Promise.allSettled([request, new Promise((done) => setTimeout(done, lookMs))]).then(([answer]) => {
+    void run(request);
+    return Promise.allSettled([request, new Promise((done) => setTimeout(done, lookMs))]).then(([answer]) => {
       setLook(answer.status === "fulfilled" ? lookAfter(before, answer.value.step) : "failed");
     });
   }, [run]);
   // Asks by itself, in silence.
   const poll = useCallback(() => {
-    run(api.post("/api/remote/status/check", {}, RemoteStatus));
+    void run(api.post("/api/remote/status/check", {}, RemoteStatus));
   }, [run]);
   const hint = useRef<RemoteStatus["hint"]>(null);
   const signIn = useCallback(() => {
     const before = hint.current;
     const request = api.post("/api/remote/sign-in", {}, RemoteStatus);
     setLook("looking");
-    run(request);
-    request.then(
+    void run(request);
+    return request.then(
       // Still refused: the page shows the same steps, so it must say so.
       (answer) => {
         setLook(lookAfterSignIn(before, answer.hint));
@@ -66,11 +67,9 @@ export function useRemoteStatus(): RemoteStatusApi {
       },
     );
   }, [run]);
-  const forget = useCallback(() => {
-    run(api.post("/api/remote/forget", {}, RemoteStatus));
-  }, [run]);
+  const forget = useCallback(() => run(api.post("/api/remote/forget", {}, RemoteStatus)), [run]);
   useEffect(() => {
-    run(api.get("/api/remote/status", RemoteStatus));
+    void run(api.get("/api/remote/status", RemoteStatus));
   }, [run]);
   useEvent(remoteStatusChanged, setStatus);
   const step = status?.step;

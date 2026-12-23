@@ -4,7 +4,7 @@ import { useFeatures } from "../../app/agents-context.tsx";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
-import { AgentAvatar, Button, Icon, Spinner } from "../../app/ui/index.ts";
+import { AgentAvatar, Button, Icon, Loading } from "../../app/ui/index.ts";
 import { agentPath, useAgents } from "../agents/index.tsx";
 import { messages } from "./messages.ts";
 import { LoadFailed, type PartProps } from "./parts.tsx";
@@ -19,7 +19,8 @@ export function Ready({ state, act }: Pick<PartProps, "act"> & { readonly state:
   useEffect(() => {
     if (!finished) act({ do: "finish" });
   }, [finished, act]);
-  if (agents === undefined) return error === null ? <Spinner /> : <LoadFailed onRetry={reload} />;
+  if (agents === undefined)
+    return error === null ? <Loading what="agents" /> : <LoadFailed onRetry={reload} />;
   const agent = (agents.find((entry) => entry.agent.id === state.agent?.id) ?? agents[0])?.agent;
   const later = setupParts.filter((part) => state.parts[part] === "skipped").map((part) => t(part));
   const openChat = (): void => {

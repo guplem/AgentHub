@@ -6,11 +6,11 @@ import {
   Card,
   Disclosure,
   EmptyState,
+  Loading,
   Markdown,
   Progress,
   Row,
   Rows,
-  Spinner,
   Steps,
   TabPanel,
   Tabs,
@@ -84,7 +84,7 @@ function Page(): ReactNode {
             <Progress label={t("progressNameLoading")} />
             <Steps current={2} total={5} title={t("stepTitle")} />
             <div style={rowStyle}>
-              <Spinner />
+              <Loading what="agents" />
               <Button variant="ghost" busy>
                 {t("busy")}
               </Button>

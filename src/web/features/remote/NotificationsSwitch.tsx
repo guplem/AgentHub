@@ -85,8 +85,8 @@ export function NotificationsSwitch({
         setBusy(false);
       });
   };
-  const test = (): void => {
-    void currentSubscription().then(async (subscription) => {
+  const test = (): Promise<void> =>
+    currentSubscription().then(async (subscription) => {
       if (subscription === null) return;
       await api.post(
         "/api/remote/push/test",
@@ -95,7 +95,6 @@ export function NotificationsSwitch({
       );
       toast.show("info", t("pushTestSent"));
     });
-  };
   return (
     <div className="stack">
       <Toggle

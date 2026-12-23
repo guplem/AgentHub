@@ -193,11 +193,11 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
         showSkills={calm}
         autoFocus
         onSend={say}
-        onStop={() => {
+        onStop={() =>
           chatActions.stop(id).catch(() => {
             toast.show("error", t("actionError"));
-          });
-        }}
+          })
+        }
       />
     </div>
   );

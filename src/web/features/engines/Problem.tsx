@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { SetupProblem } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Disclosure, Icon } from "../../app/ui/index.ts";
+import { Button, Disclosure, Icon, type Press } from "../../app/ui/index.ts";
 import { extraDetail, problemKeys } from "./flow.ts";
 import { messages } from "./messages.ts";
 
@@ -9,7 +9,7 @@ export interface ProblemProps {
   readonly problem: SetupProblem;
   // The program's own words, for a person who helps.
   readonly detail?: string;
-  readonly onRetry?: () => void;
+  readonly onRetry?: Press;
 }
 
 // What went wrong, in plain words, and what to do next.

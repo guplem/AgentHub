@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { BackupPlace, BackupsView } from "../../../shared/backups.ts";
 import { FolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Icon } from "../../app/ui/index.ts";
+import { Button, Icon, type Press } from "../../app/ui/index.ts";
 import { useAgo } from "./data.ts";
 import { GitHubOffer } from "./GitHub.tsx";
 import { githubMessages } from "./github-messages.ts";
@@ -32,7 +32,7 @@ function PlaceRow({
   // The top card has the button for this place already.
   readonly fixedAbove: boolean;
   readonly onRemove: () => void;
-  readonly onSignIn: () => void;
+  readonly onSignIn: Press;
 }): ReactNode {
   const t = useT(messages);
   const tGitHub = useT(githubMessages);

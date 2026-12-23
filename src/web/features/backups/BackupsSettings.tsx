@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { BackupsView } from "../../../shared/backups.ts";
 import { FolderWay, useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, EmptyState, Row, Rows, Spinner } from "../../app/ui/index.ts";
+import { Button, Card, EmptyState, Loading, Row, Rows } from "../../app/ui/index.ts";
 import { BackupChoices } from "./Agents.tsx";
 import { useBackups, type Backups } from "./data.ts";
 import { messages } from "./messages.ts";
@@ -14,9 +14,9 @@ import { chatsOnlyHere, headline, needsFirstPlace, uncopied, type Headline } fro
 import { StateCard } from "./StateCard.tsx";
 import { stateMessages } from "./state-messages.ts";
 
-function Loading({ backups }: { readonly backups: Backups }): ReactNode {
+function NoBackups({ backups }: { readonly backups: Backups }): ReactNode {
   const t = useT(messages);
-  if (!backups.failed) return <Spinner />;
+  if (!backups.failed) return <Loading what="backups" />;
   return (
     <EmptyState
       icon="warning"
@@ -37,7 +37,7 @@ export function BackupsSettings(): ReactNode {
   const way = useFolderWay();
   const backups = useBackups();
   const { view } = backups;
-  if (view === undefined) return <Loading backups={backups} />;
+  if (view === undefined) return <NoBackups backups={backups} />;
   return (
     <>
       <StateCard view={view} onChange={backups.set} />
@@ -98,7 +98,7 @@ export function HomeNow({ view }: { readonly view: BackupsView }): ReactNode {
 export function BackupsPlaces({ login }: { readonly login?: GitHubLogin }): ReactNode {
   const backups = useBackups();
   const { view } = backups;
-  if (view === undefined) return <Loading backups={backups} />;
+  if (view === undefined) return <NoBackups backups={backups} />;
   return <BackupPlaces view={view} onChange={backups.set} more={false} login={login} />;
 }
 

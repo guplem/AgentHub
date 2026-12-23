@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fileTypeOf, fileUrl } from "../../../../shared/agent-files.ts";
 import type { Agent, AgentLayout } from "../../../../shared/agents.ts";
 import { useT } from "../../../app/i18n/index.ts";
-import { Icon, Markdown, Spinner } from "../../../app/ui/index.ts";
+import { Icon, Loading, Markdown } from "../../../app/ui/index.ts";
 import { fileKind, filesPath, kindIcons, linkedPath, shownName } from "./logic.ts";
 import { messages } from "./messages.ts";
 
@@ -51,7 +51,7 @@ export function FileView({
   const text = useFileText(url, asText);
 
   let body: ReactNode;
-  if (asText && text.state === "loading") body = <Spinner />;
+  if (asText && text.state === "loading") body = <Loading what="file" />;
   else if (asText && text.state === "missing") body = <p className="page__note">{t("notFound")}</p>;
   else if (type === "markdown" && text.state === "ready") {
     body = (
