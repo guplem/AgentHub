@@ -7,6 +7,7 @@ import { agenthubPaths } from "../../state/paths.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
 import type { Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
+import { readOwnStatus } from "../lifecycle.ts";
 import { messages } from "../messages/status.ts";
 
 export const command: Command = {
@@ -18,7 +19,7 @@ export const command: Command = {
     const config = readConfigOrSay(context);
     if (config === null) return exitCodes.badConfig;
     const paths = agenthubPaths(config.home);
-    const status = await readLocalStatus(config.port);
+    const status = await readOwnStatus(context, config);
     if (status !== null) {
       context.out(say("running", { url: localUrl(status.port), version: status.version }));
       const activity = { idle: "idle", working: "working", needs_you: "needsYou" } as const;
@@ -34,9 +35,12 @@ export const command: Command = {
       return exitCodes.clean;
     }
     const problem = readStartProblem(paths.startProblemFile);
-    // The person may have closed the other program since.
-    if (problem?.kind === "port_taken" && !isPortFree(problem.port)) {
-      context.out(say(config.portSource === "env" ? "portTakenEnv" : "portTaken", { port: problem.port }));
+    // The person may have closed the other program since. The Agent Hub of another person can have the
+    // port before this one ever tried it.
+    const taken = problem?.kind === "port_taken" && !isPortFree(problem.port) ? problem.port : null;
+    const port = taken ?? ((await readLocalStatus(config.port)) === null ? null : config.port);
+    if (port !== null) {
+      context.out(say(config.portSource === "env" ? "portTakenEnv" : "portTaken", { port }));
       return exitCodes.crash;
     }
     context.out(say("stopped"));

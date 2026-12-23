@@ -11,6 +11,7 @@ import {
 import { realSystem } from "../../../../src/server/platform/system.ts";
 import { readStoredPort } from "../../../../src/server/platform/port.ts";
 import { agenthubPaths } from "../../../../src/server/state/paths.ts";
+import { otherAgentHub } from "./other-agent-hub.ts";
 import { fakeLineProcess, type FakeLineProcess } from "../platform/tray/fake-line-process.ts";
 
 let home: string;
@@ -119,6 +120,22 @@ describe("startSupervisorTray", () => {
     }
     expect(given.fakes).toHaveLength(4);
     await tray?.close();
+  });
+
+  test("never shows the Agent Hub of another person as this one", async () => {
+    const other = otherAgentHub();
+    const given = starter();
+    const env = { AGENTHUB_PORT: String(other.port) };
+    const tray = startSupervisorTray(context("win32", env), actions(), given.start);
+    try {
+      for (let wait = 0; wait < 200 && other.asked.length < 2; wait += 1) await Bun.sleep(5);
+      expect(other.asked.length).toBeGreaterThan(0);
+      await Bun.sleep(20);
+      expect(given.fakes[0]?.published.join("\n")).not.toContain("working");
+    } finally {
+      await tray?.close();
+      await other.stop();
+    }
   });
 
   test("does not start again after close", async () => {

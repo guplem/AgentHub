@@ -42,10 +42,20 @@ function isOurs(status: DesktopStatus, paths: AgentHubPaths, context: CliContext
   return runningInstancePid(paths.lockFile, context.system) === status.pid;
 }
 
+// What the Agent Hub of this home answers on its port. Null when it does not answer, and also when
+// the Agent Hub there is of another person.
+export async function readOwnStatus(
+  context: CliContext,
+  config: AppConfig,
+  timeoutMs?: number,
+): Promise<DesktopStatus | null> {
+  const status = await readLocalStatus(config.port, timeoutMs);
+  return status !== null && isOurs(status, agenthubPaths(config.home), context) ? status : null;
+}
+
 // True when the Agent Hub of this home answers on its port.
 export async function runsHere(context: CliContext, config: AppConfig): Promise<boolean> {
-  const status = await readLocalStatus(config.port);
-  return status !== null && isOurs(status, agenthubPaths(config.home), context);
+  return (await readOwnStatus(context, config)) !== null;
 }
 
 // Waits until the server answers on the port of the stored settings, a start problem appears, or
@@ -65,9 +75,8 @@ async function waitForStart(
     // The port can change while the supervisor waits, so read it again each time.
     const config = readConfig(context.env);
     const paths = agenthubPaths(config.home);
-    const status = await readLocalStatus(config.port, 1_000);
-    if (status !== null && isOurs(status, paths, context) && isNew(status))
-      return { kind: "running", status, already: false };
+    const status = await readOwnStatus(context, config, 1_000);
+    if (status !== null && isNew(status)) return { kind: "running", status, already: false };
     const problem = readStartProblem(paths.startProblemFile);
     if (problem !== null && Date.parse(problem.at) >= since)
       return { kind: "port_taken", port: problem.port };
@@ -133,8 +142,8 @@ async function launchSupervisor(context: CliContext, fresh: boolean): Promise<bo
 // waiting after a taken port, gets a restart request instead: a second one would only stop.
 export async function startAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
   const paths = agenthubPaths(config.home);
-  const status = await readLocalStatus(config.port);
-  if (status !== null && isOurs(status, paths, context)) return { kind: "running", status, already: true };
+  const status = await readOwnStatus(context, config);
+  if (status !== null) return { kind: "running", status, already: true };
   const since = Date.now() - 1_000;
   // A server that is still starting must not restart: only a parked supervisor gets a request, which
   // waitForStart sends.
@@ -153,10 +162,8 @@ export async function stopAgentHub(
   config: AppConfig,
 ): Promise<"stopped" | "not_running" | "failed"> {
   const paths = agenthubPaths(config.home);
-  const answers = async (timeoutMs?: number): Promise<boolean> => {
-    const status = await readLocalStatus(config.port, timeoutMs);
-    return status !== null && isOurs(status, paths, context);
-  };
+  const answers = async (timeoutMs?: number): Promise<boolean> =>
+    (await readOwnStatus(context, config, timeoutMs)) !== null;
   const answering = await answers();
   if (supervisorRuns(paths, context)) await sendSupervisorRequest(paths.supervisorRequests, "stop");
   else if (!answering) return "not_running";
@@ -174,9 +181,8 @@ export async function stopAgentHub(
 // Starts Agent Hub again: through its supervisor when it has one, else by a stop and a start.
 // `config` names the port that it runs on now; the new start reads the stored settings.
 export async function restartAgentHub(context: CliContext, config: AppConfig): Promise<StartResult> {
-  const status = await readLocalStatus(config.port);
-  if (status === null || !isOurs(status, agenthubPaths(config.home), context))
-    return startAgentHub(context, readConfig(context.env));
+  const status = await readOwnStatus(context, config);
+  if (status === null) return startAgentHub(context, readConfig(context.env));
   if (status.supervised) {
     const since = Date.now() - 1_000;
     if (!(await requestLocal(config.port, "restart"))) return { kind: "failed" };

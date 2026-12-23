@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cli, runningUrl, startCli } from "./harness.ts";
+import { otherAgentHub } from "./other-agent-hub.ts";
 
 let home = "";
 beforeEach(() => {
@@ -64,6 +65,18 @@ test("status and port explain a bad AGENTHUB_PORT in plain words", async () => {
     const result = await cli(argv, { AGENTHUB_HOME: home, AGENTHUB_PORT: "nope" });
     expect(result.code).toBe(2);
     expect(result.err).toContain("AGENTHUB_PORT must be a port number");
+  }
+});
+
+test("the Agent Hub of another person on the port is not this one", async () => {
+  const other = otherAgentHub();
+  try {
+    const status = await cli(["status"], { AGENTHUB_HOME: home, AGENTHUB_PORT: String(other.port) });
+    expect(status.code).toBe(1);
+    expect(status.out).toContain(`another program uses port ${String(other.port)}`);
+    expect(status.out).not.toContain("9.9.9");
+  } finally {
+    await other.stop();
   }
 });
 
