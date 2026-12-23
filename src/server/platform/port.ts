@@ -14,7 +14,7 @@ const StoredPort = z.object({ port: z.number().int().min(1).max(65535) });
 // True when Agent Hub could listen on the port now. It tries the same address as the server.
 export function isPortFree(port: number): boolean {
   try {
-    const probe = Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response("") });
+    const probe = Bun.serve({ hostname: "127.0.0.1", port, reusePort: false, fetch: () => new Response("") });
     void probe.stop(true);
     return true;
   } catch {

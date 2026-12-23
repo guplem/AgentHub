@@ -31,7 +31,14 @@ const installed = windows
       "agenthub.exe",
     )
   : join(homedir(), ".local", "bin", "agenthub");
-const config = join(root, "config");
+// Windows can start the programs of the sign-in while this test runs, and they always use the usual data
+// home. With a moved one, such a start would be a second Agent Hub on the same port. So a computer of the
+// CI, which nobody uses, keeps the usual home. On the computer of a person, the test never touches it.
+const usualConfig = process.env["APPDATA"];
+const config =
+  windows && process.env["GITHUB_ACTIONS"] === "true" && usualConfig !== undefined
+    ? usualConfig
+    : join(root, "config");
 const home = join(config, windows ? "AgentHub" : "agenthub");
 const keys = generateKeyPairSync("ed25519");
 // A person runs the script in their own PowerShell; PowerShell 7 here would hand Windows PowerShell
