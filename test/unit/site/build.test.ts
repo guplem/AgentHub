@@ -49,11 +49,13 @@ for (const language of languages) {
 
   test(`"${language}" offers a Mac its line and its part of the guide, and says that it is in testing`, () => {
     const html = page(ready, `${language}/index.html`);
-    const sheet = html.slice(html.indexOf('id="mac"'));
+    const sheet = html.slice(html.indexOf('id="mac"'), html.indexOf("install__version"));
     expect(sheet).toContain("releases/latest/download/install.sh | sh");
     expect(sheet).toContain("releases/latest/download/uninstall.sh | sh");
     const testing = { en: "Mac, in testing", es: "Mac, en pruebas", ca: "Mac, en proves" }[language];
-    expect(html.slice(0, html.indexOf('id="install"'))).toContain(testing);
+    // Not from the start: the description in the head has these words too.
+    const hero = html.slice(html.indexOf('class="hero"'), html.indexOf('id="install"'));
+    expect(hero).toContain(testing);
     expect(sheet).toContain(testing);
     // GitHub makes the name of a part from its title.
     const part = testing.toLowerCase().replace(",", "").replaceAll(" ", "-");
