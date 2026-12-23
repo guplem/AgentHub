@@ -50,7 +50,7 @@ export const messages = defineMessages({
     notFoundTitle: "Esta página no existe",
     notFoundText: "Puede que la dirección sea antigua. Vuelve a tus agentes.",
     notFoundAction: "Ir a mis agentes",
-    navCount: "{count} nuevos",
+    navCount: "Novedades: {count}",
     navAlert: "Algo necesita tu atención",
   },
   ca: {
