@@ -49,7 +49,8 @@ test("a button shows its work inside it, and a second press sends nothing", asyn
   await start.click();
   await expect(start.locator(".ui-spinner")).toBeVisible();
   await expect(start).toBeFocused();
-  await start.click();
+  // Playwright waits for a button that says it takes no press; a person does not.
+  await start.click({ force: true });
   await title(page, "Which AI do you use already?");
   expect(sent).toBe(1);
 });
