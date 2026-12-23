@@ -14,7 +14,7 @@ export const story = {
   language: "Idioma",
 
   heroTitle: "Ayudantes de IA que te conocen",
-  heroTitleStrong: "y se acuerdan de lo tuyo",
+  heroTitleStrong: "y recuerdan cómo trabajas",
   heroLead:
     "Agent Hub es un programa gratis para tu ordenador. Creas un ayudante para cada tarea y hablas con él como en un chat. Él te entrega el trabajo hecho: una ficha, una factura, un plan.",
   heroInstall: "Instalar gratis",
