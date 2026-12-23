@@ -163,14 +163,18 @@ export class WebPush {
     });
   }
 
-  // A test notice, to the one device that asked, in the words it sent.
+  // A test notice, to the one device that asked, in the words it sent. It throws when the push
+  // service did not take it, so that the page never promises a notice that does not come.
   async test(notice: PushNotice, endpoint: string): Promise<void> {
-    await this.deliver((target) => (target.endpoint === endpoint ? notice : null));
+    const sent = await this.deliver((target) => (target.endpoint === endpoint ? notice : null));
+    if (sent === 0) throw new HttpError(502, "The push service did not take the notice.");
   }
 
+  // Gives how many push services took the notice.
   private async deliver(
     noticeFor: (target: StoredPush["subscriptions"][number]) => PushNotice | null,
-  ): Promise<void> {
+  ): Promise<number> {
+    let sent = 0;
     try {
       const saved = await this.store.update((current) => ({
         ...current,
@@ -180,7 +184,7 @@ export class WebPush {
         }),
       }));
       const targets = saved.subscriptions.filter((each) => noticeFor(each) !== null);
-      if (targets.length === 0) return;
+      if (targets.length === 0) return sent;
       const key = await this.privateKey();
       const publicKey = publicKeyOf(key);
       const ended = new Set<string>();
@@ -195,6 +199,7 @@ export class WebPush {
               "Content-Length": "0",
             },
           }).catch(() => 0);
+          if (status >= 200 && status < 300) sent += 1;
           // 404 and 410: the browser ended the subscription. 401 and 403: it was made with a key
           // that this computer no longer has, so it can never work again.
           if ([401, 403, 404, 410].includes(status)) ended.add(target.endpoint);
@@ -208,6 +213,7 @@ export class WebPush {
     } catch {
       // The notice stays readable; the next one tries again.
     }
+    return sent;
   }
 
   private vapidToken(endpoint: string, key: KeyObject): string {
