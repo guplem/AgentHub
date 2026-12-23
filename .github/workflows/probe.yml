@@ -2,59 +2,6 @@ name: Probe
 on: { push: { branches: ["195-slow-open-probe"] } }
 permissions: { contents: read }
 jobs:
-  probe:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      max-parallel: 19
-      matrix:
-        n:
-          [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-            18,
-            19,
-            20,
-            21,
-            22,
-            23,
-            24,
-            25,
-            26,
-            27,
-            28,
-            29,
-            30,
-            31,
-            32,
-            33,
-            34,
-            35,
-            36,
-          ]
-    steps:
-      - run: whoami; query session; Get-Process explorer -ErrorAction SilentlyContinue | Select-Object Id, SessionId, StartTime; exit 0
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with: { bun-version: 1.4.4 }
-      - run: bun install --frozen-lockfile
-      - run: bun scripts/smoke-install.ts
   listen:
     runs-on: windows-latest
     timeout-minutes: 8
@@ -63,4 +10,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.4.4 }
       - run: bun install --frozen-lockfile
-      - run: ./scripts/probe-listen.ps1
+      - run: bun scripts/probe-options.ts
+      - run: |
+          bun build --compile scripts/probe-options.ts --outfile probe.exe
+          ./probe.exe
