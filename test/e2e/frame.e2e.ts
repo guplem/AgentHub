@@ -121,10 +121,21 @@ for (const locale of ["es-ES", "ca-ES"])
       isMobile: true,
       locale,
     });
-    for (const path of ["/", "/settings", "/settings/backups", "/connect", "/help/backups", "/agents/add"]) {
+    for (const path of [
+      "/",
+      "/settings",
+      "/settings/backups",
+      "/settings/profiles",
+      "/settings/profiles/new",
+      "/connect",
+      "/help/backups",
+      "/agents/add",
+    ]) {
       await page.goto(path);
       await expect(page.locator(".page__title").first()).toBeVisible();
       await expect(page.locator(".page .ui-button, .page button").first()).toBeVisible();
+      // Before the font of the app is there, a wider one stands in for it.
+      await page.evaluate(() => document.fonts.ready);
       const long = await page
         .locator(".ui-button__text")
         .evaluateAll((labels) =>

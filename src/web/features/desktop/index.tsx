@@ -3,6 +3,7 @@ import type { WebFeature } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
+import { SharedNote } from "../profiles/index.tsx";
 import { ComputerSettings } from "./ComputerSettings.tsx";
 import { useComputerHealth } from "./health.ts";
 import { messages } from "./messages.ts";
@@ -21,6 +22,7 @@ function ComputerPage(): ReactNode {
         {t("back")}
       </Link>
       <h1 className="page__title">{t("title")}</h1>
+      <SharedNote />
       <ComputerSettings />
     </section>
   );

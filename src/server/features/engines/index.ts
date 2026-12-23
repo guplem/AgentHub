@@ -15,7 +15,8 @@ import { createSetupService, type SetupService } from "./setup.ts";
 
 export type { ApprovalGate } from "./approvals.ts";
 
-// The engines: their setup (detect, install, login, validate) and the default engine.
+// The engines: their setup (detect, install, login, validate) and the default engine. Every profile uses
+// the same ones, so each helper here works with `services.main`.
 
 const Settings = z.object({ default: EngineNameSchema.nullable() });
 type Settings = z.infer<typeof Settings>;
@@ -30,7 +31,7 @@ const FakeReset = z.object({
 // One setup service per running app.
 const running = new WeakMap<Services, SetupService>();
 
-function setupOf(services: Services): SetupService {
+function setupOf({ main: services }: Services): SetupService {
   let service = running.get(services);
   if (service === undefined) {
     service = createSetupService({
@@ -58,7 +59,7 @@ function nameOf(raw: string): EngineName {
 // One gate per running app. The chat code answers an engine's `requestApproval` with it.
 const gates = new WeakMap<Services, ApprovalGate>();
 
-export function approvalGate(services: Services): ApprovalGate {
+export function approvalGate({ main: services }: Services): ApprovalGate {
   let gate = gates.get(services);
   if (gate === undefined) {
     gate = createApprovalGate(services.store("engines.permissions", Remembered, () => ({})));
@@ -67,8 +68,8 @@ export function approvalGate(services: Services): ApprovalGate {
   return gate;
 }
 
-const settingsOf = (services: Services): JsonStore<Settings> =>
-  services.store<Settings>("engines", Settings, () => ({ default: null }));
+const settingsOf = ({ main }: Services): JsonStore<Settings> =>
+  main.store<Settings>("engines", Settings, () => ({ default: null }));
 
 // The engine for an agent with no choice of its own. Null until the person picks one.
 export async function defaultEngine(services: Services): Promise<EngineName | null> {
@@ -84,6 +85,7 @@ export async function recheckEngines(services: Services): Promise<void> {
 
 export const feature: ServerFeature = {
   name: "engines",
+  shared: true,
   routes: (services) => {
     const setup = setupOf(services);
     const settings = settingsOf(services);

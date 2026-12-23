@@ -16,6 +16,7 @@ Each feature has its own folder. When you add the first code of a new area, also
 - `src/server/platform/` build info, and the code that touches the system: the lock, the port, the exit codes, the activity registry, and `runCommand` (`command.ts`), which starts a program on Windows and Linux.
 - `src/server/engine/` the engine registry, `FakeEngine`, `runGuardedTurn`, and one folder per real adapter (`claude-code/`, `codex/`, `antigravity/`, `pi/`). `src/shared/engine-port.ts` and `engine-events.ts` hold the port.
 - `src/server/services.ts` the `Services` that every server feature receives. `src/server/app.ts` wires them.
+- `src/server/profiles/` the profiles: their list, and the host that runs one more server for each.
 - `src/server/features/<name>/index.ts` one server feature. `features/index.ts` lists them.
 - `src/server/cli/commands/<name>.ts` one `agenthub` command. `commands/index.ts` lists them.
 - `src/web/app/` the shell, router, preferences (theme, language), API and event clients. `src/web/app/ui/` the UI kit. `src/web/app/i18n/` the catalogues.
@@ -78,6 +79,7 @@ Each thing has one name in each language. A title may be a friendly sentence, bu
 | To use an agent that has a folder | add a folder I already have | añadir una carpeta que ya tengo | afegir una carpeta que ja tinc | use a folder |
 | What an agent knows how to do | skill | habilidad | habilitat | |
 | What an agent has made | results, "Made for you" | resultados, "Hecho para ti" | resultats, "Fet per a tu" | |
+| The Agent Hub of one person, when several share it | profile | perfil | perfil | user, account |
 | The settings page | Settings | Ajustes | Configuració | |
 | The button after a failure | Try again | Volver a intentar | Torna-ho a provar | Reintentar, Volver a probar |
 
@@ -141,6 +143,21 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - **A ready-made agent (a template)** is one folder in `src/server/features/agents/templates/`, such as `personal-assistant/`. It holds the agent's files as text in the three languages, its look, its card and its first message (`types.ts`). Every template has a memory, a panel and at least two skills. To add one: make the folder, add its line to `templates` in `templates/index.ts`, and the tests, the suggestion and the creation take it from there. Import each file `with { type: "text" }`, so the single executable carries it. Name the instructions `instructions.md` there, so that no coding tool reads them as rules for this repository. In them, `{{name}}`, `{{skills}}` and `{{panel}}` are blanks that Agent Hub fills. Promise nothing that an agent cannot do, such as writing first at a set time.
 - `GET /api/agents/templates` gives each template and `have`: whether the person already has an agent like it. A comment at the end of `AGENTS.md` marks a folder made from a template, in any language and also after a restore; `lookAlike` finds the others. `SuggestedAgent` shows the first one that the person does not have. An agent made from a template keeps `firstMessage`, which `afterCreate` of the chats puts in the first chat.
 - The demo agents live in the temporary home, under `Computer/Documents/Agents`.
+
+## Profiles
+
+- Several people can share one Agent Hub (`src/shared/profiles.ts`). It is an option in the settings, and the setup never asks about it: a person who is alone sees one line, "Only you".
+- `startApp` opens the first profile, `main`, whose data home is the usual one. `ProfileHost` (`src/server/profiles/host.ts`) opens each other one in the same process, with its own `Services`: its own home (`<home>/profiles/<id>`), port, events and features. `state/profiles.json` of the first home holds the list, with a second copy in `profiles-copy.json`. One that cannot open, such as with a taken port, never stops the others, and is tried again every 30 seconds.
+- **A feature belongs to each profile, unless it says `shared: true`.** Shared are the AI (`engines`), `desktop`, `updates`, `folders` and `system`: they run once with `services.main`, their routes answer in every profile, and their events (`<feature>.…`) reach every page. A helper that a shared feature exports must work with `services.main`. There is one Tailscale client (`tailscaleFor`), and each profile publishes its own port with it.
+- Keep state by `Services` (`WeakMap<Services, ...>`, `services.store`), never in a variable of the module: every profile would share it.
+- A browser shares its cookies between ports, so a cookie of a profile has its id in the name (`deviceCookieName`, `cookieOf`).
+- **The password** closes a profile on the computer only (`features/profiles/`). A paired device never needs it, and can take a forgotten one away; `agenthub password remove <name>` does it too. Only a hash is kept, and the open browsers live in memory. The question at the start closes the profile first, and each change of a password ends the open pages: `profiles.changed` makes every event socket look at its access again. A locked profile still answers `openRoutes`, because the tray and the command line ask them.
+- The start of Agent Hub opens `/who` (or `/enter` for one person with a password), from `firstPage` (`cli/first-page.ts`). Both ask for the password again, because another person may be there. `ProfileGate` draws them before the app.
+- Say the truth about it: a profile hides no files, because everybody uses the same account of the computer.
+- New agents of a profile go to a folder of its own, such as `Documents/Agents - Ana` (`services.profile.agentsFolder`). `agentsOfOthers(services)` gives the agents of the other people: never offer those as agents to add or to restore.
+- `forget` of a `ServerFeature` runs when a profile is removed. Put there what a feature keeps outside its data home, such as a token or an address. The daily copies of the backups move beside the agents (`backups/leave.ts`), because the data home goes.
+- `SharedNote` and `OwnNote` (`src/web/features/profiles/index.tsx`) say on a page whether it counts for everybody. `Side` of a `WebFeature` draws below the menu.
+- `test/e2e/profiles-demo.ts` adds people to the demo and takes them away again.
 
 ## Panels
 

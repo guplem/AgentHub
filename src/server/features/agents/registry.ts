@@ -15,10 +15,14 @@ import {
   type CreateAgentBody,
   type UpdateAgentBody,
 } from "../../../shared/agents.ts";
+import { mainProfile } from "../../../shared/profiles.ts";
 import { inBackupFolder } from "../../../shared/protection.ts";
 import { HttpError } from "../../http/router.ts";
 import { nameKey } from "../../platform/same-name.ts";
 import type { Services } from "../../services.ts";
+import { readJsonTolerant } from "../../state/files.ts";
+import type { AgentHubPaths } from "../../state/paths.ts";
+import type { JsonStore } from "../../state/store.ts";
 import { documentsFolder } from "../folders/index.ts";
 import { folderNameFor, newAgentFiles, writeNewAgent } from "./create.ts";
 import { exists, isFolder, readLayout, warningsOf } from "./folder.ts";
@@ -83,12 +87,25 @@ export interface AgentRegistry {
   readonly setDefaultParent: (parent: string) => Promise<void>;
 }
 
+const none = (): AgentsState => ({ agents: [], parent: null, chosen: false });
+
+const storeOf = (services: Services): JsonStore<AgentsState> => services.store("agents", AgentsState, none);
+
+// The agents of another profile. This one only reads.
+export async function agentsKeptIn(paths: AgentHubPaths): Promise<Agent[]> {
+  const found = await readJsonTolerant(paths.stateFile("agents"));
+  const parsed = AgentsState.safeParse(found.ok ? found.value : null);
+  return parsed.success ? parsed.data.agents : [];
+}
+
+// In Documents, one folder for each profile. The demo keeps to its own computer.
+export async function usualParent({ profile, main, engines }: Services): Promise<string> {
+  const invented = engines.fake && profile.id !== mainProfile ? (await storeOf(main).read()).parent : null;
+  return join(invented === null ? await documentsFolder() : dirname(invented), profile.agentsFolder);
+}
+
 export function createAgentRegistry(services: Services): AgentRegistry {
-  const store = services.store("agents", AgentsState, (): AgentsState => ({
-    agents: [],
-    parent: null,
-    chosen: false,
-  }));
+  const store = storeOf(services);
 
   const entries = async (): Promise<AgentEntry[]> => {
     const { agents } = await store.read();
@@ -209,9 +226,7 @@ export function createAgentRegistry(services: Services): AgentRegistry {
       await store.update((state) => ({ ...state, agents: state.agents.filter((agent) => agent.id !== id) }));
       await announce();
     },
-    defaults: async () => ({
-      parent: (await store.read()).parent ?? join(await documentsFolder(), "Agents"),
-    }),
+    defaults: async () => ({ parent: (await store.read()).parent ?? (await usualParent(services)) }),
     setHome: async (parent) => {
       await store.update((state) => ({ ...state, parent, chosen: parent !== null }));
     },

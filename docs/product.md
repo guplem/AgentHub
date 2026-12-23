@@ -83,6 +83,17 @@ Languages: English, Spanish and Catalan, chosen from the device.
 - From outside, Tailscale, with a guided setup on the computer and on the phone, and pairing with a code or a QR code.
 - The web app installs on the phone as an app (PWA). Native Android and Windows apps may come later.
 
+## Several people, one computer
+
+The owner decided on 2026-12-23 to add profiles, because many homes have one Windows account for everybody, or one computer that stays on.
+
+- It is an option in the settings. The setup never asks about it, and a person who is alone sees no more than one line.
+- **Of each profile:** the agents, the chats, the backups, the paired devices and the notifications, with its own address and QR code.
+- **The same for all:** the AI and its account, Tailscale, the updates, and the settings of the computer.
+- The person who creates the second profile gives their own a name, and may choose a password for it. The password closes the profile on the computer. A phone never needs it.
+- Agent Hub says what a profile is not: it hides no files from someone who uses the same account of the computer.
+- The first profile cannot be removed. When another one is removed, the folders of its agents and its backups stay.
+
 ## The port
 
 - The default port is 7460. Eva uses 7420 and Galaxy uses 7433.

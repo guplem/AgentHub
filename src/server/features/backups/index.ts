@@ -26,7 +26,8 @@ import { del, get, HttpError, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import { onChatsStart } from "../chats/index.ts";
 import { seedDemoBackups } from "./demo.ts";
-import { fakeOf } from "./github/index.ts";
+import { keepDailyCopies } from "./leave.ts";
+import { fakeOf, tokensOf } from "./github/index.ts";
 import { backupError } from "./errors.ts";
 import { ChatArrivals } from "./arrivals.ts";
 import { HomeOfAgents } from "./home.ts";
@@ -156,6 +157,10 @@ export function createBackupsFeature(
       found?.arrivals.stop();
       await found?.restorer.stop();
       await found?.manager.stop();
+    },
+    forget: async (services) => {
+      await tokensOf(services).remove();
+      await keepDailyCopies(services);
     },
   };
 }

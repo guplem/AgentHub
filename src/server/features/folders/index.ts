@@ -22,6 +22,7 @@ function rootsOf(services: Services): () => Promise<FolderRoots> {
 
 export const feature: ServerFeature = {
   name: "folders",
+  shared: true,
   routes: (services) => {
     const roots = rootsOf(services);
     return [

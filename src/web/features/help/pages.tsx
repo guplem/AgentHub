@@ -77,7 +77,7 @@ const pages: Readonly<Record<HelpTopic, readonly Piece[]>> = {
     { p: "ai3" },
     { links: [{ to: "/settings/engines", label: "aiLink", icon: "brain" }] },
   ],
-  privacy: [{ p: "privacy1" }, { p: "privacy2" }, { p: "privacy3" }, { p: "privacy4" }],
+  privacy: [{ p: "privacy1" }, { p: "privacy2" }, { p: "privacy3" }, { p: "privacy4" }, { p: "privacy5" }],
 };
 
 // The install guide, on the page of the project, in the person's language.

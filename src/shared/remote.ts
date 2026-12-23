@@ -10,6 +10,8 @@ export const AccessInfo = z.object({
   local: z.boolean(),
   // The page may use the app: it is local, or a paired device.
   trusted: z.boolean(),
+  // Whose Agent Hub it is, while several people share this one.
+  profile: z.string().optional(),
 });
 export type AccessInfo = z.infer<typeof AccessInfo>;
 

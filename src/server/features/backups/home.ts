@@ -16,7 +16,7 @@ import {
 import { HttpError } from "../../http/router.ts";
 import { isDriveTop, ownFolderOf } from "../../platform/cloud-folders.ts";
 import type { Services } from "../../services.ts";
-import { agentsOf, samePath } from "../agents/index.ts";
+import { agentsOf, agentsOfOthers, samePath } from "../agents/index.ts";
 import { recordsAround, type ChatArrivals } from "./arrivals.ts";
 import { backupError } from "./errors.ts";
 import { realOrGiven, type Guard } from "./guard.ts";
@@ -25,9 +25,6 @@ import { aroundBackup } from "./new-place.ts";
 import { foldersIn, type FoundResident } from "./residents.ts";
 import { fullPath, within } from "./scan.ts";
 import { folderSource } from "./sources.ts";
-
-// The folder for the agents in a cloud folder, as in Documents.
-const agentsFolder = "Agents";
 
 const isFolder = async (path: string): Promise<boolean> =>
   (await stat(fullPath(path)).catch(() => null))?.isDirectory() === true;
@@ -69,8 +66,9 @@ export class HomeOfAgents {
     const { program, root, sameDisk } = await (await this.#guard()).spotAt(path);
     const { living, records } = await this.#living(path, root);
     const mine = await agentsOf(this.#services).list();
+    const theirs = await agentsOfOthers(this.#services);
     // Such a copy is of an agent that is here, or that waits here. When unsure, it counts.
-    const known = new Set([...records.map((each) => each.id), ...mine.map((agent) => agent.id)]);
+    const known = new Set([...records, ...mine, ...theirs].map((each) => each.id));
     const names = new Set([...living, ...mine].map((agent) => agent.name.toLowerCase()));
     const copies = (await (await folderSource(path))?.list().catch(() => [])) ?? [];
     const others = copies.filter((copy) =>
@@ -82,7 +80,7 @@ export class HomeOfAgents {
       // The person can also take back what they said before.
       ask: sameDisk && (program === null || program === "other"),
       sameDisk,
-      home: homeIn(path, root),
+      home: homeIn(path, root, this.#services.profile.agentsFolder),
       living,
       copies: others.length,
     };
@@ -97,7 +95,7 @@ export class HomeOfAgents {
       if (within(await realOrGiven(agent.folder), real)) throw backupError("inside-agent");
     if (online !== undefined) await this.#manager.say(path, online);
     const { program, root } = await (await this.#guard()).spotAt(path);
-    const home = homeIn(path, root);
+    const home = homeIn(path, root, this.#services.profile.agentsFolder);
     await mustTakeFiles(home);
     if (program !== null && !this.#manager.guard.hasPlaceIn(root ?? path))
       await this.#manager.addPlace(path).catch((error: unknown) => {
@@ -160,27 +158,27 @@ export class HomeOfAgents {
     return real;
   }
 
-  // The agents in the folder, or in its "Agents" folder, that are not in the list.
+  // The agents in the folder, or in its "Agents" folder, that are not in the list of anybody here.
   async #living(
     path: string,
     root: string | null,
   ): Promise<{ readonly living: LivingAgent[]; readonly records: readonly FoundResident[] }> {
-    const list = await agentsOf(this.#services).list();
-    const mine = await Promise.all(list.map((agent) => realOrGiven(agent.folder)));
+    const list = [...(await agentsOf(this.#services).list()), ...(await agentsOfOthers(this.#services))];
+    const known = await Promise.all(list.map((agent) => realOrGiven(agent.folder)));
     // A record may name a folder beside the place, but never one outside the cloud folder.
     const records = (await recordsAround(root, [path])).filter((each) => within(root ?? path, each.folder));
     const seen = await Promise.all(
       [
         ...records.map((each) => each.folder).filter((folder) => within(path, folder)),
         ...(await foldersIn(path)),
-        ...(await foldersIn(join(path, agentsFolder))),
+        ...(await foldersIn(join(path, this.#services.profile.agentsFolder))),
       ].map(realOrGiven),
     );
     const folders = seen.filter(
       (folder, index) =>
         !inBackupFolder(folder) &&
         seen.findIndex((other) => samePath(other, folder)) === index &&
-        !mine.some((other) => samePath(other, folder)),
+        !known.some((other) => samePath(other, folder)),
     );
     const checked = await Promise.all(
       folders.map(async (folder) => ((await isAgent(folder)) ? folder : null)),
@@ -203,7 +201,7 @@ export class HomeOfAgents {
 }
 
 // The top of a cloud folder holds everything of the person, so the agents get a folder of their own.
-const homeIn = (path: string, root: string | null): string =>
+const homeIn = (path: string, root: string | null, agentsFolder: string): string =>
   root !== null && (samePath(root, path) || (isDriveTop(root) && samePath(root, dirname(path))))
     ? join(path, agentsFolder)
     : path;

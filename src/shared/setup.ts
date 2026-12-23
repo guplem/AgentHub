@@ -74,6 +74,12 @@ function nextPart(parts: SetupState["parts"], after: SetupPart): SetupState["par
   return order.find((part) => parts[part] === "todo") ?? "ready";
 }
 
+// The setup of another person of this Agent Hub. The computer is ready, and maybe the AI too.
+export function setupForProfile(aiReady: boolean, finished: boolean): SetupState {
+  const parts: SetupState["parts"] = { ...freshSetup.parts, computer: "done", ai: aiReady ? "done" : "todo" };
+  return { ...freshSetup, finished, parts, part: aiReady ? nextPart(parts, "ai") : "ai" };
+}
+
 // Every change means that the person has begun, so the first words do not come back.
 export function changeSetup(state: SetupState, change: SetupChange): SetupState {
   return { ...applied(state, change), welcomed: true };

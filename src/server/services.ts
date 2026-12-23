@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { CreateProfileBody, Profile } from "../shared/profiles.ts";
 import type { AppConfig, Env } from "./config.ts";
 import type { EngineRegistry } from "./engine/registry.ts";
 import type { AccessCheck } from "./http/access.ts";
@@ -12,9 +13,33 @@ import type { JsonStore } from "./state/store.ts";
 
 export type ExitReason = "quit" | "restart";
 
+// The people who share this Agent Hub (`src/server/profiles/host.ts`). Passwords come as a hash.
+export interface Profiles {
+  readonly list: () => Promise<Profile[]>;
+  // `from` is the profile of the person who asks. `hash` is the password for their own profile.
+  readonly create: (from: string, body: CreateProfileBody, hash: string | null) => Promise<Profile>;
+  readonly rename: (id: string, name: string) => Promise<Profile>;
+  readonly setPassword: (id: string, hash: string | null) => Promise<void>;
+  readonly passwordOf: (id: string) => Promise<string | null>;
+  readonly remove: (id: string) => Promise<void>;
+  readonly moveAddress: (id: string) => Promise<Profile>;
+  // Where the other people keep their data, also those whose profile does not run now.
+  readonly othersOf: (id: string) => Promise<AgentHubPaths[]>;
+}
+
 // What every server feature receives. Add a field here only for a need that many features share.
 export interface Services {
   readonly env: Env;
+  // Whose Agent Hub this is. Each profile has its own services, with its own home, port and events.
+  readonly profile: {
+    readonly id: string;
+    // The name of the folder for new agents.
+    readonly agentsFolder: string;
+  };
+  // The services of the first profile, which hold what is the same for every person. For the first
+  // profile, they are these ones.
+  readonly main: Services;
+  readonly profiles: Profiles;
   readonly config: AppConfig;
   readonly paths: AgentHubPaths;
   readonly build: BuildInfo;
@@ -45,11 +70,16 @@ export interface Services {
 // their names, so a feature must not depend on another one having started.
 export interface ServerFeature {
   readonly name: string;
+  // The feature is the same for every profile, such as the AI. It runs once, with the services of the
+  // first profile, and its events, whose names start with its own, reach the pages of every profile.
+  readonly shared?: boolean;
   readonly routes?: (services: Services) => readonly Route[];
   // Pages outside `/api` whose address holds a secret token, such as the panels.
   readonly tokenPages?: (services: Services) => TokenPages;
   readonly start?: (services: Services) => Promise<void> | void;
   readonly stop?: (services: Services) => Promise<void> | void;
+  // The person removed the profile. Runs after `stop`, and takes away what is not in the data home.
+  readonly forget?: (services: Services) => Promise<void> | void;
   // Writes example data for `bun run demo`. Runs once, in a fresh temporary home, before `start`.
   readonly demo?: (services: Services) => Promise<void> | void;
 }

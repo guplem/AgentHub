@@ -1,9 +1,17 @@
 // Which requests come from the computer itself, and the cookie of a paired device.
+import { mainProfile } from "../../../shared/profiles.ts";
 
 // Over HTTPS the cookie takes the `__Host-` prefix, so another program served on the same
 // Tailscale name, on another port, cannot set it. Plain HTTP (only the demo and tests) cannot use it.
 export const deviceCookie = "agenthub_device";
-const secureDeviceCookie = `__Host-${deviceCookie}`;
+
+// A browser shares its cookies between the ports of one name, and each profile has its own port. So
+// each profile after the first has a cookie of its own, or a phone could not use two of them.
+export function deviceCookieName(profile: string = mainProfile): string {
+  return profile === mainProfile ? deviceCookie : `${deviceCookie}_${profile}`;
+}
+
+const secured = (name: string): string => `__Host-${name}`;
 
 // Browsers keep a cookie at most 400 days; each visit of a paired device renews it.
 export const deviceCookieMaxAgeSeconds = 400 * 24 * 60 * 60;
@@ -51,19 +59,22 @@ export function readCookie(request: Request, name: string): string | null {
 }
 
 // The token of a paired device, from its cookie.
-export function deviceToken(request: Request): string | null {
-  return readCookie(request, secureDeviceCookie) ?? readCookie(request, deviceCookie);
+export function deviceToken(request: Request, profile?: string): string | null {
+  const name = deviceCookieName(profile);
+  return readCookie(request, secured(name)) ?? readCookie(request, name);
 }
 
 // Secure for every request that came through HTTPS, which is every request through Tailscale.
 export function deviceCookieHeader(
   request: Request,
   token: string,
+  profile?: string,
   maxAgeSeconds = deviceCookieMaxAgeSeconds,
 ): string {
   const secure = request.headers.get("x-forwarded-proto") === "https" || !isLocalHost(request);
+  const name = deviceCookieName(profile);
   return [
-    `${secure ? secureDeviceCookie : deviceCookie}=${encodeURIComponent(token)}`,
+    `${secure ? secured(name) : name}=${encodeURIComponent(token)}`,
     "Path=/",
     `Max-Age=${String(maxAgeSeconds)}`,
     "HttpOnly",

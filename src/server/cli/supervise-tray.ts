@@ -4,14 +4,15 @@ import { readConfig } from "../config.ts";
 import { windowsSystemRoot } from "../platform/background.ts";
 import { openInBrowser } from "../platform/browser.ts";
 import { systemLineProcessStarter, type LineProcessStarter } from "../platform/line-process.ts";
-import { localUrl } from "../platform/local-server.ts";
 import { nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
 import { systemLanguage } from "../platform/texts.ts";
 import { menuBarCommand, startTray, trayCommand, type Tray, type TrayChoice } from "../platform/tray/tray.ts";
 import type { TrayPhase } from "../platform/tray/view.ts";
+import { isPortOpen } from "../profiles/store.ts";
 import { agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
+import { firstPage } from "./first-page.ts";
 import { readOwnStatus } from "./lifecycle.ts";
 
 const statusWaitMs = 4_000;
@@ -34,7 +35,7 @@ export interface SupervisorTray {
 }
 
 function openPage(context: CliContext, port: number): void {
-  void openInBrowser(context.system.platform, context.env, localUrl(port), context.system.spawn);
+  void openInBrowser(context.system.platform, context.env, firstPage(context, port), context.system.spawn);
 }
 
 // "Use another address": the next free port after this one, stored, then a restart on it. The page
@@ -51,7 +52,7 @@ export function portChooser(
     if (busy || config.portSource === "env") return;
     busy = true;
     try {
-      const port = nextFreePort(config.port + 1);
+      const port = nextFreePort(config.port + 1, isPortOpen(agenthubPaths(config.home)));
       if (port === null) {
         actions.log(`No free port was found after ${String(config.port)}.`);
         return;

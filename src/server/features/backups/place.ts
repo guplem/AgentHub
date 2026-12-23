@@ -226,6 +226,64 @@ export interface LiveCopy extends MirrorResult {
   readonly folder: string;
 }
 
+// Who takes a folder name in a backup folder, one after another. Two people of one Agent Hub can keep
+// their copies in the same place, and both can have an agent with the same name.
+const claims = new Map<string, Promise<unknown>>();
+
+async function claiming<T>(root: string, work: () => Promise<T>): Promise<T> {
+  const next = (claims.get(root) ?? Promise.resolve()).then(work);
+  const settled = next.catch(() => undefined);
+  claims.set(root, settled);
+  try {
+    return await next;
+  } finally {
+    if (claims.get(root) === settled) claims.delete(root);
+  }
+}
+
+interface Claimed {
+  readonly folder: string;
+  readonly record: CopyRecord;
+  readonly save: (next: CopyRecord) => Promise<void>;
+}
+
+// The folder of an agent's live copy, under the name that the agent has now. Its record is written.
+async function claimFolder(root: string, agent: Agent): Promise<Claimed> {
+  const copies = await copiesFor(root, agent.id);
+  let folder = pickFolder(agent, copies);
+  const old = await readRecord(root, folder);
+  if (old !== null && old.name !== agent.name && folderNameFor(old.name) !== folderNameFor(agent.name)) {
+    const next = newFolder(agent.name, copies);
+    // A folder that another program holds keeps its old name, and takes the new one later.
+    const moved = await renameCopy(root, folder, next, old).then(
+      () => true,
+      () => false,
+    );
+    if (moved) folder = next;
+  }
+  const before = await readRecord(root, folder);
+  const about = {
+    id: agent.id,
+    name: agent.name,
+    color: agent.color,
+    icon: agent.icon,
+    engine: agent.engine,
+  };
+  const record: CopyRecord = { copiedAt: null, historyAt: null, ...before, ...about };
+  let saved = before;
+  const save = async (next: CopyRecord): Promise<void> => {
+    if (JSON.stringify(next) !== JSON.stringify(saved)) {
+      await writeFileAtomic(fullPath(recordFile(root, folder)), `${JSON.stringify(next, null, 2)}\n`);
+      saved = next;
+    }
+  };
+  // The record comes first, so a first copy that breaks off keeps its folder.
+  await save(record);
+  // The next one who looks for a free name must see it.
+  await mkdir(fullPath(liveFolder(root, folder)), { recursive: true });
+  return { folder, record, save };
+}
+
 // Brings the live copy of an agent in step with its folder, which was read as `want`.
 export async function copyLive(
   place: string,
@@ -236,36 +294,7 @@ export async function copyLive(
 ): Promise<LiveCopy> {
   const root = rootOf(place);
   try {
-    const copies = await copiesFor(root, agent.id);
-    let folder = pickFolder(agent, copies);
-    const old = await readRecord(root, folder);
-    if (old !== null && old.name !== agent.name && folderNameFor(old.name) !== folderNameFor(agent.name)) {
-      const next = newFolder(agent.name, copies);
-      // A folder that another program holds keeps its old name, and takes the new one later.
-      const moved = await renameCopy(root, folder, next, old).then(
-        () => true,
-        () => false,
-      );
-      if (moved) folder = next;
-    }
-    const before = await readRecord(root, folder);
-    const about = {
-      id: agent.id,
-      name: agent.name,
-      color: agent.color,
-      icon: agent.icon,
-      engine: agent.engine,
-    };
-    const record: CopyRecord = { copiedAt: null, historyAt: null, ...before, ...about };
-    let saved = before;
-    const save = async (next: CopyRecord): Promise<void> => {
-      if (JSON.stringify(next) !== JSON.stringify(saved)) {
-        await writeFileAtomic(fullPath(recordFile(root, folder)), `${JSON.stringify(next, null, 2)}\n`);
-        saved = next;
-      }
-    };
-    // The record comes first, so a first copy that breaks off keeps its folder.
-    await save(record);
+    const { folder, record, save } = await claiming(root, () => claimFolder(root, agent));
     const result = await mirror(agent.folder, liveFolder(root, folder), want, {
       ...options,
       work: workFolder(root, agent.id),

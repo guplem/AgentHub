@@ -14,7 +14,7 @@ import {
 } from "../../../shared/backups.ts";
 import type { Services } from "../../services.ts";
 import { renameRetrying } from "../../state/files.ts";
-import { agentsOf, folderNameFor } from "../agents/index.ts";
+import { agentsOf, agentsOfOthers, folderNameFor } from "../agents/index.ts";
 import { chatArchive, type HeldChats } from "../chats/index.ts";
 import { holdChats } from "./chats.ts";
 import { backupError } from "./errors.ts";
@@ -102,7 +102,10 @@ export class Restorer {
   }
 
   async find(source: RestoreSource): Promise<FoundBackup> {
-    return { agents: (await (await this.#open(source))?.list()) ?? [] };
+    // Two people can keep their copies in one place. Each one sees their own, and what nobody has now.
+    const theirs = new Set((await agentsOfOthers(this.#services)).map((agent) => agent.id));
+    const found = (await (await this.#open(source))?.list()) ?? [];
+    return { agents: found.filter(({ agentId }) => agentId === null || !theirs.has(agentId)) };
   }
 
   // Starts a restore and answers at once. The status tells how it goes.

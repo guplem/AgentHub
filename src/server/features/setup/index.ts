@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { changeSetup, freshSetup, SetupChange, setupChanged, SetupState } from "../../../shared/setup.ts";
+import {
+  changeSetup,
+  freshSetup,
+  setupForProfile,
+  SetupChange,
+  setupChanged,
+  SetupState,
+} from "../../../shared/setup.ts";
 import { get, HttpError, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
@@ -13,6 +20,7 @@ const storeOf = (services: Services): JsonStore<SetupState | null> =>
 // With no progress kept, a copy that already has an agent and an AI needs no setup.
 async function start(services: Services): Promise<SetupState> {
   const used = (await defaultEngine(services)) !== null && (await agentsOf(services).list()).length > 0;
+  if (services.main !== services) return setupForProfile((await defaultEngine(services)) !== null, used);
   return { ...freshSetup, finished: used };
 }
 

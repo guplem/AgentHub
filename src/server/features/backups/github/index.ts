@@ -6,7 +6,7 @@ import type { RepositoryName } from "./api.ts";
 import { githubClientId } from "./config.ts";
 import { fakeGitHub, type FakeGitHub } from "./fake.ts";
 import { GitHubService } from "./service.ts";
-import { tokenStore } from "./token.ts";
+import { tokenStore, type TokenStore } from "./token.ts";
 
 // The words that the person reads on GitHub.
 const messages = defineMessages({
@@ -52,6 +52,11 @@ export function fakeOf(services: Services): FakeGitHub | null {
   return fake;
 }
 
+// The Keychain of a Mac can ask for a password after each update of a program with no Apple developer
+// account, also when nobody is there. The file is only for this user too.
+export const tokensOf = (services: Services): TokenStore =>
+  tokenStore(services.paths, fakeOf(services) === null && process.platform !== "darwin" ? Bun.secrets : null);
+
 export function createGitHub(
   services: Services,
   onConnected: (repo: RepositoryName) => Promise<void>,
@@ -60,9 +65,7 @@ export function createGitHub(
   return new GitHubService({
     clientId: fake === null ? githubClientId(services.env) : "fake",
     fetch: (url, init) => (fake === null ? fetch(url, init) : fake.fetch(url, init)),
-    // The Keychain of a Mac can ask for a password after each update of a program with no Apple
-    // developer account, also when nobody is there. The file is only for this user too.
-    tokens: tokenStore(services.paths, fake === null && process.platform !== "darwin" ? Bun.secrets : null),
+    tokens: tokensOf(services),
     // The fake answers at once, so its login does not wait long.
     sleep: (ms) => Bun.sleep(fake === null ? ms : Math.min(ms, 50)),
     now: services.now,

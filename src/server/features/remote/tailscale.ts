@@ -202,3 +202,19 @@ export function realTailscale(
     },
   };
 }
+
+// Tailscale refuses one of two changes at the same moment, and each profile publishes its own address.
+export function oneAtATime(client: TailscaleClient): TailscaleClient {
+  let last: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = last.then(work);
+    last = next.catch(() => undefined);
+    return next;
+  };
+  return {
+    read: () => client.read(),
+    serve: (port) => inTurn(() => client.serve(port)),
+    unserve: (port) => inTurn(() => client.unserve(port)),
+    signIn: () => client.signIn(),
+  };
+}

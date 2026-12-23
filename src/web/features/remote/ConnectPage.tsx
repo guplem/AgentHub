@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Disclosure, EmptyState } from "../../app/ui/index.ts";
+import { OwnNote } from "../profiles/index.tsx";
 import { connectMessages } from "./connect-messages.ts";
 import { DevicesPage } from "./Devices.tsx";
 import { InstallHelp } from "./InstallHelp.tsx";
@@ -92,6 +93,7 @@ export function ConnectPage({ rest }: { readonly rest: string }): ReactNode {
   return (
     <section className="page">
       <h1 className="page__title">{t("title")}</h1>
+      <OwnNote />
       <Connect />
       <HelpLink topic="phone" />
     </section>

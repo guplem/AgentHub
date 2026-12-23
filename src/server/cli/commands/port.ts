@@ -1,7 +1,8 @@
 import { localUrl } from "../../platform/local-server.ts";
-import { isPortFree, nextFreePort, storePort } from "../../platform/port.ts";
+import { nextFreePort, storePort } from "../../platform/port.ts";
 import { clearStartProblem } from "../../platform/start-problem.ts";
 import { systemLanguage, translate } from "../../platform/texts.ts";
+import { isPortOpen } from "../../profiles/store.ts";
 import { agenthubPaths } from "../../state/paths.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
 import type { Command } from "../command.ts";
@@ -33,7 +34,7 @@ export const command: Command = {
     }
     let port: number;
     if (choice === "next") {
-      const found = nextFreePort(config.port + 1);
+      const found = nextFreePort(config.port + 1, isPortOpen(agenthubPaths(config.home)));
       if (found === null) {
         context.err(say("noneFree", { port: config.port }));
         return exitCodes.crash;
@@ -45,7 +46,7 @@ export const command: Command = {
         context.err(say("usage"));
         return exitCodes.badConfig;
       }
-      if (port !== config.port && !isPortFree(port)) {
+      if (port !== config.port && !isPortOpen(agenthubPaths(config.home))(port)) {
         context.err(say("taken", { port }));
         return exitCodes.crash;
       }

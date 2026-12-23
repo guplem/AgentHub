@@ -17,10 +17,12 @@ export function AccessGate({ children }: { readonly children: ReactNode }): Reac
   const here = isLocalPage(location.hostname);
   const noAnswer = useNoAnswer();
   const [gate, setGate] = useState<Gate>("checking");
+  const [profile, setProfile] = useState<string | undefined>(undefined);
   const [removed, setRemoved] = useState(false);
   const check = useCallback(() => {
     api.get("/api/remote/access", AccessInfo).then(
       (info) => {
+        setProfile(info.profile);
         setGate((current) => {
           if (!info.trusted && current === "open") setRemoved(true);
           return info.trusted ? "open" : "pairing";
@@ -60,7 +62,7 @@ export function AccessGate({ children }: { readonly children: ReactNode }): Reac
     [check],
   );
   if (gate === "open") return children;
-  if (gate === "pairing") return <PairingScreen onPaired={opened} removed={removed} />;
+  if (gate === "pairing") return <PairingScreen onPaired={opened} removed={removed} profile={profile} />;
   return (
     <main className="remote-gate">
       {gate === "checking" ? (
