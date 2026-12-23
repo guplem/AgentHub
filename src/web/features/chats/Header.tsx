@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import { directId } from "../../../shared/agents.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { Button, Dialog, Icon, TextField, useToast } from "../../app/ui/index.ts";
@@ -124,7 +125,7 @@ export function RoomHeader({
           </>
         }
       >
-        <p>{t("deleteText")}</p>
+        <p>{t(agentId === directId ? "directDelete" : "deleteText")}</p>
       </Dialog>
     </header>
   );

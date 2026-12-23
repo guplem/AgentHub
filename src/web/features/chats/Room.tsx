@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { summaryOf } from "../../../shared/chat-changes.ts";
+import { directId } from "../../../shared/agents.ts";
 import type { Chat } from "../../../shared/chats.ts";
 import { useConnected } from "../../app/events.tsx";
 import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useSomebodyThere } from "../../app/somebody-there.ts";
-import { useRouter } from "../../app/router.tsx";
+import { Link, useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, EmptyState, Icon, useToast } from "../../app/ui/index.ts";
 import { Composer } from "./Composer.tsx";
 import { Conversation } from "./Conversation.tsx";
@@ -219,11 +220,21 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
         <h3 className="chats-hello__title">
           {prepared === "first" ? t("firstTitle", { name: agent.name }) : t("helloTitle")}
         </h3>
-        <p>
-          {prepared === null
-            ? t(hasSkills && skill === null ? "helloText" : "helloPlain", { name: agent.name })
-            : t(prepared === "first" ? "firstText" : "preparedText")}
-        </p>
+        {agent.id === directId && (
+          <>
+            <p>{t("directText")}</p>
+            <Link to="/" className="ui-button ui-button--secondary ui-button--sm">
+              {t("directToAgents")}
+            </Link>
+          </>
+        )}
+        {agent.id !== directId && (
+          <p>
+            {prepared === null
+              ? t(hasSkills && skill === null ? "helloText" : "helloPlain", { name: agent.name })
+              : t(prepared === "first" ? "firstText" : "preparedText")}
+          </p>
+        )}
       </div>
       <Composer
         agent={agent}

@@ -78,6 +78,7 @@ Each thing has one name in each language. A title may be a friendly sentence, bu
 | To get an agent from a backup | restore | recuperar | recuperar | bring back, restaurar |
 | To use an agent that has a folder | add a folder I already have | añadir una carpeta que ya tengo | afegir una carpeta que ja tinc | use a folder |
 | What an agent knows how to do | skill | habilidad | habilitat | |
+| A chat with the AI and no agent | Chat | Chat | Xat | |
 | What an agent has made | results, "Made for you" | resultados, "Hecho para ti" | resultats, "Fet per a tu" | |
 | The Agent Hub of one person, when several share it | profile | perfil | perfil | user, account |
 | The settings page | Settings | Ajustes | Configuració | |
@@ -190,6 +191,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
 - The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` what is not sent yet: the text, the files and the picked skill. Any part of the page may add to a draft with `drafts().add`, and nothing goes out before the person sends it. A text in the main box answers the question that waits, when there is only one (`answeredBy` in `view.ts`). `use-rest.ts` keeps the conversation at its end, or at the top of the card that waits. To open a new chat with a prepared text, call `prepareChat(agentId, text)` and go to the address that it gives.
 - Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
+- **The chats with no agent** (`/chat`, "Chat" in the menu) are chats of the id `directId`. `features/agents/direct.ts` gives it the shape of an agent whose folder is `<home>/direct-chat`, so the turns, the files and the questions work as they are. It is never in `agentsOf(services).list()`, so no backup, setup or count sees it; use `mustGetPlace` where a request may be about it. `DirectPage.tsx` is the page of an agent with only its chats, and `agentPath(directId)` gives its addresses.
 - In the demo, a message with "approval", "question", "tool", "login", "limit", "credit" or "fail" shows that state.
 
 ## Backups

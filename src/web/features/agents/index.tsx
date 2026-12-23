@@ -12,13 +12,16 @@ import { messages } from "./messages.ts";
 import { MyAgents } from "./MyAgents.tsx";
 import { readAgentsRoute } from "./paths.ts";
 
+export { agentAccent } from "./AgentPage.tsx";
 export { AddFolder } from "./create/AddPage.tsx";
 export { CreateAgent } from "./create/CreatePage.tsx";
 export { useAgentDetail, useAgents } from "./data.ts";
 export { activityText } from "./format.ts";
-export { fileIcon, filePath } from "./files/logic.ts";
+export { FileView } from "./files/FileView.tsx";
+export { fileIcon, filePath, readFilesRoute } from "./files/logic.ts";
 export { useShownName } from "./files/use-shown-name.ts";
-export { agentAiPath, agentPath } from "./paths.ts";
+export { agentAiPath, agentPath, directPath } from "./paths.ts";
+export { Permissions } from "./Permissions.tsx";
 
 function AgentsPage({ rest }: PageProps): ReactNode {
   const route = readAgentsRoute(rest);

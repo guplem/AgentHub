@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { directId } from "../../../../src/shared/agents.ts";
 import { mergeBadges, totalUnread } from "../../../../src/web/app/agent-badges.ts";
 
 test("adds the unread counts, keeps working from any feature, and the latest activity", () => {
@@ -12,6 +13,8 @@ test("adds the unread counts, keeps working from any feature, and the latest act
     c: { unread: 0, needsYou: false, working: false, lastActivityAt: null },
   });
   expect(totalUnread(merged)).toBe(3);
+  // The chats with no agent have their own entry in the menu.
+  expect(totalUnread(mergeBadges([merged, { [directId]: { unread: 5 } }]))).toBe(3);
 });
 
 test("no feature gives no badges", () => {

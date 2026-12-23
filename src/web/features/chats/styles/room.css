@@ -110,6 +110,10 @@
   text-align: center;
 }
 
+.chats-hello > .ui-button {
+  align-self: center;
+}
+
 .chats-hello__title {
   color: var(--text);
   font-size: var(--text-xl);

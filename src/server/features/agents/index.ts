@@ -2,6 +2,7 @@ import {
   AddAgentBody,
   CreateAgentBody,
   UpdateAgentBody,
+  directId,
   type Agent,
   type AgentDefaults,
   type AgentDetail,
@@ -12,11 +13,13 @@ import { del, get, patch, post } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { FileListing } from "../../../shared/agent-files.ts";
 import { seedDemoAgents } from "./demo.ts";
+import { directDetail, openDirect } from "./direct.ts";
 import { fileResponse, listFiles } from "./files.ts";
 import { templateViews } from "./templates/index.ts";
 import { agentsKeptIn, createAgentRegistry, type AgentRegistry } from "./registry.ts";
 
 export { folderNameFor } from "./create.ts";
+export { directAgent, openDirect } from "./direct.ts";
 export { insidePath, realInside } from "./inside.ts";
 export { samePath, usualParent, type AgentRegistry } from "./registry.ts";
 
@@ -32,6 +35,10 @@ export function agentsOf(services: Services): AgentRegistry {
   }
   return registry;
 }
+
+// The agent whose folder a request is about: one of the list, or the place of the chats with no agent.
+export const mustGetPlace = (services: Services, id: string): Promise<Agent> =>
+  id === directId ? openDirect(services) : agentsOf(services).mustGet(id);
 
 // The agents of the other people who share this Agent Hub.
 export async function agentsOfOthers(services: Services): Promise<Agent[]> {
@@ -51,16 +58,18 @@ export const feature: ServerFeature = {
       ),
       post("/api/agents/add", AddAgentBody, ({ body }): Promise<Agent> => agents.add(body)),
       post("/api/agents/create", CreateAgentBody, ({ body }): Promise<Agent> => agents.create(body)),
-      get("/api/agents/:id", ({ params }): Promise<AgentDetail> => agents.detail(params.id)),
+      get("/api/agents/:id", ({ params }): Promise<AgentDetail> =>
+        params.id === directId ? directDetail(services) : agents.detail(params.id),
+      ),
       patch("/api/agents/:id", UpdateAgentBody, ({ params, body }): Promise<Agent> =>
         agents.update(params.id, body),
       ),
       get("/api/agents/:id/files", async ({ params, query }): Promise<FileListing> =>
-        listFiles((await agents.mustGet(params.id)).folder, query.get("path") ?? ""),
+        listFiles((await mustGetPlace(services, params.id)).folder, query.get("path") ?? ""),
       ),
       get("/api/agents/:id/file", async ({ params, query }): Promise<Response> =>
         fileResponse(
-          (await agents.mustGet(params.id)).folder,
+          (await mustGetPlace(services, params.id)).folder,
           query.get("path") ?? "",
           query.get("download") === "1",
         ),
