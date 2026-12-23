@@ -107,7 +107,7 @@ Haz clic izquierdo en el icono para abrir Agent Hub. Haz clic derecho para abrir
 Las preguntas:
 
 1. «¿Quitar Agent Hub de este ordenador? (s/n)» Sí quita el programa.
-2. «¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)» Con sí se borran. Con no se conservan, y una instalación futura los encontrará.
+2. «¿Borrar también tus ajustes y chats de Agent Hub, y sus copias diarias en este ordenador? Tus carpetas de agentes se quedan donde están. (s/n)» Con sí se borran. Con no se conservan, y una instalación futura los encontrará.
 
 Tus carpetas de agentes siempre se quedan donde están.
 
@@ -231,7 +231,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/uninstall
 Hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.
 
 1. «¿Quitar Agent Hub de este ordenador? (s/n)» Sí quita el programa.
-2. «¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)» Con sí se borran. Con no se conservan, y una instalación futura los encontrará.
+2. «¿Borrar también tus ajustes y chats de Agent Hub, y sus copias diarias en este ordenador? Tus carpetas de agentes se quedan donde están. (s/n)» Con sí se borran. Con no se conservan, y una instalación futura los encontrará.
 
 Tus carpetas de agentes siempre se quedan donde están.
 

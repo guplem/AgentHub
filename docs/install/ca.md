@@ -107,7 +107,7 @@ Fes clic esquerre a la icona per obrir Agent Hub. Fes clic dret per obrir el men
 Les preguntes:
 
 1. "Vols treure Agent Hub d'aquest ordinador? (s/n)" Si respons que sí, es treu el programa.
-2. "Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" Si respons que sí, s'esborren. Si respons que no, es conserven, i una instal·lació futura els trobarà.
+2. "Vols esborrar també la teva configuració i els teus xats d'Agent Hub, i les seves còpies diàries en aquest ordinador? Les teves carpetes d'agents es queden on són. (s/n)" Si respons que sí, s'esborren. Si respons que no, es conserven, i una instal·lació futura els trobarà.
 
 Les teves carpetes d'agents sempre es queden on són.
 
@@ -231,7 +231,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/uninstall
 Fa dues preguntes. Escriu `s` i prem Retorn per dir que sí, o `n` per dir que no.
 
 1. "Vols treure Agent Hub d'aquest ordinador? (s/n)" Si respons que sí, es treu el programa.
-2. "Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" Si respons que sí, s'esborren. Si respons que no, es conserven, i una instal·lació futura els trobarà.
+2. "Vols esborrar també la teva configuració i els teus xats d'Agent Hub, i les seves còpies diàries en aquest ordinador? Les teves carpetes d'agents es queden on són. (s/n)" Si respons que sí, s'esborren. Si respons que no, es conserven, i una instal·lació futura els trobarà.
 
 Les teves carpetes d'agents sempre es queden on són.
 

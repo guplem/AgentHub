@@ -26,7 +26,7 @@ text() {
   case "$lang.$1" in
     en.title) msg='This removes Agent Hub. The folders of your agents always stay.' ;;
     en.askRemove) msg='Remove Agent Hub from this computer? (y/n)' ;;
-    en.askData) msg='Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)' ;;
+    en.askData) msg='Also delete your Agent Hub settings and chats, and its daily copies on this computer? Your agent folders stay where they are. (y/n)' ;;
     en.kept) msg='Nothing was removed.' ;;
     en.stopping) msg='Stopping Agent Hub...' ;;
     en.removing) msg='Removing the Agent Hub program...' ;;
@@ -41,7 +41,7 @@ text() {
     en.again) msg='Run the same line again. If it stops again, see the uninstall guide: https://github.com/guplem/AgentHub/blob/main/docs/install/en.md' ;;
     es.title) msg='Esto quita Agent Hub. Las carpetas de tus agentes se quedan siempre.' ;;
     es.askRemove) msg='¿Quitar Agent Hub de este ordenador? (s/n)' ;;
-    es.askData) msg='¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)' ;;
+    es.askData) msg='¿Borrar también tus ajustes y chats de Agent Hub, y sus copias diarias en este ordenador? Tus carpetas de agentes se quedan donde están. (s/n)' ;;
     es.kept) msg='No se ha quitado nada.' ;;
     es.stopping) msg='Deteniendo Agent Hub...' ;;
     es.removing) msg='Quitando el programa de Agent Hub...' ;;
@@ -56,7 +56,7 @@ text() {
     es.again) msg='Vuelve a ejecutar la misma línea. Si se detiene otra vez, mira la guía: https://github.com/guplem/AgentHub/blob/main/docs/install/es.md' ;;
     ca.title) msg='Això treu Agent Hub. Les carpetes dels teus agents es queden sempre.' ;;
     ca.askRemove) msg="Vols treure Agent Hub d'aquest ordinador? (s/n)" ;;
-    ca.askData) msg="Vols esborrar també els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on són. (s/n)" ;;
+    ca.askData) msg="Vols esborrar també la teva configuració i els teus xats d'Agent Hub, i les seves còpies diàries en aquest ordinador? Les teves carpetes d'agents es queden on són. (s/n)" ;;
     ca.kept) msg="No s'ha tret res." ;;
     ca.stopping) msg="S'està aturant Agent Hub..." ;;
     ca.removing) msg="S'està traient el programa d'Agent Hub..." ;;

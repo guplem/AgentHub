@@ -42,6 +42,8 @@ export const phoneMessages = defineMessages({
     pushTestTitle: "Agent Hub",
     pushTestBody: "Notifications work on this device.",
     pushTestSent: "A test notice is on its way.",
+    pushTestFailed:
+      "The test could not be sent. Check the internet. If it goes on, turn the notifications off and on.",
   },
   es: {
     pushUnknown: "Agent Hub no sabe si están activadas. Vuelve a cargar esta página.",
@@ -83,6 +85,8 @@ export const phoneMessages = defineMessages({
     pushTestTitle: "Agent Hub",
     pushTestBody: "Las notificaciones funcionan en este dispositivo.",
     pushTestSent: "El aviso de prueba está en camino.",
+    pushTestFailed:
+      "No se ha podido enviar la prueba. Comprueba la conexión a internet. Si sigue igual, desactiva las notificaciones y vuelve a activarlas.",
   },
   ca: {
     pushUnknown: "Agent Hub no sap si estan activades. Torna a carregar aquesta pàgina.",
@@ -124,5 +128,7 @@ export const phoneMessages = defineMessages({
     pushTestTitle: "Agent Hub",
     pushTestBody: "Les notificacions funcionen en aquest dispositiu.",
     pushTestSent: "Ara t'arribarà un avís de prova.",
+    pushTestFailed:
+      "No s'ha pogut enviar la prova. Comprova la connexió a internet. Si continua igual, desactiva les notificacions i torna-les a activar.",
   },
 });

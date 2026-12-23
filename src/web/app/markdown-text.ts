@@ -30,7 +30,7 @@ function inlineText(nodes: readonly MdInline[]): string {
 const listText = (list: MdList, indent = ""): string =>
   list.items
     .map((item, index) => {
-      const mark = list.ordered ? `${String(index + 1)}.` : "-";
+      const mark = list.ordered ? `${String(list.start + index)}.` : "-";
       const sub = item.sub === null ? "" : `\n${listText(item.sub, `${indent}  `)}`;
       return `${indent}${mark} ${inlineText(item.inline)}${sub}`;
     })

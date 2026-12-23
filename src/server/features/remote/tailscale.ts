@@ -34,6 +34,8 @@ export interface TailscaleClient {
   read(): Promise<TailscaleState>;
   // Publishes http://127.0.0.1:<port> at https://<name>:<port> in the tailnet.
   serve(port: number): Promise<PublishResult>;
+  // Takes the address of a port away. Tailscale keeps it for good otherwise. Never throws.
+  unserve(port: number): Promise<void>;
   // Asks for a fresh sign-in link.
   signIn(): Promise<{
     readonly link: string | null;
@@ -184,6 +186,9 @@ export function realTailscale(
         problem: link === null ? firstLine(result.text) : null,
         hint: hintOf(result.text, platform),
       };
+    },
+    unserve: async (port) => {
+      await output(["serve", `--https=${String(port)}`, "off"]);
     },
     signIn: async () => {
       // `login`, not `up`: `up` refuses when the saved settings differ from its defaults.

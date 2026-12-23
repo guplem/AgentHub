@@ -107,7 +107,7 @@ Left-click the icon to open Agent Hub. Right-click it to open the menu:
 The questions:
 
 1. "Remove Agent Hub from this computer? (y/n)" Yes removes the program.
-2. "Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)" Yes deletes them. No keeps them, and a later install finds them.
+2. "Also delete your Agent Hub settings and chats, and its daily copies on this computer? Your agent folders stay where they are. (y/n)" Yes deletes them. No keeps them, and a later install finds them.
 
 Your agent folders always stay where they are.
 
@@ -233,7 +233,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/uninstall
 It asks two questions. Type `y` and press Return to say yes, or `n` for no.
 
 1. "Remove Agent Hub from this computer? (y/n)" Yes removes the program.
-2. "Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)" Yes deletes them. No keeps them, and a later install finds them.
+2. "Also delete your Agent Hub settings and chats, and its daily copies on this computer? Your agent folders stay where they are. (y/n)" Yes deletes them. No keeps them, and a later install finds them.
 
 Your agent folders always stay where they are.
 

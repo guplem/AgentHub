@@ -19,7 +19,7 @@
     en = @{
       title = 'This removes Agent Hub. The folders of your agents always stay.'
       askRemove = 'Remove Agent Hub from this computer? (y/n)'
-      askData = 'Also delete your Agent Hub settings and chats? Your agent folders stay where they are. (y/n)'
+      askData = 'Also delete your Agent Hub settings and chats, and its daily copies on this computer? Your agent folders stay where they are. (y/n)'
       kept = 'Nothing was removed.'
       stopping = 'Stopping Agent Hub...'
       removing = 'Removing the Agent Hub program...'
@@ -36,7 +36,7 @@
     es = @{
       title = 'Esto quita Agent Hub. Las carpetas de tus agentes se quedan siempre.'
       askRemove = '\u00bfQuitar Agent Hub de este ordenador? (s/n)'
-      askData = '\u00bfBorrar tambi\u00e9n tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde est\u00e1n. (s/n)'
+      askData = '\u00bfBorrar tambi\u00e9n tus ajustes y chats de Agent Hub, y sus copias diarias en este ordenador? Tus carpetas de agentes se quedan donde est\u00e1n. (s/n)'
       kept = 'No se ha quitado nada.'
       stopping = 'Deteniendo Agent Hub...'
       removing = 'Quitando el programa de Agent Hub...'
@@ -53,7 +53,7 @@
     ca = @{
       title = 'Aix\u00f2 treu Agent Hub. Les carpetes dels teus agents es queden sempre.'
       askRemove = "Vols treure Agent Hub d'aquest ordinador? (s/n)"
-      askData = "Vols esborrar tamb\u00e9 els teus ajustos i xats d'Agent Hub? Les teves carpetes d'agents es queden on s\u00f3n. (s/n)"
+      askData = "Vols esborrar tamb\u00e9 la teva configuraci\u00f3 i els teus xats d'Agent Hub, i les seves c\u00f2pies di\u00e0ries en aquest ordinador? Les teves carpetes d'agents es queden on s\u00f3n. (s/n)"
       kept = "No s'ha tret res."
       stopping = "S'est\u00e0 aturant Agent Hub..."
       removing = "S'est\u00e0 traient el programa d'Agent Hub..."

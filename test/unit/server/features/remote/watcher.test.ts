@@ -92,20 +92,20 @@ test("a change is told once, and a sign-in asks Tailscale for a link", async () 
 test("an address that worked before and stays away is broken, until it works or the person gives it up", async () => {
   const fake = fakeTailscale("ready");
   let now = 0;
-  const saved: boolean[] = [];
+  const saved: { wasReady: boolean; port: number | null }[] = [];
   const make = (wasReady: boolean): RemoteWatcher =>
     new RemoteWatcher({
       client: fake,
       port: 7460,
       allowHost: () => () => undefined,
       onChange: () => undefined,
-      memory: { wasReady, save: (value) => void saved.push(value) },
+      memory: { wasReady, port: null, save: (value) => void saved.push(value) },
       now: () => now,
       awayMs: 1000,
     });
   const watcher = make(false);
   expect((await watcher.refresh()).broken).toBe(false);
-  expect(saved).toEqual([true]);
+  expect(saved.at(-1)).toEqual({ wasReady: true, port: 7460 });
   fake.set("stopped");
   expect((await watcher.refresh()).broken).toBe(false);
   now = 1000;
@@ -122,7 +122,7 @@ test("an address that worked before and stays away is broken, until it works or 
   expect(next.forget().broken).toBe(false);
   now = 9000;
   expect((await next.refresh()).broken).toBe(false);
-  expect(saved.at(-1)).toBe(false);
+  expect(saved.at(-1)?.wasReady).toBe(false);
 });
 
 test("a setup that never worked is not broken", async () => {
@@ -178,4 +178,25 @@ test("a sign-in page that comes late takes the failure away, and a missing permi
   hint = "operator";
   await watcher.signIn();
   expect(await watcher.refresh()).toMatchObject({ hint: "operator" });
+});
+
+test("another port takes the address of the last one away, once", async () => {
+  const fake = fakeTailscale("ready");
+  const calls: string[] = [];
+  let kept: { wasReady: boolean; port: number | null } = { wasReady: false, port: null };
+  const start = (port: number): RemoteWatcher =>
+    new RemoteWatcher({
+      client: {
+        ...fake,
+        serve: (served) => (calls.push(`on ${String(served)}`), fake.serve(served)),
+        unserve: (served) => (calls.push(`off ${String(served)}`), Promise.resolve()),
+      },
+      port,
+      allowHost: () => () => undefined,
+      onChange: () => undefined,
+      memory: { ...kept, save: (value) => (kept = value) },
+    });
+  for (const port of [7460, 7460, 7461, 7461]) await start(port).refresh();
+  expect(calls).toEqual(["on 7460", "on 7460", "on 7461", "off 7460", "on 7461"]);
+  expect(kept).toEqual({ wasReady: true, port: 7461 });
 });

@@ -115,7 +115,7 @@ function Item({ item, hooks }: { readonly item: MdItem; readonly hooks: Hooks })
 function List({ list, hooks }: { readonly list: MdList; readonly hooks: Hooks }): ReactNode {
   const Tag = list.ordered ? "ol" : "ul";
   return (
-    <Tag className="ui-md__list">
+    <Tag className="ui-md__list" {...(list.start === 1 ? {} : { start: list.start })}>
       {list.items.map((item, i) => (
         <Item key={i} item={item} hooks={hooks} />
       ))}

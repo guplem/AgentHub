@@ -64,6 +64,7 @@ export function fakeTailscale(start: FakeStage = "missing"): FakeTailscale {
             }
           : { ok: stage === "ready", link: null, problem: null, hint: null },
       ),
+    unserve: () => Promise.resolve(),
     signIn: () =>
       Promise.resolve({ link: "https://login.tailscale.com/a/example", problem: null, hint: null }),
   };

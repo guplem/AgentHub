@@ -9,6 +9,7 @@ import {
   WebPush,
   type PushRequest,
 } from "../../../../../src/server/features/remote/push.ts";
+import { HttpError } from "../../../../../src/server/http/router.ts";
 import { jsonStore } from "../../../../../src/server/state/store.ts";
 
 let folder = "";
@@ -145,6 +146,10 @@ test("a test goes only to the device that asked, and a failing sender breaks not
     () => Promise.reject(new Error("offline")),
   );
   await broken.notify(message);
+  const failed: unknown = await broken
+    .test({ title: "t", body: "b", url: "/" }, endpoint)
+    .catch((error: unknown) => error);
+  expect(failed instanceof HttpError && failed.status).toBe(502);
   expect(await broken.isSubscribed(endpoint)).toBe(true);
 });
 

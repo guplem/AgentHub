@@ -29,6 +29,12 @@ describe("blocks", () => {
     expect(ul.items[1]?.sub?.items.map((i) => i.inline)).toEqual([[text("c")], [text("d")]]);
     expect(ol).toMatchObject({ t: "list", ordered: true });
   });
+  test("a list goes on with its own numbers after something in between", () => {
+    const starts = parseMarkdown("1. a\n\n```\ncode\n```\n\n2. b\n\n- c\n\n3) d").flatMap((block) =>
+      block.t === "list" && block.ordered ? [block.start] : [],
+    );
+    expect(starts).toEqual([1, 2, 3]);
+  });
   test("task items", () => {
     const [list] = parseMarkdown("- [ ] open\n- [x] done");
     if (list?.t !== "list") throw new Error("list");

@@ -3,13 +3,20 @@
 import type { RemoteStatus, RemoteStep } from "../../../shared/remote.ts";
 import { enableHttpsPage, tailnetAddress, type TailscaleClient } from "./tailscale.ts";
 
+export interface WatcherMemory {
+  // Whether remote access ever worked.
+  readonly wasReady: boolean;
+  // The port that Tailscale publishes for this Agent Hub.
+  readonly port: number | null;
+}
+
 export interface WatcherOptions {
   readonly client: TailscaleClient;
   readonly port: number;
   readonly allowHost: (host: string) => () => void;
   readonly onChange: (status: RemoteStatus) => void;
-  // Whether remote access ever worked, kept across restarts.
-  readonly memory?: { readonly wasReady: boolean; readonly save: (wasReady: boolean) => void };
+  // Kept across restarts.
+  readonly memory?: WatcherMemory & { readonly save: (memory: WatcherMemory) => void };
   readonly now?: () => number;
   // How long a working address must be away before it counts as broken. Default: 5 minutes, because
   // Tailscale starts after Agent Hub at sign-in.
@@ -33,11 +40,13 @@ export class RemoteWatcher {
   private timer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
   private wasReady: boolean;
+  private published: number | null;
   // Since when an address that worked before is away.
   private awaySince: number | null = null;
 
   constructor(private readonly options: WatcherOptions) {
     this.wasReady = options.memory?.wasReady ?? false;
+    this.published = options.memory?.port ?? null;
     this.current = {
       step: "start",
       address: null,
@@ -142,12 +151,27 @@ export class RemoteWatcher {
     this.readsSincePublish = 0;
     const published = await this.options.client.serve(this.options.port);
     if (published.ok) {
+      await this.movePublished();
       this.allow(facts.hostName);
       return this.set(at("ready", { address, account }));
     }
     this.disallow();
     if (published.link !== null) return this.set(at("https", { link: published.link, account }));
     return this.set(at("failed", { account, problem: published.problem, hint: published.hint }));
+  }
+
+  // After a change of the port, the last address would lead other devices to whatever program uses
+  // that port now.
+  private async movePublished(): Promise<void> {
+    const last = this.published;
+    if (last === this.options.port) return;
+    if (last !== null) await this.options.client.unserve(last);
+    this.published = this.options.port;
+    this.save();
+  }
+
+  private save(): void {
+    this.options.memory?.save({ wasReady: this.wasReady, port: this.published });
   }
 
   private disallow(): void {
@@ -166,7 +190,7 @@ export class RemoteWatcher {
   private remember(wasReady: boolean): void {
     if (this.wasReady === wasReady) return;
     this.wasReady = wasReady;
-    this.options.memory?.save(wasReady);
+    this.save();
   }
 
   // True once an address that worked before has been away for a while.
