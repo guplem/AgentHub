@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { SkippedFile } from "../../../shared/backups.ts";
 import { busyCodes, renameRetrying } from "../../state/files.ts";
 import { AgentFailure, codeOf, PlaceFailure, Stopped } from "./problems.ts";
-import { fullPath, scanFolder, sourceOf, type Scan, type ScannedFile } from "./scan.ts";
+import { fullPath, scanFolder, sourceOf, withNamesOf, type Scan, type ScannedFile } from "./scan.ts";
 import { isGoneFrom } from "./chats.ts";
 
 export interface MirrorOptions {
@@ -255,7 +255,7 @@ export async function mirror(
     await rm(fullPath(options.work), { recursive: true, force: true });
     await mkdir(fullPath(options.work), { recursive: true });
     await mkdir(fullPath(target), { recursive: true });
-    const have = await scanTarget(target);
+    const have = await withNamesOf(want, await scanTarget(target), target);
 
     const changed = [...want.files]
       .filter(([path, file]) => options.all === true || !sameFile(file, have.files.get(path)))

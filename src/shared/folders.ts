@@ -33,6 +33,8 @@ export type CreateFolderBody = z.infer<typeof CreateFolderBody>;
 export const folderErrors = [
   "folder-missing",
   "cannot-read",
+  // The person told their Mac not to let Agent Hub in.
+  "not-allowed",
   "already-exists",
   "bad-name",
   "cannot-write",

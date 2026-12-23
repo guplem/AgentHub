@@ -40,6 +40,7 @@ const programs: Readonly<Record<Exclude<SyncProgram, "other">, string>> = {
   "google-drive": "Google Drive",
   onedrive: "OneDrive",
   dropbox: "Dropbox",
+  icloud: "iCloud Drive",
 };
 
 export const programName = (program: SyncProgram | null, other: string): string =>

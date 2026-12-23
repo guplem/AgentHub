@@ -13,7 +13,7 @@ import {
   recordsFolder,
   rootOf,
 } from "./place.ts";
-import { fullPath, scanFolder } from "./scan.ts";
+import { fullPath, scanFolder, withNamesOf } from "./scan.ts";
 import { unzipTo } from "./zip.ts";
 
 export interface FetchOptions {
@@ -92,7 +92,7 @@ export async function folderSource(path: string): Promise<CopySource | null> {
       const result = await mirror(live, target, want, options);
       const skipped = new Set(result.skipped.map((file) => file.path));
       // Nothing may be missing in silence.
-      const have = await scanFolder(target);
+      const have = await withNamesOf(want, await scanFolder(target), target);
       for (const path of want.files.keys()) if (!have.files.has(path)) skipped.add(path);
       return [...skipped];
     },

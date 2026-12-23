@@ -1,13 +1,21 @@
 // Asks this computer which folders a cloud program keeps online, and which disk holds a path.
 import { join } from "node:path";
 import { z } from "zod";
-import { cloudPrograms, linuxClouds, windowsClouds, type CloudReport } from "../../platform/cloud-folders.ts";
+import {
+  cloudPrograms,
+  linuxClouds,
+  macClouds,
+  windowsClouds,
+  type CloudReport,
+} from "../../platform/cloud-folders.ts";
+import { macDiskOf } from "../../platform/mac-facts.ts";
 import { linuxDiskOf } from "../../platform/mounts.ts";
 import { readWindowsFacts, windowsDiskOf, type WindowsFacts } from "../../platform/windows-facts.ts";
 import type { Services } from "../../services.ts";
 import { realOrGiven, type Surroundings } from "./guard.ts";
 import { holds, type SyncedRoot } from "./protection.ts";
 
+const mac = process.platform === "darwin";
 // A cloud drive with no connection can hang.
 const answerMs = 25_000;
 const freshMs = 60_000;
@@ -27,6 +35,7 @@ export function remember(memory: CloudMemory, report: CloudReport, now: Date): C
   for (const program of cloudPrograms) {
     const paths = report[program];
     const last = memory[program];
+    if (paths === undefined) continue;
     if (paths !== null) {
       if (paths.length > 0) next[program] = { paths: [...paths], seenAt: now.toISOString() };
     } else if (last !== undefined && now.getTime() - Date.parse(last.seenAt) < rememberMs)
@@ -71,9 +80,15 @@ function realSurroundings(services: Services): Surroundings {
   const store = services.store("backups.clouds", CloudMemory, (): CloudMemory => ({}));
   const report = async (): Promise<CloudReport> => {
     const known = await facts();
-    return known === null ? linuxClouds() : windowsClouds(services.env, known);
+    if (known !== null) return windowsClouds(services.env, known);
+    return mac ? macClouds() : linuxClouds();
   };
-  const unknown: CloudReport = { "google-drive": null, onedrive: null, dropbox: null };
+  const unknown: CloudReport = {
+    "google-drive": null,
+    onedrive: null,
+    dropbox: null,
+    ...(mac ? { icloud: null } : {}),
+  };
   const synced = remembered(async () => {
     const now = await inTime(report()).catch(() => unknown);
     const memory = await store.update((last) => remember(last, now, services.now()));
@@ -85,7 +100,8 @@ function realSurroundings(services: Services): Surroundings {
     synced,
     diskOf: async (path) => {
       const known = await facts();
-      return known === null ? linuxDiskOf(path) : windowsDiskOf(path, known);
+      if (known !== null) return windowsDiskOf(path, known);
+      return mac ? macDiskOf(path) : linuxDiskOf(path);
     },
   };
 }

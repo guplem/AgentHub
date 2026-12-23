@@ -10,7 +10,7 @@ export const inBackupFolder = (path: string): boolean =>
   path.split(/[\\/]/).some((part) => part.toLowerCase() === backupFolderName.toLowerCase());
 
 // The program that keeps a folder online. "other": the person said that some program does.
-export const SyncProgram = z.enum(["google-drive", "onedrive", "dropbox", "other"]);
+export const SyncProgram = z.enum(["google-drive", "onedrive", "dropbox", "icloud", "other"]);
 export type SyncProgram = z.infer<typeof SyncProgram>;
 
 // "online": a program keeps the agent's folder online. "copied": a copy goes to another disk or to

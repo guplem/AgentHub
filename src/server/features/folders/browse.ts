@@ -6,6 +6,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import type { FolderItem, FolderListing, FolderPlace } from "../../../shared/folders.ts";
 import { HttpError } from "../../http/router.ts";
 import type { FolderError } from "../../../shared/folders.ts";
+import { isRefusedByMac } from "../../platform/mac-facts.ts";
+import { hiddenOnMac, macPlaces } from "./mac.ts";
 import { systemFolders } from "./known.ts";
 
 export interface FolderRoots {
@@ -16,6 +18,7 @@ export interface FolderRoots {
 const statusOf: Readonly<Record<FolderError, number>> = {
   "folder-missing": 404,
   "cannot-read": 403,
+  "not-allowed": 403,
   "already-exists": 409,
   "bad-name": 400,
   "cannot-write": 403,
@@ -101,6 +104,8 @@ async function answersInTime(path: string, ms: number): Promise<boolean> {
   return found;
 }
 
+const onMac = process.platform === "darwin";
+
 let driveCache: { at: number; drives: Promise<FolderPlace[]> } | null = null;
 
 // The drives of a Windows computer, such as C: and D:. Checked at most once a minute.
@@ -154,7 +159,7 @@ export async function placesOf(roots: FolderRoots): Promise<FolderPlace[]> {
   if (desktop !== null) places.push({ kind: "desktop", path: desktop, name: "" });
   const downloads = await pick(system?.downloads, ["Downloads", "Descargas", "Baixades"]);
   if (downloads !== null) places.push({ kind: "downloads", path: downloads, name: "" });
-  if (roots.home === null) places.push(...(await drives()));
+  if (roots.home === null) places.push(...(onMac ? await macPlaces(home) : await drives()));
   return places;
 }
 
@@ -175,12 +180,12 @@ export async function listFolder(roots: FolderRoots, path: string | null): Promi
   let names: string[];
   try {
     names = await readdir(folder);
-  } catch {
-    throw folderError("cannot-read");
+  } catch (error) {
+    throw folderError(isRefusedByMac(error) ? "not-allowed" : "cannot-read");
   }
   const checked = await Promise.all(
     names
-      .filter((name) => !hidden(name))
+      .filter((name) => !hidden(name) && !(onMac && hiddenOnMac(folder, name, homedir())))
       .map(async (name): Promise<FolderItem | null> => {
         const full = join(folder, name);
         return (await isFolder(full)) && !(await windowsLink(full)) ? { name, path: full } : null;
@@ -220,6 +225,7 @@ export async function createFolder(roots: FolderRoots, parent: string, name: str
   try {
     await mkdir(folder);
   } catch (error) {
+    if (isRefusedByMac(error)) throw folderError("not-allowed");
     throw folderError((error as NodeJS.ErrnoException).code === "EEXIST" ? "already-exists" : "cannot-write");
   }
   return folder;

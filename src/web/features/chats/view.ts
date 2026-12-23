@@ -1,4 +1,5 @@
 // What the chat screens show, worked out from the data with no React.
+import { onMac } from "../../app/folders/friendly-path.ts";
 import type { Draft } from "./drafts.ts";
 import type { AgentBadge } from "../../app/feature.ts";
 import type { Chat, ChatBlock, ChatMessage, ChatSummary, ChatTurn } from "../../../shared/chats.ts";
@@ -107,7 +108,8 @@ export function pathInFolder(folder: string, href: string): string | null {
   }
   const slashes = (path: string): string => path.replaceAll("\\", "/");
   const windows = /^[a-z]:/i.test(folder);
-  const same = (path: string): string => (windows ? slashes(path).toLowerCase() : path);
+  const same = (path: string): string =>
+    windows ? slashes(path).toLowerCase() : onMac(folder) ? path.toLowerCase() : path;
   const clean = windows ? slashes(target).replace(/^\/(?=[a-z]:)/i, "") : target;
   const root = (windows ? slashes(folder) : folder).replace(/\/+$/, "");
   const inside = same(clean).startsWith(`${same(root)}/`) ? clean.slice(root.length + 1) : clean;

@@ -19,6 +19,8 @@ export const safeMessages = defineMessages({
     askTitle: "Does a program keep “{name}” online?",
     askText:
       "Some programs send a folder to the internet, such as iCloud or Nextcloud. Then you see its files on your other devices too.",
+    askTextMac:
+      "Some programs send a folder to the internet, such as Nextcloud or pCloud. Then you see its files on your other devices too.",
     askYes: "Yes, it is online",
     askNo: "No, or I do not know",
 
@@ -89,6 +91,8 @@ export const safeMessages = defineMessages({
     askTitle: "¿Algún programa guarda «{name}» en internet?",
     askText:
       "Hay programas que envían una carpeta a internet, como iCloud o Nextcloud. Entonces también ves sus archivos en tus otros dispositivos.",
+    askTextMac:
+      "Hay programas que envían una carpeta a internet, como Nextcloud o pCloud. Entonces también ves sus archivos en tus otros dispositivos.",
     askYes: "Sí, está en internet",
     askNo: "No, o no lo sé",
 
@@ -161,6 +165,8 @@ export const safeMessages = defineMessages({
     askTitle: "Hi ha algun programa que desi «{name}» a internet?",
     askText:
       "Hi ha programes que envien una carpeta a internet, com iCloud o Nextcloud. Llavors també en veus els fitxers als teus altres dispositius.",
+    askTextMac:
+      "Hi ha programes que envien una carpeta a internet, com Nextcloud o pCloud. Llavors també en veus els fitxers als teus altres dispositius.",
     askYes: "Sí, és a internet",
     askNo: "No, o no ho sé",
 
