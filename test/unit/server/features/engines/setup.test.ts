@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { createEngineRegistry, type EngineRegistry } from "../../../../../src/server/engine/registry.ts";
+import { createActivity } from "../../../../../src/server/platform/activity.ts";
 import { createSetupService, type SetupService } from "../../../../../src/server/features/engines/setup.ts";
 import { createEventBus } from "../../../../../src/server/http/bus.ts";
 import { engineChanged } from "../../../../../src/shared/engine-setup.ts";
@@ -62,4 +63,31 @@ test("a program that answers after the limit corrects the pages", async () => {
   });
   slow.resolve({ installed: true, loggedIn: true, version: null });
   expect(await told.promise).toBe(true);
+});
+
+test("an update waits for an install, a login and a check", async () => {
+  const engines = createEngineRegistry({ AGENTHUB_ENGINE: "fake" }, []);
+  const activity = createActivity();
+  const setup = createSetupService({ engines, bus: createEventBus(), activity });
+  const pi = engines.get("pi");
+  if (pi === null) throw new Error("no fake pi");
+  const installed = Promise.withResolvers<undefined>();
+  Object.assign(pi.setup, { install: () => installed.promise });
+  setup.install("pi");
+  expect(activity.isIdle()).toBe(false);
+  installed.resolve(undefined);
+  await Bun.sleep(5);
+  expect(activity.isIdle()).toBe(true);
+
+  engines.resetFake("claude-code", { installed: true, loggedIn: false });
+  setup.startLogin("claude-code");
+  expect(activity.isIdle()).toBe(false);
+  setup.startLogin("claude-code");
+  setup.cancelLogin("claude-code");
+  expect(activity.isIdle()).toBe(true);
+
+  const check = setup.validate("codex");
+  expect(activity.isIdle()).toBe(false);
+  await check;
+  expect(activity.isIdle()).toBe(true);
 });

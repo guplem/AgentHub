@@ -37,6 +37,7 @@ function setupOf({ main: services }: Services): SetupService {
     service = createSetupService({
       engines: services.engines,
       bus: services.bus,
+      activity: services.activity,
       validate: { environment: environmentOf(services) },
     });
     running.set(services, service);
