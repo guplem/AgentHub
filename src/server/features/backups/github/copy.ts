@@ -161,7 +161,9 @@ async function copyOnce(
   let known = await remote.now();
   const plan = await planOf(remote, known, agent, scan, options);
   const { folder, skipped } = plan;
-  const before = await remote.record(known, folder);
+  // A folder whose files are all gone counts as free, and can still hold the record of another agent.
+  const found = await remote.record(known, folder);
+  const before = found?.id === agent.id ? found : null;
   const about = {
     id: agent.id,
     name: agent.name,

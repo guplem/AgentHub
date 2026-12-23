@@ -354,6 +354,20 @@ test("an agent that takes a name gets no day of the agent that had it before", a
   expect((await foundOnGitHub("Clase")).days).toHaveLength(1);
 });
 
+test("an agent in a folder that another one left empty starts its own days", async () => {
+  github.now = daysAgo(3);
+  const agent = await connected();
+  await writeFile(join(agent.folder, ".env"), "KEY=1");
+  await rm(join(agent.folder, "AGENTS.md"));
+  await rm(join(agent.folder, "memory"), { recursive: true });
+  await hub.until(() => !Object.keys(saved()).some((path) => path.startsWith("Clase/")));
+  await hub.call("DELETE", `/api/agents/${agent.id}`);
+  github.now = () => new Date();
+  await hub.addAgent("Clase", { "AGENTS.md": "nueva" });
+  await hub.until((view) => safe(view) && saved()["Clase/AGENTS.md"] === "nueva");
+  expect((await foundOnGitHub("Clase")).days).toHaveLength(1);
+});
+
 test("a name that comes back gives each day the files it had", async () => {
   github.now = daysAgo(6);
   const agent = await connected();
