@@ -147,8 +147,9 @@ export function createMapper(view: FolderView): UpdateMapper {
   };
   const mapTool = (update: RpcRecord): EngineEvent[] => {
     const id = textOf(update["toolCallId"]);
-    // The questions show as a card.
-    if (textOf(update["name"]) === questionTool || id === "") return [];
+    if (id === "") return [];
+    // The questions show as a card, below the words that came before them.
+    if (textOf(update["name"]) === questionTool) return flush();
     const events: EngineEvent[] = [];
     if (!started.has(id)) {
       started.add(id);

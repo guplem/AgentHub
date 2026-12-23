@@ -139,7 +139,9 @@ async function turn(prompt: string): Promise<Json> {
     case "tool":
       text(await tool({ name: "calendar", kind: "other", title: "Add an event", rawInput: {} }));
       return done();
+    case "words-question":
     case "question":
+      if (word === "words-question") text("Let me ask you first.");
       update({ sessionUpdate: "tool_call", toolCallId: "q", name: "ask_question", status: "in_progress" });
       text(
         JSON.stringify(

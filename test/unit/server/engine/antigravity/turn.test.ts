@@ -99,6 +99,14 @@ test("a turn starts in the mode that asks, whatever the person's settings say", 
   expect(readFileSync(log, "utf8")).toContain('"modeId":"default"');
 });
 
+test("the words before a question come whole before it, and once", async () => {
+  const events = await run(engine(), request("words-question"));
+  const texts = events.flatMap((event) => (event.kind === "text" ? [event.text] : []));
+  expect(texts).toHaveLength(2);
+  expect(texts[0]).toBe("Let me ask you first.");
+  expect(texts[1]).not.toContain("Let me ask you first.");
+});
+
 test("the answers to questions go back in the form's own values", async () => {
   const answered = async (answers: { selected: number[]; other?: string }[]): Promise<string> =>
     lastText(await run(engine(), request("question", { askQuestions: () => Promise.resolve(answers) })));
