@@ -141,5 +141,7 @@ test("a restart after a long sleep drops a socket that looks open and opens a ne
   expect(sockets).toHaveLength(2);
   sockets[0]?.onclose?.();
   expect(sockets).toHaveLength(2);
-  expect(states).toEqual([true]);
+  // The pages hear both, so they read again what they missed.
+  sockets[1]?.onopen?.();
+  expect(states).toEqual([true, false, true]);
 });

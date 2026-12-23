@@ -94,6 +94,8 @@ export function createEventStream(place: StreamPlace): EventStream {
       const old = socket;
       socket = null;
       old?.close();
+      // The pages that read again after a gap hear about this one too.
+      if (old !== null) for (const listener of connectionListeners) listener(false);
       place.clearTimer(timer);
       connect();
     },
