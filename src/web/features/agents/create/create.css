@@ -110,7 +110,7 @@
 
 /* Both buttons stay on one line, also on a small phone. */
 .agents-create__actions .ui-button--ghost {
-  padding: 0 var(--space-3);
+  --ui-button-pad: var(--space-3);
 }
 
 @media (max-width: 599px) {

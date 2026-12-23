@@ -24,7 +24,7 @@ export function BackupNote({ agent }: { readonly agent: Agent }): ReactNode {
   return (
     <div className="stack">
       <p className="page__note">{status(mine)}</p>
-      <Link to="/settings/backups" className="agent-page__back">
+      <Link to="/settings/backups" className="page__back">
         {t("seeBackups")}
         <Icon name="chevron-right" size={18} />
       </Link>

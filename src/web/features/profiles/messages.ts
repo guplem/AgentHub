@@ -107,7 +107,7 @@ export const messages = defineMessages({
     failed: "No ha funcionado. Vuelve a intentarlo.",
 
     introAlone:
-      "¿Varias personas usáis este ordenador? Con un perfil para cada una, todas tienen sus propios agentes, chats y móvil.",
+      "¿Varias personas usáis este ordenador? Con un perfil, cada una tiene sus propios agentes, chats y móvil.",
     introSeveral: "Cada persona tiene sus propios agentes, chats y móvil.",
     others: "Otros perfiles",
     open: "Abrir",
@@ -196,7 +196,7 @@ export const messages = defineMessages({
     failed: "No ha funcionat. Torna-ho a provar.",
 
     introAlone:
-      "Feu servir aquest ordinador entre diverses persones? Amb un perfil per a cadascuna, totes tenen els seus agents, xats i mòbil.",
+      "Feu servir aquest ordinador entre diverses persones? Amb un perfil, cadascuna té els seus agents, xats i mòbil.",
     introSeveral: "Cada persona té els seus agents, xats i mòbil.",
     others: "Altres perfils",
     open: "Obre",

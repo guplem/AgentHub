@@ -1,3 +1,5 @@
+import { withCapital } from "../../app/names.ts";
+
 // Words for times, in the person's language: "Today, 8:10", "Yesterday", "Monday", "3 Dec".
 export function activityText(
   iso: string,
@@ -14,7 +16,7 @@ export function activityText(
     return `${words.today}, ${time}`;
   }
   if (days === 1) return words.yesterday;
-  if (days < 7) return new Intl.DateTimeFormat(language, { weekday: "long" }).format(at);
+  if (days < 7) return withCapital(new Intl.DateTimeFormat(language, { weekday: "long" }).format(at));
   const sameYear = at.getFullYear() === now.getFullYear();
   return new Intl.DateTimeFormat(language, {
     day: "numeric",

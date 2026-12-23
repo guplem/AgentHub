@@ -134,6 +134,11 @@
   font-weight: 700;
 }
 
+/* A word between two marks. */
+.help-picture__sign--word {
+  font-size: var(--text-base);
+}
+
 /* What is in the folder. */
 .help-rows {
   display: flex;

@@ -14,7 +14,8 @@ a.ui-button {
   min-width: var(--target);
   max-width: 100%;
   min-height: var(--control-height);
-  padding: var(--space-1) var(--space-6);
+  --ui-button-pad: var(--space-6);
+  padding: var(--space-1) var(--ui-button-pad);
   border: 1px solid transparent;
   border-radius: var(--radius);
   font: inherit;
@@ -28,7 +29,7 @@ a.ui-button {
 
 .ui-button--sm {
   min-height: var(--control-height-sm);
-  padding: var(--space-1) var(--space-4);
+  --ui-button-pad: var(--space-4);
   border-radius: var(--radius-pill);
   font-size: var(--text-sm);
 }
@@ -107,6 +108,6 @@ a.ui-button {
 /* The narrowest phones: the words need the room more than the edges do. */
 @media (max-width: 379px) {
   .ui-button--md:not(.ui-button--icon-only) {
-    padding-inline: var(--space-4);
+    --ui-button-pad: var(--space-4);
   }
 }

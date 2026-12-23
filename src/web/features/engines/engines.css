@@ -78,7 +78,7 @@
 }
 
 .engine-card__name {
-  font-size: 1.25rem;
+  font-size: var(--text-lg);
   font-weight: 800;
 }
 
@@ -248,17 +248,23 @@
 }
 
 .engine-needs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  gap: var(--space-4);
   margin: 0;
 }
 
-.engine-needs dt {
-  display: flex;
+.engine-needs__one {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--space-3);
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-1);
+}
+
+.engine-needs__one > :first-child {
+  grid-row: span 2;
+}
+
+.engine-needs dt {
   font-weight: 800;
 }
 

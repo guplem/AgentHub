@@ -141,6 +141,7 @@ describe("words for times and sizes", () => {
     );
     expect(activityText(new Date(2026, 11, 20, 8, 10).toISOString(), now, "en", words)).toBe("Yesterday");
     expect(activityText(new Date(2026, 11, 17, 8, 10).toISOString(), now, "en", words)).toBe("Thursday");
+    expect(activityText(new Date(2026, 11, 17, 8, 10).toISOString(), now, "es", words)).toBe("Jueves");
     expect(activityText(new Date(2026, 10, 3).toISOString(), now, "en", words)).toBe("Nov 3");
     expect(activityText(new Date(2025, 10, 3).toISOString(), now, "es", words)).toBe("3 nov 2025");
     expect(activityText("not a time", now, "en", words)).toBe("");

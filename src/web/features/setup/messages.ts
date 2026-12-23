@@ -3,7 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // The first-run setup. The examples that play are in `scene-messages.ts`.
 export const messages = defineMessages({
   en: {
-    cardAgainText: "Nothing is lost.",
+    cardAgainText: "Nothing is lost",
     safeHomeText: "If the disk with their folder breaks, you lose them.",
     welcomeTitle: "Let's create your first helper",
     welcomeText: "{count} short parts. We guide you in each one.",
@@ -82,7 +82,7 @@ export const messages = defineMessages({
     cardOnText: "It is not finished yet.",
   },
   es: {
-    cardAgainText: "No se pierde nada.",
+    cardAgainText: "No se pierde nada",
     safeHomeText: "Si se estropea el disco donde está su carpeta, los pierdes.",
     welcomeTitle: "Vamos a crear tu primer ayudante",
     welcomeText: "{count} partes cortas. Te guiamos en cada una.",
@@ -162,7 +162,7 @@ export const messages = defineMessages({
     cardOnText: "Todavía no está terminada.",
   },
   ca: {
-    cardAgainText: "No es perd res.",
+    cardAgainText: "No es perd res",
     safeHomeText: "Si s'espatlla el disc on hi ha la seva carpeta, els perds.",
     welcomeTitle: "Creem el teu primer ajudant",
     welcomeText: "{count} parts curtes. Et guiem en cadascuna.",
