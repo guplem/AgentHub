@@ -46,8 +46,6 @@ export const story = {
     "In a normal AI chat, you often have to explain it all again. Our helpers write things down, in a folder on your computer. We call them agents.",
   agentBrain: "The brain",
   agentBrainText: "An AI that you choose, such as Claude or ChatGPT.",
-  agentFolder: "The folder",
-  agentFolderText: "Its home, on your computer. Normal files, and they are yours.",
   agentMemory: "The memory",
   agentMemoryText: "What it learns about you, so you say it only once.",
   agentSkills: "The skills",

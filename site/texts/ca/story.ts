@@ -46,8 +46,6 @@ export const story = {
     "En un xat d'IA normal, sovint ho has de tornar a explicar tot. Els nostres ajudants s'ho apunten, en una carpeta del teu ordinador. En diem agents.",
   agentBrain: "El cervell",
   agentBrainText: "Una IA que tries tu, com ara Claude o ChatGPT.",
-  agentFolder: "La carpeta",
-  agentFolderText: "Casa seva, al teu ordinador. Fitxers normals, i són teus.",
   agentMemory: "La memòria",
   agentMemoryText: "El que aprèn de tu, perquè ho hagis de dir només una vegada.",
   agentSkills: "Les habilitats",

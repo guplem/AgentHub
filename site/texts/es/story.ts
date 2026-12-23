@@ -46,8 +46,6 @@ export const story = {
     "En un chat de IA normal, muchas veces tienes que explicarlo todo otra vez. Nuestros ayudantes lo apuntan en una carpeta de tu ordenador. Los llamamos agentes.",
   agentBrain: "El cerebro",
   agentBrainText: "La IA que tú elijas, como Claude o ChatGPT.",
-  agentFolder: "La carpeta",
-  agentFolderText: "Su casa, en tu ordenador. Archivos normales, y son tuyos.",
   agentMemory: "La memoria",
   agentMemoryText: "Lo que aprende de ti, para que solo lo digas una vez.",
   agentSkills: "Las habilidades",

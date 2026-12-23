@@ -182,6 +182,31 @@ for (const language of languages)
     }
   });
 
+test("the drawing of an agent lights each part of the list, and its folder is one clean shape", async ({
+  page,
+}) => {
+  await page.goto(`${site}en/`);
+  const named = (name: string): Promise<(string | null)[]> =>
+    page
+      .locator(`[data-${name}]`)
+      .evaluateAll((all, key) => all.map((one) => one.getAttribute(key)), `data-${name}`);
+  expect(await named("part")).toEqual(["brain", "memory", "skills", "results"]);
+  expect(await named("drawn")).toEqual(await named("part"));
+  // The back of the folder ends behind the front, so no line of it shows around the lower corners.
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [back, front] = await Promise.all(
+      [".anatomy__back", ".anatomy__front"].map(async (part) => (await page.locator(part).boundingBox())!),
+    );
+    const above = front!.y + front!.height - (back!.y + back!.height);
+    expect({ width, clear: above > 26, joined: back!.y + back!.height > front!.y + 22 }).toEqual({
+      width,
+      clear: true,
+      joined: true,
+    });
+  }
+});
+
 test("a paper that steps back in the drawing of an agent stays solid", async ({ page }) => {
   await page.goto(`${site}en/`);
   await page.locator('[data-part="brain"]').hover();

@@ -5,13 +5,12 @@ import { useSite } from "./site.tsx";
 
 const parts = [
   { id: "brain", name: "agentBrain", text: "agentBrainText" },
-  { id: "folder", name: "agentFolder", text: "agentFolderText" },
   { id: "memory", name: "agentMemory", text: "agentMemoryText" },
   { id: "skills", name: "agentSkills", text: "agentSkillsText" },
   { id: "results", name: "agentResults", text: "agentResultsText" },
 ] as const satisfies readonly { id: string; name: TextKey; text: TextKey }[];
 
-// One drawing and its five parts. The script lights each part in turn, and the one that a visitor
+// One drawing and its four parts. The folder is the title, so it is no part of the list. The script lights each part in turn, and the one that a visitor
 // points at or taps.
 export function Agent(): ReactNode {
   const { t } = useSite();
@@ -39,7 +38,7 @@ export function Agent(): ReactNode {
           <i />
         </div>
         <div className="anatomy__folder">
-          <div className="anatomy__back" data-drawn="folder" />
+          <div className="anatomy__back" />
           <div className="slip slip--memory" data-drawn="memory">
             <b>{t("agentMemory")}</b>
             <span>{t("slipMemory1")}</span>
@@ -57,7 +56,7 @@ export function Agent(): ReactNode {
               {t("slipResults1")}
             </span>
           </div>
-          <div className="anatomy__front" data-drawn="folder">
+          <div className="anatomy__front">
             <span>{t("sceneAgent")}</span>
           </div>
         </div>

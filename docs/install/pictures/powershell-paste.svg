@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" font-family="Segoe UI, Arial, sans-serif" role="img"><title>PowerShell window with the install line pasted</title>
 <rect width="640" height="360" rx="18" fill="#E6F2F1"/>
 <rect x="30" y="24" width="580" height="240" rx="12" fill="#012456"/>
-<rect x="30" y="24" width="580" height="30" rx="12" fill="#E2E8F0"/>
-<text x="46" y="44" font-size="13" fill="#0F172A">Windows PowerShell</text>
+<rect x="40" y="34" width="560" height="22" rx="6" fill="#E2E8F0"/>
+<text x="50" y="49" font-size="12" fill="#0F172A">Windows PowerShell</text>
 <text x="46" y="84" font-size="13" fill="#fff" font-family="Consolas, monospace">PS C:\Users\Ana&gt; irm https://github.com/guplem/AgentHub/</text>
 <text x="46" y="104" font-size="13" fill="#fff" font-family="Consolas, monospace">releases/latest/download/install.ps1 | iex</text>
 <rect x="40" y="70" width="560" height="42" rx="6" fill="none" stroke="#5EEAD4" stroke-width="2" stroke-dasharray="6 4"/>
