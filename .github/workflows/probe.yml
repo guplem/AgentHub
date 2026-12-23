@@ -49,18 +49,17 @@ jobs:
             36,
           ]
     steps:
+      - run: whoami; query session; Get-Process explorer -ErrorAction SilentlyContinue | Select-Object Id, SessionId, StartTime; exit 0
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.4.4 }
       - run: bun install --frozen-lockfile
       - run: bun scripts/smoke-install.ts
   listen:
-    strategy:
-      matrix: { os: [windows-latest, ubuntu-latest] }
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
         with: { bun-version: 1.4.4 }
-      - run: bun scripts/probe-listen.ts
+      - run: ./scripts/probe-listen.ps1
