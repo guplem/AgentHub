@@ -100,18 +100,22 @@ Haz clic izquierdo en el icono para abrir Agent Hub. Haz clic derecho para abrir
 
 ## Desinstalar
 
-Abre PowerShell como en el paso 1 y pega esta línea:
+1. Abre el menú Inicio y entra en **Configuración**, **Aplicaciones**, **Aplicaciones instaladas**. En Windows 10, lo último se llama **Aplicaciones y características**.
+2. Busca **Agent Hub**, abre su menú (los tres puntos) y elige **Desinstalar**.
+3. Se abre una ventana que hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.
 
-```
-irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
-```
-
-Hace dos preguntas. Escribe `s` y pulsa Intro para decir que sí, o `n` para decir que no.
+Las preguntas:
 
 1. «¿Quitar Agent Hub de este ordenador? (s/n)» Sí quita el programa.
 2. «¿Borrar también tus ajustes y chats de Agent Hub? Tus carpetas de agentes se quedan donde están. (s/n)» Con sí se borran. Con no se conservan, y una instalación futura los encontrará.
 
 Tus carpetas de agentes siempre se quedan donde están.
+
+Si Agent Hub no sale en esa lista, abre PowerShell como en el paso 1 y pega esta línea. Pregunta lo mismo.
+
+```
+irm https://github.com/guplem/AgentHub/releases/latest/download/uninstall.ps1 | iex
+```
 
 ## Mac, en pruebas
 

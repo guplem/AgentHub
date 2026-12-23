@@ -66,6 +66,8 @@ export const install = {
   macNeedsText:
     "A Mac with macOS 13 or newer, with an Apple chip or an Intel one, the internet, and an account for an AI.",
   remove: "How do I remove it?",
+  removeWindowsText:
+    "Open Settings, Apps, Installed apps in Windows, find Agent Hub and choose Uninstall. It asks before it deletes anything, and the folders of your agents always stay.",
   removeText:
     "Open the same window, and paste this line. It asks before it deletes anything, and the folders of your agents always stay.",
   guide: "The whole guide, with what to do if something fails",

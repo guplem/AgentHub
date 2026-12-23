@@ -67,7 +67,7 @@ export const facts = {
   q4: "¿Puedo usarlo con datos de alumnos o pacientes?",
   a4: "Pregunta antes en tu trabajo, y deja fuera los nombres. El agente no los necesita para preparar un ejercicio, una carta o un plan. Lo que lee va a la empresa de tu IA.",
   q5: "¿Y si no me gusta?",
-  a5: "Lo quitas con una línea. Tus carpetas se quedan donde están, y también se abren con los programas de las empresas de IA.",
+  a5: "Lo quitas cuando quieras. Tus carpetas se quedan donde están, y también se abren con los programas de las empresas de IA.",
   q6: "¿Tengo que actualizarlo?",
   a6: "No. Se actualiza solo cuando ningún agente está trabajando. Puedes desactivarlo.",
   q7: "¿Qué sabe esta página de mí?",

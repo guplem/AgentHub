@@ -163,8 +163,8 @@ function Steps({ system }: { readonly system: InstallSystem }): ReactNode {
           <p>{t(needs[system])}</p>
         </Answer>
         <Answer question="remove">
-          <p>{t("removeText")}</p>
-          <Line text={lines.remove} system={system} />
+          <p>{t(system === "windows" ? "removeWindowsText" : "removeText")}</p>
+          {lines.remove !== undefined && <Line text={lines.remove} system={system} />}
         </Answer>
       </div>
       <p>
