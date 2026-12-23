@@ -7,6 +7,7 @@ import { dayOf, type CopyRecord } from "../place.ts";
 import { PlaceFailure, Stopped } from "../problems.ts";
 import { fullPath } from "../scan.ts";
 import type { CopySource } from "../sources.ts";
+import type { ListedCommit } from "./api.ts";
 import { partMark, staysHere } from "./copy.ts";
 import { blobName, recordPath, recordText, type Known, type Remote } from "./remote.ts";
 
@@ -25,40 +26,38 @@ interface SavedDays {
 }
 
 export function githubSource(remote: Remote): CopySource {
+  // The commits of a folder, from `commit` back. None when that commit is gone, such as after the person
+  // made the repository again.
+  const commitsUntil = async (folder: string, page: number, commit?: string): Promise<ListedCommit[]> => {
+    try {
+      return await remote.api.commitsOf(remote.repo, folder, page, commit);
+    } catch (error) {
+      if (commit !== undefined && error instanceof PlaceFailure && error.reason === "changed") return [];
+      throw error;
+    }
+  };
   // The commit at the end of each day and the folder that the agent had in it. `whole` is false while a
   // save in parts has not ended: then the files of now are not those of any day.
   const daysOf = async (folder: string, record: CopyRecord | null): Promise<SavedDays> => {
-    // Newest first. An agent has a folder only since the last commit of the name before it: what is
-    // older there belongs to an earlier time, or to another agent.
-    const names = [{ folder, commit: undefined }, ...(record?.earlier ?? []).toReversed()];
-    const firsts = await Promise.all(
-      names.map(({ folder: name, commit }) =>
-        remote.api.commitsOf(remote.repo, name, 1, commit).catch((error: unknown) => {
-          // The earlier commits can be gone when the person made the repository again.
-          if (commit !== undefined && error instanceof PlaceFailure && error.reason === "changed") return [];
-          throw error;
-        }),
-      ),
-    );
+    const { since, earlier = [] } = record ?? {};
+    const names = [{ folder, since, commit: undefined }, ...earlier.toReversed()];
     const days = new Map<string, SavedDay>();
     let whole: boolean | null = null;
-    for (const [index, name] of names.entries()) {
-      const before = firsts.slice(index + 1).find((commits) => commits.length > 0) ?? [];
-      const end = before[0]?.at ?? "";
-      const moved = new Set(before.map(({ sha }) => sha));
-      let commits = firsts[index] ?? [];
-      for (let page = 1; ;) {
-        for (const { sha, at, message } of commits) {
-          if (at < end || moved.has(sha)) continue;
+    for (const name of names) {
+      if (days.size >= mostDays) break;
+      // The last change of the folder before this agent took it. It and all before are of another agent.
+      const before = name.since === undefined ? [] : await commitsUntil(name.folder, 1, name.since);
+      const end = before[0]?.sha;
+      for (let page = 1; page <= mostPages && days.size < mostDays; page += 1) {
+        const commits = await commitsUntil(name.folder, page, name.commit);
+        const past = commits.findIndex(({ sha }) => sha === end);
+        for (const { sha, at, message } of past === -1 ? commits : commits.slice(0, past)) {
           whole ??= !message.endsWith(partMark);
           const day = dayOf(new Date(at));
           if (!message.endsWith(partMark) && !days.has(day) && days.size < mostDays)
             days.set(day, { commit: sha, folder: name.folder });
         }
-        const past = (commits.at(-1)?.at ?? "") < end;
-        if (commits.length < 100 || past || page >= mostPages || days.size >= mostDays) break;
-        page += 1;
-        commits = await remote.api.commitsOf(remote.repo, name.folder, page, name.commit);
+        if (commits.length < 100 || past !== -1) break;
       }
     }
     return { days, whole: whole === true };

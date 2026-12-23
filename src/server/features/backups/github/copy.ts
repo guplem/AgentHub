@@ -171,10 +171,14 @@ async function copyOnce(
   };
   // A change of name moves the copy to another folder. The days before it stay under the old one.
   const { old } = plan;
-  const earlier =
-    old === null || old.folder === folder
-      ? before?.earlier
-      : [...(old.record?.earlier ?? []), { folder: old.folder, commit: known.commit }].slice(-mostNames);
+  const moved = old !== null && old.folder !== folder;
+  const names = moved
+    ? [
+        ...(old.record?.earlier ?? []),
+        { folder: old.folder, since: old.record?.since, commit: known.commit },
+      ].slice(-mostNames)
+    : before?.earlier;
+  const since = before === null ? known.commit : before.since;
   const total = plan.changed.length;
   const lastChange = before?.copiedAt ?? null;
   const touched = total + plan.removed.length > 0 || lastChange === null;
@@ -182,7 +186,8 @@ async function copyOnce(
     ...about,
     copiedAt: touched ? options.now.toISOString() : lastChange,
     historyAt: null,
-    ...(earlier === undefined ? {} : { earlier }),
+    since,
+    earlier: names,
   };
   const text = recordText(record);
   const sameRecord = known.files.get(recordPath(folder))?.sha === blobName(text);

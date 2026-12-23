@@ -333,6 +333,27 @@ test("the days before a change of name come back too", async () => {
   expect(first).toMatchObject(files);
 });
 
+test("an agent that takes a name gets no day of the agent that had it before", async () => {
+  github.now = daysAgo(8);
+  const second = await connected("Clase");
+  github.now = daysAgo(7);
+  const first = await hub.addAgent("Aula", { "AGENTS.md": "otra" });
+  await hub.until((view) => safe(view) && "Aula/AGENTS.md" in saved());
+  github.now = daysAgo(5);
+  await rename(first, "Aula", "Otra");
+  github.now = daysAgo(3);
+  await rename(second, "Clase", "Aula");
+  github.now = daysAgo(1);
+  await hub.addAgent("Clase", { "AGENTS.md": "nueva" });
+  await hub.until((view) => safe(view) && saved()["Clase/AGENTS.md"] === "nueva");
+
+  const { days } = await foundOnGitHub("Aula");
+  expect(days).toHaveLength(2);
+  for (const day of days) expect(await read(await restoreFromGitHub(day, "Aula"))).toMatchObject(files);
+  expect((await foundOnGitHub("Otra")).days).toHaveLength(2);
+  expect((await foundOnGitHub("Clase")).days).toHaveLength(1);
+});
+
 test("a name that comes back gives each day the files it had", async () => {
   github.now = daysAgo(6);
   const agent = await connected();
