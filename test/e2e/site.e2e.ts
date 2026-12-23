@@ -170,12 +170,17 @@ for (const language of languages)
     // The sheet rises into its place: measure it once it rests.
     await expect(sheet).toHaveCSS("transform", /^matrix\(0\.99\d*, -0\.06\d*, 0\.06\d*, 0\.99\d*, 0, 0\)$/);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    for (const width of [320, 390, 1280]) {
+    for (const width of [320, 360, 390, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       const paper = (await sheet.boundingBox())!;
       const button = (await control.boundingBox())!;
       expect({ width, clear: button.y >= paper.y + paper.height }).toEqual({ width, clear: true });
       expect(button.height).toBeGreaterThanOrEqual(44);
+      // The file that the agent made shows whole in the drawn phone.
+      const cut = await page
+        .locator(".handset__screen")
+        .evaluate((element) => element.scrollHeight - element.clientHeight);
+      expect({ width, cut }).toEqual({ width, cut: 0 });
       // Nothing of the next part of the page covers the control.
       const next = (await page.locator(".hero + *").boundingBox())!;
       expect({ width, inside: button.y + button.height <= next.y }).toEqual({ width, inside: true });

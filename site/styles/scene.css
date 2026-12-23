@@ -297,7 +297,7 @@
 /* On a phone the three stand one after the other: the computer, the phone, and the paper in front. */
 @container (max-width: 480px) {
   .scene {
-    min-height: 916px;
+    min-height: 956px;
   }
 
   .computer {
@@ -323,7 +323,7 @@
   .handset {
     top: 220px;
     width: 236px;
-    height: 396px;
+    height: 436px;
   }
 
   .handset__top {
@@ -345,7 +345,7 @@
   }
 
   .scene__paper {
-    margin: 604px 0 12px;
+    margin: 644px 0 12px;
     width: 284px;
   }
 }
@@ -359,7 +359,7 @@
   .handset {
     top: 236px;
     width: 224px;
-    height: 382px;
+    height: 422px;
   }
 
   .steps li {
