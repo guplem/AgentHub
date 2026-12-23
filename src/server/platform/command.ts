@@ -20,13 +20,37 @@ export class CommandMissingError extends Error {
   }
 }
 
-const running = new Set<Bun.Subprocess>();
+// Reads the output to its end, or until `cut`: a program that this one started can keep it open for long.
+function reading(stream: ReadableStream<Uint8Array>): {
+  readonly text: Promise<string>;
+  readonly cut: () => void;
+} {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  const all = async (): Promise<string> => {
+    let text = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return text + decoder.decode();
+      text += decoder.decode(value, { stream: true });
+    }
+  };
+  return {
+    text: all(),
+    cut: () => {
+      void reader.cancel().catch(() => undefined);
+    },
+  };
+}
+
+// The way to stop each command that runs.
+const running = new Set<() => void>();
 let ending = false;
 
 /** Ends every command that runs, and each later one at once, as its time limit does. For the end of the process. */
 export function endCommands(): void {
   ending = true;
-  for (const child of running) child.kill();
+  for (const stop of running) stop();
 }
 
 export const runCommand: RunCommand = async (argv, options) => {
@@ -46,20 +70,21 @@ export const runCommand: RunCommand = async (argv, options) => {
     if (code === "ENOENT" || code === "EACCES") throw new CommandMissingError(program);
     throw error;
   }
-  running.add(child);
-  if (ending) child.kill();
-  const timer = setTimeout(() => {
+  const output = reading(child.stdout);
+  const errors = reading(child.stderr);
+  const stop = (): void => {
     child.kill();
-  }, options.timeoutMs);
+    output.cut();
+    errors.cut();
+  };
+  running.add(stop);
+  if (ending) stop();
+  const timer = setTimeout(stop, options.timeoutMs);
   try {
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
+    const [stdout, stderr, exitCode] = await Promise.all([output.text, errors.text, child.exited]);
     return { exitCode, stdout, stderr };
   } finally {
     clearTimeout(timer);
-    running.delete(child);
+    running.delete(stop);
   }
 };
