@@ -41,7 +41,7 @@ export const panelScript = `(() => {
 })();
 `;
 
-const start = /^\uFEFF?\s*(?:<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i;
+const start = /^\uFEFF?\s*(?:<!--(?:(?!-->)[\s\S])*-->\s*)*<!doctype[^>]*>/i;
 
 // The page with the script as its first code. It goes after the doctype, which must stay first.
 export function withPanelScript(page: string, address: string): string {
