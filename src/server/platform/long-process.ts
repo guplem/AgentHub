@@ -1,5 +1,6 @@
 // The seam for a child that runs for days, such as the server under its supervisor. It has no run
 // timeout: the caller bounds each wait instead, and every stop is bounded.
+import { inTime } from "./in-time.ts";
 import { killProcessTree, signalGroup } from "./process-tree.ts";
 
 export interface LongProcess {
@@ -44,11 +45,11 @@ export const systemLongProcessStarter: LongProcessStarter = (command, options) =
       // Windows has no gentle signal for another process: the supervisor asks the server through
       // its API first, then waits here.
       if (linux) signalGroup(child.pid, "SIGTERM");
-      const stopped = await Promise.race([exited.then(() => true), Bun.sleep(timeoutMs).then(() => false)]);
+      const stopped = (await inTime(exited, null, timeoutMs)) !== null;
       if (stopped) return;
       await killProcessTree(child.pid);
       // A hard stop can fail too, so even this wait has a bound.
-      await Promise.race([exited, Bun.sleep(timeoutMs)]);
+      await inTime(exited, null, timeoutMs);
     },
   };
 };
