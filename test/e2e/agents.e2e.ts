@@ -45,6 +45,16 @@ test("the files of Class helper show its parts and skills, and open Markdown", a
   await expect(page.getByRole("heading", { name: "Class 4B" })).toBeVisible();
 });
 
+test("a file that did not load says so, and comes after one more try", async ({ page }) => {
+  await page.route("**/file?path=memory*", (route) => route.abort(), { times: 1 });
+  await openAgent(page, "Class helper");
+  await row(page, "Memory").click();
+  await row(page, "Class").click();
+  await expect(page.getByText("This file is not there any more.")).toBeHidden();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Class 4B" })).toBeVisible();
+});
+
 test("the made-for-you folder lists the files, with a download and a PDF view", async ({ page }) => {
   await openAgent(page, "Class helper");
   await row(page, "Made for you").click();
