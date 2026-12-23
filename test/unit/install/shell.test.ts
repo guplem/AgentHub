@@ -57,6 +57,24 @@ describe.skipIf(process.platform === "win32")("install.sh", () => {
     expect(existsSync(program(home))).toBe(false);
   });
 
+  // The release goes out also when the build for the Mac failed.
+  test("a Mac hears calm words when the newest version has no file for it", async () => {
+    const env = personEnvironment(`${release.address}/no-mac`, "ca");
+    asMac(env, "26.1");
+    const { code, out, home } = await runPlain(command, env);
+    expect(code).toBe(1);
+    expect(out).toContain(texts.ca["noMacFile"]!);
+    expect(out).toContain(texts.ca["noMacFileDo"]!);
+    expect(existsSync(program(home))).toBe(false);
+  });
+
+  test("a page that a Wi-Fi puts in the way is not taken for a release with no Mac file", async () => {
+    const env = personEnvironment(`${release.address}/sign-in-page`, "en");
+    asMac(env, "26.1");
+    const { out } = await runPlain(command, env);
+    expect(out).toContain(texts.en["away"]!);
+  });
+
   test("a pipe gets plain lines with no codes", async () => {
     const { code, out, home } = await install("ok");
     expect(out).toContain(`[ok] ${texts.en["checked"]!}`);

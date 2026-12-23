@@ -40,8 +40,30 @@ export async function checkRelease(source: ReleaseSource): Promise<ReleaseCheck>
   return { version, checksums: parseChecksums(text) };
 }
 
-export function isUpdate(check: ReleaseCheck, currentVersion: string): boolean {
-  return isNewerVersion(check.version, currentVersion);
+// The Mac files can miss a release, because a problem on macOS holds no other system back. For a Mac, such a
+// release is no update, and no error either.
+function hasFileFor(check: ReleaseCheck, platform: NodeJS.Platform, arch: string): boolean {
+  const asset = platform === "darwin" ? assetNameFor(platform, arch) : null;
+  return asset === null || check.checksums.has(asset);
+}
+
+export function isUpdate(
+  check: ReleaseCheck,
+  currentVersion: string,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): boolean {
+  return hasFileFor(check, platform, arch) && isNewerVersion(check.version, currentVersion);
+}
+
+/** The newest version that this computer can have, as the page and the command name it. */
+export function newestFor(
+  check: ReleaseCheck,
+  currentVersion: string,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): string {
+  return hasFileFor(check, platform, arch) ? check.version : currentVersion;
 }
 
 // Runs a file and returns what it prints for `version`, or null when it does not start.

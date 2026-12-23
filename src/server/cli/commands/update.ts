@@ -112,7 +112,7 @@ async function updateHere(context: CliContext): Promise<number> {
   }
   try {
     const check = await checkRelease(source);
-    if (!isUpdate(check, context.build.version)) {
+    if (!isUpdate(check, context.build.version, context.system.platform)) {
       context.out(say(context, "upToDate", { version: context.build.version }));
       return exitCodes.clean;
     }

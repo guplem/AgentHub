@@ -71,6 +71,8 @@ text() {
     en.diskFullDo) msg='Empty the recycle bin, or delete something big. Then copy the line from the web page, paste it here and press Enter.' ;;
     en.noBuild) msg='Agent Hub needs 64-bit Linux with an Intel, AMD or ARM processor, and this computer has another one.' ;;
     en.oldMac) msg='Agent Hub needs macOS 13 or newer, and this Mac has an older one.' ;;
+    en.noMacFile) msg='The newest version of Agent Hub has no file for Mac yet. It is not your computer.' ;;
+    en.noMacFileDo) msg='Try again in a few days: copy the line from the web page, paste it here and press Return.' ;;
     en.macOpen) msg='To open it another day, press Command and Space, type Agent Hub and press Return.' ;;
     en.macBackground) msg='Your Mac may say that it added agenthub in the background.\nThat is Agent Hub: leave it on.' ;;
     en.macFolders) msg='Your Mac may also ask if agenthub can open your folders.\nPress Allow: your agents live there.' ;;
@@ -122,6 +124,8 @@ text() {
     es.diskFullDo) msg='Vacía la papelera o borra algo grande. Luego copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.noBuild) msg='Agent Hub necesita Linux de 64 bits con un procesador Intel, AMD o ARM, y este ordenador tiene otro.' ;;
     es.oldMac) msg='Agent Hub necesita macOS 13 o más nuevo, y este Mac tiene uno anterior.' ;;
+    es.noMacFile) msg='La última versión de Agent Hub todavía no tiene archivo para Mac. No es cosa de tu ordenador.' ;;
+    es.noMacFileDo) msg='Vuelve a intentarlo dentro de unos días: copia la línea de la página web, pégala aquí y pulsa Intro.' ;;
     es.macOpen) msg='Para abrirlo otro día, pulsa Comando y Espacio, escribe Agent Hub y pulsa Intro.' ;;
     es.macBackground) msg='Puede que tu Mac avise de que ha añadido agenthub en segundo plano.\nEs Agent Hub: déjalo activado.' ;;
     es.macFolders) msg='También puede preguntar si agenthub puede abrir tus carpetas.\nPulsa Permitir: ahí viven tus agentes.' ;;
@@ -173,6 +177,8 @@ text() {
     ca.diskFullDo) msg='Buida la paperera o esborra alguna cosa grossa. Després copia la línia de la pàgina web, enganxa-la aquí i prem Retorn.' ;;
     ca.noBuild) msg='Agent Hub necessita Linux de 64 bits amb un processador Intel, AMD o ARM, i aquest ordinador en té un altre.' ;;
     ca.oldMac) msg="Agent Hub necessita macOS 13 o més nou, i aquest Mac en té un d'anterior." ;;
+    ca.noMacFile) msg="L'última versió d'Agent Hub encara no té fitxer per a Mac. No és cosa del teu ordinador." ;;
+    ca.noMacFileDo) msg="Torna-ho a provar d'aquí a uns dies: copia la línia de la pàgina web, enganxa-la aquí i prem Retorn." ;;
     ca.macOpen) msg='Per obrir-lo un altre dia, prem Ordre i Espai, escriu Agent Hub i prem Retorn.' ;;
     ca.macBackground) msg="Potser el teu Mac avisa que ha afegit agenthub en segon pla.\nÉs Agent Hub: deixa'l activat." ;;
     ca.macFolders) msg='També pot preguntar si agenthub pot obrir les teves carpetes.\nPrem Permet: allà viuen els teus agents.' ;;
@@ -502,9 +508,14 @@ sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi
 }
 
-# Compares the download with its line in SHA256SUMS: "<hash>  <name>", or "<hash> *<name>".
+# The line of the program in SHA256SUMS: "<hash>  <name>", or "<hash> *<name>".
+expected_hash() {
+  awk -v name="$asset" '{ file = $2; sub(/^\*/, "", file); if (file == name) print $1 }' "$temp/SHA256SUMS"
+}
+
+# Compares the download with its line in SHA256SUMS.
 check_download() {
-  expected="$(awk -v name="$asset" '{ file = $2; sub(/^\*/, "", file); if (file == name) print $1 }' "$temp/SHA256SUMS")"
+  expected="$(expected_hash)"
   [ -n "$expected" ] || fail away "SHA256SUMS: $asset"
   sha256_of "$temp/$asset" >"$temp/hash" &
   job=$!
@@ -580,6 +591,10 @@ main() {
 
   start_step downloading
   get_file SHA256SUMS
+  # A release goes out also when its build for the Mac failed.
+  if [ "$mac" = "1" ] && [ -z "$(expected_hash)" ] && grep -q '^# version ' "$temp/SHA256SUMS"; then
+    fail noMacFile "$asset"
+  fi
   get_file "$asset"
   complete_step downloaded
   start_step checking
