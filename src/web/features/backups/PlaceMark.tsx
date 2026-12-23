@@ -7,7 +7,7 @@ import github from "./logos/github.svg";
 import drive from "./logos/google-drive.png";
 
 // The vendors' own files, unchanged (`logos/README.md`). OneDrive keeps our cloud: Microsoft allows no
-// use of its icon.
+// use of its icon. iCloud Drive keeps it too: Apple gives no licence for its icon.
 const logos: Readonly<Partial<Record<SyncProgram | "github", string>>> = {
   "google-drive": drive,
   dropbox,

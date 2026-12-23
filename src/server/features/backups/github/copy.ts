@@ -84,6 +84,8 @@ interface Plan {
   readonly skipped: SkippedFile[];
 }
 
+const folded = (path: string): string => path.normalize("NFC").toLowerCase();
+
 async function planOf(
   remote: Remote,
   known: Known,
@@ -121,7 +123,8 @@ async function planOf(
   }
   const removed: string[] = [];
   // Windows finds "Notes.md" when only "notes.md" is there, so a rename of capitals looks still there.
-  const keptNames = new Set([...keep].map((path) => path.toLowerCase()));
+  // An accent can be written in two ways, too.
+  const keptNames = new Set([...keep].map(folded));
   const holds = [...scan.unread, ...scan.away];
   const own = old === undefined ? [] : [`${old.folder}/`];
   for (const at of known.files.keys()) {
@@ -133,7 +136,7 @@ async function planOf(
     // A file that stays out now, such as one that became a secret, goes from GitHub too.
     const left = skipped.find((file) => file.path === path);
     if (stays || waits || left?.reason === "busy") continue;
-    const renamed = !scan.files.has(path) && keptNames.has(path.toLowerCase());
+    const renamed = !scan.files.has(path) && keptNames.has(folded(path));
     if (keep.has(path) || left !== undefined || renamed || (await isGoneFrom(agent.folder, scan, path)))
       removed.push(at);
   }

@@ -82,6 +82,8 @@ export const messages = defineMessages({
     "folder-off": "Backups are off, so this folder has no backup.",
     turnOn: "Turn backups on",
     choosePlace: "Choose a backup place",
+    "agent-not-allowed":
+      "Your Mac does not let Agent Hub open the folder of this agent. Open System Settings, Privacy & Security, Files and Folders, and turn the folder on under agenthub. Agent Hub then copies it by itself.",
     "agent-missing": "Its folder is gone. You can restore it from a backup.",
     "agent-empty": "Its folder is empty. Your earlier copy is safe. You can restore it.",
     "agent-half-restored":
@@ -183,6 +185,8 @@ export const messages = defineMessages({
     "folder-off": "Las copias de seguridad están desactivadas, así que esta carpeta no tiene ninguna.",
     turnOn: "Activar las copias de seguridad",
     choosePlace: "Elegir un lugar de copia",
+    "agent-not-allowed":
+      "Tu Mac no deja que Agent Hub abra la carpeta de este agente. Abre Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas, y activa la carpeta en agenthub. Agent Hub la copiará solo.",
     "agent-missing": "Su carpeta no está. Puedes recuperarla de una copia de seguridad.",
     "agent-empty": "Su carpeta está vacía. Tu copia anterior está a salvo y puedes recuperarla.",
     "agent-half-restored":
@@ -285,6 +289,8 @@ export const messages = defineMessages({
     "folder-off": "Les còpies de seguretat estan desactivades, així que aquesta carpeta no en té cap.",
     turnOn: "Activa les còpies de seguretat",
     choosePlace: "Tria un lloc de còpia",
+    "agent-not-allowed":
+      "El teu Mac no deixa que Agent Hub obri la carpeta d'aquest agent. Obre Configuració del Sistema, Privacitat i seguretat, Arxius i carpetes, i activa la carpeta a agenthub. Agent Hub la copiarà sol.",
     "agent-missing": "La seva carpeta no hi és. La pots recuperar d'una còpia de seguretat.",
     "agent-empty": "La seva carpeta és buida. La còpia anterior es conserva i la pots recuperar.",
     "agent-half-restored":

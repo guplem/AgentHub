@@ -21,6 +21,8 @@ export const messages = defineMessages({
     choose: "Choose this folder",
     tryAgain: "Try again",
     "error-folder-missing": "This folder is not there any more. Go to another folder.",
+    "error-not-allowed":
+      "Your Mac does not let Agent Hub open this folder. Open System Settings, Privacy & Security, Files and Folders, and turn it on for agenthub. Then try again.",
     "error-cannot-read": "This folder cannot be opened. Pick another folder.",
     "error-already-exists": "A folder with this name is already here. Pick another name.",
     "error-bad-name": 'Use letters and numbers only, without / \\ : * ? " < > |',
@@ -47,6 +49,8 @@ export const messages = defineMessages({
     choose: "Elegir esta carpeta",
     tryAgain: "Volver a intentar",
     "error-folder-missing": "Esta carpeta ya no está. Ve a otra carpeta.",
+    "error-not-allowed":
+      "Tu Mac no deja que Agent Hub abra esta carpeta. Abre Ajustes del Sistema, Privacidad y seguridad, Archivos y carpetas, y actívala para agenthub. Luego vuelve a intentarlo.",
     "error-cannot-read": "No se puede abrir esta carpeta. Elige otra.",
     "error-already-exists": "Ya hay una carpeta con este nombre. Elige otro nombre.",
     "error-bad-name": 'Usa solo letras y números, sin / \\ : * ? " < > |',
@@ -73,6 +77,8 @@ export const messages = defineMessages({
     choose: "Tria aquesta carpeta",
     tryAgain: "Torna-ho a provar",
     "error-folder-missing": "Aquesta carpeta ja no hi és. Ves a una altra carpeta.",
+    "error-not-allowed":
+      "El teu Mac no deixa que Agent Hub obri aquesta carpeta. Obre Configuració del Sistema, Privacitat i seguretat, Arxius i carpetes, i activa-la per a agenthub. Després torna-ho a provar.",
     "error-cannot-read": "No es pot obrir aquesta carpeta. Tria'n una altra.",
     "error-already-exists": "Ja hi ha una carpeta amb aquest nom. Tria un altre nom.",
     "error-bad-name": 'Fes servir només lletres i números, sense / \\ : * ? " < > |',

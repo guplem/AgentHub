@@ -15,6 +15,26 @@ const running = {
   CertDomains: ["home-pc.tail1234.ts.net"],
 };
 
+test("on a Mac, the program is inside the app, from the App Store or from the website", async () => {
+  const app = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
+  const find = (there: string): string =>
+    findTailscale({ platform: "darwin", env: {}, exists: (path) => path === there, which: () => null });
+  expect(find(app)).toBe(app);
+  expect(find("/usr/local/bin/tailscale")).toBe("/usr/local/bin/tailscale");
+  expect(find("none")).toBe("tailscale");
+  // Without this, the app opens its window.
+  const seen: (string | undefined)[] = [];
+  const run: RunCommand = (_argv, options) => {
+    seen.push(options.env?.["TAILSCALE_BE_CLI"]);
+    return Promise.resolve({ exitCode: 0, stdout: JSON.stringify(running), stderr: "" });
+  };
+  const client = realTailscale(run, () => app, "darwin");
+  await client.read();
+  await client.serve(7460);
+  await client.signIn();
+  expect(seen).toEqual(["1", "1", "1"]);
+});
+
 test("each Tailscale state is read from its status", () => {
   expect(parseStatus(JSON.stringify(running))).toEqual({
     kind: "running",

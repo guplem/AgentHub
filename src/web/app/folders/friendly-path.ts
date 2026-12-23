@@ -2,6 +2,8 @@ import type { FolderPlace } from "../../../shared/folders.ts";
 
 export type PlaceNames = Readonly<Record<Exclude<FolderPlace["kind"], "drive">, string>>;
 
+export const onMac = (path: string): boolean => /^\/(?:Users|Volumes)\//.test(path);
+
 const slashes = (path: string): string => path.replaceAll("\\", "/").replace(/\/+$/, "");
 const partsOf = (path: string): string[] => path.split(/[\\/]/).filter((part) => part !== "");
 
@@ -20,9 +22,10 @@ export interface WayStep {
 // The same words, each with the folder that it stands for.
 export function waySteps(path: string, places: readonly FolderPlace[], names: PlaceNames): WayStep[] {
   const clean = slashes(path);
-  // Windows paths compare without case. On Linux two names that differ only in case are two folders.
+  // Windows paths compare without case. A Mac does the same, and its
+  // paths start at these two folders. On Linux two names that differ only in case are two folders.
   const windows = /^[a-z]:/i.test(clean) || path.startsWith("\\\\");
-  const key = (value: string): string => (windows ? value.toLowerCase() : value);
+  const key = (value: string): string => (windows || onMac(path) ? value.toLowerCase() : value);
   const nearest = places
     .map((place) => ({ place, root: slashes(place.path) }))
     .filter(({ root }) => root !== "" && key(`${clean}/`).startsWith(key(`${root}/`)))

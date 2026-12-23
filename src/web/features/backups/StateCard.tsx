@@ -178,7 +178,8 @@ function Fix({ onChange, trouble }: Omit<CardProps, "view"> & { readonly trouble
   const placeWords = usePlaceWords();
   const github = useGitHub();
   if (trouble.kind === "agent")
-    return trouble.agent.problem === "inside-place" ? null : (
+    // A folder that the Mac keeps closed is whole: a restore would bring an older copy.
+    return trouble.agent.problem === "inside-place" || trouble.agent.problem === "not-allowed" ? null : (
       <div className="actions backups-actions">
         <Link to="/settings/backups/restore" className="ui-button ui-button--primary ui-button--sm">
           <Icon name="history" size={18} />

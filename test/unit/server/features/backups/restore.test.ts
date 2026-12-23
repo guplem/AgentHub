@@ -94,8 +94,10 @@ test("a restore beside the agent that still exists makes a second agent with its
   const ended = await restore("Clase de 3º", { kind: "new", parent: dirname(agent.folder) });
   expect(ended.state).toBe("done");
   expect(await agents()).toHaveLength(2);
-  await hub.until((view) => view.state === "safe");
-  expect(await readdir(hub.backup)).toContain("Clase de 3º (2)");
+  // The state can still be the one from before the new agent counted.
+  await hub.until(
+    async (view) => view.state === "safe" && (await readdir(hub.backup)).includes("Clase de 3º (2)"),
+  );
   expect((await find()).map((copy) => copy.agentId)).toContain(agent.id);
 });
 
