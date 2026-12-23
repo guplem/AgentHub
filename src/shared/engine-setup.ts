@@ -172,6 +172,6 @@ export interface EngineSetup {
   readonly install: (progress: (update: InstallProgress) => void, signal: AbortSignal) => Promise<void>;
   // Starts a guided login. The flow ends with a `done` or `failed` step, or when the signal aborts.
   readonly login: (show: (step: LoginStep) => void, signal: AbortSignal) => LoginFlow;
-  // Removes the program's login, so the person can log in with another account. Optional.
-  readonly logout?: () => Promise<void>;
+  // Removes the program's login, so the person can log in with another account.
+  readonly logout: () => Promise<void>;
 }

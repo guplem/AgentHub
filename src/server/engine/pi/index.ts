@@ -12,6 +12,7 @@ import type { EngineAdapter } from "../registry.ts";
 import { approvalExtension, loginExtension, questionExtension } from "./extensions.ts";
 import { installPiOnMac } from "./install-mac.ts";
 import { startPiLogin } from "./login.ts";
+import { piLogout } from "./logout.ts";
 import { startPi, type PiStarter } from "./process.ts";
 import { installPi, locatePi, piAgentFolder, readPiLogin, readVersion } from "./program.ts";
 import { runPiTurn } from "./turn.ts";
@@ -97,6 +98,17 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
           memory.login(show),
           signal,
         ),
+      logout: async () => {
+        const program = command();
+        if (program === null) return;
+        await piLogout({
+          command: program,
+          start: deps.start,
+          loginExtensionFile: () => written(extensions, "agenthub-login.ts", loginExtension),
+          cwd: deps.homeFolder,
+          environment: deps.environment,
+        });
+      },
     },
   };
 }

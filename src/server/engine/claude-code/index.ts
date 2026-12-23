@@ -9,6 +9,7 @@ import type { EnginePort } from "../../../shared/engine-port.ts";
 import { runCommand, type RunCommand } from "../../platform/command.ts";
 import { startTerminal, type TerminalStarter } from "../../platform/terminal.ts";
 import { createLoginMemory } from "../login-memory.ts";
+import { runLogout } from "../logout.ts";
 import type { EngineAdapter } from "../registry.ts";
 import { startClaudeLogin } from "./login.ts";
 import { detectClaude, installClaude, locateClaude } from "./program.ts";
@@ -63,7 +64,7 @@ export function createClaudeCodeEngine(deps: ClaudeCodeDependencies): EnginePort
       logout: async () => {
         const program = deps.locate();
         if (program === null) return;
-        await deps.run([program, "auth", "logout"], { timeoutMs: 30_000, env: deps.environment });
+        await runLogout(deps.run, [program, "auth", "logout"], deps.environment);
       },
     },
   };

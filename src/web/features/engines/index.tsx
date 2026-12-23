@@ -9,9 +9,10 @@ import { useEngines, type Engines } from "./data.ts";
 import { EngineLogo } from "./EngineLogo.tsx";
 import { EnginePicker } from "./EnginePicker.tsx";
 import { EngineSetup } from "./EngineSetup.tsx";
-import { engineKeys, listed } from "./flow.ts";
+import { engineKeys, listed, partOf } from "./flow.ts";
 import { engineInUse, engineOfRoute, enginePath } from "./health.ts";
 import { messages } from "./messages.ts";
+import { SignOut } from "./SignOut.tsx";
 import { useEnginesHealth } from "./use-health.ts";
 import "./engines.css";
 
@@ -90,13 +91,18 @@ function EnginesPage({ rest }: PageProps): ReactNode {
       {engine === undefined ? (
         <List engines={engines} />
       ) : (
-        <EngineSetup
-          key={engine.name}
-          engine={engine}
-          defaultEngine={engines.defaultEngine}
-          used={engineInUse(engines.list, engines.defaultEngine) === engine.name}
-          logo={false}
-        />
+        <div className="stack">
+          <EngineSetup
+            key={engine.name}
+            engine={engine}
+            defaultEngine={engines.defaultEngine}
+            used={engineInUse(engines.list, engines.defaultEngine) === engine.name}
+            logo={false}
+          />
+          {partOf(engine) === "check" && (
+            <SignOut engine={engine} onDone={() => title.current?.focus({ preventScroll: true })} />
+          )}
+        </div>
       )}
     </section>
   );
