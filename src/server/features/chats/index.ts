@@ -107,6 +107,16 @@ function pausesOf(services: Services): Pauses {
 export const holdTurns = (services: Services, folder: string): (() => void) =>
   pausesOf(services).hold(folder);
 
+// Whether a chat of this agent works now, or waits for an answer in the middle of its work.
+export async function agentWorks(services: Services, agentId: string): Promise<boolean> {
+  const list = await running.get(services)?.chats.list();
+  return (
+    list?.chats.some(
+      (chat) => chat.agentId === agentId && (chat.state === "working" || chat.state === "needs-you"),
+    ) ?? false
+  );
+}
+
 const isFolder = (path: string): Promise<boolean> =>
   stat(path).then(
     (info) => info.isDirectory(),

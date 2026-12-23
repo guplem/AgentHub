@@ -1,6 +1,6 @@
 // What a copy to GitHub leaves when it breaks off, and how the next one goes on.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { appendFile, writeFile } from "node:fs/promises";
+import { appendFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FoundBackup, type BackupsView } from "../../../../../src/shared/backups.ts";
 import type { FakeGitHub } from "../../../../../src/server/features/backups/github/fake.ts";
@@ -96,8 +96,11 @@ test("a change of name that breaks off goes on in the same new folder", async ()
   for (const name of names) await appendFile(join(agent.folder, name), "b");
   await hub.call("PATCH", `/api/agents/${agent.id}`, { name: "Aula" });
   await save.broke;
+  // It went up with the first part, and must go again.
+  await rm(join(agent.folder, "t0.txt"));
   save.go();
   await hub.until((view) => safe(view) && !("Clase/t0.txt" in github.files(repository)));
+  expect(Object.keys(github.files(repository))).not.toContain("Aula/t0.txt");
   const folders = new Set(Object.keys(github.files(repository)).map((path) => path.split("/")[0]));
   expect(folders).toEqual(new Set([".agent-hub", "Aula", "README.md"]));
   const answer = await hub.call("POST", "/api/backups/restore/find", { kind: "github" });

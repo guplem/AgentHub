@@ -14,7 +14,7 @@ import {
 import type { Services } from "../../services.ts";
 import { renameRetrying } from "../../state/files.ts";
 import { agentsOf, agentsOfOthers, folderNameFor } from "../agents/index.ts";
-import { chatArchive, holdTurns, type HeldChats } from "../chats/index.ts";
+import { agentWorks, chatArchive, holdTurns, type HeldChats } from "../chats/index.ts";
 import { holdChats } from "./chats.ts";
 import { backupError } from "./errors.ts";
 import type { BackupManager } from "./manager.ts";
@@ -129,7 +129,7 @@ export class Restorer {
       if (body.to.kind === "over" && over === null) throw backupError("not-found");
       // A chat could write into the files while they are replaced: a new turn waits.
       if (over !== null) undos.push(holdTurns(this.#services, over.folder));
-      if (over !== null && !this.#services.activity.isIdle()) throw backupError("working");
+      if (over !== null && (await agentWorks(this.#services, over.id))) throw backupError("working");
       // An update waits until the restore ends.
       undos.push(this.#services.activity.mark("working"));
       this.#cancel = new AbortController();

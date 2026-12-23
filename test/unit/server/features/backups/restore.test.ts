@@ -214,8 +214,13 @@ test("a new agent never goes inside the backup it comes from, also with no place
 });
 
 test("a restore over an agent waits for a chat that works, and an update waits for the restore", async () => {
+  await hub.app.stop();
+  hub = await startHub(join(root, "second"), {}, [chats, engines]);
   const agent = await backedUp();
-  const undo = hub.app.services.activity.mark("working");
+  const id = crypto.randomUUID();
+  const message = { id: crypto.randomUUID(), text: "approval", newChatFor: agent.id };
+  await hub.call("POST", `/api/chats/${id}/messages`, message);
+  while (hub.app.services.activity.state() !== "needs_you") await Bun.sleep(5);
   const body = {
     source: { kind: "folder", path: hub.place },
     key: "Clase de 3º",
@@ -225,7 +230,8 @@ test("a restore over an agent waits for a chat that works, and an update waits f
   const refused = await hub.call("POST", "/api/backups/restore", body);
   expect(refused.status).toBe(409);
   expect(((await refused.json()) as { error: string }).error).toBe("working");
-  undo();
+  await hub.call("POST", `/api/chats/${id}/stop`, {});
+  while (!hub.app.services.activity.isIdle()) await Bun.sleep(5);
   await hub.call("POST", "/api/backups/restore", body);
   expect(hub.app.services.activity.isIdle()).toBe(false);
   while ((await status()).state === "running") await Bun.sleep(10);
@@ -402,4 +408,11 @@ test("a message during a restore waits, and its turn starts after it", async () 
   }
   expect((await status()).state).toBe("done");
   while ((await chat()).turns.at(-1)?.state !== "done") await Bun.sleep(5);
+});
+
+test("other work, such as an AI that is being set up, does not stop a restore over an agent", async () => {
+  const agent = await backedUp();
+  const undo = hub.app.services.activity.mark("working");
+  expect((await restore("Clase de 3º", { kind: "over", agentId: agent.id })).state).toBe("done");
+  undo();
 });

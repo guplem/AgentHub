@@ -129,7 +129,7 @@ async function planOf(
   // An accent can be written in two ways, too.
   const keptNames = new Set([...keep].map(folded));
   const holds = [...scan.unread, ...scan.away];
-  const own = old === undefined ? [] : [`${old.folder}/`];
+  const own = [old, right].flatMap((copy) => (copy === undefined ? [] : [`${copy.folder}/`]));
   for (const at of known.files.keys()) {
     const root = own.find((start) => at.startsWith(start));
     if (root === undefined) continue;
