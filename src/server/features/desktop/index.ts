@@ -74,6 +74,7 @@ export function createDesktopFeature(
   );
   return {
     name: "desktop",
+    shared: true,
     demo: (services) => {
       demos.set(services, demoAutostart());
     },

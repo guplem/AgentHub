@@ -177,6 +177,7 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
             ))}
           </nav>
         )}
+        {!focus && features.map(({ id, Side }) => (Side === undefined ? null : <Side key={id} />))}
       </div>
       <main className="shell__main">
         <Unreachable />

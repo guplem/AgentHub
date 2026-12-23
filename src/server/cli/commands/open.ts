@@ -1,8 +1,8 @@
 import { openInBrowser } from "../../platform/browser.ts";
-import { localUrl } from "../../platform/local-server.ts";
 import { exitCodes } from "../../platform/exit-codes.ts";
 import type { Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
+import { firstPage } from "../first-page.ts";
 import { startAgentHub } from "../lifecycle.ts";
 import { reportStart, sayLifecycle } from "../say-start.ts";
 
@@ -17,7 +17,7 @@ export const command: Command = {
     if (result.kind !== "running") {
       return reportStart(context, config, result, { done: "started", failed: "notStarted" });
     }
-    const url = localUrl(result.status.port);
+    const url = firstPage(context, result.status.port);
     const opened = await openInBrowser(context.system.platform, context.env, url, context.system.spawn);
     context.out(sayLifecycle(context, opened ? "opened" : "openByHand", { url }));
     return exitCodes.clean;

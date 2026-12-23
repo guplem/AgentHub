@@ -6,13 +6,14 @@ import { readConfig } from "../config.ts";
 import { openInBrowser } from "../platform/browser.ts";
 import { exitCodes } from "../platform/exit-codes.ts";
 import { runningInstancePid } from "../platform/instance-lock.ts";
-import { localUrl } from "../platform/local-server.ts";
 import { isPortFree, nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
+import { isPortOpen } from "../profiles/store.ts";
 import { busyCodes } from "../state/files.ts";
 import { agenthubHome, agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
 import { serveLaunchPage, type LaunchAction, type LaunchState } from "./launch-page.ts";
+import { firstPage } from "./first-page.ts";
 import { lookAtPort } from "./launch-look.ts";
 import { restartAgentHub, runsHere, startAgentHub, type StartResult } from "./lifecycle.ts";
 
@@ -110,7 +111,7 @@ function endClaim(file: string): void {
 }
 
 function stateOf(context: CliContext, result: StartResult): LaunchState {
-  if (result.kind === "running") return { kind: "ready", url: localUrl(result.status.port) };
+  if (result.kind === "running") return { kind: "ready", url: firstPage(context, result.status.port) };
   if (result.kind === "failed") return { kind: "failed" };
   return { kind: "port_taken", port: result.port, fixed: readConfig(context.env).portSource === "env" };
 }
@@ -123,7 +124,10 @@ async function useNextPort(context: CliContext): Promise<StartResult> {
     clearStartProblem(agenthubPaths(config.home).startProblemFile);
     return startAgentHub(context, config);
   }
-  const port = config.portSource === "env" ? null : nextFreePort(config.port + 1);
+  const port =
+    config.portSource === "env"
+      ? null
+      : nextFreePort(config.port + 1, isPortOpen(agenthubPaths(config.home)));
   if (port === null) return { kind: "failed" };
   const paths = agenthubPaths(config.home);
   await storePort(paths.portFile, port);

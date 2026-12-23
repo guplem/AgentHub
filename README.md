@@ -48,6 +48,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.s
 - Use your agents from your phone while the computer stays on at home.
 - Show each agent's own panel, its files and its skills.
 - Keep backups of your agents in the folders you choose, and in a private GitHub repository.
+- Share one computer between several people: each one has a profile with their own agents, chats and phone.
 - Update itself.
 
 The full description is in [docs/product.md](docs/product.md).

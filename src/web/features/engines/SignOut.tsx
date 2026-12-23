@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { EngineInfo } from "../../../shared/engine-setup.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Dialog, useToast } from "../../app/ui/index.ts";
+import { SharedNote } from "../profiles/index.tsx";
 import { engineActions } from "./data.ts";
 import { engineKeys } from "./flow.ts";
 import { messages } from "./messages.ts";
@@ -69,6 +70,7 @@ export function SignOut({
         <div className="stack">
           <p>{t("signOutText", { name })}</p>
           <p>{t("signOutOthers")}</p>
+          <SharedNote />
         </div>
       </Dialog>
     </>

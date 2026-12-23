@@ -20,6 +20,7 @@ export const loadingMessages = defineMessages({
     panel: "Opening the panel…",
     devices: "Checking the connection with your other devices…",
     setup: "Opening the setup…",
+    profiles: "Looking for the profiles…",
   },
   es: {
     ais: "Buscando las IA de tu ordenador…",
@@ -39,6 +40,7 @@ export const loadingMessages = defineMessages({
     panel: "Abriendo el panel…",
     devices: "Comprobando la conexión con tus otros dispositivos…",
     setup: "Abriendo la preparación…",
+    profiles: "Buscando los perfiles…",
   },
   ca: {
     ais: "S'estan buscant les IA del teu ordinador…",
@@ -58,5 +60,6 @@ export const loadingMessages = defineMessages({
     panel: "S'està obrint el panell…",
     devices: "S'està comprovant la connexió amb els teus altres dispositius…",
     setup: "S'està obrint la preparació…",
+    profiles: "S'estan buscant els perfils…",
   },
 });

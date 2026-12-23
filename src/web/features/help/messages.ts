@@ -98,6 +98,8 @@ export const messages = defineMessages({
     privacy3:
       "So do not give an agent things that you may not share, such as data about pupils or patients. Ask at work first. Initials instead of names help a little, but people may still guess who it is.",
     privacy4: "Your copies go only to the places that you choose.",
+    privacy5:
+      "Do several people use this computer? Settings, Profiles gives each one their own Agent Hub, with a password if they want. It does not hide the files from someone who uses the same computer account.",
   },
   es: {
     inFolder: "En su carpeta: {name}",
@@ -195,6 +197,8 @@ export const messages = defineMessages({
     privacy3:
       "Por eso, no le des a un agente nada que no puedas compartir, como datos de alumnos o pacientes. Pregunta antes en tu trabajo. Poner iniciales en lugar de nombres ayuda un poco, pero aun así alguien puede adivinar quién es.",
     privacy4: "Tus copias van solo a los lugares que tú elijas.",
+    privacy5:
+      "¿Varias personas usáis este ordenador? En Ajustes, Perfiles, cada una puede tener su propio Agent Hub, con contraseña si quiere. Eso no esconde los archivos a quien use la misma cuenta del ordenador.",
   },
   ca: {
     inFolder: "A la seva carpeta: {name}",
@@ -293,5 +297,7 @@ export const messages = defineMessages({
     privacy3:
       "Per això, no donis a un agent res que no puguis compartir, com dades d'alumnes o pacients. Pregunta-ho abans a la feina. Posar inicials en lloc de noms ajuda una mica, però tot i així algú pot endevinar qui és.",
     privacy4: "Les teves còpies només van als llocs que tries.",
+    privacy5:
+      "Feu servir aquest ordinador entre diverses persones? A Configuració, Perfils, cadascuna pot tenir el seu Agent Hub, amb contrasenya si vol. Això no amaga els fitxers a qui faci servir el mateix compte de l'ordinador.",
   },
 });

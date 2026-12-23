@@ -8,6 +8,7 @@ import {
 } from "../../../shared/remote.ts";
 import { runCommand } from "../../platform/command.ts";
 import type { Services, ServerFeature } from "../../services.ts";
+import type { JsonStore } from "../../state/store.ts";
 import { StoredAccess } from "./access.ts";
 import { DevicePairing, hashOf, StoredDevices } from "./pairing.ts";
 import { WebPush, StoredPush } from "./push.ts";
@@ -15,7 +16,7 @@ import { pushRoutes } from "./push-routes.ts";
 import { pairingRoutes, trustCheck } from "./routes.ts";
 import { statusRoutes } from "./status-routes.ts";
 import { fakeTailscale, type FakeTailscale } from "./tailscale-fake.ts";
-import { findTailscale, realTailscale, type TailscaleClient } from "./tailscale.ts";
+import { findTailscale, oneAtATime, realTailscale, type TailscaleClient } from "./tailscale.ts";
 import { RemoteWatcher } from "./watcher.ts";
 
 // Use from the phone and other devices: Tailscale access, device pairing, and the access check
@@ -29,6 +30,8 @@ interface Running {
 }
 
 const running = new WeakMap<Services, Running>();
+const accessStore = (services: Services): JsonStore<StoredAccess> =>
+  services.store("remote.access", StoredAccess, () => ({ wasReady: false, port: null }));
 const watchEveryMs = 30_000;
 
 function runningOf(services: Services): Running {
@@ -37,8 +40,25 @@ function runningOf(services: Services): Running {
   return found;
 }
 
+interface Tailscale {
+  readonly client: TailscaleClient;
+  readonly fake: FakeTailscale | null;
+}
+
+// The computer has one Tailscale, so every profile uses this one client.
+const shared = new WeakMap<Services, Tailscale>();
+
+function tailscaleFor({ main }: Services): Tailscale {
+  let found = shared.get(main);
+  if (found === undefined) {
+    found = openTailscale(main);
+    shared.set(main, found);
+  }
+  return found;
+}
+
 // `AGENTHUB_TAILSCALE=fake` picks the scripted Tailscale of the demo and the tests.
-function tailscaleFor(services: Services): { client: TailscaleClient; fake: FakeTailscale | null } {
+function openTailscale(services: Services): Tailscale {
   if (services.env["AGENTHUB_TAILSCALE"] === "fake") {
     const fake = fakeTailscale();
     return { client: fake, fake };
@@ -50,15 +70,24 @@ function tailscaleFor(services: Services): { client: TailscaleClient; fake: Fake
       exists: existsSync,
       which: (name) => Bun.which(name),
     });
-  return { client: realTailscale(runCommand, program), fake: null };
+  return { client: oneAtATime(realTailscale(runCommand, program)), fake: null };
+}
+
+// The name of the profile, once more than one person shares this Agent Hub.
+async function sharedName(services: Services): Promise<string | null> {
+  const all = await services.profiles.list();
+  return all.length < 2 ? null : (all.find(({ id }) => id === services.profile.id)?.name ?? null);
 }
 
 export const feature: ServerFeature = {
   name: "remote",
   routes: (services) => [
-    ...pairingRoutes(() => runningOf(services).pairing),
+    ...pairingRoutes(() => runningOf(services).pairing, {
+      id: services.profile.id,
+      name: () => sharedName(services),
+    }),
     ...statusRoutes(() => runningOf(services)),
-    ...pushRoutes(() => runningOf(services).push),
+    ...pushRoutes(() => runningOf(services).push, services.profile.id),
   ],
   // Two example phones, whose tokens nobody knows.
   demo: async (services) => {
@@ -91,7 +120,7 @@ export const feature: ServerFeature = {
     });
     listDevices = () => new Set(pairing.list(null).map((device) => device.id));
     const tailscale = tailscaleFor(services);
-    const access = services.store("remote.access", StoredAccess, () => ({ wasReady: false, port: null }));
+    const access = accessStore(services);
     const watcher = new RemoteWatcher({
       client: tailscale.client,
       port: services.config.port,
@@ -108,7 +137,7 @@ export const feature: ServerFeature = {
       push,
       watcher,
       fake: tailscale.fake,
-      undo: services.checkAccess(trustCheck(pairing)),
+      undo: services.checkAccess(trustCheck(pairing, services.profile.id)),
     });
   },
   stop: (services) => {
@@ -116,6 +145,11 @@ export const feature: ServerFeature = {
     found?.watcher.stop();
     found?.undo();
     running.delete(services);
+  },
+  // The address of a removed profile would lead to whatever program uses its port next.
+  forget: async (services) => {
+    const { port } = await accessStore(services).read();
+    if (port !== null) await tailscaleFor(services).client.unserve(port);
   },
 };
 
@@ -127,3 +161,4 @@ export function notify(services: Services, message: PushMessage): Promise<void> 
 }
 
 export { stopSharing } from "./access.ts";
+export { isLocalRequest, readCookie } from "./trust.ts";

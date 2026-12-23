@@ -108,7 +108,7 @@ function realSurroundings(services: Services): Surroundings {
 
 // The invented computer of the demo: two cloud folders, and one more disk.
 function demoSurroundings(services: Services): Surroundings {
-  const computer = join(services.paths.home, "Computer");
+  const computer = join(services.main.paths.home, "Computer");
   const disk = join(computer, "Backup disk");
   const roots: readonly SyncedRoot[] = [
     { program: "google-drive", path: join(computer, "Google Drive") },

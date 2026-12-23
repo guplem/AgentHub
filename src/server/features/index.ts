@@ -6,6 +6,7 @@ export { feature as desktop } from "./desktop/index.ts";
 export { feature as engines } from "./engines/index.ts";
 export { feature as folders } from "./folders/index.ts";
 export { feature as panels } from "./panels/index.ts";
+export { feature as profiles } from "./profiles/index.ts";
 export { feature as remote } from "./remote/index.ts";
 export { feature as setup } from "./setup/index.ts";
 export { feature as system } from "./system/index.ts";

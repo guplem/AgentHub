@@ -99,6 +99,7 @@ interface AgentOnlyFeature {
   readonly ownHeader?: undefined;
   readonly Gate?: undefined;
   readonly Overlay?: undefined;
+  readonly Side?: undefined;
   readonly nav?: undefined;
   readonly agent: AgentExtension;
 }
@@ -118,6 +119,8 @@ interface PageFeature {
   readonly ownHeader?: (rest: string) => boolean;
   // Always shown above the page, such as a prompt that any page may need.
   readonly Overlay?: ComponentType;
+  // Under the menu at the side of a wide screen, such as whose Agent Hub this is.
+  readonly Side?: ComponentType;
   // A hook that gives what is broken in this feature. It runs once for the whole app.
   readonly useHealth?: () => readonly HealthProblem[];
   readonly nav?: {

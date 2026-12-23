@@ -14,11 +14,11 @@ import type { FileListing } from "../../../shared/agent-files.ts";
 import { seedDemoAgents } from "./demo.ts";
 import { fileResponse, listFiles } from "./files.ts";
 import { templateViews } from "./templates/index.ts";
-import { createAgentRegistry, type AgentRegistry } from "./registry.ts";
+import { agentsKeptIn, createAgentRegistry, type AgentRegistry } from "./registry.ts";
 
 export { folderNameFor } from "./create.ts";
 export { insidePath, realInside } from "./inside.ts";
-export { samePath, type AgentRegistry } from "./registry.ts";
+export { samePath, usualParent, type AgentRegistry } from "./registry.ts";
 
 const registries = new WeakMap<Services, AgentRegistry>();
 
@@ -31,6 +31,12 @@ export function agentsOf(services: Services): AgentRegistry {
     registries.set(services, registry);
   }
   return registry;
+}
+
+// The agents of the other people who share this Agent Hub.
+export async function agentsOfOthers(services: Services): Promise<Agent[]> {
+  const others = await services.profiles.othersOf(services.profile.id);
+  return (await Promise.all(others.map(agentsKeptIn))).flat();
 }
 
 export const feature: ServerFeature = {

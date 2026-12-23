@@ -49,10 +49,13 @@ function Ended({ view, onRetry }: { readonly view: PairingView; readonly onRetry
 export function PairingScreen({
   onPaired,
   removed,
+  profile,
 }: {
   readonly onPaired: () => void;
   // The device could use the app until now: say why it must pair again.
   readonly removed: boolean;
+  // Whose Agent Hub it is, while several people share this one.
+  readonly profile: string | undefined;
 }): ReactNode {
   const t = useT(messages);
   const [view, setView] = useState<PairingView>({ kind: "starting" });
@@ -93,7 +96,9 @@ export function PairingScreen({
                 </span>
               </p>
               <ol className="remote-steps">
-                <li>{t("pairStepComputer")}</li>
+                <li>
+                  {profile === undefined ? t("pairStepComputer") : t("pairStepProfile", { name: profile })}
+                </li>
                 <li>{t("pairStepAllow")}</li>
               </ol>
               <p className="remote-busy" role="status">

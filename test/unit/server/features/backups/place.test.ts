@@ -196,3 +196,17 @@ test("a live copy that broke off in the middle does not pass for the copy of its
   // A copy that broke off and then has nothing left to do is whole again.
   expect((await findCopies(rootOf(place)))[0]?.record?.changing).toBeUndefined();
 });
+
+test("two people who copy an agent of the same name at the same moment get a folder each", async () => {
+  const [mine, theirs] = [agent("a", "Assistant"), agent("b", "Assistant")];
+  await put(mine.folder, { "memory.md": "mine" });
+  await put(theirs.folder, { "memory.md": "theirs" });
+  await openPlace(place, false);
+  const now = at(21);
+  const copies = await Promise.all(
+    [mine, theirs].map(async (each) => copyLive(place, each, await scanFolder(each.folder), now)),
+  );
+  expect(copies.map((each) => each.folder).sort()).toEqual(["Assistant", "Assistant (2)"]);
+  for (const [index, text] of ["mine", "theirs"].entries())
+    expect(await read(join(rootOf(place), copies[index]?.folder ?? ""))).toEqual({ "memory.md": text });
+});

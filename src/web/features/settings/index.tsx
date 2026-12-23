@@ -9,6 +9,7 @@ import { Card, Icon, Rows } from "../../app/ui/index.ts";
 import { BackupsRow } from "../backups/index.tsx";
 import { ComputerRow } from "../desktop/index.tsx";
 import { EnginesRow } from "../engines/index.tsx";
+import { ProfilesRow } from "../profiles/index.tsx";
 import { DevicesRow, NotificationsRow, NotificationsSwitch } from "../remote/index.tsx";
 import { SetupRow } from "../setup/index.tsx";
 import { LookRow, LookSettings } from "./Look.tsx";
@@ -38,6 +39,7 @@ function List(): ReactNode {
         <NotificationsRow to={`${path}/notifications`} />
         <BackupsRow alert={broken.has("backups")} />
         <ComputerRow alert={broken.has("computer")} />
+        <ProfilesRow />
         <LookRow to={`${path}/look`} />
         <SetupRow />
       </Rows>

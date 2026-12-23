@@ -5,6 +5,7 @@ import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
 import { Button, Disclosure, Icon, Loading } from "../../app/ui/index.ts";
+import { SharedNote } from "../profiles/index.tsx";
 import { useEngines, type Engines } from "./data.ts";
 import { EngineLogo } from "./EngineLogo.tsx";
 import { EnginePicker } from "./EnginePicker.tsx";
@@ -53,6 +54,7 @@ function List({ engines }: { readonly engines: Engines }): ReactNode {
   return (
     <div className="stack">
       <p>{t("intro")}</p>
+      <SharedNote />
       <EnginePicker engines={first} defaultEngine={used} onPick={pick} />
       {more.length > 0 && (
         <Disclosure label={t("moreOptions")}>

@@ -80,6 +80,7 @@ export function createUpdatesFeature(options: UpdatesOptions = {}): ServerFeatur
   };
   return {
     name: "updates",
+    shared: true,
     demo: (services) => {
       demos.add(services);
     },

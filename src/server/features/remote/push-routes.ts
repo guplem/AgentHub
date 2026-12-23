@@ -15,13 +15,13 @@ import { deviceToken, isLocalRequest } from "./trust.ts";
 const TestBody = PushNotice.extend({ endpoint: z.string().max(2000) });
 
 // The paired device that asks, or null for the computer itself.
-function deviceOf(request: Request): string | null {
+function deviceOf(request: Request, profile: string): string | null {
   if (isLocalRequest(request)) return null;
-  const token = deviceToken(request);
+  const token = deviceToken(request, profile);
   return token === null ? null : deviceIdOf(token);
 }
 
-export function pushRoutes(pushOf: () => WebPush): Route[] {
+export function pushRoutes(pushOf: () => WebPush, profile: string): Route[] {
   return [
     get(
       "/api/remote/sw.js",
@@ -42,7 +42,7 @@ export function pushRoutes(pushOf: () => WebPush): Route[] {
       };
     }),
     put("/api/remote/push", PushSubscriptionBody, async ({ body, request }) => {
-      await pushOf().subscribe(body, deviceOf(request));
+      await pushOf().subscribe(body, deviceOf(request, profile));
     }),
     post("/api/remote/push/remove", PushEndpointBody, async ({ body }) => {
       await pushOf().unsubscribe(body.endpoint);

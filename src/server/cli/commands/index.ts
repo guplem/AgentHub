@@ -1,6 +1,7 @@
 // The command registry: one line per file in this folder, sorted by name.
 export { command as launch } from "./launch.ts";
 export { command as open } from "./open.ts";
+export { command as password } from "./password.ts";
 export { command as port } from "./port.ts";
 export { command as restart } from "./restart.ts";
 export { command as run } from "./run.ts";
