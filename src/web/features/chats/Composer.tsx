@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Agent, AgentLayout, Skill } from "../../../shared/agents.ts";
-import { maxUploadBytes } from "../../../shared/chats.ts";
+import { maxMessageFiles, maxUploadBytes } from "../../../shared/chats.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { skillLabel } from "../../app/names.ts";
 import { Button, Icon, Spinner, useToast, type IconName, type Press } from "../../app/ui/index.ts";
@@ -128,6 +128,10 @@ export function Composer({
   );
   const attach = async (files: readonly File[]): Promise<void> => {
     for (const file of files) {
+      if (drafts().read(draftKey).files.length >= maxMessageFiles) {
+        toast.show("error", t("attachMany", { count: maxMessageFiles }));
+        return;
+      }
       if (file.size > maxUploadBytes) {
         toast.show("error", t("attachBig", { name: file.name }));
         continue;

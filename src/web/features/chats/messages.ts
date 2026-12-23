@@ -54,6 +54,7 @@ export const messages = defineMessages({
     attach: "Attach a file or photo",
     attachError: "We could not attach {name}. Try again.",
     attachBig: "{name} is too big. A file can have 50 MB at most.",
+    attachMany: "A message can have {count} files at most. Send these first, and then the others.",
     removeFile: "Remove {name}",
     attaching: "Attaching {name}",
     skills: "Things it can do",
@@ -175,6 +176,8 @@ export const messages = defineMessages({
     attach: "Adjuntar un archivo o una foto",
     attachError: "No hemos podido adjuntar {name}. Vuelve a intentarlo.",
     attachBig: "{name} es demasiado grande. Un archivo puede tener 50 MB como máximo.",
+    attachMany:
+      "Un mensaje puede llevar {count} archivos como máximo. Envía estos primero y luego los demás.",
     removeFile: "Quitar {name}",
     attaching: "Adjuntando {name}",
     skills: "Cosas que sabe hacer",
@@ -297,6 +300,8 @@ export const messages = defineMessages({
     attach: "Adjunta un fitxer o una foto",
     attachError: "No hem pogut adjuntar {name}. Torna-ho a provar.",
     attachBig: "{name} és massa gran. Un fitxer pot tenir 50 MB com a màxim.",
+    attachMany:
+      "Un missatge pot portar {count} fitxers com a màxim. Envia primer aquests i després els altres.",
     removeFile: "Treu {name}",
     attaching: "S'està adjuntant {name}",
     skills: "Coses que sap fer",
