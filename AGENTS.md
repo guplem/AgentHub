@@ -31,7 +31,7 @@ The base exists: the server, the web shell and UI kit, the check gate and CI. Th
 ## Server
 
 - The server listens only on `127.0.0.1`, port 7460 (`AGENTHUB_PORT`). Every `/api` request and the event socket pass the Host/Origin guard (`src/server/http/guard.ts`). Add a host only through `services.allowHost("name:port")`, as the Host header names it. The page and its scripts are served to any host, because Bun serves the bundle before any code of ours runs; they hold no data, so keep every piece of data behind `/api`.
-- The data home is `AGENTHUB_HOME`, else `%APPDATA%\AgentHub` on Windows and `~/.config/agenthub` on Linux. Read paths from `services.paths`, never build them by hand.
+- The data home is `AGENTHUB_HOME`, else `%APPDATA%\AgentHub` on Windows and `~/.config/agenthub` on Linux and macOS. Read paths from `services.paths`, never build them by hand.
 - Store data with `services.store(name, schema, initial)`. It writes atomically and runs updates one after another. Name the store after your feature.
 - Features start in the order of their names. Never rely on another feature having started.
 
@@ -353,6 +353,7 @@ Put it in `src/web/app/ui/<Name>.tsx`, its styles in `src/web/app/ui/styles/<nam
 - `site/` is the public page, <https://triunitystudios.com/AgentHub/>, for people who arrive from a link. `site/config.ts` holds the address, the links and the install lines. The first address picks the language of the browser; the pages are at `en/`, `es/` and `ca/`, and a visit stores nothing.
 - React only draws the page when the site is built (`site/page/`). The browser gets plain HTML and one small script of ours (`site/client/`), which only adds: with no script and with reduced motion the page is whole and still. Move only `transform` and `opacity`, and put it in `styles/motion.css`.
 - The texts are in `site/texts/<language>/`, with the same keys in each (`site/texts/index.ts`). The page is a promise in public: check each fact in the app before you write it, never invent a user, a number or a review, and change the page when the app changes what it says there.
+- The page, `README.md` and the guides say "Mac, in testing" until the owner decides that it goes away, and never "coming soon". Where a text names a key, a Mac has its own text with Command (Comando, Ordre), not Ctrl. The link to the guide leads a Mac to its own part, whose name comes from the title there (`macPart` in `site/config.ts`).
 - The styles use the tokens of the app; the build turns its dark block into a media query and leaves the compact scale out (`lib/theme-css.ts`). The pictures of the steps are those of `docs/install/pictures/`, with their words and colours replaced (`lib/pictures.ts`): a changed word there fails the build until the list there changes too.
 - Every link inside is relative, because the site lives under a path. The content policy of each page forbids any request to another site: no fonts, statistics or pictures from outside.
 - The build asks GitHub for the latest release. Any failure, also no release, stops the build, so the page that is live stays.

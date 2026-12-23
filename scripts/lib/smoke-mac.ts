@@ -49,6 +49,12 @@ export async function macSmoke({ installed, home, env }: Installed): Promise<voi
     throw new SmokeFailure(`${what}: not in a minute`);
   };
   const isUp = async (): Promise<boolean> => (await status()) !== null;
+  // A busy Mac can answer late.
+  const serverPid = async (): Promise<number> => {
+    let pid = 0;
+    await until("an answer of Agent Hub", async () => (pid = (await status())?.pid ?? 0) > 0);
+    return pid;
+  };
 
   check(run(["codesign", "--verify", "--strict", installed]).code === 0, "the signature is valid");
   check(
@@ -70,7 +76,7 @@ export async function macSmoke({ installed, home, env }: Installed): Promise<voi
   check(!/tray icon (?:stopped|failed|did not start)/.test(log()), "the icon goes on");
 
   // A crash of the server, and then of the supervisor itself.
-  const server = (await status())?.pid ?? 0;
+  const server = await serverPid();
   process.kill(server, "SIGKILL");
   await until("the server starts again after a crash", async () => {
     const pid = (await status())?.pid ?? server;
@@ -91,7 +97,7 @@ export async function macSmoke({ installed, home, env }: Installed): Promise<voi
   await until("it starts again by hand, through launchd", async () => supervisorPid() > 0 && (await isUp()));
 
   const awake = Bun.spawn(["sh", "-c", 'exec caffeinate -i -w "$AGENTHUB_AWAKE_FOR"'], {
-    env: { ...process.env, AGENTHUB_AWAKE_FOR: String((await status())?.pid ?? 0) },
+    env: { ...process.env, AGENTHUB_AWAKE_FOR: String(await serverPid()) },
   });
   await until("caffeinate keeps the Mac awake", () =>
     new RegExp(`pid ${String(awake.pid)}\\(caffeinate\\)`).test(run(["pmset", "-g", "assertions"]).out),

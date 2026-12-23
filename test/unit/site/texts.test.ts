@@ -34,6 +34,17 @@ for (const language of languages) {
   });
 }
 
+test("the texts of a Mac name its own key", () => {
+  const keys = { en: "Command", es: "Comando", ca: "Ordre" };
+  for (const language of languages) {
+    const mac = Object.entries(texts[language]).filter(([key]) => /^(mac|picMac|copyFailedMac)/.test(key));
+    expect(mac.length).toBeGreaterThan(10);
+    for (const [key, text] of mac) expect({ key, ctrl: text.includes("Ctrl") }).toEqual({ key, ctrl: false });
+    for (const key of ["mac1Text", "mac2Text", "mac4Text", "copyFailedMac"] as const)
+      expect(texts[language][key]).toContain(keys[language]);
+  }
+});
+
 test("the parts of the texts never use a key twice", async () => {
   const folder = join(import.meta.dir, "../../../site/texts/en");
   const all: string[] = [];

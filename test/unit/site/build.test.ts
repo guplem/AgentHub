@@ -25,7 +25,7 @@ test("every link to a file of the repository names a file that exists", () => {
   const start = `${links.repository}/blob/main/`;
   const files = [...new Set(outsideAddresses(ready))]
     .filter((address) => address.startsWith(start))
-    .map((address) => address.slice(start.length));
+    .map((address) => address.slice(start.length).split("#")[0]!);
   expect(files.length).toBeGreaterThan(0);
   for (const file of files)
     expect({ file, exists: existsSync(join(root, file)) }).toEqual({ file, exists: true });
@@ -45,6 +45,25 @@ for (const language of languages) {
     const line = "releases/latest/download/install.ps1 | iex";
     expect(page(ready, `${language}/index.html`)).toContain(line);
     expect(page(ready, `${language}/index.html`)).toContain("0.3.1");
+  });
+
+  test(`"${language}" offers a Mac its line and its part of the guide, and says that it is in testing`, () => {
+    const html = page(ready, `${language}/index.html`);
+    const mac = html.indexOf('id="mac"');
+    const sheet = html.slice(mac, html.indexOf("install__version", mac));
+    expect(sheet).toContain("releases/latest/download/install.sh | sh");
+    expect(sheet).toContain("releases/latest/download/uninstall.sh | sh");
+    const testing = { en: "Mac, in testing", es: "Mac, en pruebas", ca: "Mac, en proves" }[language];
+    // Not from the start: the description in the head has these words too.
+    const hero = html.slice(html.indexOf('class="hero"'), html.indexOf('id="install"'));
+    expect(hero).toContain(testing);
+    expect(sheet).toContain(testing);
+    // GitHub makes the name of a part from its title.
+    const part = testing.toLowerCase().replace(",", "").replaceAll(" ", "-");
+    expect(sheet).toContain(`docs/install/${language}.md#${part}"`);
+    const guide = readFileSync(join(root, "docs/install", `${language}.md`), "utf8");
+    expect(guide).toContain(`\n## ${testing}\n`);
+    expect(guide).toContain(`(#${part})`);
   });
 
   test(`"${language}" may load nothing from another site`, () => {

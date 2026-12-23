@@ -12,13 +12,21 @@ An agent is a folder on your computer. The folder holds what the agent is (`AGEN
 
 ## Install
 
-Never used PowerShell? [Follow the step-by-step guide first](docs/install/en.md). Also in [Español](docs/install/es.md) and [Català](docs/install/ca.md).
+Never used PowerShell or the Terminal? [Follow the step-by-step guide first](docs/install/en.md). Also in [Español](docs/install/es.md) and [Català](docs/install/ca.md).
 
 On Windows, open PowerShell and paste this line:
 
 ```
 irm https://github.com/guplem/AgentHub/releases/latest/download/install.ps1 | iex
 ```
+
+**Mac, in testing.** Automatic tests ran it on real Macs, but no person has tried it on one yet. It needs macOS 13 or newer, with an Apple chip or an Intel one. Open the Terminal and paste this line:
+
+```
+curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.sh | sh
+```
+
+The guide has [a part for a Mac](docs/install/en.md#mac-in-testing), with pictures.
 
 On Linux, open a terminal and paste this line:
 

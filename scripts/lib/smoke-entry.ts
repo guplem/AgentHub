@@ -3,6 +3,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import type { DesktopStatus } from "../../src/shared/desktop.ts";
 import { macApp, macRunLine, readMacApp } from "../../src/server/platform/menu-entry-mac.ts";
 import { readLocalStatus } from "../../src/server/platform/local-server.ts";
 import { readStoredPort } from "../../src/server/platform/port.ts";
@@ -99,6 +100,13 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
   };
   const port = (): number => readStoredPort(join(home, "state", "port.json")) ?? 0;
   const status = (): ReturnType<typeof readLocalStatus> => readLocalStatus(port());
+  // A computer that is busy, such as with the first start of its browser, can answer late. No answer yet says
+  // nothing about the server; the answer itself must be right at once.
+  const answer = async (): Promise<DesktopStatus> => {
+    const given = await until("an answer of Agent Hub", status, 30);
+    console.log(`Agent Hub says: process ${String(given.pid)}, supervised ${String(given.supervised)}`);
+    return given;
+  };
 
   async function entryFile(): Promise<string> {
     if (mac) return macApp(homedir());
@@ -240,13 +248,13 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
           await until("the window of the browser", () => (shown().some(isBrowser) ? true : null), 30);
       });
       check(!seen.some(isConsole), "no console window showed");
-      const first = await status();
-      check(first?.supervised === true, "Agent Hub runs under its supervisor");
+      const first = await answer();
+      check(first.supervised, "Agent Hub runs under its supervisor");
 
       count = opened().length;
       await click(file);
       check((await newTabs(count)).length === 1, "with Agent Hub running, the entry opens its page once");
-      check((await status())?.pid === first?.pid, "the running Agent Hub goes on");
+      check((await answer()).pid === first.pid, "the running Agent Hub goes on");
 
       await cli("stop");
       count = opened().length;
@@ -280,7 +288,7 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
         await until("the way on to Agent Hub", async () =>
           (await text()).includes("Agent Hub está listo") ? true : null,
         );
-        check(port() > old && (await status()) !== null, "the button moves Agent Hub to another address");
+        check(port() > old && (await answer()).port > old, "the button moves Agent Hub to another address");
       } finally {
         await blocker.stop(true);
       }

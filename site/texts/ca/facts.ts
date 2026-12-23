@@ -74,6 +74,8 @@ export const facts = {
   a6: "No. S'actualitza sol quan cap agent no està treballant. Ho pots desactivar.",
   q7: "Què sap de mi aquesta pàgina?",
   a7: "No comptem res. Aquesta pàgina no té galetes ni carrega res d'altres webs. Està allotjada a GitHub, que, com qualsevol web, pot veure des de quina connexió s'obre.",
+  q8: "Funciona en un Mac?",
+  a8: "Mac, en proves: ja el pots instal·lar, i les proves automàtiques l'han fet servir en Macs de debò, però encara no l'ha provat cap persona. Pot ser que alguna cosa falli: si passa, avisa'ns. Un portàtil amb la tapa tancada s'adorm, i llavors els teus agents s'esperen.",
 
   moreTitle: "Ho vols entendre bé?",
   moreText:

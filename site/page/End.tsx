@@ -11,6 +11,7 @@ const questions = [
   ["q5", "a5"],
   ["q6", "a6"],
   ["q7", "a7"],
+  ["q8", "a8"],
 ] as const;
 
 export function Questions(): ReactNode {

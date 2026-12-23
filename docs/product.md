@@ -102,12 +102,12 @@ Languages: English, Spanish and Catalan, chosen from the device.
 
 ## The desktop
 
-- Windows first, then Linux. macOS later.
+- Windows first, then Linux, and macOS too. The owner decided on 2026-12-22 to support macOS, as good as on Windows and Linux. It is "in testing" until a person has tried it on a real Mac.
 - Starts at login with no window and no administrator rights. A supervisor restarts it after a crash. Only one instance runs.
-- A tray icon on Windows shows the state: starting, running, working, needs you, stopped.
+- An icon in the tray on Windows, and in the menu bar on a Mac, shows the state: starting, running, working, needs you, stopped.
 - An option keeps the computer awake.
 - The executable has its own icon.
-- Install: one PowerShell line in the README, plus a guide with pictures for people who have never opened PowerShell.
+- Install: one line in the README, for PowerShell or the Terminal, plus a guide with pictures for people who have never opened either.
 
 ## Development
 
