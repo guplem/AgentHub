@@ -22,6 +22,7 @@
 /* The one card in the middle of the page: its buttons stand in the middle too. */
 .profile-door__card .stack > .ui-button {
   align-self: center;
+  margin-left: 0;
 }
 
 .profile-door__card .stack > .ui-button--primary {
@@ -100,7 +101,7 @@
 
 /* Its words start where the field starts. */
 .profile-password > .ui-button {
-  margin-left: calc(-1 * var(--space-3));
+  margin-left: calc(-1 * var(--ui-button-pad));
 }
 
 .profile-command {

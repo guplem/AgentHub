@@ -1,3 +1,4 @@
+import type { Activity } from "../../platform/activity.ts";
 import { engineNames, type EngineName, type EnginePort } from "../../../shared/engine-port.ts";
 import {
   engineChanged,
@@ -25,6 +26,8 @@ export interface SetupServiceOptions {
   readonly detectMs?: number;
   // A login ends as expired after this time. 15 minutes.
   readonly loginMs?: number;
+  // An update waits while something here is at work.
+  readonly activity?: Pick<Activity, "mark">;
 }
 
 interface LoginRun {
@@ -69,6 +72,8 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
   const installs = new Map<EngineName, InstallState>();
   const installAborts = new Map<EngineName, AbortController>();
   const logins = new Map<EngineName, LoginRun>();
+
+  const work = (): (() => void) => options.activity?.mark("working") ?? ((): void => undefined);
 
   const port = (name: EngineName): EnginePort => {
     const engine = engines.get(name);
@@ -135,6 +140,7 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     if (busy.has(current.phase)) return current;
     const controller = new AbortController();
     installAborts.set(name, controller);
+    const rest = work();
     // Only the run that is still current may write: a stopped run says nothing more.
     const write = (state: InstallState): void => {
       if (controller.signal.aborted || installAborts.get(name) !== controller) return;
@@ -156,6 +162,7 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
         },
       )
       .finally(() => {
+        rest();
         if (installAborts.get(name) === controller) installAborts.delete(name);
       });
     return first;
@@ -173,6 +180,7 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
     const engine = port(name);
     cancelLogin(name);
     const controller = new AbortController();
+    const rest = work();
     const deadline = setTimeout(() => {
       show({ step: "failed", problem: "expired", detail: "" });
     }, loginMs);
@@ -183,6 +191,7 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
       end: () => {
         clearTimeout(deadline);
         controller.abort();
+        rest();
       },
     };
     logins.set(name, run);
@@ -228,7 +237,9 @@ export function createSetupService(options: SetupServiceOptions): SetupService {
 
   // A check whose login the service refused shows the login again.
   const validate = async (name: EngineName): Promise<ValidateResult> => {
-    const result = await validateEngine(port(name), options.validate);
+    const engine = port(name);
+    const rest = work();
+    const result = await validateEngine(engine, options.validate).finally(rest);
     if (!result.ok && result.problem === "login") {
       cancelLogin(name);
       bus.publish(engineChanged, await info(name));

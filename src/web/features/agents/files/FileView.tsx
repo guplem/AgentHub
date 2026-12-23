@@ -2,15 +2,18 @@ import { useEffect, useState, type ReactNode } from "react";
 import { fileTypeOf, fileUrl } from "../../../../shared/agent-files.ts";
 import type { Agent, AgentLayout } from "../../../../shared/agents.ts";
 import { useT } from "../../../app/i18n/index.ts";
-import { Icon, Loading, Markdown } from "../../../app/ui/index.ts";
+import { useNoAnswer } from "../../../app/no-answer.ts";
+import { Button, Icon, Loading, Markdown } from "../../../app/ui/index.ts";
 import { fileKind, filesPath, kindIcons, linkedPath, shownName } from "./logic.ts";
 import { messages } from "./messages.ts";
 
-type Text = { state: "loading" } | { state: "missing" } | { state: "ready"; text: string };
+type Text =
+  { state: "loading" } | { state: "missing" } | { state: "failed" } | { state: "ready"; text: string };
 
 // The text of a file of the agent, for the kinds the page shows as text.
-function useFileText(url: string, wanted: boolean): Text {
+function useFileText(url: string, wanted: boolean): Text & { readonly again: () => void } {
   const [text, setText] = useState<Text>({ state: "loading" });
+  const [round, setRound] = useState(0);
   useEffect(() => {
     if (!wanted) return;
     let current = true;
@@ -18,16 +21,22 @@ function useFileText(url: string, wanted: boolean): Text {
     fetch(url)
       .then(async (response) => {
         if (!current) return;
-        setText(response.ok ? { state: "ready", text: await response.text() } : { state: "missing" });
+        if (response.ok) setText({ state: "ready", text: await response.text() });
+        else setText({ state: response.status === 404 ? "missing" : "failed" });
       })
       .catch(() => {
-        if (current) setText({ state: "missing" });
+        if (current) setText({ state: "failed" });
       });
     return () => {
       current = false;
     };
-  }, [url, wanted]);
-  return text;
+  }, [url, wanted, round]);
+  return {
+    ...text,
+    again: () => {
+      setRound((before) => before + 1);
+    },
+  };
 }
 
 // One file of the agent: Markdown rendered, text as it is, pictures and PDF in the page, and a
@@ -42,6 +51,7 @@ export function FileView({
   readonly path: string;
 }): ReactNode {
   const t = useT(messages);
+  const noAnswer = useNoAnswer();
   const name = path.split("/").at(-1) ?? path;
   const shown = shownName(path, layout);
   const type = fileTypeOf(name);
@@ -53,6 +63,15 @@ export function FileView({
   let body: ReactNode;
   if (asText && text.state === "loading") body = <Loading what="file" />;
   else if (asText && text.state === "missing") body = <p className="page__note">{t("notFound")}</p>;
+  else if (asText && text.state === "failed")
+    body = (
+      <div className="stack" role="alert">
+        <p>{noAnswer}</p>
+        <Button icon="refresh" onClick={text.again}>
+          {t("tryAgain")}
+        </Button>
+      </div>
+    );
   else if (type === "markdown" && text.state === "ready") {
     body = (
       <Markdown

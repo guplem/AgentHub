@@ -10,11 +10,9 @@ export function EngineNeeds(): ReactNode {
   return (
     <dl className="engine-needs">
       {engineOrder.map((name) => (
-        <div key={name}>
-          <dt>
-            <EngineLogo engine={name} size={40} />
-            {t(engineKeys[name].name)}
-          </dt>
+        <div key={name} className="engine-needs__one">
+          <EngineLogo engine={name} size={40} />
+          <dt>{t(engineKeys[name].name)}</dt>
           <dd>{t(engineKeys[name].need)}</dd>
         </div>
       ))}

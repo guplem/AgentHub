@@ -200,3 +200,22 @@ test("another port takes the address of the last one away, once", async () => {
   expect(calls).toEqual(["on 7460", "on 7460", "on 7461", "off 7460", "on 7461"]);
   expect(kept).toEqual({ wasReady: true, port: 7461 });
 });
+
+test("a look that ends after the stop publishes nothing", async () => {
+  const { watcher, fake, hosts } = setup();
+  fake.set("ready");
+  const slow = Promise.withResolvers<null>();
+  const read = fake.read.bind(fake);
+  fake.read = () => slow.promise.then(read);
+  let published = 0;
+  fake.serve = () => {
+    published += 1;
+    return Promise.resolve({ ok: true, link: null, problem: null, hint: null });
+  };
+  const looking = watcher.refresh();
+  watcher.stop();
+  slow.resolve(null);
+  await looking;
+  expect(published).toBe(0);
+  expect(hosts).toEqual([]);
+});

@@ -75,7 +75,7 @@ button,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
@@ -171,6 +171,7 @@ button,
   gap: var(--space-1);
   min-height: var(--target);
   color: var(--muted);
+  font-size: var(--text-sm);
   font-weight: 700;
   text-decoration: none;
 }
@@ -196,11 +197,20 @@ button,
   align-self: flex-start;
 }
 
+/* A quiet button has no edge, so its words start where the other words start. */
+:is(.stack, .page, .ui-card, .folder-picker) > .ui-button--ghost:not(.ui-button--icon-only) {
+  margin-left: calc(-1 * var(--ui-button-pad));
+}
+
 @media (max-width: 599px) {
   :is(.stack, .page, .ui-card, .folder-picker) > .ui-button--primary,
   .actions > .ui-button--primary {
     flex: 1 1 100%;
     align-self: stretch;
+  }
+
+  .actions:not(.page__actions) > .ui-button--primary + .ui-button--ghost {
+    margin-left: calc(-1 * var(--ui-button-pad));
   }
 
   /* The bar that stays in sight keeps to one line: the main button fills what the other one leaves. */

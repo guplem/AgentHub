@@ -27,6 +27,8 @@ export function githubDestination(options: GitHubDestinationOptions): Destinatio
     id: options.id,
     forget: () => {
       done.clear();
+      // The repository may be a new one, which holds none of it.
+      remote.sent.clear();
       remote.forget();
     },
     check: async () => {

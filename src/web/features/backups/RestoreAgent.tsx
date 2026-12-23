@@ -269,7 +269,7 @@ export function RestoreAgent({
       )}
       {step === "to" && agent !== null && <ToStep agent={agent} when={when} error={error} onStart={start} />}
       {(step !== "where" || onBack !== undefined) && (
-        <div>
+        <div className="stack">
           <Button
             variant="ghost"
             icon="chevron-left"

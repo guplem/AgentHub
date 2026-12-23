@@ -86,3 +86,24 @@ test("a closed profile leaves nothing in another tab, and no other address leads
   await expect(other.getByRole("button", { name: "Enter" })).toBeVisible();
   await other.close();
 });
+
+test("the person who chooses a password stays in, also when the answer is slow", async ({ page }) => {
+  await page.goto("/");
+  await page.request.post("/api/profiles", { data: { name: "Ana", mine: "Laura" } });
+  await page.goto("/settings/profiles");
+  let refused = false;
+  page.on("response", (response) => {
+    if (response.url().includes("/api/profiles") && response.status() === 401) refused = true;
+  });
+  await page.route("**/api/profiles/current/password", async (route) => {
+    const answer = await route.fetch();
+    // The page hears that it was closed before it gets its new way in.
+    await expect.poll(() => refused).toBe(true);
+    await route.fulfill({ response: answer });
+  });
+  await page.getByRole("switch", { name: "Password" }).click();
+  await page.getByLabel("Password", { exact: true }).last().fill(demoPassword);
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Change password" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enter" })).toBeHidden();
+});

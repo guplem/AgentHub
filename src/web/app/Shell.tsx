@@ -132,10 +132,10 @@ function Unreachable(): ReactNode {
 function NotFound(): ReactNode {
   const t = useT(messages);
   return (
-    <section className="shell__not-found">
-      <h1>{t("notFoundTitle")}</h1>
+    <section className="page">
+      <h1 className="page__title">{t("notFoundTitle")}</h1>
       <p>{t("notFoundText")}</p>
-      <Link to="/" className="shell__not-found-link">
+      <Link to="/" className="ui-button ui-button--primary ui-button--md">
         {t("notFoundAction")}
       </Link>
     </section>

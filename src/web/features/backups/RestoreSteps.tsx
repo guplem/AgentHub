@@ -11,6 +11,7 @@ import { api, useApi } from "../../app/api.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
 import { useFolderWay } from "../../app/folders/FolderWay.tsx";
 import { useT } from "../../app/i18n/index.ts";
+import { withCapital } from "../../app/names.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import {
@@ -305,7 +306,7 @@ export function CopyStep({
         <Option
           icon={mark("check-circle")}
           title={t("newest")}
-          note={ago(agent.copiedAt)}
+          note={withCapital(ago(agent.copiedAt))}
           onClick={() => {
             onPick(null);
           }}

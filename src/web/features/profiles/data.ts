@@ -18,12 +18,22 @@ export function useProfiles(): Loaded<ProfilesView> {
   return loaded;
 }
 
+// A new password closes the open pages, also the one where the person just chose it. That page gets its way
+// in with the answer, so it waits for the answer before it asks who is there.
+let choosing: Promise<unknown> = Promise.resolve();
+export const passwordChosen = (): Promise<unknown> => choosing;
+
+function choose<T>(answer: Promise<T>): Promise<T> {
+  choosing = answer.catch(() => null);
+  return answer;
+}
+
 export const profileActions = {
   access: (): Promise<ProfileAccess> => api.get("/api/profiles/access", ProfileAccess),
-  create: (body: CreateProfileBody): Promise<Profile> => api.post("/api/profiles", body, Profile),
+  create: (body: CreateProfileBody): Promise<Profile> => choose(api.post("/api/profiles", body, Profile)),
   rename: (name: string): Promise<Profile> => api.patch("/api/profiles/current", { name }, Profile),
   setPassword: (password: string | null): Promise<object> =>
-    api.put("/api/profiles/current/password", { password }, Done),
+    choose(api.put("/api/profiles/current/password", { password }, Done)),
   unlock: (password: string): Promise<object> => api.post("/api/profiles/unlock", { password }, Done),
   lock: (): Promise<object> => api.post("/api/profiles/lock", {}, Done),
   remove: (): Promise<Profile> => api.delete("/api/profiles/current", Profile),

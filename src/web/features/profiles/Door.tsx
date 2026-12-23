@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Profile, ProfileAccess, ProfilesView } from "../../../shared/profiles.ts";
 import { onApiRefusal } from "../../app/api.ts";
 import { isLocalPage } from "../../app/connection.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Button, Card, Disclosure, Icon } from "../../app/ui/index.ts";
 import { ProfileAvatar } from "./Avatar.tsx";
-import { problemOf, profileActions } from "./data.ts";
+import { passwordChosen, problemOf, profileActions } from "./data.ts";
 import { messages } from "./messages.ts";
 import { PasswordField } from "./PasswordField.tsx";
 import { addressOf, doorOf, enterPath, leaveFor, whoPath, type Door } from "./places.ts";
@@ -201,10 +201,16 @@ export function ProfileGate({ children }: { readonly children: ReactNode }): Rea
     if (here) void look(true);
   }, [here, look]);
   // The profile closed, such as from another tab, or after Agent Hub started again.
+  // One look at a time: its own refusal must not start the next one.
+  const looking = useRef(false);
   useEffect(
     () =>
       onApiRefusal((error) => {
-        if (here && error.status === 401) void look(false);
+        if (!here || error.status !== 401 || looking.current) return;
+        looking.current = true;
+        void passwordChosen()
+          .then(() => look(false))
+          .finally(() => (looking.current = false));
       }),
     [here, look],
   );

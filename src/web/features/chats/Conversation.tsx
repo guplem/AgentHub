@@ -101,35 +101,40 @@ function Unsent({
   const t = useT(messages);
   const { navigate } = useRouter();
   const { message, state } = entry;
+  // The first message of a chat that does not exist yet starts a new one, and was never deleted.
+  const isNew = message.newChatFor !== null;
   const drop = (): void => {
     dropMessages(new Set([message.id]));
   };
+  const back = (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => {
+        drop();
+        const toNew = isNew || gone;
+        drafts().add(toNew ? newChatDraft(agent.id) : message.chatId, message);
+        if (toNew) navigate(chatPath(agent.id, "new"), { replace: true });
+      }}
+    >
+      {t("takeBack")}
+    </Button>
+  );
+  const deleted = gone && !isNew;
   const note =
     state === "waiting" ? (
       <>
         <p>{t("waiting")}</p>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            drop();
-            // The first message of a chat that does not exist yet goes back to the box of a new one.
-            const isNew = message.newChatFor !== null;
-            drafts().add(isNew ? newChatDraft(agent.id) : message.chatId, message);
-            if (isNew) navigate(chatPath(agent.id, "new"), { replace: true });
-          }}
-        >
-          {t("takeBack")}
-        </Button>
+        {back}
       </>
     ) : state === "refused" ? (
       <>
-        <p>{t(gone ? "notSentGone" : "notSent")}</p>
+        <p>{t(deleted ? "notSentGone" : "notSent")}</p>
         <Button
           size="sm"
           variant="secondary"
           onClick={() => {
-            if (!gone) {
+            if (!deleted) {
               retryMessage(message.id);
               return;
             }
@@ -139,11 +144,9 @@ function Unsent({
             navigate(chatPath(agent.id, id), { replace: true });
           }}
         >
-          {t(gone ? "sendInNew" : "tryAgain")}
+          {t(deleted ? "sendInNew" : "tryAgain")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={drop}>
-          {t("remove")}
-        </Button>
+        {back}
       </>
     ) : undefined;
   return <Bubble agent={agent} message={message} {...(note === undefined ? {} : { note })} />;

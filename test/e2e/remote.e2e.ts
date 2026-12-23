@@ -15,6 +15,10 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     viewport: { width: 390, height: 844 },
   });
   const computer = await browser.newPage();
+  let asked = 0;
+  phone.on("request", (request) => {
+    if (request.url().endsWith("/api/profiles/access")) asked += 1;
+  });
   try {
     await phone.goto("/");
     await expect(phone.getByRole("heading", { name: "Connect this device" })).toBeVisible();
@@ -60,6 +64,8 @@ test("a new phone shows a code, the computer allows it, and the phone opens the 
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
     // This phone opens the local address, so its page keeps the words for the computer itself.
     await expect(phone.locator('.shell__connection[data-connected="true"]')).toBeAttached();
+    // Its page asked who is there a few times, and not again after each refusal.
+    expect(asked).toBeLessThan(20);
     await phone.reload();
     await expect(phone.getByRole("heading", { name: "My agents" })).toBeVisible();
 

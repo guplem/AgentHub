@@ -99,6 +99,7 @@
 
 .backups-place__bad {
   color: var(--danger);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 

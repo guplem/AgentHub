@@ -26,10 +26,10 @@ function Mark({ icon, tone, name, line }: Part): ReactNode {
   );
 }
 
-function Sign({ icon, name }: { readonly icon: IconName; readonly name?: string }): ReactNode {
+function Sign({ icon, name }: { readonly icon?: IconName; readonly name?: string }): ReactNode {
   return (
-    <span className="help-picture__sign">
-      <Icon name={icon} size={22} />
+    <span className={`help-picture__sign${icon === undefined ? " help-picture__sign--word" : ""}`}>
+      {icon !== undefined && <Icon name={icon} size={22} />}
       {name}
     </span>
   );
@@ -66,6 +66,7 @@ export function BackupsPicture(): ReactNode {
       <Mark icon="laptop" tone="result" name={t("phoneComputer")} />
       <Sign icon="arrow-right" />
       <Mark icon="drive" tone="home" name={t("backupsDisk")} />
+      <Sign name={t("backupsOr")} />
       <Mark icon="cloud" tone="plain" name={t("backupsCloud")} />
     </figure>
   );

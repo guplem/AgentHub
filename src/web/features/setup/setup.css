@@ -78,21 +78,16 @@
 }
 
 .setup__step .backups-actions > .ui-button--ghost {
-  margin-left: calc(-1 * var(--space-6));
-}
-
-.setup__step .backups-actions > .setup-quiet {
-  margin-left: calc(-1 * var(--space-4));
+  margin-left: calc(-1 * var(--ui-button-pad));
 }
 
 /* A quiet button starts where the text starts. */
-.setup__step .stack > .ui-button--ghost,
 .setup__step .stack > div:not([class]) > .ui-button--ghost {
-  margin-left: calc(-1 * var(--space-4));
+  margin-left: calc(-1 * var(--ui-button-pad));
 }
 
-.setup-quiet {
-  padding-inline: var(--space-4);
+.setup-quiet.ui-button {
+  --ui-button-pad: var(--space-4);
 }
 
 .setup-mark {
@@ -276,7 +271,7 @@
 
   .setup-actions .setup-quiet,
   .setup__step .agents-create__actions .ui-button--ghost {
-    margin-left: calc(-1 * var(--space-4));
+    margin-left: calc(-1 * var(--ui-button-pad));
   }
 }
 

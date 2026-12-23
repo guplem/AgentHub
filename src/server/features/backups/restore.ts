@@ -1,6 +1,5 @@
-// Brings an agent back from a copy. The copy first arrives whole in a new folder beside its place, so
-// a backup that goes away in the middle changes nothing. What an agent held before is kept in a
-// safety copy, and put back when the restore cannot end.
+// Brings an agent back from a copy, which first arrives whole in a new folder beside its place. What
+// an agent held before is kept in a safety copy, and put back when the restore cannot end.
 import { copyFile, mkdir, readdir, rename, rmdir } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import type { Agent } from "../../../shared/agents.ts";
@@ -15,7 +14,7 @@ import {
 import type { Services } from "../../services.ts";
 import { renameRetrying } from "../../state/files.ts";
 import { agentsOf, agentsOfOthers, folderNameFor } from "../agents/index.ts";
-import { chatArchive, type HeldChats } from "../chats/index.ts";
+import { agentWorks, chatArchive, holdTurns, type HeldChats } from "../chats/index.ts";
 import { holdChats } from "./chats.ts";
 import { backupError } from "./errors.ts";
 import type { BackupManager } from "./manager.ts";
@@ -114,9 +113,9 @@ export class Restorer {
     if (this.#running !== null) throw backupError("busy");
     const work = Promise.withResolvers<undefined>();
     this.#running = work.promise;
-    const undoMark: { run: () => void } = { run: () => undefined };
+    const undos: (() => void)[] = [];
     const end = (): void => {
-      undoMark.run();
+      for (const undo of undos) undo();
       this.#running = null;
       work.resolve(undefined);
     };
@@ -124,14 +123,15 @@ export class Restorer {
       const source = await this.#open(body.source);
       const copy = (await source?.list())?.find((agent) => agent.key === body.key);
       if (source === null || copy === undefined) throw backupError("not-found");
-      const known = body.day === null ? copy.copiedAt !== null : copy.days.includes(body.day);
-      if (!known) throw backupError("not-found");
+      if (body.day === null ? copy.copiedAt === null : !copy.days.includes(body.day))
+        throw backupError("not-found");
       const over = body.to.kind === "over" ? await agentsOf(this.#services).get(body.to.agentId) : null;
       if (body.to.kind === "over" && over === null) throw backupError("not-found");
-      // A chat that works now could write into the files while they are replaced.
-      if (over !== null && !this.#services.activity.isIdle()) throw backupError("working");
+      // A chat could write into the files while they are replaced: a new turn waits.
+      if (over !== null) undos.push(holdTurns(this.#services, over.folder));
+      if (over !== null && (await agentWorks(this.#services, over.id))) throw backupError("working");
       // An update waits until the restore ends.
-      undoMark.run = this.#services.activity.mark("working");
+      undos.push(this.#services.activity.mark("working"));
       this.#cancel = new AbortController();
       this.#set({ ...idle, state: "running", name: copy.name, canCancel: true });
       const job: Job = {
@@ -234,7 +234,7 @@ export class Restorer {
         { agentId: agent.id, folder: agent.folder },
         lost,
       );
-      const before = await scanFolder(agent.folder).catch(() => null);
+      const before = (await exists(agent.folder)) ? await scanFolder(agent.folder) : null;
       this.#set({ ...this.status, canCancel: false });
       if (before === null || holdsNothing(before)) await this.#fill(stage, agent);
       else {

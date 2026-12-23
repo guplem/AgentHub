@@ -61,6 +61,7 @@ export const messages = defineMessages({
       "A backup is a second copy of your agents in another place. If the computer breaks, or you delete something, you restore them.",
     backupsPicture: "Each change goes from the computer to your backup places",
     backupsDisk: "Another disk",
+    backupsOr: "or",
     backupsCloud: "The internet",
     backups2:
       "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks.",
@@ -160,6 +161,7 @@ export const messages = defineMessages({
       "Una copia de seguridad es una segunda copia de tus agentes en otro lugar. Si el ordenador se estropea o borras algo, puedes recuperarlos.",
     backupsPicture: "Cada cambio va del ordenador a tus lugares de copia",
     backupsDisk: "Otro disco",
+    backupsOr: "o",
     backupsCloud: "Internet",
     backups2:
       "Primero eliges un lugar. A partir de ahí, Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda las copias diarias de las últimas dos semanas.",
@@ -259,6 +261,7 @@ export const messages = defineMessages({
       "Una còpia de seguretat és una segona còpia dels teus agents en un altre lloc. Si l'ordinador s'espatlla o esborres alguna cosa, els pots recuperar.",
     backupsPicture: "Cada canvi va de l'ordinador als teus llocs de còpia",
     backupsDisk: "Un altre disc",
+    backupsOr: "o",
     backupsCloud: "Internet",
     backups2:
       "Primer tries un lloc. A partir d'aquí, Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva les còpies diàries de les últimes dues setmanes.",

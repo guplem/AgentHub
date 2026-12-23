@@ -32,7 +32,7 @@ function BackupsPage({ rest }: PageProps): ReactNode {
   if (rest === "/home")
     return (
       <section className="page">
-        <Link to="/settings/backups" className="agent-page__back">
+        <Link to="/settings/backups" className="page__back">
           <Icon name="chevron-left" size={18} />
           {t("title")}
         </Link>
@@ -48,7 +48,7 @@ function BackupsPage({ rest }: PageProps): ReactNode {
     );
   return (
     <section className="page">
-      <Link to={restoring ? "/settings/backups" : "/settings"} className="agent-page__back">
+      <Link to={restoring ? "/settings/backups" : "/settings"} className="page__back">
         <Icon name="chevron-left" size={18} />
         {restoring ? tRestore("back") : t("back")}
       </Link>
