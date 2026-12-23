@@ -23,7 +23,7 @@ import { githubSource } from "./github/source.ts";
 import { mirror } from "./mirror.ts";
 import { dayOf, rootOf } from "./place.ts";
 import { PlaceFailure, Stopped } from "./problems.ts";
-import { Replacing } from "./restore-record.ts";
+import { afterPutBack, newRecord, Replacing, withoutAgent, type Replaced } from "./restore-record.ts";
 import {
   checkParent,
   idle,
@@ -90,14 +90,13 @@ export class Restorer {
     }
     const agent = agents.find((each) => each.id === left?.agentId);
     if (left === null || agent === undefined) return;
-    const back = !left.givenUp && (await this.#putBack(agent, left.safetyCopy, null));
-    if (!back) await this.#keepRecord({ ...left, givenUp: true });
+    const half = await this.#putBack(agent, left);
     this.#set({
       ...idle,
       state: "failed",
       name: left.name,
-      safetyCopy: back ? null : left.safetyCopy,
-      halfDone: !back,
+      safetyCopy: half?.safetyCopy ?? null,
+      halfDone: half !== null,
       problem: "interrupted",
     });
   }
@@ -270,7 +269,7 @@ export class Restorer {
       throw error;
     }
     if (moved) await keepLeftOut(aside, agent.folder);
-    await this.#keepRecord(null);
+    await this.#keepRecord(withoutAgent(await this.#replacing.read(), agent.id));
   }
 
   // Keeps a safety copy, then replaces the files. All or nothing: a file that cannot be replaced
@@ -291,10 +290,8 @@ export class Restorer {
       await removeFolder(safetyCopy);
       throw new RestoreFailure("cannot-write");
     }
-    // An earlier restore of this agent that failed: the safety copy above then holds a mix.
     const last = await this.#replacing.read();
-    const earlier = last?.agentId === agent.id ? last : null;
-    const record = { agentId: agent.id, name: this.status.name, safetyCopy, givenUp: false };
+    const record = newRecord(last, { agentId: agent.id, name: this.status.name, safetyCopy });
     await this.#keepRecord(record);
     this.#set({ ...this.status, safetyCopy });
     try {
@@ -303,14 +300,11 @@ export class Restorer {
     } catch (error) {
       // The room that the arrived copy takes may be what is missing.
       await removeFolder(stage);
-      const back = await this.#putBack(agent, safetyCopy, earlier);
-      // The first safety copy holds what the agent had before any restore.
-      const half = earlier ?? (back ? null : { ...record, givenUp: true });
-      await this.#keepRecord(half);
+      const half = await this.#putBack(agent, record);
       this.#set({ ...this.status, halfDone: half !== null, safetyCopy: half?.safetyCopy ?? null });
       throw error;
     }
-    await this.#keepRecord(null);
+    await this.#keepRecord(withoutAgent(last, agent.id));
   }
 
   // The agent of the record stays out of the backups.
@@ -319,20 +313,24 @@ export class Restorer {
     await this.#replacing.write(record);
   }
 
-  // Makes the agent's folder equal to its safety copy again. False when that fails too: then the
-  // agent stays out of the backups until a restore ends well. `earlier` is what the record said before.
-  async #putBack(agent: Agent, safetyCopy: string, earlier: Replacing): Promise<boolean> {
-    try {
-      const work = join(dirname(agent.folder), `${stagePrefix}back`);
-      const result = await mirror(safetyCopy, agent.folder, await scanFolder(safetyCopy), { work });
-      if (result.skipped.length > 0) return false;
-    } catch {
-      return false;
+  // Makes the agent's folder equal to its safety copy again. When that fails too, it gives the record
+  // of the mix, and the agent stays out of the backups until a restore ends well.
+  async #putBack(agent: Agent, record: Replaced): Promise<Replacing> {
+    let back = false;
+    if (!record.givenUp) {
+      try {
+        const work = join(dirname(agent.folder), `${stagePrefix}back`);
+        const files = await scanFolder(record.safetyCopy);
+        back = (await mirror(record.safetyCopy, agent.folder, files, { work })).skipped.length === 0;
+      } catch {
+        // The page tells the person where the safety copy is.
+      }
     }
-    await this.#keepRecord(earlier);
+    const { half, keep } = afterPutBack(record, back);
+    await this.#keepRecord(keep);
     // Both folders hold the same now.
-    await removeFolder(safetyCopy);
-    return true;
+    if (back) await removeFolder(record.safetyCopy);
+    return half;
   }
 
   // Brings the whole copy next to where it will live.

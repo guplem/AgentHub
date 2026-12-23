@@ -311,6 +311,38 @@ test("a start never puts old files over the work that came after a restore that 
   expect(await read(safetyCopy)).toEqual({ "AGENTS.md": "old" });
 });
 
+test("a power cut in a second try leaves the agent marked, with its first safety copy", async () => {
+  const agent = await backedUp();
+  await hub.app.stop();
+  const first = `${agent.folder} (before 2026-12-21)`;
+  const second = `${first} 2`;
+  await put(first, { "AGENTS.md": "mine" });
+  await put(second, { "AGENTS.md": "a mix" });
+  const record = { agentId: agent.id, name: agent.name, safetyCopy: first, givenUp: true };
+  await writeFile(
+    join(root, "home", "state", "backups.replacing.json"),
+    JSON.stringify({ ...record, safetyCopy: second, givenUp: false, earlier: record }),
+  );
+  hub = await startHub(root);
+  await hub.until(async () => (await status()).state === "failed");
+  expect(await status()).toMatchObject({ halfDone: true, safetyCopy: first });
+  expect(await read(agent.folder)).toEqual({ "AGENTS.md": "a mix" });
+  expect((await hub.view()).agents[0]?.problem).toBe("half-restored");
+});
+
+test("a restore of another agent leaves the mark of the first one", async () => {
+  const agent = await backedUp();
+  const other = await hub.addAgent("Otra", { "AGENTS.md": "other" });
+  await hub.until((view) => view.state === "safe" && view.agents.length === 2);
+  await hub.app.stop();
+  const record = { agentId: agent.id, name: agent.name, safetyCopy: join(root, "gone"), givenUp: true };
+  await writeFile(join(root, "home", "state", "backups.replacing.json"), JSON.stringify(record));
+  hub = await startHub(root);
+  await hub.until((view) => view.agents.some((each) => each.problem === "half-restored"));
+  expect((await restore("Otra", { kind: "over", agentId: other.id })).state).toBe("done");
+  expect((await hub.view()).agents.find((each) => each.id === agent.id)?.problem).toBe("half-restored");
+});
+
 // The system refuses nothing to the root user, and Windows has no such permissions.
 test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
   "a second try that fails keeps the agent marked, with its first safety copy",
@@ -328,7 +360,7 @@ test.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
     try {
       const ended = await restore("Clase de 3º", { kind: "over", agentId: agent.id });
       expect(ended).toMatchObject({ state: "failed", halfDone: true, safetyCopy });
-      expect(JSON.parse(await readFile(recordFile, "utf8"))).toEqual(record);
+      expect(JSON.parse(await readFile(recordFile, "utf8"))).toEqual({ ...record, earlier: null });
       expect((await hub.view()).agents[0]?.problem).toBe("half-restored");
     } finally {
       await chmod(join(agent.folder, "memory"), 0o755);
