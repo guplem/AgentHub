@@ -116,6 +116,8 @@ export class RemoteWatcher {
       kind: "stopped" as const,
       detail: error instanceof Error ? error.message : String(error),
     }));
+    // The profile may be gone meanwhile, with its address: do not publish it again.
+    if (this.stopped) return this.current;
     const base = { ...this.current, link: null, problem: null, hint: null, address: null };
     const at = (step: RemoteStep, extra: Partial<RemoteStatus> = {}): RemoteStatus => ({
       ...base,
