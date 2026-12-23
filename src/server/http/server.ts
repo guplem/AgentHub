@@ -4,7 +4,6 @@ import type { AccessCheck } from "./access.ts";
 import type { EventBus, ReplayFrom } from "./bus.ts";
 import { guardRequest } from "./guard.ts";
 import { answerTokenPage, type TokenPages } from "./token-pages.ts";
-import { probe } from "../platform/probe.ts";
 import { createRouter, json, type Route } from "./router.ts";
 
 export interface HttpServerOptions {
@@ -60,11 +59,8 @@ export function startHttpServer(options: HttpServerOptions): Server<SocketData> 
       return refused === null ? handle(request, server) : json({ error: refused }, 403);
     };
   const api = guarded(async (request, server) => {
-    const mark = new URL(request.url).searchParams.get("probe");
-    if (mark !== null) probe(`server got ${mark}`);
     const access = (await options.checkAccess?.(request)) ?? { allowed: true };
     if (!access.allowed) return access.response;
-    if (mark !== null) probe(`server let in ${mark}`);
     const url = new URL(request.url);
     if (url.pathname === "/api/events") {
       const data: SocketData = { from: replayFrom(url), revoked: access.revoked ?? null, stop: null };
@@ -77,6 +73,8 @@ export function startHttpServer(options: HttpServerOptions): Server<SocketData> 
     port: options.port,
     idleTimeout: 255,
     development: false,
+    // With `development: false`, Bun would let a second Agent Hub share the port, on every system.
+    reusePort: false,
     routes: {
       ...Object.fromEntries(
         Object.entries(options.webFiles ?? {}).map(([path, file]) => [
