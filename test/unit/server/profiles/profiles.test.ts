@@ -11,6 +11,8 @@ import { ProfileHost } from "../../../../src/server/profiles/host.ts";
 import { nextFreePort } from "../../../../src/server/platform/port.ts";
 import { isPortOpen } from "../../../../src/server/profiles/store.ts";
 import type { Services } from "../../../../src/server/services.ts";
+import { directId } from "../../../../src/shared/agents.ts";
+import { ChatSnapshot } from "../../../../src/shared/chats.ts";
 import { Profile, ProfileAccess } from "../../../../src/shared/profiles.ts";
 import { PairingStarted, RemoteStatus } from "../../../../src/shared/remote.ts";
 
@@ -100,6 +102,33 @@ test("a profile has an address, agents and a folder of its own", async () => {
   expect(firstPage({ env: env() }, 7460)).toEndWith("/who");
   // A change of the address of Agent Hub never takes the one of Ana, also while nothing runs.
   expect(isPortOpen(app.services.paths)(ana.port)).toBe(false);
+});
+
+test("what a person allows in a chat with no agent counts only in their profile", async () => {
+  const ana = await create("Ana", { mine: "Luis" });
+  const ask = async (to: number): Promise<{ id: string; card: string }> => {
+    const id = crypto.randomUUID();
+    const message = { id: crypto.randomUUID(), text: "approval", newChatFor: directId };
+    await call(to, "POST", `/api/chats/${id}/messages`, message);
+    let card = "";
+    await until(async () => {
+      const { chat } = ChatSnapshot.parse(await (await call(to, "GET", `/api/chats/${id}`)).json());
+      const found = chat.turns[0]?.blocks.find((block) => block.t === "approval");
+      card = found?.id ?? "";
+      return card !== "";
+    });
+    return { id, card };
+  };
+  const kinds = async (to: number): Promise<unknown> =>
+    (await call(to, "GET", "/api/chat-permissions")).json();
+  const { id, card } = await ask(ana.port);
+  await call(ana.port, "POST", `/api/chats/${id}/asks/${card}`, { answer: "allow", remember: true });
+  await until(async () => JSON.stringify(await kinds(ana.port)) !== '{"kinds":[]}');
+  expect(await kinds(app.port)).toEqual({ kinds: [] });
+  // The other person still gets the question.
+  await ask(app.port);
+  await call(ana.port, "DELETE", "/api/chat-permissions");
+  expect(await kinds(ana.port)).toEqual({ kinds: [] });
 });
 
 test("the AI is the same for everybody, and each page hears of a change", async () => {

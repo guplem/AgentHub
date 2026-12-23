@@ -16,14 +16,20 @@ import {
   type FoundChats,
   type UploadedFile,
 } from "../../../shared/chats.ts";
-import { agentsChanged } from "../../../shared/agents.ts";
+import { agentsChanged, directId } from "../../../shared/agents.ts";
 import { readEvent } from "../../../shared/events.ts";
 import { engineNames, type EnginePort } from "../../../shared/engine-port.ts";
 import { del, get, json, patch, post, respondToError, type Route } from "../../http/router.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
 import { agentsOf, directAgent, mustGetPlace, openDirect, samePath } from "../agents/index.ts";
-import { approvalGate, defaultEngine, recheckEngines } from "../engines/index.ts";
+import {
+  approvalGate,
+  defaultEngine,
+  ownApprovalGate,
+  recheckEngines,
+  type ApprovalGate,
+} from "../engines/index.ts";
 import { notify } from "../remote/index.ts";
 import type { ChatArchive } from "./archive.ts";
 import { CopyFiles } from "./copies.ts";
@@ -148,7 +154,8 @@ function createChats(services: Services, copies: CopyFiles): ChatManager {
   const folder = join(services.paths.state, "chats");
   const agents = agentsOf(services);
   const direct = directAgent(services);
-  const gate = approvalGate(services);
+  const gateOf = (id: string): ApprovalGate =>
+    id === directId ? ownApprovalGate(services) : approvalGate(services);
   // A login was refused, and no turn has worked since.
   let refused = false;
   return new ChatManager({
@@ -178,7 +185,7 @@ function createChats(services: Services, copies: CopyFiles): ChatManager {
     },
     engineFor: (agent) => engineFor(services, agent.engine),
     approve: (agent, request, ask) =>
-      gate.answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
+      gateOf(agent.id).answer({ id: agent.id, fullTrust: agent.trust === "full" }, request, ask),
     environment: environmentOf(services),
     publish: {
       seq: () => services.bus.seq(),
@@ -251,6 +258,11 @@ export const feature: ServerFeature = {
     const chats = chatsOf(services);
     return [
       get("/api/chats", (): Promise<ChatList> => chats.list()),
+      // What the person allowed for good in the chats with no agent.
+      get("/api/chat-permissions", async () => ({
+        kinds: await ownApprovalGate(services).remembered(directId),
+      })),
+      del("/api/chat-permissions", () => ownApprovalGate(services).forget(directId)),
       get("/api/chats/:id", ({ params }): Promise<ChatSnapshot> => chats.get(params.id)),
       // The chats of an agent that hold every word of `text`.
       get("/api/agents/:id/chats/search", async ({ params, query }): Promise<FoundChats> => ({

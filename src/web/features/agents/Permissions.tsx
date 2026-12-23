@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { z } from "zod";
-import type { Agent } from "../../../shared/agents.ts";
+import { directId, type Agent } from "../../../shared/agents.ts";
 import { actionKinds } from "../../../shared/engine-events.ts";
 import { api, useApi } from "../../app/api.ts";
 import { useT } from "../../app/i18n/index.ts";
@@ -13,7 +13,10 @@ const Remembered = z.object({ kinds: z.array(z.enum(actionKinds)) });
 export function Permissions({ agent }: { readonly agent: Agent }): ReactNode {
   const t = useT(permissionMessages);
   const toast = useToast();
-  const path = `/api/engines/permissions/${encodeURIComponent(agent.id)}`;
+  const path =
+    agent.id === directId
+      ? "/api/chat-permissions"
+      : `/api/engines/permissions/${encodeURIComponent(agent.id)}`;
   const { data, error, reload } = useApi(path, Remembered);
   const [busy, setBusy] = useState(false);
   if (data === undefined)

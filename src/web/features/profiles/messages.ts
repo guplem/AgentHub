@@ -45,7 +45,7 @@ export const messages = defineMessages({
 
     remove: "Remove this profile",
     removeTitle: "Remove the profile of {name}?",
-    removeGoes: "Its chats go for good, and its phones cannot open it any more.",
+    removeGoes: "Its chats and the files made in Chat go for good, and its phones cannot open it any more.",
     removeStays: "The folders of its agents and its backups stay on the computer.",
     removeConfirm: "Remove",
 
@@ -135,7 +135,8 @@ export const messages = defineMessages({
 
     remove: "Quitar este perfil",
     removeTitle: "¿Quitar el perfil de {name}?",
-    removeGoes: "Sus chats se borran para siempre y sus móviles ya no podrán abrirlo.",
+    removeGoes:
+      "Sus chats y los archivos hechos en Chat se borran para siempre, y sus móviles ya no podrán abrirlo.",
     removeStays: "Las carpetas de sus agentes y sus copias de seguridad se quedan en el ordenador.",
     removeConfirm: "Quitar",
 
@@ -226,7 +227,8 @@ export const messages = defineMessages({
 
     remove: "Treu aquest perfil",
     removeTitle: "Vols treure el perfil de {name}?",
-    removeGoes: "Els seus xats s'esborren per sempre i els seus mòbils ja no el podran obrir.",
+    removeGoes:
+      "Els seus xats i els fitxers fets a Xat s'esborren per sempre, i els seus mòbils ja no el podran obrir.",
     removeStays: "Les carpetes dels seus agents i les seves còpies de seguretat es queden a l'ordinador.",
     removeConfirm: "Treu",
 
