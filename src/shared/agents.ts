@@ -162,6 +162,8 @@ export const agentErrors = [
   "name-taken",
   "too-broad",
   "cannot-write",
+  // The person told their Mac not to let Agent Hub in.
+  "not-allowed",
   "inside-backup",
 ] as const;
 export type AgentError = (typeof agentErrors)[number];

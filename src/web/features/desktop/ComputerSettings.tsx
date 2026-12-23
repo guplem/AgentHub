@@ -69,6 +69,10 @@ export function ComputerSettings({
             }}
           />
         )}
+        {/* The page runs on the Mac itself here. A closed lid puts it to sleep all the same. */}
+        {settings?.keepAwake === true && here && navigator.userAgent.includes("Macintosh") && (
+          <p className="page__note">{t("keepAwakeLid")}</p>
+        )}
         {settings !== undefined && !settings.keepAwakeAvailable && (
           <p className="page__note">{settings.keepAwake ? t("keepAwakeStopped") : t("keepAwakeMissing")}</p>
         )}

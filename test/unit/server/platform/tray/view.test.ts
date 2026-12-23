@@ -29,6 +29,16 @@ const stoppedPhases: readonly TrayPhase[] = [
 ];
 
 describe("trayView", () => {
+  test("on a Mac a click opens the menu, so no state asks for a click", () => {
+    for (const language of languages)
+      for (const phase of [...stoppedPhases, { kind: "running" }] as const)
+        for (const each of [null, status("idle"), status("needs_you")]) {
+          const view = trayView({ phase, status: each, language, canChangePort: true, menuFirst: true });
+          expect(view.tooltip).not.toMatch(/clic/i);
+          expect(view.tooltip).not.toMatch(/arreglar|to fix/);
+        }
+  });
+
   test("a start with no answer is grey with no badge, and the menu cannot open the app", () => {
     const view = trayView({ phase: { kind: "starting" }, status: null, language: "en", canChangePort: true });
     expect(view).toMatchObject({ background: grey, badge: null, canOpen: false, portAction: false });

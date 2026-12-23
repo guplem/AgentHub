@@ -222,7 +222,7 @@ export class Guard {
       const [disk, ownRemote, linksOut] = await Promise.all([
         this.#diskOf(path),
         hasOwnRemote(path).catch(() => false),
-        root === null ? false : hasLinkOut(path, root.path),
+        root === null ? false : hasLinkOut(path, root.path, root.program),
       ]);
       const spot: AgentSpot = { path, disk, ownRemote, linksOut };
       this.#agentSpots.set(folder, spot);

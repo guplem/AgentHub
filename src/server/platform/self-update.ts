@@ -3,6 +3,7 @@
 // Agent Hub carries, the version that the signed file names, the checksum of the download, and a
 // run of the new file. Only then does it take the old file's place, and the old file stays aside
 // to roll back. A running file cannot be overwritten on Windows, but it can be renamed.
+import { inTime } from "./in-time.ts";
 import { chmodSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import {
@@ -40,8 +41,30 @@ export async function checkRelease(source: ReleaseSource): Promise<ReleaseCheck>
   return { version, checksums: parseChecksums(text) };
 }
 
-export function isUpdate(check: ReleaseCheck, currentVersion: string): boolean {
-  return isNewerVersion(check.version, currentVersion);
+// The Mac files can miss a release, because a problem on macOS holds no other system back. For a Mac, such a
+// release is no update, and no error either.
+function hasFileFor(check: ReleaseCheck, platform: NodeJS.Platform, arch: string): boolean {
+  const asset = platform === "darwin" ? assetNameFor(platform, arch) : null;
+  return asset === null || check.checksums.has(asset);
+}
+
+export function isUpdate(
+  check: ReleaseCheck,
+  currentVersion: string,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): boolean {
+  return hasFileFor(check, platform, arch) && isNewerVersion(check.version, currentVersion);
+}
+
+/** The newest version that this computer can have, as the page and the command name it. */
+export function newestFor(
+  check: ReleaseCheck,
+  currentVersion: string,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): string {
+  return hasFileFor(check, platform, arch) ? check.version : currentVersion;
 }
 
 // Runs a file and returns what it prints for `version`, or null when it does not start.
@@ -50,6 +73,10 @@ export type VersionProbe = (path: string) => Promise<string | null>;
 const probeTimeoutMs = 60_000;
 
 export const systemVersionProbe: VersionProbe = async (path) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, probeTimeoutMs, null);
+  });
   try {
     const child = Bun.spawn([path, "version"], {
       stdin: "ignore",
@@ -57,17 +84,20 @@ export const systemVersionProbe: VersionProbe = async (path) => {
       stderr: "ignore",
       windowsHide: true,
     });
-    const ended = await Promise.race([child.exited, Bun.sleep(probeTimeoutMs).then(() => null)]);
+    const ended = await Promise.race([child.exited, late]);
     if (ended === null) {
       child.kill();
       // The file must be free again before it is removed.
-      await Promise.race([child.exited, Bun.sleep(5_000)]);
+      await inTime(child.exited, null, 5_000);
       return null;
     }
     if (ended !== 0) return null;
     return (await new Response(child.stdout).text()).trim();
   } catch {
     return null;
+  } finally {
+    // A timer that stays keeps Agent Hub from ending, and the new version waits for that end.
+    clearTimeout(timer);
   }
 };
 

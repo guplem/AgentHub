@@ -1,8 +1,9 @@
 // The part of `scripts/smoke-install.ts` that opens Agent Hub as a person does: from the Start menu
-// on Windows, or from the apps on Linux.
+// on Windows, or from the apps on Linux and on a Mac.
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { macApp, macRunLine, readMacApp } from "../../src/server/platform/menu-entry-mac.ts";
 import { readLocalStatus } from "../../src/server/platform/local-server.ts";
 import { readStoredPort } from "../../src/server/platform/port.ts";
 
@@ -28,6 +29,7 @@ interface EntrySmoke {
 }
 
 const windows = process.platform === "win32";
+const mac = process.platform === "darwin";
 
 async function run(command: string[], env: Env): Promise<string> {
   console.log(`$ ${command.join(" ").slice(0, 300)}`);
@@ -75,22 +77,23 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
       ...extra,
     });
 
-  // On Linux, a stand-in for the browser notes each address. On Windows, the real browser opens, and
+  // On Linux, a stand-in for the browser notes each address. On Windows and a Mac, the real browser opens, and
   // the log of the launch tells the address.
   const bin = join(root, "bin");
-  const openEnv: Env = windows
+  const real = windows || mac;
+  const openEnv: Env = real
     ? env
     : { ...env, DISPLAY: ":99", PATH: `${bin}:${env["PATH"] ?? ""}`, SMOKE_TABS: tabs };
-  if (!windows) {
+  if (!real) {
     mkdirSync(bin, { recursive: true });
     writeFileSync(join(bin, "xdg-open"), '#!/bin/sh\necho "$1" >> "$SMOKE_TABS"\n');
     chmodSync(join(bin, "xdg-open"), 0o755);
   }
   const opened = (): string[] => {
-    const file = windows ? join(home, "logs", "agenthub.log") : tabs;
+    const file = real ? join(home, "logs", "agenthub.log") : tabs;
     if (!existsSync(file)) return [];
     const lines = readFileSync(file, "utf8").split("\n");
-    return windows
+    return real
       ? lines.flatMap((line) => /Opened a tab: (\S+)/.exec(line)?.[1] ?? [])
       : lines.filter((line) => line !== "");
   };
@@ -98,6 +101,7 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
   const status = (): ReturnType<typeof readLocalStatus> => readLocalStatus(port());
 
   async function entryFile(): Promise<string> {
+    if (mac) return macApp(homedir());
     if (!windows) {
       const data = env["XDG_DATA_HOME"] ?? "";
       return join(
@@ -112,6 +116,8 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
   // A choice in the Start menu goes through the same call of Windows (ShellExecute).
   async function click(file: string): Promise<void> {
     if (windows) await powershell("Start-Process -FilePath $env:ENTRY", { ENTRY: file });
+    // By its name, as Spotlight does.
+    else if (mac) await run(["open", "-a", "Agent Hub"], openEnv);
     else if (Bun.which("gio") !== null) await start(["gio", "launch", file], openEnv);
     else {
       const line = /^Exec=(.*)$/m.exec(readFileSync(file, "utf8"))?.[1] ?? "";
@@ -133,6 +139,14 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
   const cli = (...argv: string[]): Promise<string> => run([installed, ...argv], env);
 
   async function checkContent(file: string): Promise<void> {
+    if (mac) {
+      check(readMacApp(file).includes(macRunLine([installed])), "the entry runs the installed program");
+      const about = join(file, "Contents");
+      await run(["plutil", "-lint", join(about, "Info.plist")], env);
+      const icon = await run(["sips", "-g", "format", join(about, "Resources", "agenthub.icns")], env);
+      check(icon.includes("icns"), "the entry has its icon");
+      return;
+    }
     if (!windows) {
       const text = readFileSync(file, "utf8");
       check(text.includes(`"${installed}" launch\n`), "the entry runs the installed program");
@@ -244,7 +258,14 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
     async explainsTakenPort(file: string): Promise<void> {
       await cli("stop");
       const old = port();
-      const blocker = Bun.serve({ hostname: "127.0.0.1", port: old, fetch: () => new Response("") });
+      // Windows can hold a port for a moment after its program ended.
+      const blocker = await until("a free port", () => {
+        try {
+          return Bun.serve({ hostname: "127.0.0.1", port: old, fetch: () => new Response("") });
+        } catch {
+          return null;
+        }
+      });
       try {
         const count = opened().length;
         await click(file);
@@ -273,7 +294,10 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
         await cli("start");
       };
       const made = (): Promise<true> => until("the entry", () => (existsSync(file) ? true : null));
-      rmSync(file, { force: true });
+      const drop = (): void => {
+        rmSync(file, { recursive: true, force: true });
+      };
+      drop();
       rmSync(mark, { force: true });
       await cli("start");
       await made();
@@ -281,13 +305,15 @@ export function entrySmoke({ installed, home, root, env }: Installed): EntrySmok
       await checkContent(file);
       check(true, "an updated copy makes the entry by itself");
 
-      writeFileSync(file, "an entry at an old place");
+      const content = mac ? join(file, "Contents", "MacOS", "agenthub-launch") : file;
+      const good = readFileSync(content).length;
+      writeFileSync(content, "an entry at an old place");
       await again();
-      await until("the repair", () => (readFileSync(file).length > 100 ? true : null));
+      await until("the repair", () => (readFileSync(content).length === good ? true : null));
       await checkContent(file);
       check(true, "an entry at an old place is repaired");
 
-      rmSync(file);
+      drop();
       await again();
       await Bun.sleep(8_000);
       check(!existsSync(file), "an entry that the person deleted stays away");

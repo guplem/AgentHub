@@ -1,5 +1,5 @@
 // The entry that opens Agent Hub like any other program: in the Start menu of this Windows user, or
-// among the apps of this Linux user. It runs `agenthub launch`. Agent Hub makes it by itself, because
+// among the apps of this Linux or Mac user. It runs `agenthub launch`. Agent Hub makes it by itself, because
 // an installed copy updates itself and never runs the install script again.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -9,6 +9,7 @@ import { agenthubHome, agenthubPaths } from "../state/paths.ts";
 import { windowsHiddenStart, windowsSystemRoot } from "./background.ts";
 import type { BuildInfo } from "./build.ts";
 import { runCommand, type RunCommand } from "./command.ts";
+import { macApp, macRunLine, macScriptLine, makeMacApp, readMacApp, removeMacApp } from "./menu-entry-mac.ts";
 import type { System } from "./system.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -29,8 +30,9 @@ export interface MenuEntryOptions {
   readonly system: Pick<System, "platform" | "self" | "userHome">;
   readonly env: Env;
   readonly build: BuildInfo;
-  // The file of the app's icon, for Linux. Windows takes the icon of the program.
+  // The files of the app's icon, for Linux and for a Mac. Windows takes the icon of the program.
   readonly icon?: string | undefined;
+  readonly macIcon?: string | undefined;
   readonly run?: RunCommand;
 }
 
@@ -84,11 +86,14 @@ const passedOn = ["XDG_CONFIG_HOME", "AGENTHUB_PORT"] as const;
 // The end of the line. A repair looks only at this: a run with other settings must not change them.
 const runLine = (self: readonly string[]): string => `${[...self.map(execWord), "launch"].join(" ")}\n`;
 
-function execLine(self: readonly string[], env: Env): string {
-  const settings = passedOn.flatMap((name) => {
+const settingsOf = (env: Env): string[] =>
+  passedOn.flatMap((name) => {
     const value = env[name];
-    return set(value) ? [execWord(`${name}=${value}`)] : [];
+    return set(value) ? [`${name}=${value}`] : [];
   });
+
+function execLine(self: readonly string[], env: Env): string {
+  const settings = settingsOf(env).map(execWord);
   const start = settings.length === 0 ? [] : ["env", ...settings];
   return `Exec=${[...start, runLine(self)].join(" ")}`;
 }
@@ -117,7 +122,7 @@ function isUsualHome(env: Env): boolean {
 // A release, and not the source, a local build or a demo.
 function isInstalledCopy({ system, env, build }: MenuEntryOptions): boolean {
   return (
-    (system.platform === "win32" || system.platform === "linux") &&
+    ["win32", "linux", "darwin"].includes(system.platform) &&
     system.self.length === 1 &&
     /^[0-9]+\.[0-9]+\.[0-9]+$/.test(build.version) &&
     env["AGENTHUB_ENGINE"] !== "fake" &&
@@ -128,6 +133,7 @@ function isInstalledCopy({ system, env, build }: MenuEntryOptions): boolean {
 export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
   const { system, env } = options;
   const windows = system.platform === "win32";
+  const mac = system.platform === "darwin";
   const markFile = agenthubPaths(agenthubHome(env)).stateFile("menu-entry");
   const hidden = windowsHiddenStart(system.self, windowsSystemRoot(env), "launch");
   const iconFile = join(dataFolder(env, system.userHome), "icons/hicolor/512x512/apps/agenthub.png");
@@ -144,6 +150,10 @@ export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
 
   // Windows keeps the arguments of an entry as UTF-16, so no PowerShell has to read it.
   const isCurrent = (file: string, when: "start" | "install"): boolean => {
+    if (mac)
+      return readMacApp(file).includes(
+        when === "install" ? `\n${macScriptLine(system.self, settingsOf(env))}` : macRunLine(system.self),
+      );
     const content = readFileSync(file);
     return windows
       ? content.includes(Buffer.from(hidden.arguments, "utf16le"))
@@ -187,13 +197,20 @@ export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
     return made;
   };
 
+  const makeOnMac = async (file: string | null): Promise<string> => {
+    const app = file ?? macApp(system.userHome);
+    const line = macScriptLine(system.self, settingsOf(env));
+    await makeMacApp(app, line, options.macIcon, options.run ?? runCommand);
+    return app;
+  };
+
   return {
     ensure: async (when = "start") => {
       if (!isInstalledCopy(options)) return;
       const mark = readMark();
       if (mark === undefined) return;
       if (mark !== null && (!existsSync(mark) || isCurrent(mark, when))) return;
-      const file = await (windows ? makeOnWindows : makeOnLinux)(mark);
+      const file = await (windows ? makeOnWindows : mac ? makeOnMac : makeOnLinux)(mark);
       await writeFileAtomic(markFile, `${JSON.stringify({ file }, null, 2)}\n`);
     },
     remove: () => {
@@ -205,10 +222,14 @@ export function menuEntryControl(options: MenuEntryOptions): MenuEntry {
             set(roaming) ? roaming : join(system.userHome, "AppData", "Roaming"),
             "Microsoft/Windows/Start Menu/Programs/Agent Hub.lnk",
           )
-        : join(dataFolder(env, system.userHome), "applications", "agenthub.desktop");
+        : mac
+          ? macApp(system.userHome)
+          : join(dataFolder(env, system.userHome), "applications", "agenthub.desktop");
       try {
-        rmSync(mark ?? usual, { force: true });
-        if (!windows) rmSync(iconFile, { force: true });
+        // On a Mac the entry is a folder. Only one that Agent Hub made goes with all that it holds.
+        if (mac) removeMacApp(mark ?? usual);
+        else rmSync(mark ?? usual, { force: true });
+        if (!windows && !mac) rmSync(iconFile, { force: true });
         rmSync(markFile, { force: true });
         return Promise.resolve(true);
       } catch {

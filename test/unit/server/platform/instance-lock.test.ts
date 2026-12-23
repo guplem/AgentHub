@@ -281,6 +281,11 @@ describe("readBootId", () => {
     expect(readBootId("linux", bootIdPath)).toBe("0f3c-boot");
   });
 
+  test.if(process.platform === "darwin")("reads the boot id on a Mac", () => {
+    expect(readBootId("darwin")).toMatch(/^[0-9A-F-]{36}$/i);
+    expect(readBootId("darwin")).toBe(readBootId("darwin"));
+  });
+
   test("is null on another platform, and when the file cannot be read", () => {
     const bootIdPath = join(home, "boot_id");
     writeFileSync(bootIdPath, "0f3c-boot\n");

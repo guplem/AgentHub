@@ -5,12 +5,15 @@ import { dirname } from "node:path";
 import { readConfig } from "../config.ts";
 import { openInBrowser } from "../platform/browser.ts";
 import { exitCodes } from "../platform/exit-codes.ts";
+import { runningInstancePid } from "../platform/instance-lock.ts";
 import { localUrl } from "../platform/local-server.ts";
 import { isPortFree, nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
+import { busyCodes } from "../state/files.ts";
 import { agenthubHome, agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
 import { serveLaunchPage, type LaunchAction, type LaunchState } from "./launch-page.ts";
+import { lookAtPort } from "./launch-look.ts";
 import { restartAgentHub, runsHere, startAgentHub, type StartResult } from "./lifecycle.ts";
 
 // A start that is slower than this shows the page, so that the person sees that something happens.
@@ -23,6 +26,8 @@ const lastAnswerMs = 1_000;
 const doubleClickMs = 1_500;
 // A claim older than this is left from a crash: nothing opened by then.
 const claimMs = 60_000;
+const guardAttempts = 20;
+const guardPauseMs = 25;
 
 export interface LaunchTimes {
   readonly slowMs?: number;
@@ -50,6 +55,9 @@ export function claimLaunch(
   file: string,
   system: Pick<CliContext["system"], "pid" | "isProcessAlive">,
   now: number = Date.now(),
+  makeGuard: (path: string) => void = (path) => {
+    writeFileSync(path, "", { flag: "wx" });
+  },
 ): boolean {
   mkdirSync(dirname(file), { recursive: true });
   // Two clicks can look at the claim at the same moment. Only the one that makes this file goes on.
@@ -59,11 +67,17 @@ export function claimLaunch(
   } catch {
     // No other launch looks at it.
   }
-  try {
-    writeFileSync(guard, "", { flag: "wx" });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
-    throw error;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      makeGuard(guard);
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? "";
+      if (code === "EEXIST") return false;
+      // Windows refuses a file that the other launch deletes at this moment.
+      if (attempt >= guardAttempts || !busyCodes.has(code)) throw error;
+      Bun.sleepSync(guardPauseMs);
+    }
   }
   try {
     if (isClaimed(file, system, now)) return false;
@@ -206,6 +220,10 @@ export async function launch(
     const opened = await open(now.state.url);
     endClaim(claim);
     return opened ? exitCodes.clean : exitCodes.crash;
+  }
+  if (now.state.kind === "starting") {
+    const { port, home } = readConfig(context.env);
+    void lookAtPort(port, runningInstancePid(agenthubPaths(home).lockFile, context.system)).then(log);
   }
   const page = serveLaunchPage({
     state: () => now.state,

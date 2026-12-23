@@ -18,6 +18,7 @@ export type RestartDecision =
   | { readonly kind: "restart"; readonly afterMs: number; readonly crash: boolean };
 
 const firstCrashDelayMs = 5_000;
+const askAgainMs = 500;
 /** The longest wait, so that the server always starts again within a minute of a crash. */
 const longestCrashDelayMs = 30_000;
 /** A run this long shows that the server works again, so the next crash waits the shortest time. */
@@ -57,9 +58,10 @@ export interface SupervisorOptions {
   readonly pid: number;
   /**
    * Asks the running server to stop by itself, before the bounded stop. Windows has no gentle
-   * signal for another process, so there the supervisor asks through it local API.
+   * signal for another process, so there the supervisor asks through its local API. True when the
+   * server took it: a server that is slow for a moment gets asked again.
    */
-  readonly askStop?: (pid: number) => Promise<void>;
+  readonly askStop?: (pid: number) => Promise<boolean>;
   /** Is called at each start of the server, and at each wait after a crash, such as for the Windows tray icon. */
   readonly onPhase?: (phase: SupervisorPhase) => void;
   // Asked when the server exits to restart, such as after an update. True ends the supervisor
@@ -98,10 +100,16 @@ export function superviseServer(options: SupervisorOptions): Supervisor {
   const isRestarting = (): boolean => state.restarting;
   const environment = { ...options.environment, [supervisedVariable]: String(options.pid) };
 
+  const askToStop = async (child: LongProcess): Promise<void> => {
+    if (options.askStop === undefined) return;
+    while (state.child === child && !(await options.askStop(child.pid).catch(() => false)))
+      await options.sleep(askAgainMs);
+  };
+
   const stopChild = (): void => {
     const { child, runEnded } = state;
     if (child === null) return;
-    void options.askStop?.(child.pid).catch(() => undefined);
+    void askToStop(child);
     void child
       .stop(options.stopTimeoutMs)
       .catch((error: unknown) => {

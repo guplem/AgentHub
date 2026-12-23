@@ -42,6 +42,7 @@ const statusOf: Readonly<Record<AgentError, number>> = {
   "name-taken": 409,
   "too-broad": 400,
   "cannot-write": 500,
+  "not-allowed": 403,
   "inside-backup": 409,
 };
 

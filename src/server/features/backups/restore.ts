@@ -36,7 +36,7 @@ import {
   RestoreFailure,
   safetyName,
 } from "./restore-files.ts";
-import { fullPath, scanFolder } from "./scan.ts";
+import { fullPath, holdsNothing, scanFolder } from "./scan.ts";
 import type { Turns } from "./turns.ts";
 import { folderSource, type CopySource } from "./sources.ts";
 
@@ -241,7 +241,7 @@ export class Restorer {
       );
       const before = await scanFolder(agent.folder).catch(() => null);
       this.#set({ ...this.status, canCancel: false });
-      if (before === null || before.files.size === 0) await this.#fill(stage, agent);
+      if (before === null || holdsNothing(before)) await this.#fill(stage, agent);
       else {
         if (job.source.staysHere !== null) {
           for (const [path, { size }] of before.files) {

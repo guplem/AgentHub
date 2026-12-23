@@ -1,5 +1,7 @@
 // Stops a process and its children: a gentle stop, then a hard one. Windows has no gentle signal
 // for another process, so there `taskkill /T` stops the whole tree at once. Every wait is bounded.
+import { inTime } from "./in-time.ts";
+
 const taskkillTimeoutMs = 10_000;
 
 // Hard-stops the whole tree. On Linux the process must lead its own group (spawned detached).
@@ -13,7 +15,7 @@ export async function killProcessTree(
       stderr: "ignore",
       windowsHide: true,
     });
-    await Promise.race([taskkill.exited, Bun.sleep(taskkillTimeoutMs)]);
+    await inTime(taskkill.exited, null, taskkillTimeoutMs);
     return;
   }
   signalGroup(pid, "SIGKILL");

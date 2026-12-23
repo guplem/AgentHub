@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { startTerminal } from "../../../src/server/platform/terminal.ts";
 import {
   addOlderProgram,
+  asMac,
   personEnvironment,
   runPlain,
   scriptPath,
@@ -25,8 +26,55 @@ const escape = "\u001b";
 const install = (mode: Mode, language: Language = "en"): Promise<Run> =>
   runPlain(command, personEnvironment(`${release.address}/${mode}`, language));
 
-// The script needs a Linux.
-describe.skipIf(process.platform !== "linux")("install.sh", () => {
+describe.skipIf(process.platform === "win32")("install.sh", () => {
+  test("a Mac gets the program of its chip, in the language of its settings", async () => {
+    const env = personEnvironment(`${release.address}/ok`, "en");
+    env["AGENTHUB_LANG"] = "";
+    asMac(env, "26.1", "ca-ES");
+    const { code, out } = await runPlain(command, env);
+    expect(code).toBe(0);
+    expect(out).toContain(texts.ca["ready"]!);
+    expect(out).not.toContain(texts.ca["opens"]!.split("\n")[0]!);
+    for (const key of ["macOpen", "macBackground", "macFolders"])
+      expect(out).toContain(texts.ca[key]!.split("\n")[0]!);
+    expect(release.asked()).toContain("agenthub-macos-arm64");
+  });
+
+  test("a Mac always has a browser to open", async () => {
+    const env = personEnvironment(`${release.address}/ok`, "en");
+    env["AGENTHUB_INSTALL_NO_OPEN"] = "";
+    asMac(env, "26.1");
+    const { out } = await runPlain(command, env);
+    expect(out).toContain(texts.en["opens"]!.split("\n")[0]!);
+  });
+
+  test("a Mac that is too old hears it before the download", async () => {
+    const env = personEnvironment(`${release.address}/ok`, "es");
+    asMac(env, "12.7.6");
+    const { code, out, home } = await runPlain(command, env);
+    expect(code).toBe(1);
+    expect(out).toContain(texts.es["oldMac"]!);
+    expect(existsSync(program(home))).toBe(false);
+  });
+
+  // The release goes out also when the build for the Mac failed.
+  test("a Mac hears calm words when the newest version has no file for it", async () => {
+    const env = personEnvironment(`${release.address}/no-mac`, "ca");
+    asMac(env, "26.1");
+    const { code, out, home } = await runPlain(command, env);
+    expect(code).toBe(1);
+    expect(out).toContain(texts.ca["noMacFile"]!);
+    expect(out).toContain(texts.ca["noMacFileDo"]!);
+    expect(existsSync(program(home))).toBe(false);
+  });
+
+  test("a page that a Wi-Fi puts in the way is not taken for a release with no Mac file", async () => {
+    const env = personEnvironment(`${release.address}/sign-in-page`, "en");
+    asMac(env, "26.1");
+    const { out } = await runPlain(command, env);
+    expect(out).toContain(texts.en["away"]!);
+  });
+
   test("a pipe gets plain lines with no codes", async () => {
     const { code, out, home } = await install("ok");
     expect(out).toContain(`[ok] ${texts.en["checked"]!}`);

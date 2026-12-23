@@ -3,6 +3,7 @@
 import { posix, win32 } from "node:path";
 import { SetupError } from "../../../shared/engine-setup.ts";
 import type { RunCommand } from "../../platform/command.ts";
+import { macProgramFolders } from "../installer.ts";
 
 export interface PiPlaces {
   readonly platform: NodeJS.Platform;
@@ -22,6 +23,7 @@ export function piCandidates(places: PiPlaces): string[] {
     posix.join(places.homeFolder, ".local", "lib", "pi", "pi"),
     posix.join(places.homeFolder, ".local", "bin", "pi"),
     posix.join(places.homeFolder, ".pi", "agent", "bin", "pi"),
+    ...(places.platform === "darwin" ? macProgramFolders.map((folder) => posix.join(folder, "pi")) : []),
   ];
 }
 

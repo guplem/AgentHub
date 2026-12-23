@@ -1,6 +1,7 @@
 // Says a step of the agent in plain words. The engines describe a step with a short English line of a
 // fixed form, such as "Read memory/class.md" (`describeTool` and its siblings in `src/server/engine`).
 // The page shows the plain words first, and the name of the file or the command as small text.
+import { onMac } from "../../app/folders/friendly-path.ts";
 import { memoryFolders, resultFolders } from "../../../shared/agents.ts";
 import type { stepMessages } from "./steps-messages.ts";
 
@@ -28,7 +29,8 @@ function areaOf(path: string): Area {
 function fromFolder(folder: string, path: string): string {
   const slashes = (value: string): string => value.replaceAll("\\", "/");
   const windows = /^[a-z]:/i.test(folder);
-  const key = (value: string): string => (windows ? slashes(value).toLowerCase() : value);
+  const key = (value: string): string =>
+    windows ? slashes(value).toLowerCase() : onMac(folder) ? value.toLowerCase() : value;
   const root = `${folder.replace(/[\\/]+$/, "")}/`;
   return key(path).startsWith(key(root)) ? path.slice(root.length) : path;
 }

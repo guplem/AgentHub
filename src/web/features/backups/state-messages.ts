@@ -4,7 +4,8 @@ import { defineMessages } from "../../app/i18n/index.ts";
 export const stateMessages = defineMessages({
   en: {
     orGitHub: "Or keep the copy on GitHub",
-    goodPlaces: "A good place: another disk, or the folder of Google Drive, OneDrive or Dropbox.",
+    goodPlaces:
+      "A good place: another disk, or the folder of Google Drive, OneDrive, Dropbox or, on a Mac, iCloud Drive.",
     firstPlace: "Choose a place",
     "text-no-place":
       "A backup keeps a second copy of them, with your chats, somewhere else. If this computer breaks, you do not lose them.",
@@ -69,7 +70,8 @@ export const stateMessages = defineMessages({
   },
   es: {
     orGitHub: "O guardar la copia en GitHub",
-    goodPlaces: "Un buen lugar: otro disco, o la carpeta de Google Drive, OneDrive o Dropbox.",
+    goodPlaces:
+      "Un buen lugar: otro disco, o la carpeta de Google Drive, OneDrive, Dropbox o, en un Mac, iCloud Drive.",
     firstPlace: "Elegir un lugar",
     "text-no-place":
       "Una copia de seguridad guarda tus agentes, con tus chats, también en otro lugar. Si este ordenador se estropea, no los pierdes.",
@@ -132,7 +134,8 @@ export const stateMessages = defineMessages({
   },
   ca: {
     orGitHub: "O desa la còpia a GitHub",
-    goodPlaces: "Un bon lloc: un altre disc, o la carpeta de Google Drive, OneDrive o Dropbox.",
+    goodPlaces:
+      "Un bon lloc: un altre disc, o la carpeta de Google Drive, OneDrive, Dropbox o, en un Mac, iCloud Drive.",
     firstPlace: "Tria un lloc",
     "text-no-place":
       "Una còpia de seguretat desa els teus agents, amb els teus xats, també en un altre lloc. Si aquest ordinador s'espatlla, no els perds.",

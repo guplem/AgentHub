@@ -25,7 +25,14 @@ export type PlaceProblem = z.infer<typeof PlaceProblem>;
 // restore over it broke off and could not be undone, so its good copy stays as it is. "own-copy": the
 // agent keeps its own copy on GitHub or a similar place, so Agent Hub leaves that to it. This last one
 // is no problem for the person.
-export const AgentCopyProblem = z.enum(["missing", "empty", "inside-place", "half-restored", "own-copy"]);
+export const AgentCopyProblem = z.enum([
+  "missing",
+  "not-allowed",
+  "empty",
+  "inside-place",
+  "half-restored",
+  "own-copy",
+]);
 export type AgentCopyProblem = z.infer<typeof AgentCopyProblem>;
 
 // Why one file was left for later, or cannot be copied. "busy": another program holds it. "name":

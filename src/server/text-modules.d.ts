@@ -10,6 +10,11 @@ declare module "*.woff2" {
   export default path;
 }
 
+declare module "*.icns" {
+  const path: string;
+  export default path;
+}
+
 declare module "*.jxa" {
   const text: string;
   export default text;

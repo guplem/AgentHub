@@ -65,7 +65,7 @@ export const messages = defineMessages({
     backups2:
       "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks.",
     backups3:
-      "The best place is a folder of Google Drive, OneDrive or Dropbox. Your agents can live there: the program keeps them online, and Agent Hub keeps their daily copies on this computer.",
+      "The best place is a folder of Google Drive, OneDrive, Dropbox or, on a Mac, iCloud Drive. Your agents can live there: the program keeps them online, and Agent Hub keeps their daily copies on this computer.",
     backups4:
       "Another disk is good too: Agent Hub copies your agents to it. A copy on the same disk helps when you delete something by mistake, but not when the disk breaks.",
     backupsLink: "See my backups",
@@ -78,7 +78,7 @@ export const messages = defineMessages({
     redLink: "Open Settings",
     redPageTitle: "The page does not open on the computer",
     redPageText:
-      "Open Agent Hub from the Start menu of the computer, or from its apps on Linux. If it cannot start, it says why and what to do. If the page still does not open, turn the computer off and on again.",
+      "Open Agent Hub from the Start menu of the computer, or from its apps on Linux. On a Mac, press Command and Space, type Agent Hub and press Return. If it cannot start, it says why and what to do. If the page still does not open, turn the computer off and on again.",
     redPhoneTitle: "The phone does not connect",
     redPhoneText:
       "Check that the computer is on and not asleep. Then check that the Tailscale app says Connected on both.",
@@ -162,7 +162,7 @@ export const messages = defineMessages({
     backups2:
       "Primero eliges un lugar. A partir de ahí, Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda las copias diarias de las últimas dos semanas.",
     backups3:
-      "El mejor lugar es una carpeta de Google Drive, OneDrive o Dropbox. Tus agentes pueden vivir ahí: el programa los guarda en internet y Agent Hub guarda sus copias diarias en este ordenador.",
+      "El mejor lugar es una carpeta de Google Drive, OneDrive, Dropbox o, en un Mac, iCloud Drive. Tus agentes pueden vivir ahí: el programa los guarda en internet y Agent Hub guarda sus copias diarias en este ordenador.",
     backups4:
       "Otro disco también es buena idea: Agent Hub copia ahí tus agentes. Una copia en el mismo disco ayuda si borras algo por error, pero no si el disco se estropea.",
     backupsLink: "Ver copias de seguridad",
@@ -175,7 +175,7 @@ export const messages = defineMessages({
     redLink: "Abrir Ajustes",
     redPageTitle: "La página no se abre en el ordenador",
     redPageText:
-      "Abre Agent Hub desde el menú Inicio del ordenador, o desde sus aplicaciones en Linux. Si no puede arrancar, te dirá por qué y qué hacer. Si la página sigue sin abrirse, apaga el ordenador y vuelve a encenderlo.",
+      "Abre Agent Hub desde el menú Inicio del ordenador, o desde sus aplicaciones en Linux. En un Mac, pulsa Comando y Espacio, escribe Agent Hub y pulsa Intro. Si no puede arrancar, te dirá por qué y qué hacer. Si la página sigue sin abrirse, apaga el ordenador y vuelve a encenderlo.",
     redPhoneTitle: "El móvil no se conecta",
     redPhoneText:
       "Comprueba que el ordenador está encendido y no está en reposo. Después, comprueba que la app de Tailscale indica «Connected» en los dos.",
@@ -259,7 +259,7 @@ export const messages = defineMessages({
     backups2:
       "Primer tries un lloc. A partir d'aquí, Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva les còpies diàries de les últimes dues setmanes.",
     backups3:
-      "El millor lloc és una carpeta de Google Drive, OneDrive o Dropbox. Els teus agents hi poden viure: el programa els desa a internet i Agent Hub en desa les còpies diàries en aquest ordinador.",
+      "El millor lloc és una carpeta de Google Drive, OneDrive, Dropbox o, en un Mac, iCloud Drive. Els teus agents hi poden viure: el programa els desa a internet i Agent Hub en desa les còpies diàries en aquest ordinador.",
     backups4:
       "Un altre disc també és bona idea: Agent Hub hi copia els teus agents. Una còpia al mateix disc ajuda si esborres alguna cosa per error, però no si el disc s'espatlla.",
     backupsLink: "Obre les còpies de seguretat",
@@ -272,7 +272,7 @@ export const messages = defineMessages({
     redLink: "Obre Configuració",
     redPageTitle: "La pàgina no s'obre a l'ordinador",
     redPageText:
-      "Obre Agent Hub des del menú Inici de l'ordinador, o des de les seves aplicacions a Linux. Si no es pot engegar, et dirà per què i què has de fer. Si la pàgina encara no s'obre, apaga l'ordinador i torna'l a engegar.",
+      "Obre Agent Hub des del menú Inici de l'ordinador, o des de les seves aplicacions a Linux. En un Mac, prem Ordre i Espai, escriu Agent Hub i prem Retorn. Si no es pot engegar, et dirà per què i què has de fer. Si la pàgina encara no s'obre, apaga l'ordinador i torna'l a engegar.",
     redPhoneTitle: "El mòbil no es connecta",
     redPhoneText:
       "Comprova que l'ordinador està engegat i no està en repòs. Després, comprova que l'app de Tailscale diu Connected a tots dos.",

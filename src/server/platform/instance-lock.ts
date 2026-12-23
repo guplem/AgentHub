@@ -1,6 +1,6 @@
 /**
  * One core process for each instance home. The lock is a
- * file that holds the owner's pid, the boot id on Linux, and a `heartbeat` line. It is created
+ * file that holds the owner's pid, the boot id on Linux and macOS, and a `heartbeat` line. It is created
  * exclusively, and a lock whose owner no longer runs is taken over, so a crash never blocks the
  * next start. The live core touches the file at each beat, so a start can tell its from a reused pid.
  */
@@ -145,8 +145,19 @@ export function isProcessAlive(pid: number): boolean {
   }
 }
 
-/** The id of this boot on Linux, or null elsewhere and when the file cannot be read. */
+function macBootId(): string | null {
+  try {
+    const answer = Bun.spawnSync(["/usr/sbin/sysctl", "-n", "kern.bootsessionuuid"], { timeout: 5_000 });
+    const bootId = answer.stdout.toString().trim();
+    return answer.exitCode === 0 && bootId.length > 0 ? bootId : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The id of this boot on Linux and macOS, or null elsewhere and when nothing tells it. */
 export function readBootId(platform: NodeJS.Platform, bootIdPath: string = linuxBootIdPath): string | null {
+  if (platform === "darwin") return macBootId();
   if (platform !== "linux") return null;
   try {
     const bootId = readFileSync(bootIdPath, "utf-8").trim();

@@ -199,7 +199,7 @@ describe("superviseServer", () => {
     const fake = fakeSupervisor([{ exit: "hold" }], {
       askStop: (pid) => {
         asks.push(`ask ${String(pid)}`);
-        return Promise.resolve();
+        return Promise.resolve(true);
       },
     });
     await Bun.sleep(0);
@@ -208,6 +208,29 @@ describe("superviseServer", () => {
     expect(asks).toEqual(["ask 1001"]);
     expect(fake.stopTimeouts).toEqual([25_000]);
   });
+
+  // Windows has no gentle signal. A server that is slow for a moment must still hear it, or it gets killed.
+  test("a server that does not hear the ask is asked again, until it takes it", async () => {
+    const answers = [() => Promise.reject(new Error("no answer")), () => Promise.resolve(false)];
+    const exited = Promise.withResolvers<number>();
+    let asks = 0;
+    const fake = fakeSupervisor([], {
+      start: () => ({ pid: 1001, exited: exited.promise, stop: () => exited.promise.then(() => undefined) }),
+      sleep: () => Bun.sleep(0),
+      askStop: () => {
+        asks += 1;
+        const answer = answers.shift();
+        if (answer !== undefined) return answer();
+        exited.resolve(0);
+        return Promise.resolve(true);
+      },
+    });
+    await Bun.sleep(0);
+    fake.supervisor.stop();
+    expect(await fake.supervisor.done).toBe(0);
+    await Bun.sleep(5);
+    expect(asks).toBe(3);
+  }, 2_000);
 
   test("an ask to stop that fails changes nothing: the bounded stop still ends the server", async () => {
     const fake = fakeSupervisor([{ exit: "hold" }], {

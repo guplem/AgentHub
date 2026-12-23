@@ -6,6 +6,7 @@ import {
   checkRelease,
   installRelease,
   isUpdate,
+  newestFor,
   type ReleaseCheck,
   type VersionProbe,
 } from "../../platform/self-update.ts";
@@ -43,7 +44,8 @@ function channel(source: ReleaseSource, services: Services, options: UpdatesOpti
   return {
     check: async () => {
       last = await checkRelease(source);
-      return { version: last.version, newer: isUpdate(last, services.build.version) };
+      const current = services.build.version;
+      return { version: newestFor(last, current), newer: isUpdate(last, current) };
     },
     install: async () => {
       if (last === null) throw new Error("No release was checked yet.");
