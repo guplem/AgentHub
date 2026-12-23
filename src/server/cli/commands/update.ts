@@ -6,6 +6,7 @@ import { systemLanguage, translate } from "../../platform/texts.ts";
 import { UpdatesStatus } from "../../../shared/updates.ts";
 import type { CliContext, Command } from "../command.ts";
 import { readConfigOrSay } from "../config-or-say.ts";
+import { runsHere } from "../lifecycle.ts";
 import { messages } from "../messages/update.ts";
 
 // A slow line and a 100 MB download.
@@ -136,7 +137,7 @@ export const command: Command = {
     const config = readConfigOrSay(context);
     if (config === null) return exitCodes.badConfig;
     context.out(say(context, "checking"));
-    if ((await readLocalStatus(config.port)) !== null) return askRunning(context, config.port);
+    if (await runsHere(context, config)) return askRunning(context, config.port);
     return updateHere(context);
   },
 };

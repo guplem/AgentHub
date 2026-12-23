@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { testPublicKey, writeRelease } from "../platform/release-fixture.ts";
 import { cli } from "./harness.ts";
+import { otherAgentHub } from "./other-agent-hub.ts";
 
 let root = "";
 beforeEach(() => {
@@ -50,6 +51,21 @@ describe.if(process.platform !== "win32")("agenthub update with Agent Hub stoppe
   });
 });
 
+test("an update leaves the Agent Hub of another person on the port alone", async () => {
+  const other = otherAgentHub();
+  try {
+    const result = await cli(
+      ["update"],
+      { ...env(), AGENTHUB_PORT: String(other.port) },
+      { self: ["bun", "src/server/main.ts"] },
+    );
+    expect(result.err).toContain("does not update itself");
+    expect(other.asked.filter((call) => call.includes("/api/updates/"))).toEqual([]);
+  } finally {
+    await other.stop();
+  }
+});
+
 test("a copy run from the source says it does not update itself", async () => {
   const result = await cli(["update"], env(), { self: ["bun", "src/server/main.ts"] });
   expect(result.err).toContain("does not update itself");
@@ -89,6 +105,8 @@ test("an Agent Hub that goes away to start the new version is no failed update",
         });
       },
     });
+  mkdirSync(join(root, "home", "state"), { recursive: true });
+  writeFileSync(join(root, "home", "state", "instance.lock"), "1\nthis-boot\nheartbeat\n");
   let server = serve();
   const sleep = async (): Promise<void> => {
     if (away) {
@@ -98,7 +116,11 @@ test("an Agent Hub that goes away to start the new version is no failed update",
     away = !away;
   };
   try {
-    const result = await cli(["update"], given, { sleep });
+    const result = await cli(["update"], given, {
+      sleep,
+      bootId: "this-boot",
+      isProcessAlive: () => true,
+    });
     expect(result.err).toBe("");
     expect(result.out).toContain("updated to 1.2.4");
     expect(result.code).toBe(0);

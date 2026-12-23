@@ -4,7 +4,7 @@ import { readConfig } from "../config.ts";
 import { windowsSystemRoot } from "../platform/background.ts";
 import { openInBrowser } from "../platform/browser.ts";
 import { systemLineProcessStarter, type LineProcessStarter } from "../platform/line-process.ts";
-import { localUrl, readLocalStatus } from "../platform/local-server.ts";
+import { localUrl } from "../platform/local-server.ts";
 import { nextFreePort, storePort } from "../platform/port.ts";
 import { clearStartProblem } from "../platform/start-problem.ts";
 import { systemLanguage } from "../platform/texts.ts";
@@ -12,6 +12,7 @@ import { menuBarCommand, startTray, trayCommand, type Tray, type TrayChoice } fr
 import type { TrayPhase } from "../platform/tray/view.ts";
 import { agenthubPaths } from "../state/paths.ts";
 import type { CliContext } from "./command.ts";
+import { readOwnStatus } from "./lifecycle.ts";
 
 const statusWaitMs = 4_000;
 const portStartWaitMs = 90_000;
@@ -62,7 +63,7 @@ export function portChooser(
       actions.restart();
       const deadline = Date.now() + portStartWaitMs;
       while (Date.now() < deadline && !isClosed()) {
-        if ((await readLocalStatus(port, 2_000)) !== null) {
+        if ((await readOwnStatus(context, { ...config, port }, 2_000)) !== null) {
           openPage(context, port);
           return;
         }
@@ -121,7 +122,7 @@ export function startSupervisorTray(
       language: systemLanguage(env),
       languageFixed: (env["AGENTHUB_LANG"] ?? "") !== "",
       canChangePort: readConfig(env).portSource !== "env",
-      read: () => readLocalStatus(readConfig(env).port, statusWaitMs),
+      read: () => readOwnStatus(context, readConfig(env), statusWaitMs),
       onChoice,
       sleep: context.system.sleep,
       log: actions.log,
