@@ -28,7 +28,7 @@
 .shell__top > .press {
   --bar-room: 6px;
   box-sizing: border-box;
-  height: var(--bar-item);
+  min-height: var(--bar-item);
   padding: 0 var(--space-3) 0 var(--bar-room);
   border-radius: var(--radius);
 }
@@ -229,7 +229,7 @@
 }
 
 .shell--focus .shell__brand {
-  height: auto;
+  min-height: 0;
   padding: 0 var(--space-2);
 }
 
