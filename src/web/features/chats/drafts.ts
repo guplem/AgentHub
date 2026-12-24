@@ -88,7 +88,8 @@ export class Drafts {
   keep(place: string, draft: Draft): void {
     this.shown.set(place, draft);
     try {
-      if (draft.text === "" && isEmptyDraft(draft)) this.storage?.removeItem(keyOf(place));
+      if (draft.text === "" && draft.level === undefined && isEmptyDraft(draft))
+        this.storage?.removeItem(keyOf(place));
       else this.storage?.setItem(keyOf(place), JSON.stringify(draft));
     } catch {
       // The browser gives no storage: the text lives until the page closes.

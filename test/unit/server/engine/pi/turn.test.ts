@@ -21,6 +21,7 @@ function engine(script: PiScript = {}, started?: Started, start?: PiStarter): En
     run: () => Promise.resolve({ exitCode: 0, stdout: "pi 1.2.3", stderr: "" }),
     start: start ?? scriptedPi(script, started),
     readLogin: () => '{"openrouter":{"type":"api_key"}}',
+    readSettings: () => null,
   });
 }
 
@@ -159,6 +160,7 @@ test("with no program, the turn says to install it", async () => {
     run: () => Promise.resolve({ exitCode: 1, stdout: "", stderr: "" }),
     start: scriptedPi(),
     readLogin: () => null,
+    readSettings: () => null,
   });
   expect((await run(port, request("Hello"))).at(-1)?.kind).toBe("turn_failed");
   expect(await port.setup.detect()).toEqual({ installed: false, loggedIn: false, version: null });

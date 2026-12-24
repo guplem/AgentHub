@@ -102,3 +102,15 @@ export async function installPi(inputs: {
   const network = /could not resolve|timed out|connection|network|unable to connect|ssl/i.test(words);
   throw new SetupError(network ? "network" : "failed", words);
 }
+
+// How long pi thinks by itself, from its settings.
+export function usualThinking(settings: string | null): string {
+  try {
+    const own = (JSON.parse(settings ?? "null") as { defaultThinkingLevel?: unknown } | null)
+      ?.defaultThinkingLevel;
+    if (typeof own === "string" && /^[a-z]+$/.test(own)) return own;
+  } catch {
+    // A file that pi cannot read either.
+  }
+  return "medium";
+}

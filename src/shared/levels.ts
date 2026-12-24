@@ -9,7 +9,7 @@ export type Level = z.infer<typeof Level>;
 // What an engine gets for one turn.
 export interface TurnLevel {
   readonly level: Level;
-  // The conversation had another level in its last turn. The programs remember that one, so an engine
+  // The conversation may still have another level. The programs remember that one, so an engine
   // must then also set again what this level leaves alone.
   readonly changed: boolean;
 }
@@ -24,9 +24,10 @@ export const levelOf = (messages: readonly Leveled[]): Level => messages.at(-1)?
 // `before`: the turns that the conversation already had, the last one at the end.
 export function turnLevel(
   messages: readonly Leveled[],
-  before: readonly { readonly messages: readonly Leveled[] }[],
+  before: readonly { readonly state: string; readonly messages: readonly Leveled[] }[],
 ): TurnLevel {
   const level = levelOf(messages);
-  const last = before.at(-1);
-  return { level, changed: last !== undefined && levelOf(last.messages) !== level };
+  // A turn that did not end well may have stopped before its level was set, so the ones before it count too.
+  const sure = before.findLastIndex((turn) => turn.state === "done");
+  return { level, changed: before.slice(Math.max(sure, 0)).some((turn) => levelOf(turn.messages) !== level) };
 }

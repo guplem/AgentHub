@@ -116,3 +116,14 @@ test("a text that comes back to the box brings its level, unless the person pick
   expect(joinDrafts({ ...emptyDraft, level: "maximum" }, added).level).toBe("maximum");
   expect("level" in joinDrafts(emptyDraft, { text: "Hi", files: [], skill: null })).toBe(false);
 });
+
+test("a level that the person picked stays after a reload, also with no text", () => {
+  const kept = new Map<string, string>();
+  const storage: DraftStorage = {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => void kept.set(key, value),
+    removeItem: (key) => void kept.delete(key),
+  };
+  new Drafts(storage).keep("a", { ...emptyDraft, level: "basic" });
+  expect(new Drafts(storage).read("a").level).toBe("basic");
+});

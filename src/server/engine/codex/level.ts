@@ -16,7 +16,10 @@ export function chooseModel(models: readonly RpcRecord[], config: RpcRecord, tur
     models.find((each) => textOf(each["model"]) === own) ?? models.find((each) => each["isDefault"] === true);
   if (turn.level === "basic") {
     const current = models.filter((each) => (each["upgrade"] ?? null) === null);
-    const picked = current.find((each) => small.test(textOf(each["description"]))) ?? usual;
+    // A provider of the person's own may not have the models of OpenAI.
+    const other = textOf(config["model_provider"]) !== "";
+    const picked =
+      (other ? undefined : current.find((each) => small.test(textOf(each["description"])))) ?? usual;
     if (picked === undefined) return {};
     return {
       model: textOf(picked["model"]),

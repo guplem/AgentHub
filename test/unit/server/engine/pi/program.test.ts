@@ -12,6 +12,7 @@ import {
   piAgentFolder,
   piInstallCommand,
   readPiLogin,
+  usualThinking,
 } from "../../../../../src/server/engine/pi/program.ts";
 
 test("the extensions and Agent Hub use the same names", () => {
@@ -61,4 +62,10 @@ test("a path with pi's leading @ is checked without it", async () => {
   expect(describePiTool("write", { path: ".pi/settings.json" }, "/home/ana/agent", "linux").inside).toBe(
     false,
   );
+});
+
+test("the usual thinking of pi comes from its settings", () => {
+  expect(usualThinking('{"defaultThinkingLevel":"high"}')).toBe("high");
+  for (const settings of [null, "", "{", "[]", '{"defaultThinkingLevel":3}'])
+    expect(usualThinking(settings)).toBe("medium");
 });

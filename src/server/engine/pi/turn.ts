@@ -19,6 +19,8 @@ export interface PiTurnOptions {
   readonly start: PiStarter;
   // Where Agent Hub keeps pi's conversations.
   readonly sessionsFolder: string;
+  // How long pi thinks by itself.
+  readonly usualThinking?: () => string;
   // Writes the extensions to disk, and gives their files.
   readonly extensionFiles: () => { readonly approval: string; readonly question: string };
   readonly environment: Readonly<Record<string, string>>;
@@ -70,9 +72,9 @@ function parseCall(message: unknown): { toolName: string; input: Record<string, 
 
 // Pi remembers the level in the conversation, and never in its settings when it comes from here. The
 // model is the one that the person chose in pi: a cheaper one could be of another account.
-function thinking(turn: TurnLevel | undefined): string[] {
+function thinking(turn: TurnLevel | undefined, usual: string): string[] {
   if (turn === undefined || (turn.level === "normal" && !turn.changed)) return [];
-  return ["--thinking", { basic: "low", normal: "medium", maximum: "xhigh" }[turn.level]];
+  return ["--thinking", { basic: "low", normal: usual, maximum: "xhigh" }[turn.level]];
 }
 
 // The command line of one turn. A conversation is always a path: a bare name makes pi search.
@@ -81,6 +83,7 @@ export function piArguments(
   sessionsFolder: string,
   extensions: { approval: string; question: string },
   level?: TurnLevel,
+  usualThinking = "medium",
 ): string[] {
   return [
     "--mode",
@@ -95,7 +98,7 @@ export function piArguments(
     extensions.approval,
     "-e",
     extensions.question,
-    ...thinking(level),
+    ...thinking(level, usualThinking),
   ];
 }
 
@@ -125,6 +128,7 @@ export async function* runPiTurn(request: TurnRequest, options: PiTurnOptions): 
           options.sessionsFolder,
           options.extensionFiles(),
           request.level,
+          options.usualThinking?.(),
         ),
       ],
       {
