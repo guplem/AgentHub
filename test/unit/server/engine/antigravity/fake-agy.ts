@@ -44,6 +44,24 @@ const ask = (method: string, params: Json): Promise<Json> => {
 };
 
 let sessionId = "";
+let thinking = "high";
+// The shape of the ACP page about the options of a session, with the ids of Antigravity's own page.
+const configOptions = (): Json[] =>
+  options.includes("no-options")
+    ? []
+    : [
+        { id: "model", category: "model", type: "select", currentValue: "neon", options: [] },
+        {
+          id: "thought_level",
+          category: "thought_level",
+          type: "select",
+          currentValue: thinking,
+          options: [{ group: "all", name: "All", options: ["Low", "Medium", "High", "Extra"].map(levelOf) }],
+        },
+      ];
+function levelOf(name: string): Json {
+  return { value: name === "Extra" ? "xhigh" : name.toLowerCase(), name };
+}
 let cancelled: (() => void) | null = null;
 const update = (value: Json): void => say({ method: "session/update", params: { sessionId, update: value } });
 const text = (value: string, messageId = "step-1"): void =>
@@ -187,12 +205,18 @@ async function answer(method: string, params: Json): Promise<Json> {
   switch (method) {
     case "session/new":
       sessionId = crypto.randomUUID();
-      return { sessionId };
+      thinking = "high";
+      return { sessionId, configOptions: configOptions() };
     case "session/resume":
       if (params["sessionId"] === "lost") throw new Refusal(-32603, "Failed to read session lost");
       sessionId = String(params["sessionId"]);
-      return {};
+      thinking = "low";
+      return { configOptions: configOptions() };
+    case "session/set_config_option":
+      if (options.includes("refuses-options")) throw new Refusal(-32602, "invalid params");
+      return { configOptions: configOptions() };
     case "session/prompt":
+      sessionId = String(params["sessionId"]);
       return turn((params["prompt"] as { text: string }[])[0]?.text ?? "");
     default:
       return {};

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { EngineName } from "./agents.ts";
 import { actionKinds } from "./engine-events.ts";
+import { Level } from "./levels.ts";
 
 // A chat of an agent, as the server keeps it and the page shows it. `chat-changes.ts` holds the
 // changes that both apply, so they always agree.
@@ -16,6 +17,8 @@ export const ChatMessage = z.object({
   // The paths of the attached files inside the agent's folder.
   files: z.array(z.string()),
   skill: ChatSkill.nullable(),
+  // Absent: normal.
+  level: Level.optional(),
   at: z.string(),
 });
 export type ChatMessage = z.infer<typeof ChatMessage>;
@@ -159,6 +162,7 @@ export const SendMessageBody = z
     text: z.string().max(200_000),
     files: z.array(z.string().min(1).max(1000)).max(maxMessageFiles).default([]),
     skill: ChatSkill.nullable().default(null),
+    level: Level.optional(),
     // Set on the first message of a new chat: the agent that gets the chat.
     newChatFor: z.string().nullable().default(null),
   })
@@ -183,7 +187,8 @@ export const RenameChatBody = z.object({
     .pipe(z.string().min(1).max(120)),
 });
 
-export const RetryBody = z.object({ turnId: z.string() });
+// `level`: the person picked another one for the new try.
+export const RetryBody = z.object({ turnId: z.string(), level: Level.optional() });
 
 export const SeenBody = z.object({ news: z.number().int().nonnegative() });
 

@@ -1,4 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { usualModel } from "../../../../../src/server/engine/claude-code/level.ts";
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import { createClaudeCodeEngine } from "../../../../../src/server/engine/claude-code/index.ts";
 import { answersFor, questionsOf } from "../../../../../src/server/engine/questions.ts";
@@ -146,4 +150,32 @@ test("with no program, the turn says to install it", async () => {
     query: scriptedQuery(),
   });
   expect((await run(port, request("Hello"))).at(-1)?.kind).toBe("turn_failed");
+});
+
+test("each level picks a model or how hard it thinks, and a change takes the small model back", async () => {
+  const chosen = async (level: "basic" | "normal" | "maximum", changed: boolean): Promise<unknown[]> => {
+    const seen: Options[] = [];
+    await run(engine({}, seen), request("Hello", { level: { level, changed } }));
+    return [seen[0]?.model, seen[0]?.effort];
+  };
+  expect(await chosen("normal", false)).toEqual([undefined, undefined]);
+  expect(await chosen("basic", false)).toEqual(["haiku", undefined]);
+  expect(await chosen("maximum", false)).toEqual([undefined, "xhigh"]);
+  expect(await chosen("maximum", true)).toEqual(["default", "xhigh"]);
+  expect(await chosen("normal", true)).toEqual(["default", undefined]);
+});
+
+test("the usual model is the one that the person set in Claude Code", () => {
+  const home = mkdtempSync(join(tmpdir(), "agenthub-claude-"));
+  const agent = join(home, "agent");
+  const set = (folder: string, model: string): void => {
+    mkdirSync(join(folder, ".claude"), { recursive: true });
+    writeFileSync(join(folder, ".claude", "settings.json"), JSON.stringify({ model }));
+  };
+  expect(usualModel(agent, home, {})).toBe("default");
+  set(home, "sonnet");
+  expect(usualModel(agent, home, {})).toBe("sonnet");
+  set(agent, "opus");
+  expect(usualModel(agent, home, {})).toBe("opus");
+  expect(usualModel(agent, home, { ANTHROPIC_MODEL: "mine" })).toBe("mine");
 });

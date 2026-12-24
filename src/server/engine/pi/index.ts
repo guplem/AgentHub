@@ -14,7 +14,7 @@ import { installPiOnMac } from "./install-mac.ts";
 import { startPiLogin } from "./login.ts";
 import { piLogout } from "./logout.ts";
 import { startPi, type PiStarter } from "./process.ts";
-import { installPi, locatePi, piAgentFolder, readPiLogin, readVersion } from "./program.ts";
+import { installPi, locatePi, piAgentFolder, readPiLogin, readVersion, usualThinking } from "./program.ts";
 import { runPiTurn } from "./turn.ts";
 
 export interface PiDependencies {
@@ -29,6 +29,8 @@ export interface PiDependencies {
   // For the installer on a Mac. A test gives its own.
   readonly terminal?: TerminalStarter;
   readonly readLogin: () => string | null;
+  // The text of pi's own settings.
+  readonly readSettings: () => string | null;
 }
 
 // Writes a file only when its text changed, and gives its path.
@@ -57,6 +59,7 @@ export function createPiEngine(deps: PiDependencies): EnginePort {
         sessionsFolder,
         environment: deps.environment,
         platform: deps.platform,
+        usualThinking: () => usualThinking(deps.readSettings()),
         extensionFiles: () => ({
           approval: written(extensions, "agenthub-approval.ts", approvalExtension),
           question: written(extensions, "agenthub-questions.ts", questionExtension),
@@ -132,6 +135,13 @@ export const adapter: EngineAdapter = {
       which: (name: string) => Bun.which(name),
       exists: existsSync,
     };
+    const own = (name: string): string | null => {
+      try {
+        return readFileSync(join(piAgentFolder(places), name), "utf8");
+      } catch {
+        return null;
+      }
+    };
     return createPiEngine({
       environment,
       platform,
@@ -140,13 +150,8 @@ export const adapter: EngineAdapter = {
       locate: () => locatePi(places),
       run: runCommand,
       start: startPi,
-      readLogin: () => {
-        try {
-          return readFileSync(join(piAgentFolder(places), "auth.json"), "utf8");
-        } catch {
-          return null;
-        }
-      },
+      readLogin: () => own("auth.json"),
+      readSettings: () => own("settings.json"),
     });
   },
 };

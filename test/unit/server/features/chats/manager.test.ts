@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ChatChange } from "../../../../../src/shared/chat-changes.ts";
+import { SendMessageBody } from "../../../../../src/shared/chats.ts";
 import type { ApprovalRequest } from "../../../../../src/shared/engine-port.ts";
 import { recoverChat } from "../../../../../src/server/features/chats/recover.ts";
 import { chatA, chatB, handEngine, harness, pageCopy, until, type Harness } from "./harness.ts";
@@ -677,4 +678,42 @@ test("a limit of the AI ends the turn with its kind and its time", async () => {
   (await turn(0)).send({ kind: "turn_failed", reason: "Limit.", limit: { kind: "wait", until: at } });
   await idle();
   expect((await h.chat(chatA)).turns[0]?.failure).toEqual({ kind: "limit", detail: "Limit.", until: at });
+});
+
+test("a message carries its level to the engine, which hears when it changed", async () => {
+  const say = (id: string, level?: "basic" | "normal" | "maximum"): Promise<void> =>
+    h.chats.send(
+      chatA,
+      SendMessageBody.parse({
+        id,
+        text: "Hi",
+        newChatFor: h.agent.id,
+        ...(level === undefined ? {} : { level }),
+      }),
+    );
+  const next = async (index: number): Promise<unknown> => {
+    const running = await turn(index);
+    running.finish();
+    await idle();
+    return running.request.level;
+  };
+  await say("message-1", "basic");
+  expect(await next(0)).toEqual({ level: "basic", changed: false });
+  await say("message-2", "basic");
+  expect(await next(1)).toEqual({ level: "basic", changed: false });
+  await say("message-3");
+  expect(await next(2)).toEqual({ level: "normal", changed: true });
+  expect((await h.chat(chatA)).turns.map((each) => each.messages[0]?.level)).toEqual([
+    "basic",
+    "basic",
+    undefined,
+  ]);
+});
+
+test("a new try can take another level", async () => {
+  await h.send(chatA, "message-1", "Hi", true);
+  (await turn(0)).send({ kind: "turn_failed", reason: "Used up", limit: { kind: "wait" } });
+  await idle();
+  await h.chats.retry(chatA, (await h.chat(chatA)).turns[0]?.id ?? "", "basic");
+  expect((await turn(1)).request.level?.level).toBe("basic");
 });

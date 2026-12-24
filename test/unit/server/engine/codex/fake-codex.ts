@@ -25,6 +25,34 @@ const ask = (method: string, params: Json): Promise<Json> => {
   return new Promise((resolve) => waiting.set(id, resolve));
 };
 
+const efforts = (...names: string[]): Json[] => names.map((reasoningEffort) => ({ reasoningEffort }));
+// Recorded from codex-cli 0.180.0, shorter.
+const models: Json[] = [
+  {
+    model: "gpt-6.3-astra",
+    description: "Our most capable and intuitive model.",
+    isDefault: true,
+    upgrade: null,
+    defaultReasoningEffort: "low",
+    supportedReasoningEfforts: efforts("low", "medium", "high", "xhigh", "max", "ultra"),
+  },
+  {
+    model: "gpt-5.6-luna",
+    description: "Legacy fast model for simpler tasks.",
+    isDefault: false,
+    upgrade: "gpt-6-luna",
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: efforts("low", "medium"),
+  },
+  {
+    model: "gpt-6-luna",
+    description: "Fast and affordable model for easier tasks.",
+    isDefault: false,
+    upgrade: null,
+    defaultReasoningEffort: "medium",
+    supportedReasoningEfforts: efforts("low", "medium", "high"),
+  },
+];
 let threadId = "";
 let turns = 0;
 let steered: ((text: string) => void) | null = null;
@@ -219,6 +247,11 @@ async function answer(method: string, params: Json): Promise<Json> {
       return options.includes("logged-out")
         ? { account: null, requiresOpenaiAuth: true }
         : { account: { type: "chatgpt", email: null, planType: "plus" }, requiresOpenaiAuth: true };
+    case "model/list":
+      if (options.includes("no-models")) throw new Error("unknown method");
+      return { data: models };
+    case "config/read":
+      return { config: { model: null, model_reasoning_effort: null } };
     case "windowsSandbox/readiness":
       return { status: "notConfigured" };
     case "thread/start":

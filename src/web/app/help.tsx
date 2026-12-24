@@ -5,7 +5,17 @@ import { Link } from "./router.tsx";
 import { Icon } from "./ui/Icon.tsx";
 
 // The help pages, each named by the question that it answers, in the order of the list.
-export const helpTopics = ["agent", "folder", "good", "phone", "backups", "red", "ai", "privacy"] as const;
+export const helpTopics = [
+  "agent",
+  "folder",
+  "good",
+  "phone",
+  "backups",
+  "red",
+  "ai",
+  "level",
+  "privacy",
+] as const;
 export type HelpTopic = (typeof helpTopics)[number];
 
 export const helpPath = (topic: HelpTopic): string => `/help/${topic}`;

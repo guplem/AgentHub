@@ -39,6 +39,7 @@ export function createClaudeCodeEngine(deps: ClaudeCodeDependencies): EnginePort
           program: deps.locate(),
           query: deps.query,
           platform: deps.platform,
+          homeFolder: deps.homeFolder,
           environment: deps.environment,
         }),
       ),

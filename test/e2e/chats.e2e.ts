@@ -346,3 +346,24 @@ test("a first message that was refused never says that the chat was deleted, and
   await page.getByRole("button", { name: "Do not send" }).click();
   await expect(box(page)).toHaveValue("A blue bracelet");
 });
+
+test("the person picks the intelligence, and the chat keeps it", async ({ page }) => {
+  await page.goto("/chat/new");
+  const level = page.getByRole("combobox", { name: "Intelligence" });
+  await expect(level).toHaveText("Normal");
+  await level.click();
+  await expect(page.getByRole("option", { name: "Maximum" })).toHaveAccessibleDescription(/uses much more/);
+  await page.getByRole("option", { name: "Basic" }).click();
+  const box = page.getByRole("textbox", { name: "Ask anything…" });
+  await box.fill("Say hello in French");
+  const sent = page.waitForRequest((request) => request.url().endsWith("/messages"));
+  await box.press("Enter");
+  expect((await sent).postDataJSON()).toMatchObject({ level: "basic" });
+  await expect(page.getByRole("button", { name: "Rename" })).toBeVisible();
+  await expect(level).toHaveText("Basic");
+  await page.reload();
+  await expect(level).toHaveText("Basic");
+  // A new chat starts with the usual one.
+  await page.goto("/chat/new");
+  await expect(level).toHaveText("Normal");
+});

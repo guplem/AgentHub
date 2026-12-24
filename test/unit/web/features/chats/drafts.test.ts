@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { Drafts, emptyDraft, type DraftStorage } from "../../../../../src/web/features/chats/drafts.ts";
+import {
+  Drafts,
+  emptyDraft,
+  joinDrafts,
+  type DraftStorage,
+} from "../../../../../src/web/features/chats/drafts.ts";
 
 function browser(): { data: Map<string, string>; storage: DraftStorage } {
   const data = new Map<string, string>();
@@ -103,4 +108,22 @@ test("a prepared text is ready to go only while it stands alone", () => {
   drafts.keep("new-b", { ...emptyDraft, text: "Half a thought" });
   drafts.add("new-b", ready);
   expect(drafts.read("new-b").prepared).toBeNull();
+});
+
+test("a text that comes back to the box brings its level, unless the person picked another", () => {
+  const added = { text: "Hi", files: [], skill: null, level: "basic" as const };
+  expect(joinDrafts(emptyDraft, added).level).toBe("basic");
+  expect(joinDrafts({ ...emptyDraft, level: "maximum" }, added).level).toBe("maximum");
+  expect("level" in joinDrafts(emptyDraft, { text: "Hi", files: [], skill: null })).toBe(false);
+});
+
+test("a level that the person picked stays after a reload, also with no text", () => {
+  const kept = new Map<string, string>();
+  const storage: DraftStorage = {
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => void kept.set(key, value),
+    removeItem: (key) => void kept.delete(key),
+  };
+  new Drafts(storage).keep("a", { ...emptyDraft, level: "basic" });
+  expect(new Drafts(storage).read("a").level).toBe("basic");
 });

@@ -3,6 +3,7 @@
 // (`guplem/eva`, `src/frontends/web/client/outbox.ts`). The messages of one chat go in order.
 import { z } from "zod";
 import { ChatSkill } from "../../../shared/chats.ts";
+import { Level } from "../../../shared/levels.ts";
 
 export const OutMessage = z.object({
   id: z.string(),
@@ -12,6 +13,7 @@ export const OutMessage = z.object({
   text: z.string(),
   files: z.array(z.string()),
   skill: ChatSkill.nullable(),
+  level: Level.optional(),
   at: z.number(),
 });
 export type OutMessage = z.infer<typeof OutMessage>;

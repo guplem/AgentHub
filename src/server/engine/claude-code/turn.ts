@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 // One Claude Code turn through the Agent SDK, which runs the installed `claude` program in the
 // agent's folder. The program's own permission check calls `canUseTool`; there the shared policy
 // lets actions inside the folder run, and asks the person about the rest.
@@ -12,6 +13,7 @@ import type { EngineEvent } from "../../../shared/engine-events.ts";
 import type { TurnRequest } from "../../../shared/engine-port.ts";
 import { createChannel } from "../channel.ts";
 import { answersFor, questionsOf } from "../questions.ts";
+import { levelOptions, usualModel } from "./level.ts";
 import { mapSdkMessages } from "./map.ts";
 import { describeTool } from "./tools.ts";
 
@@ -26,6 +28,8 @@ export interface ClaudeTurnOptions {
   readonly program: string | null;
   readonly query: QueryFunction;
   readonly platform?: NodeJS.Platform;
+  // Where the person's own settings of Claude Code are.
+  readonly homeFolder?: string;
   // Agent Hub's own environment; the request's environment goes on top of it.
   readonly environment?: Readonly<Record<string, string>>;
 }
@@ -128,6 +132,9 @@ export async function* runClaudeTurn(
     allowDangerouslySkipPermissions: request.fullTrust,
     abortController,
     canUseTool,
+    ...levelOptions(request.level, () =>
+      usualModel(request.agentFolder, options.homeFolder ?? homedir(), environment),
+    ),
     ...(request.history.kind === "continue" ? { resume: request.history.engineSessionId } : {}),
   };
 

@@ -81,5 +81,38 @@
 /* Its room is always there, so the words of every option start at the same place. */
 .ui-select__mark {
   display: flex;
+  flex: none;
   width: 18px;
+}
+
+.ui-select__button--quiet {
+  border-color: transparent;
+}
+
+.ui-select__list--up {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+
+.ui-select__title {
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.ui-select__option:has(.ui-select__text) {
+  align-items: flex-start;
+  width: min(320px, 100vw - 2 * var(--space-6));
+  padding-block: var(--space-2);
+  white-space: normal;
+}
+
+.ui-select__option:has(.ui-select__text) .ui-select__mark {
+  padding-top: 2px;
+}
+
+.ui-select__text {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
 }

@@ -136,9 +136,36 @@
   }
 }
 
+.chats-level {
+  align-self: center;
+}
+
 /* A filled square, so it reads as the stop of a player. */
 .chats-stop svg {
   fill: currentColor;
+}
+
+/* In a narrow box the text gets a line of its own, above the buttons. */
+@container (max-width: 520px) {
+  .chats-composer__row {
+    flex-wrap: wrap;
+  }
+
+  .chats-composer__text {
+    flex: 1 0 100%;
+    order: -1;
+    padding-inline: var(--space-2);
+  }
+
+  .chats-level {
+    margin-right: auto;
+  }
+
+  /* The button is near the left edge here, so the list starts there. */
+  .chats-level .ui-select__list {
+    right: auto;
+    left: calc(-1 * var(--control-height));
+  }
 }
 
 /* In a narrow box the text needs the room: the button is only the square, and keeps its name. */

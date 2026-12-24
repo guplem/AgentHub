@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { summaryOf } from "../../../shared/chat-changes.ts";
 import { directId } from "../../../shared/agents.ts";
 import type { Chat } from "../../../shared/chats.ts";
+import { levelOf } from "../../../shared/levels.ts";
 import { useConnected } from "../../app/events.tsx";
 import type { AgentViewProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
@@ -189,6 +190,11 @@ export function ChatRoom({ agent, layout, id }: RoomProps & { readonly id: strin
         agent={agent}
         layout={layout}
         draftKey={id}
+        level={levelOf([
+          ...(last?.messages ?? []),
+          ...(chat?.queue ?? []),
+          ...unsent.map((entry) => entry.message),
+        ])}
         running={running}
         answers={ask?.t === "questions" && ask.questions.length === 1}
         showSkills={calm}
@@ -240,6 +246,7 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
         agent={agent}
         layout={layout}
         draftKey={newChatDraft(agent.id)}
+        level="normal"
         running={false}
         answers={false}
         showSkills

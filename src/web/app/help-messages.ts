@@ -10,6 +10,7 @@ export const helpTitles = defineMessages({
     backups: "What do backups do?",
     red: "Something is red. What do I do?",
     ai: "What is the AI, and what does it cost?",
+    level: "Which intelligence do I choose?",
     privacy: "Who can see my things?",
   },
   es: {
@@ -20,6 +21,7 @@ export const helpTitles = defineMessages({
     backups: "¿Para qué sirven las copias de seguridad?",
     red: "Hay algo en rojo. ¿Qué hago?",
     ai: "¿Qué es la IA y cuánto cuesta?",
+    level: "¿Qué inteligencia elijo?",
     privacy: "¿Quién puede ver mis cosas?",
   },
   ca: {
@@ -30,6 +32,7 @@ export const helpTitles = defineMessages({
     backups: "Per a què serveixen les còpies de seguretat?",
     red: "Hi ha una cosa en vermell. Què faig?",
     ai: "Què és la IA i quant costa?",
+    level: "Quina intel·ligència trio?",
     privacy: "Qui pot veure les meves coses?",
   },
 });

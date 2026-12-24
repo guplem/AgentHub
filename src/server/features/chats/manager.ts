@@ -11,6 +11,7 @@ import type {
   ChatSummary,
   SendMessageBody,
 } from "../../../shared/chats.ts";
+import { turnLevel, type Level } from "../../../shared/levels.ts";
 import { chatAtStart, holdChats, type ChatsTarget, type HeldChats } from "./archive.ts";
 import type { ChatDeps, NewsKind } from "./deps.ts";
 import { chatError } from "./errors.ts";
@@ -59,7 +60,8 @@ export class ChatManager {
     const known = [...live.chat.turns.flatMap((turn) => turn.messages), ...live.chat.queue];
     if (live.takenBack.has(body.id) || known.some((message) => message.id === body.id)) return;
     const at = this.at();
-    const message: ChatMessage = { id: body.id, text: body.text, files: body.files, skill: body.skill, at };
+    const { newChatFor: _agent, ...said } = body;
+    const message: ChatMessage = { ...said, at };
     const named = wantsTitle(live.chat.title, known[0]) ? { title: titleOf(message) } : {};
     this.emit(live, { t: "fields", fields: { ...named, lastActivityAt: at } });
     this.emit(live, { t: "queue", queue: [...live.chat.queue, message] });
@@ -104,7 +106,7 @@ export class ChatManager {
   }
 
   // Tries the last turn again, with the messages that wait.
-  async retry(id: string, turnId: string): Promise<void> {
+  async retry(id: string, turnId: string, level?: Level): Promise<void> {
     const live = await this.mustOpen(id);
     const last = live.chat.turns.at(-1);
     if (live.turn !== null || last?.id !== turnId || last.state === "done") throw chatError("not-now");
@@ -112,7 +114,8 @@ export class ChatManager {
     // conversation, with what was said before, gets the chat out of that corner.
     if (last.failure?.kind === "engine" && last.blocks.length === 0)
       this.emit(live, { t: "fields", fields: { engineSessionId: null } });
-    this.start(live, [...last.messages, ...live.chat.queue], last.id);
+    const again = [...last.messages, ...live.chat.queue];
+    this.start(live, level === undefined ? again : again.map((each) => ({ ...each, level })), last.id);
     await this.save(live);
   }
 
@@ -323,11 +326,7 @@ export class ChatManager {
     this.emit(live, { t: "queue", queue: [] });
     const working = this.deps.mark("working");
     const work = this.drive(live, running, messages)
-      .catch((error: unknown): TurnResult => ({
-        state: "failed",
-        failure: { kind: "engine", detail: error instanceof Error ? error.message : String(error) },
-        files: [],
-      }))
+      .catch((error: unknown) => failed("engine", error instanceof Error ? error.message : String(error)))
       .then(async (result) => {
         // The next turn starts first, so Agent Hub does not look idle between the two.
         this.finish(live, turn.id, result);
@@ -362,6 +361,7 @@ export class ChatManager {
       engine,
       history: engineSessionId === null ? { kind: "new" } : { kind: "continue", engineSessionId },
       prompt: promptOf(live.chat, messages, engineSessionId !== null),
+      level: turnLevel(messages, engineSessionId === null ? [] : live.chat.turns.slice(0, -1)),
       environment: this.deps.environment,
     });
   }

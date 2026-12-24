@@ -13,6 +13,7 @@ import { agentAiPath, fileIcon, filePath, useShownName } from "../agents/index.t
 import { enginePath } from "../engines/index.tsx";
 import { AskCard } from "./AskCard.tsx";
 import { chatActions } from "./data.ts";
+import { drafts } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { chatPath } from "./paths.ts";
 import { untilText } from "./until.ts";
@@ -145,7 +146,8 @@ function RetryButton({ chatId, turnId }: { readonly chatId: string; readonly tur
       busy={busy}
       onClick={() => {
         setBusy(true);
-        chatActions.retry(chatId, turnId).catch(() => {
+        // The person may have picked another level for it.
+        chatActions.retry(chatId, turnId, drafts().read(chatId).level).catch(() => {
           setBusy(false);
           toast.show("error", t("actionError"));
         });
