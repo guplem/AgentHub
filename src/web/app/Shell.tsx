@@ -130,8 +130,8 @@ function NotFound(): ReactNode {
   );
 }
 
-// The frame of every page: a bar above with the name, which leads home, and the settings; the help at the
-// foot. The agents fill the rest.
+// The frame of every page: a bar above with the name, which leads home, and at the foot the help and the
+// settings. The agents fill the rest.
 export function Shell({ features }: { readonly features: readonly WebFeature[] }): ReactNode {
   const t = useT(messages);
   const { pathname } = useRouter();
@@ -170,17 +170,21 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
         {focus ? (
           <LanguagePicker />
         ) : (
-          <>
-            {features.map(({ id, Side }) => (Side === undefined ? null : <Side key={id} />))}
-            <nav aria-label={t("navigation")}>{itemsAt("top")}</nav>
-          </>
+          <>{features.map(({ id, Side }) => (Side === undefined ? null : <Side key={id} />))}</>
         )}
       </header>
       <main className="shell__main">
         <Unreachable />
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}
       </main>
-      {!focus && <footer className="shell__foot">{itemsAt("foot")}</footer>}
+      {!focus && (
+        <footer className="shell__foot">
+          <nav className="shell__nav" aria-label={t("navigation")}>
+            <div className="shell__nav-left">{itemsAt("left")}</div>
+            <div className="shell__nav-right">{itemsAt("right")}</div>
+          </nav>
+        </footer>
+      )}
       {features.map(({ id, Overlay }) => (Overlay === undefined ? null : <Overlay key={id} />))}
     </div>
   );

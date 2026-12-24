@@ -201,6 +201,11 @@
     border: 1px solid var(--border);
   }
 
+  /* A conversation takes the whole window. A list or a form reads better with an end. */
+  .agent-page__panel:not(:has(.chats-room)) {
+    max-width: var(--content-width);
+  }
+
   .agent-page__who {
     flex-wrap: wrap;
     gap: 0 var(--space-2);

@@ -20,6 +20,7 @@ export function ProfilesRow(): ReactNode {
       to={profilesPath}
       icon={named ? { picture: <ProfileAvatar profile={data.current} /> } : "users"}
       title={t("title")}
+      about={t("rowAbout")}
       note={data === undefined ? null : named ? (data.current.name ?? "") : t("rowAlone")}
       failed={error !== null}
     />

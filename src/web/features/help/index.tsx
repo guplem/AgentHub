@@ -61,5 +61,5 @@ export const feature: WebFeature = {
   id: "help",
   path: "/help",
   Page: Help,
-  nav: { label: text(messages, "nav"), icon: "help", place: "foot" },
+  nav: { label: text(messages, "nav"), icon: "help", place: "left" },
 };

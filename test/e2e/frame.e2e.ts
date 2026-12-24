@@ -36,7 +36,9 @@ test.describe("on a laptop", () => {
       expect(logo.y).toBeGreaterThanOrEqual(0);
       expect(logo.x).toBeLessThan(40);
       const settings = await boxOf(page.getByRole("link", { name: "Settings", exact: true }));
-      expect(settings.y).toBeLessThan(40);
+      expect(settings.y + settings.height).toBeLessThanOrEqual(laptop.height);
+      expect(settings.y).toBeGreaterThan(laptop.height - 80);
+      expect(settings.x).toBeGreaterThanOrEqual((laptop.width + 1080) / 2);
       expect(settings.x + settings.width).toBeGreaterThan(laptop.width - 60);
       const help = await boxOf(page.getByRole("link", { name: "Help", exact: true }));
       expect(help.x).toBeLessThan(40);
@@ -180,4 +182,32 @@ test("a page that does not open has a way home on a phone, which has no bar ther
     await page.getByRole("link", { name: "My agents" }).click();
     await expect(page.locator(".agents-grid")).toBeVisible();
   }
+});
+
+test("a conversation takes the whole width of a large window", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Class helper/ }).click();
+  await page.getByRole("tab", { name: "Chat" }).click();
+  await page.getByRole("link", { name: /^A Roman adventure/ }).click();
+  await expect(page.getByText("25 minutes")).toBeVisible();
+  const room = await boxOf(page.locator(".chats-room"));
+  expect(room.width).toBeGreaterThan(1550);
+  expect((await boxOf(page.locator(".chats-answer").first())).width).toBeGreaterThan(1450);
+});
+
+test("the settings stay in sight on a phone with many agents", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/");
+  await expect(page.locator(".agents-grid")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test("the help and the settings stand beside the page in Catalan too", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL: baseURL ?? "", locale: "ca-ES", viewport: laptop });
+  await page.goto("/settings");
+  const list = await boxOf(page.locator(".ui-rows"));
+  const settings = await boxOf(page.locator(".shell__nav-right .shell__nav-item"));
+  expect(settings.x).toBeGreaterThanOrEqual(list.x + list.width);
+  await page.close();
 });

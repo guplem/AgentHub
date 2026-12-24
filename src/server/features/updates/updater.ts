@@ -94,13 +94,13 @@ export class Updater {
   }
 
   // "Check for updates": looks now. A new version installs by itself only when the person left
-  // automatic updates on; else the page offers it.
-  async checkNow(): Promise<UpdatesStatus> {
-    return this.updateNow(true, await this.options.auto());
+  // automatic updates on; else the page offers it. `install: false` only looks, whatever the switch says.
+  async checkNow(install = true): Promise<UpdatesStatus> {
+    return this.updateNow(true, install && (await this.options.auto()));
   }
 
-  async startCheckNow(): Promise<UpdatesStatus> {
-    void this.checkNow();
+  async startCheckNow(install?: boolean): Promise<UpdatesStatus> {
+    void this.checkNow(install);
     return this.status();
   }
 
@@ -108,7 +108,7 @@ export class Updater {
   // person asked. After an install that waits for a restart by hand, nothing more happens.
   async updateNow(manual = true, install = true): Promise<UpdatesStatus> {
     // A click while an update waits for the agents makes it one the person asked for.
-    if (manual && this.phase === "waiting") this.manual = true;
+    if (manual && install && this.phase === "waiting") this.manual = true;
     if (this.options.unavailable !== null || this.phase !== "idle") return this.status();
     this.manual = manual;
     this.phase = "checking";

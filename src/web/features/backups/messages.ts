@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    rowAbout: "In case this computer breaks",
     "place-fine": "Up to date",
     stillSame: "It does not work yet.",
     stillFull: "There is still not enough space. Delete some files there, or choose another place.",
@@ -104,6 +105,7 @@ export const messages = defineMessages({
     seeBackups: "See my backups",
   },
   es: {
+    rowAbout: "Por si algo le pasa al ordenador",
     "place-fine": "Al día",
     stillSame: "Aún no funciona.",
     stillFull: "Sigue sin haber espacio. Borra archivos de ahí o elige otro lugar.",
@@ -207,6 +209,7 @@ export const messages = defineMessages({
     seeBackups: "Ver copias de seguridad",
   },
   ca: {
+    rowAbout: "Per si li passa res a l'ordinador",
     "place-fine": "Al dia",
     stillSame: "Encara no funciona.",
     stillFull: "Encara no hi ha prou espai. Esborra fitxers d'allà o tria un altre lloc.",

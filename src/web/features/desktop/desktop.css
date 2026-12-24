@@ -15,3 +15,31 @@
 .desktop-updates__text > h2 {
   margin: 0;
 }
+
+/* The end of the settings: plain words, and the button at the right. */
+.desktop-version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.desktop-version > .ui-button {
+  margin-right: calc(-1 * var(--ui-button-pad));
+}
+
+.desktop-version__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3em;
+}
+
+.desktop-version .ui-dialog {
+  color: var(--text);
+  font-size: var(--text-base);
+}

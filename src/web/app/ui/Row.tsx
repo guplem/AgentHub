@@ -9,6 +9,8 @@ interface RowBase {
   // An icon of the app, or a picture such as a logo.
   readonly icon: IconName | { readonly picture: ReactNode };
   readonly title: string;
+  // What it is for, in one short line below the title.
+  readonly about?: string;
   // How it is now, in a few words. Null while nobody knows.
   readonly note?: string | null;
   // True when nobody could tell how it is.
@@ -29,6 +31,7 @@ export type RowProps = RowBase &
 export function Row({
   icon,
   title,
+  about,
   note,
   failed = false,
   alert = false,
@@ -48,7 +51,10 @@ export function Row({
         icon.picture
       )}
       <span className="ui-row__text">
-        <span className="ui-row__title">{title}</span>
+        <span className="ui-row__name">
+          <span className="ui-row__title">{title}</span>
+          {about !== undefined && <span className="ui-row__about">{about}</span>}
+        </span>
         {shown !== null && <span className="ui-row__note">{shown}</span>}
       </span>
       {alert && (

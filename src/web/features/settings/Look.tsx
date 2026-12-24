@@ -12,7 +12,7 @@ export function LookRow({ to }: { readonly to: string }): ReactNode {
   const note = lookKeys(themeChoice, languageChoice)
     .map((key) => t(key))
     .join(" · ");
-  return <Row area="look" to={to} icon="palette" title={t("look")} note={note} />;
+  return <Row area="look" to={to} icon="palette" title={t("look")} about={t("rowAbout")} note={note} />;
 }
 
 // Theme and language, which stay on this device.

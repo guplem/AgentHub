@@ -8,7 +8,7 @@ import { text, useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Card, Icon, Rows } from "../../app/ui/index.ts";
 import { BackupsRow } from "../backups/index.tsx";
-import { ComputerRow } from "../desktop/index.tsx";
+import { ComputerRow, VersionLine } from "../desktop/index.tsx";
 import { EnginesRow } from "../engines/index.tsx";
 import { ProfilesRow } from "../profiles/index.tsx";
 import { DevicesRow, NotificationsRow, NotificationsSwitch } from "../remote/index.tsx";
@@ -33,19 +33,21 @@ function List(): ReactNode {
       <SetupUnfinished />
       <Problems problems={problems} />
       {problems.length > 0 && <HelpLink topic="red" />}
+      {/* What a person uses most, and sets up first, comes first. */}
       <Rows>
         <EnginesRow
           alert={broken.has("ai")}
           broken={problems.find(({ area }) => area === "ai")?.engine ?? null}
         />
-        <DevicesRow alert={broken.has("devices")} />
-        <NotificationsRow to={`${path}/notifications`} />
-        <BackupsRow alert={broken.has("backups")} />
-        <ComputerRow alert={broken.has("computer")} />
         <ProfilesRow />
+        <DevicesRow alert={broken.has("devices")} />
+        <BackupsRow alert={broken.has("backups")} />
+        <NotificationsRow to={`${path}/notifications`} />
+        <ComputerRow alert={broken.has("computer")} />
         <LookRow to={`${path}/look`} />
         <SetupRow />
       </Rows>
+      <VersionLine />
     </section>
   );
 }
@@ -91,7 +93,7 @@ export const feature: WebFeature = {
   nav: {
     label: text(messages, "nav"),
     icon: "settings",
-    place: "top",
+    place: "right",
     useAlert: () => useProblems().length > 0,
   },
 };

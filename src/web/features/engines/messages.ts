@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    rowAbout: "The brain of your agents",
     moreOptions: "More options",
     other: "Choose another AI",
     rowBroken: "{name} needs your attention",
@@ -116,6 +117,7 @@ export const messages = defineMessages({
     problemFailed: "Something went wrong. Try again.",
   },
   es: {
+    rowAbout: "El cerebro de tus agentes",
     moreOptions: "Más opciones",
     other: "Elegir otra IA",
     rowBroken: "{name} necesita tu atención",
@@ -231,6 +233,7 @@ export const messages = defineMessages({
     problemFailed: "Algo ha fallado. Vuelve a intentarlo.",
   },
   ca: {
+    rowAbout: "El cervell dels teus agents",
     moreOptions: "Més opcions",
     other: "Tria una altra IA",
     rowBroken: "{name} necessita la teva atenció",

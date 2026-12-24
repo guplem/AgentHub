@@ -54,12 +54,23 @@
   min-width: 0;
 }
 
+.ui-row__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .ui-row__title {
   font-weight: 700;
 }
 
-.ui-row__note {
+.ui-row__about {
   color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.ui-row__note {
+  font-weight: 600;
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
@@ -68,16 +79,19 @@
 @media (min-width: 600px) {
   .ui-row__text {
     flex-direction: row;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
   }
 
-  .ui-row__title {
-    flex: none;
+  .ui-row__name {
+    flex: 1 1 60%;
   }
 
   .ui-row__note {
+    color: var(--muted);
+    font-weight: 400;
+    flex: 0 1 auto;
     text-align: right;
   }
 }

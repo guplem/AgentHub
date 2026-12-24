@@ -56,12 +56,13 @@ test("a lost phone can be removed, also while the other devices cannot connect",
   await expect(page.getByRole("button", { name: "Remove iPhone, Safari" })).toBeVisible();
 });
 
-test("the list fits a laptop, and nearly a phone", async ({ page }) => {
+test("the list fits a laptop, and a phone shows what matters most", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 640 });
   await page.goto("/settings");
   await expect(row(page, "setup")).toBeInViewport({ ratio: 1 });
   await page.setViewportSize({ width: 360, height: 740 });
-  await expect(row(page, "look")).toBeInViewport({ ratio: 1 });
+  for (const area of ["ai", "profiles", "devices", "backups"])
+    await expect(row(page, area)).toBeInViewport({ ratio: 1 });
 });
 
 test("the colours and the language change at once on their own page", async ({ page }) => {
@@ -116,4 +117,19 @@ test("a backup problem shows once, with one button to its fix", async ({ page })
   } finally {
     await page.request.post("/api/backups/demo", { data: { scene: "real" } });
   }
+});
+
+test("a finished setup asks before it runs again, and then has a plain way out", async ({ page }) => {
+  await page.goto("/settings");
+  await page.locator('[data-area="setup"]').click();
+  const dialog = page.getByRole("dialog", { name: "Run the setup again?" });
+  await dialog.getByRole("button", { name: "No" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/settings$/);
+  await page.locator('[data-area="setup"]').click();
+  await dialog.getByRole("button", { name: "Yes, run it again" }).click();
+  await expect(page).toHaveURL(/setup$/);
+  await expect(page.getByRole("button", { name: "Leave and finish later" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
+  await expect(page.locator(".agents-grid")).toBeVisible();
 });

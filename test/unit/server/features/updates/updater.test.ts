@@ -340,6 +340,16 @@ describe("after the review", () => {
     expect(fake.installs()).toBe(0);
   });
 
+  test("a look at a waiting update does not make it one that the person asked for", async () => {
+    const fake = make();
+    await fake.updater.tick();
+    await fake.updater.checkNow(false);
+    fake.setAuto(false);
+    fake.setIdle(true);
+    await fake.updater.tick();
+    expect(fake.installs()).toBe(0);
+  });
+
   test("an update the person asked for installs even with automatic updates off", async () => {
     const fake = make();
     fake.setAuto(false);
@@ -386,6 +396,15 @@ describe("Updater check by hand", () => {
     const run = harness();
     await run.updater.checkNow();
     expect(run.calls).toEqual(["check", "install", "restart"]);
+  });
+
+  test("a check that only looks leaves the install to the person, also with automatic updates on", async () => {
+    const run = harness();
+    await run.updater.checkNow(false);
+    expect(run.calls).toEqual(["check"]);
+    expect(await run.updater.status()).toMatchObject({ phase: "idle", latest: "2.0.0", available: true });
+    await run.updater.updateNow();
+    expect(run.calls).toEqual(["check", "check", "install", "restart"]);
   });
 
   test("with nothing new, no version is available", async () => {

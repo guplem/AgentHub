@@ -22,6 +22,7 @@ export function ComputerRow({ alert }: { readonly alert: boolean }): ReactNode {
       to="/settings/computer"
       icon="laptop"
       title={t("title")}
+      about={t("rowAbout")}
       note={note}
       failed={error !== null}
       alert={alert}

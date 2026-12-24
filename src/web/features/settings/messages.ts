@@ -3,6 +3,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 // Language names stay in their own language in every catalogue, so each person finds their own.
 export const messages = defineMessages({
   en: {
+    rowAbout: "Light or dark, and which language",
     notifications: "Notifications",
     back: "Settings",
     asDevice: "Like my device",
@@ -19,6 +20,7 @@ export const messages = defineMessages({
     deviceNote: "These choices apply to this device only.",
   },
   es: {
+    rowAbout: "Claro u oscuro, y en qué idioma",
     notifications: "Notificaciones",
     back: "Ajustes",
     asDevice: "Según el dispositivo",
@@ -35,6 +37,7 @@ export const messages = defineMessages({
     deviceNote: "Estas opciones solo cambian este dispositivo.",
   },
   ca: {
+    rowAbout: "Clar o fosc, i en quin idioma",
     notifications: "Notificacions",
     back: "Configuració",
     asDevice: "Com el meu dispositiu",

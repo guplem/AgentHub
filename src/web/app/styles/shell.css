@@ -1,4 +1,4 @@
-/* The frame: a bar above, the page, and the help at the foot. The page of an agent has its own header. */
+/* The frame: a bar above, the page, and the help and the settings at the foot. The page of an agent has its own header. */
 :root {
   --toasts-bottom: env(safe-area-inset-bottom);
 }
@@ -78,6 +78,11 @@
   padding: 0 var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
 }
 
+.shell__nav {
+  display: flex;
+  justify-content: space-between;
+}
+
 .shell__nav-item {
   display: inline-flex;
   align-items: center;
@@ -152,23 +157,49 @@
   }
 }
 
-/* An agent fills the window, so the help shows there only where it has room beside the page. */
+/* The page of an agent fills the window, and its header leads home. */
 .shell--own-header .shell__foot {
   display: none;
+}
+
+/* The home page has a long list on a phone, and this is its only way to the settings: keep it in sight. */
+.shell:has(.agents-home) .shell__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg);
 }
 
 @media (min-width: 900px) {
   .shell__main {
     padding: 0 var(--page-pad) var(--page-pad);
   }
+
+  .shell__main:has(.agent-page) {
+    max-width: none;
+  }
 }
 
-@media (min-width: 1360px) {
-  .shell .shell__foot {
+/* With room beside the page, both stay in sight in their corners. In em, because larger words need more. */
+@media (min-width: 85em) {
+  .shell__foot,
+  .shell:has(.agents-home) .shell__foot {
+    position: static;
+    padding: 0;
+  }
+
+  .shell__nav-left,
+  .shell__nav-right {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    display: block;
+    bottom: var(--space-3);
+  }
+
+  .shell__nav-left {
+    left: var(--space-3);
+  }
+
+  .shell__nav-right {
+    right: var(--space-3);
   }
 }
 

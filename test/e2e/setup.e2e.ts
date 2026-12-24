@@ -515,6 +515,7 @@ test("settings run the setup again", async ({ page }) => {
   await endSetup(page);
   await page.goto("/settings");
   await page.locator('[data-area="setup"]').click();
+  await press(page, "Yes, run it again");
   // No first words: this person has a helper already.
   await title(page, "Which AI do you want to use?");
 });
@@ -623,6 +624,6 @@ test("the settings show a setup that is not finished at the top, and it goes on 
   await title(page, "Where should your backups go?");
   await endSetup(page);
   await page.goto("/settings");
-  await expect(page.getByText("Run the setup again")).toBeVisible();
+  await expect(page.locator('[data-area="setup"]')).toBeVisible();
   await expect(page.getByRole("link", { name: /^The setup is not finished/ })).toHaveCount(0);
 });

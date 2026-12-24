@@ -47,6 +47,7 @@ export function DevicesRow({ alert }: { readonly alert: boolean }): ReactNode {
       to="/connect"
       icon="smartphone"
       title={t("title")}
+      about={t("rowAbout")}
       note={note}
       failed={failed || unread}
       alert={alert}
@@ -64,5 +65,15 @@ export function NotificationsRow({ to }: { readonly to: string }): ReactNode {
       : on === null
         ? null
         : t(on ? "rowOn" : "rowOff");
-  return <Row area="notifications" to={to} icon="bell" title={t("pushTitle")} note={note} failed={failed} />;
+  return (
+    <Row
+      area="notifications"
+      to={to}
+      icon="bell"
+      title={t("pushTitle")}
+      about={t("rowAbout")}
+      note={note}
+      failed={failed}
+    />
+  );
 }

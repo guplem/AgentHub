@@ -26,4 +26,7 @@ export const UpdatesSettings = z.object({
 });
 export type UpdatesSettings = z.infer<typeof UpdatesSettings>;
 
+// "Check for updates". `install: false` only looks, and the person then decides.
+export const UpdatesCheck = z.object({ install: z.boolean().optional() });
+
 export const UpdatesSettingsChange = z.object({ auto: z.boolean().optional() });
