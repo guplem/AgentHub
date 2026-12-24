@@ -48,7 +48,7 @@ export const story = {
   agentBrainText: "Una IA que tries tu, com ara Claude o ChatGPT.",
   agentMemory: "La memòria",
   agentMemoryText: "El que aprèn de tu, perquè ho hagis de dir només una vegada.",
-  agentSkills: "Les habilitats",
+  agentSkills: "Els procediments",
   agentSkillsText: "Com t'agrada que es faci cada cosa, pas a pas.",
   agentResults: "Els resultats",
   agentResultsText: "El que fa per a tu, en fitxers que pots obrir, imprimir i enviar.",

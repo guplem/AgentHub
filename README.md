@@ -46,7 +46,7 @@ curl -fsSL https://github.com/guplem/AgentHub/releases/latest/download/install.s
 - Create an agent, or add a folder you already have.
 - Chat with each agent, with Claude, ChatGPT, Antigravity or Pi as the AI behind it.
 - Use your agents from your phone while the computer stays on at home.
-- Show each agent's own panel, its files and its skills.
+- Show each agent's own panel, its files and its procedures.
 - Keep backups of your agents in the folders you choose, and in a private GitHub repository.
 - Share one computer between several people: each one has a profile with their own agents, chats and phone.
 - Update itself.

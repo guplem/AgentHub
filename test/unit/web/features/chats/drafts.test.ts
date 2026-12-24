@@ -3,6 +3,7 @@ import {
   Drafts,
   emptyDraft,
   joinDrafts,
+  type Draft,
   type DraftStorage,
 } from "../../../../../src/web/features/chats/drafts.ts";
 
@@ -126,4 +127,18 @@ test("a level that the person picked stays after a reload, also with no text", (
   };
   new Drafts(storage).keep("a", { ...emptyDraft, level: "basic" });
   expect(new Drafts(storage).read("a").level).toBe("basic");
+});
+
+test("a sentence that the person never finished makes room for the next one", () => {
+  const ask = (text: string): Draft => ({ ...emptyDraft, text, prepared: "open" });
+  const first = joinDrafts(emptyDraft, ask("It is for: "));
+  expect(first).toEqual(ask("It is for: "));
+  expect(joinDrafts(first, ask("I would like: "))).toEqual(ask("I would like: "));
+  // A file stays, and the next sentence is still one to finish.
+  const withFile = { ...first, files: ["a.pdf"] };
+  expect(joinDrafts(withFile, ask("I would like: "))).toEqual({ ...ask("I would like: "), files: ["a.pdf"] });
+  // What the person wrote stays.
+  expect(joinDrafts({ ...first, text: "It is for: my exams" }, ask("I would like: ")).text).toBe(
+    "It is for: my exams\n\nI would like: ",
+  );
 });

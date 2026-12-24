@@ -34,7 +34,7 @@ test("the files of Class helper show its parts and skills, and open Markdown", a
   // A skill has the same plain name in the list, in its page and in the chat.
   await row(page, "Correct exam").click();
   await expect(page.getByRole("heading", { level: 3, name: "Correct exam" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Where you are" })).toHaveText("Files/Skills");
+  await expect(page.getByRole("navigation", { name: "Where you are" })).toHaveText("Files/Procedures");
   await page.goBack();
   // The panel opens as the panel, not as code.
   await row(page, "Panel").click();
@@ -336,4 +336,31 @@ test("a form that missed the usual place asks for it again", async ({ page }) =>
   await page.getByRole("button", { name: "Gym routines" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByRole("button", { name: "Create the agent" })).toBeEnabled();
+});
+
+test("a new procedure and a change start in a chat that the person finishes", async ({ page }) => {
+  await openAgent(page, "Class helper");
+  await page.getByRole("button", { name: "New procedure" }).click();
+  const box = page.getByRole("textbox", { name: "Write to your agent" });
+  await expect(box).toHaveValue(/It is for: $/);
+  await expect(page.getByText("Finish the sentence below")).toBeVisible();
+  // Another button takes the place of the sentence that was not finished.
+  await page.getByRole("tab", { name: "Files" }).click();
+  await page.getByRole("button", { name: "Change: Correct exam" }).click();
+  await expect(box).toHaveValue("I want to change the procedure “Correct exam”.\n\nFrom now on: ");
+  await expect(box).toBeFocused();
+  await page.keyboard.type("use green");
+  await expect(box).toHaveValue(/From now on: use green$/);
+  await box.fill("");
+  // The page of a part has the same way, and a result has none.
+  await page.getByRole("tab", { name: "Files" }).click();
+  await row(page, "About this agent").click();
+  await page.getByRole("button", { name: "Change", exact: true }).click();
+  await expect(box).toHaveValue(/how you behave/);
+  await box.fill("");
+  await page.getByRole("tab", { name: "Files" }).click();
+  await row(page, "Made for you").click();
+  await row(page, "A day in Rome.pdf").click();
+  await expect(page.getByRole("link", { name: "Download" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
 });

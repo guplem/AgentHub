@@ -19,6 +19,7 @@ import {
   shownInArea,
   shownName,
   plainName,
+  changeOf,
 } from "../../../../../src/web/features/agents/files/logic.ts";
 import { activityText } from "../../../../../src/web/features/agents/format.ts";
 import { agentPath, readAgentsRoute } from "../../../../../src/web/features/agents/paths.ts";
@@ -203,4 +204,24 @@ test("the way to a file names its folders, and never the folders of another app"
   expect(crumbsOf("skills/a/SKILL.md", at)).toEqual([{ shown: { t: "skills" }, path: null }]);
   expect(crumbsOf(".claude/commands/b.md", at)).toEqual([{ shown: { t: "skills" }, path: null }]);
   expect(crumbsOf("notes.md", at)).toEqual([]);
+});
+
+test("the parts of an agent can change through a chat, and its results cannot", () => {
+  const layout: AgentLayout = {
+    instructions: "agents",
+    memory: "data",
+    exports: "exports",
+    panel: true,
+    warnings: [],
+    skills: [
+      { name: "correct-exam", description: "", path: "skills/correct-exam/SKILL.md", place: "skills" },
+    ],
+  };
+  expect(changeOf("AGENTS.md", layout)).toEqual({ part: "about" });
+  expect(changeOf("index.html", layout)).toEqual({ part: "panel" });
+  expect(changeOf("data", layout)).toEqual({ part: "memory" });
+  expect(changeOf("data/class.md", layout)).toEqual({ part: "memory" });
+  expect(changeOf("skills/correct-exam/SKILL.md", layout)).toEqual({ part: "skills", name: "Correct exam" });
+  for (const path of ["exports/a.pdf", "database.md", "index.html/x"])
+    expect(changeOf(path, layout)).toBeNull();
 });

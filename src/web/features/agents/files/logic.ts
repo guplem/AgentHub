@@ -46,6 +46,19 @@ export function areaOfFolder(name: string, layout: AgentLayout): "memory" | "ski
   return name === "skills" ? "skills" : null;
 }
 
+// A part of the agent that the person changes through a chat. Null for any other file.
+export type Change =
+  { readonly part: "about" | "memory" | "panel" } | { readonly part: "skills"; readonly name: string };
+
+export function changeOf(path: string, layout: AgentLayout): Change | null {
+  if (path === "AGENTS.md" || path === "CLAUDE.md") return { part: "about" };
+  if (path === "index.html" && layout.panel) return { part: "panel" };
+  const skill = layout.skills.find((each) => each.path === path);
+  if (skill !== undefined) return { part: "skills", name: skillLabel(skill.name) };
+  const { memory } = layout;
+  return memory !== null && (path === memory || path.startsWith(`${memory}/`)) ? { part: "memory" } : null;
+}
+
 // True for a name at the top of the folder that the tab shows in its own part already.
 export function shownInArea(name: string, layout: AgentLayout): boolean {
   if (name === "AGENTS.md" || name === "CLAUDE.md" || name === "skills") return true;

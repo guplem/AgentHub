@@ -9,6 +9,7 @@ import { Link, useRouter } from "../../../app/router.tsx";
 import { Button, Icon, Loading } from "../../../app/ui/index.ts";
 import { skillLabel } from "../../../app/names.ts";
 import { agentPath } from "../paths.ts";
+import { ChangeButton, NewSkill } from "./change.tsx";
 import { FileView } from "./FileView.tsx";
 import {
   areaIcons,
@@ -90,14 +91,18 @@ function Overview({ agent, layout }: { readonly agent: Agent; readonly layout: A
             icon={areaIcons[item.area]}
             title={t(item.area)}
             line={t(`${item.area}Text`)}
+            {...(item.area === "exports"
+              ? {}
+              : {
+                  action: <ChangeButton agent={agent} layout={layout} path={item.path} name={t(item.area)} />,
+                })}
           />
         ))}
       </ul>
       <section className="agent-files__section">
         <h3 className="agent-files__heading">{t("skills")}</h3>
-        {layout.skills.length === 0 ? (
-          <p className="page__note">{t("noSkills")}</p>
-        ) : (
+        <p className="page__note">{t("skillsNote")}</p>
+        {layout.skills.length > 0 && (
           <ul className="agent-files__list">
             {layout.skills.map((skill) => (
               <Row
@@ -106,10 +111,19 @@ function Overview({ agent, layout }: { readonly agent: Agent; readonly layout: A
                 icon={areaIcons.skills}
                 title={skillLabel(skill.name)}
                 line={skill.description}
+                action={
+                  <ChangeButton
+                    agent={agent}
+                    layout={layout}
+                    path={skill.path}
+                    name={skillLabel(skill.name)}
+                  />
+                }
               />
             ))}
           </ul>
         )}
+        <NewSkill agent={agent} />
       </section>
       <Listing
         agent={agent}

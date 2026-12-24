@@ -204,7 +204,7 @@ describe("a new agent", () => {
     const agents = await readFile(join(folder, "AGENTS.md"), "utf8");
     expect(agents).toStartWith("# Gym routines\n");
     expect(agents).toContain("Track my lifts.");
-    expect(agents).toContain("## Mis habilidades");
+    expect(agents).toContain("## Mis procedimientos");
     expect(agents).toContain("<!-- agenthub:skills:start -->");
   });
 

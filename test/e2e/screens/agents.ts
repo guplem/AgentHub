@@ -37,6 +37,19 @@ export const screens: readonly Screen[] = [
     },
   },
   {
+    // The chat that "New procedure" opens, with a sentence to finish.
+    name: "agent-new-procedure",
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      await classHelper(page);
+      await page.locator(".agent-files__section .actions button").click();
+      await page.locator(".chats-composer textarea").waitFor();
+    },
+    after: async (page: Page): Promise<void> => {
+      await page.locator(".chats-composer textarea").fill("");
+    },
+  },
+  {
     name: "agent-file-markdown",
     path: "/",
     prepare: async (page: Page): Promise<void> => {

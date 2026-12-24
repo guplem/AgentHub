@@ -77,7 +77,7 @@ Each thing has one name in each language. A title may be a friendly sentence, bu
 | Where a backup goes | place | lugar | lloc | sitio |
 | To get an agent from a backup | restore | recuperar | recuperar | bring back, restaurar |
 | To use an agent that has a folder | add a folder I already have | añadir una carpeta que ya tengo | afegir una carpeta que ja tinc | use a folder |
-| What an agent knows how to do | skill | habilidad | habilitat | |
+| The steps that an agent follows to do something (the folder is still `skills/`) | procedure | procedimiento | procediment | skill, habilidad, habilitat |
 | A chat with the AI and no agent | Chat | Chat | Xat | |
 | What an agent has made | results, "Made for you" | resultados, "Hecho para ti" | resultats, "Fet per a tu" | |
 | The Agent Hub of one person, when several share it | profile | perfil | perfil | user, account |
@@ -143,6 +143,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Reading a folder (`folder.ts`) knows the standard layout and the older one: `AGENTS.md` or only `CLAUDE.md`, `memory/` or `data/`, the Spanish and Catalan names of the memory and the results (`memoryFolders` and `resultFolders` in `src/shared/agents.ts`: use those lists, never a name by hand), skills in `skills/`, `.agents/skills/`, `.claude/skills/` and `.claude/commands/`.
 - `sync.ts` keeps the pointer files in `.agents/skills/` and `.claude/skills/` and the marked skills block of `AGENTS.md` in step with `skills/`. It never overwrites a file that it did not write, and it stays silent when the folder refuses writes. Call `detail(id)` after a change to the skills.
 - The files of an agent: `GET /api/agents/:id/files?path=` and `GET /api/agents/:id/file?path=` (`&download=1`). Every path goes through `inside.ts`, which refuses anything that leaves the folder, also on Windows and through links. Build a file's address with `fileUrl` (`src/shared/agent-files.ts`). The page never shows a technical name: `shownName` and `folderName` (`src/web/features/agents/files/logic.ts`) give the same plain name in the list, the page of the file and the chat.
+- **The person changes an agent by a chat, never in an editor.** "New procedure", the pencils of the files tab and "Change" on a file (`files/change.tsx`) open a new chat with a text whose last sentence the person finishes (`agent.openChat` of the `WebFeature`, a draft with `prepared: "open"`). When a message says "procedure" in any of the three languages, `prompt.ts` tells the AI that it is a skill and where it goes, because an agent from a folder of the person may not know the word.
 - **A ready-made agent (a template)** is one folder in `src/server/features/agents/templates/`, such as `personal-assistant/`. It holds the agent's files as text in the three languages, its look, its card and its first message (`types.ts`). Every template has a memory, a panel and at least two skills. To add one: make the folder, add its line to `templates` in `templates/index.ts`, and the tests, the suggestion and the creation take it from there. Import each file `with { type: "text" }`, so the single executable carries it. Name the instructions `instructions.md` there, so that no coding tool reads them as rules for this repository. In them, `{{name}}`, `{{skills}}` and `{{panel}}` are blanks that Agent Hub fills. Promise nothing that an agent cannot do, such as writing first at a set time.
 - `GET /api/agents/templates` gives each template and `have`: whether the person already has an agent like it. A comment at the end of `AGENTS.md` marks a folder made from a template, in any language and also after a restore; `lookAlike` finds the others. `SuggestedAgent` shows the first one that the person does not have. An agent made from a template keeps `firstMessage`, which `afterCreate` of the chats puts in the first chat.
 - The demo agents live in the temporary home, under `Computer/Documents/Agents`.
@@ -346,6 +347,7 @@ The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Anot
 - A tab with `resume` goes back to where the person was in it, such as the chat that was open.
 - `useBadges`: a hook that gives `{ unread, needsYou, working, lastActivityAt }` by agent id. Return the same object while nothing changes, and null while you do not know yet: a tile then says nothing instead of "No chats yet". The tiles and the navigation show the sum of all features.
 - `FolderNote` and `BackupNote`: what a feature says about a folder before an agent lives in it, and about the backup of one agent in its settings.
+- `openChat(agentId, text)`: prepares a new chat with a text that the person finishes, and gives its address.
 - `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.
 
 Each change in the settings of an agent saves by itself, and `SaveNote` says so beside it: no button, and no message over the page.
