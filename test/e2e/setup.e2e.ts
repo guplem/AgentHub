@@ -557,3 +557,25 @@ test("the setup opens although the first questions to the computer failed", asyn
   await title(page, "Which AI do you use already?");
   expect(failed).toBe(3);
 });
+
+test("the person picks another language at any step, and it stays", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await startSetup(page, true);
+  await page.goto("/setup");
+  const languages = page.getByRole("combobox", { name: "Language" });
+  await expect(languages).toHaveValue("en");
+  await languages.selectOption({ label: "Español" });
+  await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await press(page, "Empezar");
+  await title(page, "¿Qué IA usas ya?");
+  // The step stays open.
+  await page.getByRole("combobox", { name: "Idioma" }).selectOption({ label: "Català" });
+  await title(page, "Quina IA fas servir ara?");
+  await page.reload();
+  await title(page, "Quina IA fas servir ara?");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // With the menu there, the settings have it.
+  await page.goto("/help");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+});
