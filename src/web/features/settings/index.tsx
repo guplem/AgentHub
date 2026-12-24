@@ -3,6 +3,7 @@ import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { brokenAreas } from "../../app/health-list.ts";
 import { useProblems } from "../../app/health.tsx";
 import { HelpLink } from "../../app/help.tsx";
+import { HomeLink } from "../../app/HomeLink.tsx";
 import { text, useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Card, Icon, Rows } from "../../app/ui/index.ts";
@@ -27,6 +28,7 @@ function List(): ReactNode {
   const broken = brokenAreas(problems);
   return (
     <section className="page">
+      <HomeLink />
       <h1 className="page__title">{t("title")}</h1>
       <SetupUnfinished />
       <Problems problems={problems} />
@@ -89,7 +91,7 @@ export const feature: WebFeature = {
   nav: {
     label: text(messages, "nav"),
     icon: "settings",
-    order: 90,
+    place: "top",
     useAlert: () => useProblems().length > 0,
   },
 };

@@ -7,6 +7,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Nothing that scrolls into sight stops under the bar above. */
+  scroll-padding-top: calc(var(--top-height) + env(safe-area-inset-top));
 }
 
 body {
@@ -90,6 +92,15 @@ button,
   font-size: var(--text-title);
 }
 
+/* Only for a screen reader. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* The way back and the title on one line. */
 .page__top {
   display: flex;
@@ -114,7 +125,7 @@ button,
   color: var(--text);
 }
 
-/* The main action of a page stays in sight, above the tab bar of a phone. */
+/* The main action of a page stays in sight. */
 :is(.page, .setup) .page__actions {
   position: sticky;
   bottom: var(--toasts-bottom, 0px);
@@ -122,11 +133,6 @@ button,
   margin-bottom: calc(-1 * var(--space-3));
   padding: var(--space-3) 0;
   background: var(--bg);
-}
-
-/* The setup has no tab bar. */
-.setup .page__actions {
-  bottom: 0;
 }
 
 /* What scrolls under the bar fades, so it does not look cut. */

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PageProps, WebFeature } from "../../app/feature.ts";
 import { helpTitles } from "../../app/help-messages.ts";
 import { helpPath, helpTopics } from "../../app/help.tsx";
+import { HomeLink } from "../../app/HomeLink.tsx";
 import { text, useT } from "../../app/i18n/index.ts";
 import { Link } from "../../app/router.tsx";
 import { Icon } from "../../app/ui/index.ts";
@@ -38,6 +39,7 @@ function Help({ rest }: PageProps): ReactNode {
   if (topic === undefined)
     return (
       <section className="page help-page">
+        <HomeLink />
         <h1 className="page__title">{t("title")}</h1>
         <p>{t("intro")}</p>
         <Topics />
@@ -59,5 +61,5 @@ export const feature: WebFeature = {
   id: "help",
   path: "/help",
   Page: Help,
-  nav: { label: text(messages, "nav"), icon: "help", order: 80 },
+  nav: { label: text(messages, "nav"), icon: "help", place: "foot" },
 };

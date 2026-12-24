@@ -31,23 +31,10 @@ function NavItem({
     >
       <span className="shell__nav-icon">
         <Icon name={nav.icon} />
-        {nav.useCount !== undefined && <NavCount useCount={nav.useCount} />}
         {nav.useAlert !== undefined && <NavAlert useAlert={nav.useAlert} />}
       </span>
       <span>{label}</span>
     </Link>
-  );
-}
-
-// A small round count on a navigation item, such as the unread chats. Hidden at 0.
-function NavCount({ useCount }: { readonly useCount: () => number }): ReactNode {
-  const t = useT(messages);
-  const count = useCount();
-  if (count <= 0) return null;
-  return (
-    <span className="shell__nav-count" role="img" aria-label={t("navCount", { count })}>
-      {count > 99 ? "99+" : count}
-    </span>
   );
 }
 
@@ -93,7 +80,7 @@ function Connection(): ReactNode {
       {words !== null && (
         <>
           <span className="shell__connection-dot" aria-hidden="true" />
-          {t(words)}
+          <span className="shell__connection-words">{t(words)}</span>
         </>
       )}
     </p>
@@ -143,48 +130,57 @@ function NotFound(): ReactNode {
   );
 }
 
-// The frame of every page: a side bar on a wide screen, a bottom tab bar on a phone.
+// The frame of every page: a bar above with the name, which leads home, and the settings; the help at the
+// foot. The agents fill the rest.
 export function Shell({ features }: { readonly features: readonly WebFeature[] }): ReactNode {
   const t = useT(messages);
   const { pathname } = useRouter();
   const match = matchRoute(features, pathname);
-  const navItems = features
-    .flatMap((feature) =>
-      feature.nav === undefined
-        ? []
-        : [{ id: feature.id, path: feature.path, paths: feature.paths, nav: feature.nav }],
-    )
-    .sort((a, b) => a.nav.order - b.nav.order);
+  const navItems = features.flatMap((feature) =>
+    feature.nav === undefined
+      ? []
+      : [{ id: feature.id, path: feature.path, paths: feature.paths, nav: feature.nav }],
+  );
   // Another feature may own a page below an entry, such as "/settings/backups": the entry stays marked.
   const active = matchRoute(navItems, pathname)?.feature.id ?? match?.feature.id;
   const Page = match?.feature.Page;
   const focus = match?.feature.focus === true;
   const ownHeader = match?.feature.ownHeader?.(match.rest) === true;
+  const itemsAt = (place: Nav["place"]): ReactNode =>
+    navItems
+      .filter((item) => item.nav.place === place)
+      .map((item) => <NavItem key={item.id} path={item.path} nav={item.nav} active={active === item.id} />);
+  const brand = (
+    <>
+      <img src={logo} alt="" width={32} height={32} />
+      {t("appName")}
+    </>
+  );
   return (
     <div className={cx("shell", focus && "shell--focus", ownHeader && "shell--own-header")}>
-      {/* On a wide screen, one column that stays in sight. On a phone, two bars. */}
-      <div className="shell__side">
-        <header className="shell__top">
-          <p className="shell__brand">
-            <img src={logo} alt="" width={32} height={32} />
-            {t("appName")}
-          </p>
-          <Connection />
-          {focus && <LanguagePicker />}
-        </header>
-        {!focus && (
-          <nav className="shell__nav" aria-label={t("navigation")}>
-            {navItems.map((item) => (
-              <NavItem key={item.id} path={item.path} nav={item.nav} active={active === item.id} />
-            ))}
-          </nav>
+      <header className="shell__top">
+        {focus ? (
+          <p className="shell__brand">{brand}</p>
+        ) : (
+          <Link to="/" className="shell__brand press">
+            {brand}
+          </Link>
         )}
-        {!focus && features.map(({ id, Side }) => (Side === undefined ? null : <Side key={id} />))}
-      </div>
+        <Connection />
+        {focus ? (
+          <LanguagePicker />
+        ) : (
+          <>
+            {features.map(({ id, Side }) => (Side === undefined ? null : <Side key={id} />))}
+            <nav aria-label={t("navigation")}>{itemsAt("top")}</nav>
+          </>
+        )}
+      </header>
       <main className="shell__main">
         <Unreachable />
         {Page === undefined ? <NotFound /> : <Page rest={match?.rest ?? "/"} />}
       </main>
+      {!focus && <footer className="shell__foot">{itemsAt("foot")}</footer>}
       {features.map(({ id, Overlay }) => (Overlay === undefined ? null : <Overlay key={id} />))}
     </div>
   );

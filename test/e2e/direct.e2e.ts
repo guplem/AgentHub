@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const box = (page: Page): Locator => page.getByRole("textbox", { name: "Ask anything" });
-const menu = (page: Page): Locator => page.getByRole("navigation", { name: "Main menu" });
 
 async function ask(page: Page, text: string): Promise<void> {
   await page.goto("/chat");
@@ -18,7 +17,7 @@ async function remove(page: Page): Promise<void> {
 
 test("the person asks the AI with no agent, and the chat stays in its own list", async ({ page }) => {
   await page.goto("/");
-  await menu(page).getByRole("link", { name: "Chat" }).click();
+  await page.getByRole("button", { name: /Chat with no agent/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Chat" })).toBeVisible();
   await expect(page.getByText("This chat uses none of your agents.")).toBeVisible();
   await ask(page, "Why is the sky blue");
@@ -36,7 +35,6 @@ test("the person asks the AI with no agent, and the chat stays in its own list",
   await page.reload();
   const row = page.getByRole("link", { name: /^Why is the sky blue/ });
   await expect(row).toHaveAttribute("aria-current", "page");
-  await expect(menu(page).getByRole("link", { name: "Chat" })).toHaveAttribute("aria-current", "page");
   await remove(page);
   await expect(row).toHaveCount(0);
 });
@@ -76,15 +74,21 @@ test("an attached file opens and leads back to the chat", async ({ page }) => {
 });
 
 for (const language of ["en-US", "es-ES", "ca-ES"])
-  test(`the menu fits on the narrowest phone in ${language}`, async ({ browser, baseURL }) => {
+  test(`the bar above fits on the narrowest phone in ${language}`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({
       ...(baseURL === undefined ? {} : { baseURL }),
       locale: language,
       viewport: { width: 360, height: 740 },
     });
-    await page.goto("/chat");
-    const links = page.locator(".shell__nav-item");
-    await expect(links).toHaveCount(5);
+    // With no answer from the computer, the state of the connection stands in the bar too.
+    await page.routeWebSocket("**/api/events", (socket) => socket.close());
+    await page.clock.install();
+    await page.goto("/");
+    await expect(page.locator(".agents-grid")).toBeVisible();
+    await page.clock.fastForward(7000);
+    await expect(page.locator(".shell__connection-words")).toBeAttached();
+    const links = page.locator(".shell__brand, .shell__nav-item");
+    await expect(links).toHaveCount(3);
     for (const link of await links.all())
       expect(await link.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

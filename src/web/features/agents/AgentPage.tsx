@@ -3,6 +3,7 @@ import type { AgentColor } from "../../../shared/agent-colors.ts";
 import type { AgentDetail, AgentLayout } from "../../../shared/agents.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
 import type { AgentTab } from "../../app/feature.ts";
+import { HomeNews, WithHome } from "../../app/HomeLink.tsx";
 import { translate } from "../../app/i18n/define.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
@@ -66,6 +67,7 @@ function Header({
           <span className="agent-page__back-text">
             {settings ? t(from === null ? "backToAgent" : "backToChat") : t("back")}
           </span>
+          {!settings && <HomeNews open={agent.id} />}
         </Link>
         <AgentAvatar color={agent.color} icon={agent.icon} />
         <h1 className="agent-page__name" title={agent.name}>
@@ -122,7 +124,12 @@ export function AgentPage({
   const { navigate } = useRouter();
   const features = useFeatures();
   const { detail, error, reload, setAgent } = useAgentDetail(id);
-  if (error === "not-found" && removingAgents.has(id)) return <Loading what="removing" />;
+  if (error === "not-found" && removingAgents.has(id))
+    return (
+      <WithHome>
+        <Loading what="removing" />
+      </WithHome>
+    );
   if (error === "not-found") {
     return (
       <EmptyState
@@ -140,19 +147,26 @@ export function AgentPage({
   }
   if (detail === undefined && error !== null) {
     return (
-      <EmptyState
-        icon="wifi-off"
-        title={t("loadError")}
-        text={noAnswer}
-        actions={
-          <Button variant="secondary" icon="refresh" onClick={reload}>
-            {t("tryAgain")}
-          </Button>
-        }
-      />
+      <WithHome>
+        <EmptyState
+          icon="wifi-off"
+          title={t("loadError")}
+          text={noAnswer}
+          actions={
+            <Button variant="secondary" icon="refresh" onClick={reload}>
+              {t("tryAgain")}
+            </Button>
+          }
+        />
+      </WithHome>
     );
   }
-  if (detail === undefined) return <Loading what="agent" />;
+  if (detail === undefined)
+    return (
+      <WithHome>
+        <Loading what="agent" />
+      </WithHome>
+    );
   const tabs = agentTabs(
     features.flatMap((feature) => feature.agent?.tabs ?? []),
     detail.layout,

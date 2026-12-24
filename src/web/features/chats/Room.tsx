@@ -92,7 +92,7 @@ function Spoken({ chat }: { readonly chat: Chat | undefined }): ReactNode {
   const old = state === first && (now === "idle" || now === "failed");
   const quiet = chat === undefined || old || chat.turns.at(-1)?.state === "stopped";
   return (
-    <p className="chats-spoken" role="status">
+    <p className="spoken" role="status">
       {quiet ? "" : t(words[now])}
     </p>
   );

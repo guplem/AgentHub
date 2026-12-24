@@ -87,7 +87,7 @@
   --switch-width: 56px;
   --switch-height: 28px;
 
-  --nav-width: 248px;
+  --top-height: 64px;
   --side-width: 250px;
   --side-picture: 44px;
   --content-width: 1080px;
@@ -130,7 +130,7 @@
     --switch-height: 22px;
 
     /* A larger text of the browser gets a wider column. */
-    --nav-width: max(208px, 11rem);
+    --top-height: 52px;
     --side-width: max(232px, 12rem);
     --side-picture: 40px;
     --page-pad: 20px;

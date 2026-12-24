@@ -107,6 +107,7 @@ button.ui-agent-tile {
   box-shadow: none;
   color: var(--muted);
   text-align: center;
+  text-wrap: balance;
 }
 
 .ui-agent-tile--new:focus-visible {

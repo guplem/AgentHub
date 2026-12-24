@@ -5,7 +5,7 @@ import { messages } from "./messages.ts";
 import { usePreferences } from "./preferences.tsx";
 import { Select } from "./ui/Select.tsx";
 
-// The language, on a page with no menu and so no way to the settings.
+// The language, on a page with no way to the settings.
 export function LanguagePicker(): ReactNode {
   const t = useT(messages);
   const { language, setLanguage } = usePreferences();

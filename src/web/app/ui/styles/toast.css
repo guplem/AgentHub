@@ -1,4 +1,4 @@
-/* `--toasts-bottom` is what stands at the bottom of the screen: the tab bar on a phone, or the box to
+/* `--toasts-bottom` is what stands at the bottom of the screen: the edge of a phone, or the box to
    write of a chat (`Composer.tsx` sets it). The messages show above it. */
 .ui-toasts {
   position: fixed;

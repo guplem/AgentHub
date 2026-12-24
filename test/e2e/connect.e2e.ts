@@ -13,7 +13,8 @@ test("the guided setup moves on by itself and ends with the address and a QR cod
   request,
 }) => {
   await page.goto("/");
-  await page.getByRole("navigation").getByRole("link", { name: "Other devices" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.locator('[data-area="devices"]').click();
   await expect(page.getByRole("heading", { level: 1, name: "Other devices" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Install Tailscale" })).toBeVisible();
   await expect(page.getByText("Step 1 of 5")).toBeVisible();
@@ -93,18 +94,14 @@ for (const [stage, action] of [
   ["needs_login", "Sign in"],
   ["no_https", "Open the page"],
 ] as const)
-  test(`on a small phone, the action of the step "${stage}" is above the tab bar`, async ({
-    page,
-    request,
-  }) => {
+  test(`on a small phone, the action of the step "${stage}" is in sight`, async ({ page, request }) => {
     await request.post("/api/remote/fake", { data: { stage } });
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto("/connect");
     const button = page.getByRole("main").locator(".ui-button--primary", { hasText: action });
     await expect(button).toBeVisible();
     const box = await button.boundingBox();
-    const bar = await page.getByRole("navigation").boundingBox();
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(bar?.y ?? 0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan(740);
   });
 
 test("settings lead to the screen", async ({ page }) => {

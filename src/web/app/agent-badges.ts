@@ -1,4 +1,3 @@
-import { directId } from "../../shared/agents.ts";
 import type { AgentBadge } from "./feature.ts";
 
 export const emptyBadge: AgentBadge = { unread: 0, needsYou: false, working: false, lastActivityAt: null };
@@ -27,7 +26,7 @@ export function mergeBadges(sources: readonly PartialBadges[]): Readonly<Record<
   return merged;
 }
 
-// The unread count of every agent together, for the navigation. The chats with no agent have their own.
-export function totalUnread(badges: Readonly<Record<string, AgentBadge>>): number {
-  return Object.entries(badges).reduce((sum, [id, badge]) => sum + (id === directId ? 0 : badge.unread), 0);
+// Everything unread, with the chats of no agent, but not what the person already sees in the agent that is open.
+export function totalUnread(badges: Readonly<Record<string, AgentBadge>>, open?: string): number {
+  return Object.entries(badges).reduce((sum, [id, badge]) => sum + (id === open ? 0 : badge.unread), 0);
 }

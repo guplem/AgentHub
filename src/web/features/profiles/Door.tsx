@@ -235,7 +235,7 @@ export function ProfileGate({ children }: { readonly children: ReactNode }): Rea
   return <Locked view={view} onOpen={enter} />;
 }
 
-// The person whose Agent Hub this is, at the foot of the menu, and the way to the others.
+// The person whose Agent Hub this is, in the bar above, and the way to the others.
 export function ProfileChip({ view }: { readonly view: ProfilesView }): ReactNode {
   const t = useT(messages);
   return (

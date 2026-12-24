@@ -154,7 +154,7 @@
 
 /* What came of a press on "I did it". */
 .remote-look {
-  /* Clear of the tab bar of a phone. */
+  /* Clear of the end of the screen of a phone. */
   scroll-margin-block: 110px;
   display: flex;
   align-items: flex-start;

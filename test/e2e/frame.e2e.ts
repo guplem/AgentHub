@@ -22,7 +22,9 @@ async function openAgent(page: Page, name = "Class helper"): Promise<void> {
 test.describe("on a laptop", () => {
   test.use({ viewport: laptop });
 
-  test("the logo and the menu stay in sight on a long page, one under the other", async ({ page }) => {
+  test("the bar above and the help stay in sight on a long page, and the name leads home", async ({
+    page,
+  }) => {
     await page.goto("/kit");
     await expect(page.getByRole("main").getByRole("heading").nth(5)).toBeVisible();
     for (const end of [false, true]) {
@@ -31,12 +33,30 @@ test.describe("on a laptop", () => {
           scrollTo(0, document.documentElement.scrollHeight);
         });
       const logo = await boxOf(page.locator(".shell__brand"));
-      const items = page.getByRole("navigation").getByRole("link");
       expect(logo.y).toBeGreaterThanOrEqual(0);
-      expect((await boxOf(items.first())).y).toBeGreaterThanOrEqual(logo.y + logo.height);
-      const last = await boxOf(items.last());
-      expect(last.y + last.height).toBeLessThanOrEqual(laptop.height);
+      expect(logo.x).toBeLessThan(40);
+      const settings = await boxOf(page.getByRole("link", { name: "Settings", exact: true }));
+      expect(settings.y).toBeLessThan(40);
+      expect(settings.x + settings.width).toBeGreaterThan(laptop.width - 60);
+      const help = await boxOf(page.getByRole("link", { name: "Help", exact: true }));
+      expect(help.x).toBeLessThan(40);
+      expect(help.y + help.height).toBeLessThanOrEqual(laptop.height);
+      expect(help.y).toBeGreaterThan(laptop.height - 80);
+      // Beside the page, never over it.
+      expect(help.x + help.width).toBeLessThanOrEqual((laptop.width - 1080) / 2);
     }
+    await page.getByRole("link", { name: "Agent Hub", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("the home page stands in the middle, with the chat with no agent first", async ({ page }) => {
+    await page.goto("/");
+    const grid = page.locator(".agents-grid");
+    await expect(grid.getByRole("button").first()).toHaveAccessibleName(/Chat with no agent/);
+    await expect(grid.getByRole("button").last()).toHaveAccessibleName("Add a folder I already have");
+    const box = await boxOf(grid);
+    expect(Math.abs(box.x + box.width / 2 - page.viewportSize()!.width / 2)).toBeLessThan(10);
+    expect(Math.abs(box.y + box.height / 2 - laptop.height / 2)).toBeLessThan(40);
   });
 
   test("Settings stays marked on each page below it", async ({ page }) => {
@@ -132,8 +152,8 @@ for (const locale of ["es-ES", "ca-ES"])
       "/agents/add",
     ]) {
       await page.goto(path);
-      await expect(page.locator(".page__title").first()).toBeVisible();
-      await expect(page.locator(".page .ui-button, .page button").first()).toBeVisible();
+      await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
+      await expect(page.getByRole("main").locator("button, .ui-button").first()).toBeVisible();
       // Before the font of the app is there, a wider one stands in for it.
       await page.evaluate(() => document.fonts.ready);
       const long = await page
@@ -150,3 +170,14 @@ for (const locale of ["es-ES", "ca-ES"])
     }
     await page.close();
   });
+
+test("a page that does not open has a way home on a phone, which has no bar there", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/agents/*", (route) => route.abort());
+  for (const path of ["/chat", "/agents/some-agent"]) {
+    await page.goto(path);
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.getByRole("link", { name: "My agents" }).click();
+    await expect(page.locator(".agents-grid")).toBeVisible();
+  }
+});

@@ -1,15 +1,38 @@
 /* The agents screens: "My agents", one agent, its files and settings, and creating an agent. */
 
+.shell__main:has(> .agents-home) {
+  display: flex;
+  flex-direction: column;
+}
+
+.agents-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+  margin: auto;
+}
+
 .agents-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-content: center;
   gap: var(--space-3);
+  width: 100%;
 }
 
 @media (min-width: 600px) {
   .agents-grid {
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    /* Few agents stand in the middle, and no tile grows. */
+    grid-template-columns: repeat(auto-fit, 220px);
     gap: var(--space-4);
+  }
+
+  .agents-grid .ui-agent-tile {
+    --tile-height: 136px;
+    --tile-picture: 44px;
+    --tile-pad: 16px;
   }
 }
 
@@ -75,6 +98,11 @@
   color: var(--text);
 }
 
+/* On a computer the name of the app leads home too, and the news stand beside the words. */
+.agent-page__back .home-news {
+  margin-left: var(--space-1);
+}
+
 /* A phone: one line with the arrow, the picture, the name and the settings. */
 @media (max-width: 899px) {
   .agent-page__who {
@@ -93,6 +121,16 @@
     width: var(--target);
     height: var(--target);
     margin-left: calc(-1 * var(--space-3));
+  }
+
+  .agent-page__who .agent-page__back {
+    position: relative;
+  }
+
+  .agent-page__back .home-news {
+    position: absolute;
+    top: 0;
+    right: -2px;
   }
 
   .agent-page__who .agent-page__back svg {
@@ -154,8 +192,8 @@
   .agent-page__side {
     gap: var(--space-3);
     position: sticky;
-    top: var(--page-pad);
-    height: calc(100dvh - 2 * var(--page-pad));
+    top: var(--top-height);
+    height: calc(100dvh - var(--top-height) - var(--page-pad));
     overflow-y: auto;
     padding: var(--space-4);
     border-radius: var(--radius-lg);

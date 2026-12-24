@@ -87,7 +87,7 @@ export interface HealthProblem {
 }
 
 // One web feature. List it in `src/web/features/index.ts`. A feature with `nav` gets a place in
-// the navigation, sorted by `order`; a feature without one is reached by its address only. A
+// the frame of the app; a feature without one is reached by its address only. A
 // feature that only adds to the agents screens (`agent`) needs no page of its own.
 export type WebFeature = PageFeature | AgentOnlyFeature;
 
@@ -115,22 +115,21 @@ interface PageFeature {
   // Wraps the whole app, outside the event stream, such as the pairing screen that stands in for
   // the app until the device may use it. Gates nest in the order of the feature ids.
   readonly Gate?: ComponentType<{ readonly children: ReactNode }>;
-  // The page fills the screen with no menu, such as the first-run setup.
+  // The page has no way out but its own, such as the first-run setup.
   readonly focus?: boolean;
   // True where the page has its own header, which stands in for the logo on a phone.
   readonly ownHeader?: (rest: string) => boolean;
   // Always shown above the page, such as a prompt that any page may need.
   readonly Overlay?: ComponentType;
-  // Under the menu at the side of a wide screen, such as whose Agent Hub this is.
+  // In the bar above every page on a wide screen, such as whose Agent Hub this is.
   readonly Side?: ComponentType;
   // A hook that gives what is broken in this feature. It runs once for the whole app.
   readonly useHealth?: () => readonly HealthProblem[];
   readonly nav?: {
     readonly label: TextRef;
     readonly icon: IconName;
-    readonly order: number;
-    // A hook that gives a number to show on the navigation item, such as the unread chats. 0 hides it.
-    readonly useCount?: () => number;
+    // "top": at the right of the bar above every page. "foot": at the bottom left.
+    readonly place: "top" | "foot";
     // A hook that says whether the item shows a red mark, because something needs attention.
     readonly useAlert?: () => boolean;
   };
