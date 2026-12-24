@@ -41,6 +41,12 @@ export const tightPresses = (page: Page): Promise<string[]> =>
         if (Math.min(left, right) < room)
           say(`${String(Math.round(Math.min(left, right)))}px beside the words`);
       }
+      // A picture that touches the edge of the veil.
+      for (const picture of button.querySelectorAll("img, .ui-avatar")) {
+        const edge = picture.getBoundingClientRect();
+        const least = Math.min(edge.top - box.top, box.bottom - edge.bottom, edge.left - box.left);
+        if (edge.height > 0 && least < 4) say(`${String(Math.round(least))}px around the picture`);
+      }
       if (box.left < -0.5 || box.right > innerWidth + 0.5) say("out of the window");
       // Tabs that do not fit scroll sideways.
       for (let up = button.parentElement; up !== null && button.role !== "tab"; up = up.parentElement) {

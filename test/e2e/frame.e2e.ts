@@ -184,6 +184,21 @@ test("a page that does not open has a way home on a phone, which has no bar ther
   }
 });
 
+test("the name of the app has room around its picture under the mouse", async ({ page }) => {
+  for (const viewport of [laptop, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const veil = await boxOf(page.locator(".shell__brand"));
+    const picture = await boxOf(page.locator(".shell__brand img"));
+    for (const room of [
+      picture.x - veil.x,
+      picture.y - veil.y,
+      veil.y + veil.height - picture.y - picture.height,
+    ])
+      expect(room).toBe(6);
+  }
+});
+
 test("a conversation takes the whole width of a large window", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1000 });
   await page.goto("/");
