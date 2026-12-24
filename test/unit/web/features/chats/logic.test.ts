@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { Chat, ChatBlock, ChatSummary, ChatTurn } from "../../../../../src/shared/chats.ts";
 import { skillLabel } from "../../../../../src/web/app/names.ts";
-import { emptyDraft } from "../../../../../src/web/features/chats/drafts.ts";
+import { emptyDraft, pastesFiles } from "../../../../../src/web/features/chats/drafts.ts";
 import { nameSays } from "../../../../../src/web/features/chats/search.ts";
 import {
   heard,
@@ -174,4 +174,13 @@ test("a conversation rests at its end, or with the top of a card in sight", () =
 test("a search finds a name at once, without its accents", () => {
   expect(nameSays("Excursión de abril", "abril excursion")).toBe(true);
   expect(nameSays("Excursión de abril", "mayo")).toBe(false);
+});
+
+test("a paste with words keeps them, and one of a file or a picture attaches it", () => {
+  // Cells of a spreadsheet come as words and as a picture of them.
+  expect(pastesFiles(["image.png"], "Ana\t7\nMarc\t9")).toBe(false);
+  expect(pastesFiles(["image.png"], "")).toBe(true);
+  expect(pastesFiles(["exam.pdf"], "exam.pdf")).toBe(true);
+  expect(pastesFiles(["exam.pdf"], "/home/ana/exam.pdf")).toBe(true);
+  expect(pastesFiles([], "hello")).toBe(false);
 });
