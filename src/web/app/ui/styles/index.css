@@ -12,6 +12,7 @@
 @import "./empty.css";
 @import "./agent-tile.css";
 @import "./choice.css";
+@import "./select.css";
 @import "./markdown.css";
 @import "./row.css";
 @import "../../folders/folder-picker.css";

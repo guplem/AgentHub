@@ -124,6 +124,10 @@ const waits: Screen = {
 export const screens: readonly Screen[] = [
   waits,
   step("welcome", "ai", (page) => page.locator(".scene").waitFor(), true),
+  step("language", "ai", async (page) => {
+    await page.locator(".language-picker [role=combobox]").click();
+    await page.locator(".language-picker [role=option]").first().waitFor();
+  }),
   step("ai-known", "ai", async (page) => {
     // One of them is there, and only needs a sign-in.
     await setEngine(page, "codex", { installed: true, loggedIn: false });

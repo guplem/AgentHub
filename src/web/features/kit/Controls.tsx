@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useT } from "../../app/i18n/index.ts";
 import { FolderPickerDialog } from "../../app/folders/FolderPickerDialog.tsx";
-import { Button, Dialog, TextField, Toggle, useToast } from "../../app/ui/index.ts";
+import { Button, Dialog, Select, TextField, Toggle, useToast } from "../../app/ui/index.ts";
 import { messages } from "./messages.ts";
 import { Section, columnStyle, rowStyle } from "./Section.tsx";
 
@@ -62,6 +62,7 @@ export function Fields(): ReactNode {
   const t = useT(messages);
   const [on, setOn] = useState(true);
   const [off, setOff] = useState(false);
+  const [day, setDay] = useState("mon");
   return (
     <>
       <Section title={t("fields")}>
@@ -69,6 +70,18 @@ export function Fields(): ReactNode {
           <TextField label={t("fieldName")} hint={t("fieldHint")} placeholder={t("fieldPlaceholder")} />
           <TextField label={t("fieldName")} error={t("fieldError")} defaultValue="" />
           <TextField multiline label={t("fieldAbout")} hint={t("fieldHint")} />
+        </div>
+        <div style={rowStyle}>
+          <Select
+            label={t("fieldDay")}
+            items={[
+              { id: "mon", label: t("monday") },
+              { id: "tue", label: t("tuesday") },
+              { id: "wed", label: t("wednesday") },
+            ]}
+            value={day}
+            onChange={setDay}
+          />
         </div>
       </Section>
       <Section title={t("toggles")}>

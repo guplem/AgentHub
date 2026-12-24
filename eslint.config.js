@@ -36,7 +36,17 @@ export default tseslint.config(
   {
     files: ["src/web/**/*.tsx"],
     plugins: { "react-hooks": reactHooks },
-    rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "error" },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: "Use `Select` of the kit: the list of a browser has the look of the system.",
+        },
+      ],
+    },
   },
   {
     files: ["test/**/*.ts", "scripts/**/*.ts"],
