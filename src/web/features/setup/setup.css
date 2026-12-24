@@ -164,9 +164,10 @@
   font-size: var(--text-sm);
 }
 
+/* Its words end where the page ends, and its veil keeps the room beside them. */
 .setup-foot > .ui-button {
+  margin-right: calc(-1 * var(--ui-button-pad));
   margin-left: auto;
-  padding-inline: 0;
 }
 
 /* The map: a thin line of five pieces. Each one keeps a tall place to tap. */
