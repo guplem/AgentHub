@@ -61,6 +61,9 @@ test("the panel shows new data by itself, and follows the theme", async ({ page 
 test("a button of the panel opens a new chat with its text, not sent", async ({ page }) => {
   await page.goto("/");
   await tile(page, "Gym routines");
+  // The frame grows to its content right after it loads, and a press in that moment can miss the button.
+  const all = panelOf(page, "Gym routines").locator("html");
+  await expect.poll(() => all.evaluate((html) => html.scrollHeight <= innerHeight)).toBe(true);
   await panelOf(page, "Gym routines").getByRole("button", { name: "Plan my next week" }).click();
   await expect(page).toHaveURL(/\/chat\/new$/);
   await expect(page.getByRole("textbox", { name: "Write to your agent" })).toHaveValue(

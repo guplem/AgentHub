@@ -160,7 +160,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Say the truth about it: a profile hides no files, because everybody uses the same account of the computer.
 - New agents of a profile go to a folder of its own, such as `Documents/Agents - Ana` (`services.profile.agentsFolder`). `agentsOfOthers(services)` gives the agents of the other people: never offer those as agents to add or to restore.
 - `forget` of a `ServerFeature` runs when a profile is removed. Put there what a feature keeps outside its data home, such as a token or an address. The daily copies of the backups move beside the agents (`backups/leave.ts`), because the data home goes.
-- `SharedNote` and `OwnNote` (`src/web/features/profiles/index.tsx`) say on a page whether it counts for everybody. `Side` of a `WebFeature` draws in the bar above, on a wide screen.
+- `SharedNote` and `OwnNote` (`src/web/features/profiles/index.tsx`) say on a page whether it counts for everybody. `Side` of a `WebFeature` draws in the bar above.
 - `test/e2e/profiles-demo.ts` adds people to the demo and takes them away again.
 
 ## Panels
@@ -294,9 +294,10 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Build screens from the kit (`src/web/app/ui/index.ts`) and the page classes (`page`, `page__title`, `stack` in `base.css`). Use `Icon` for every icon; never emoji. Use `Select` for a list that opens, never the `<select>` of the browser, whose list has the look of the system: eslint refuses it. The title of a page and its way back stand on one line (`page__top`), and the main buttons of a form stay in sight (`page__actions`).
 - **One rule for the colour:** inside the page of an agent (`.agent-page`), the colour of the agent takes the place of the accent, by `agentAccent` (`AgentPage.tsx`). Every kit part there takes it by itself, so use `--accent` and never name a colour. Everywhere else the accent is the app's.
 - Theme and language follow the device; the person's override stays in the browser (`preferences.tsx`).
-- **The frame** (`Shell.tsx`) is the same on a phone and a computer, with no menu: a bar above that stays in sight, with the name of the app (it leads home from anywhere) and the settings at the right, and the help at the bottom left. The home page is the menu: a tile for the chat with no agent, one for each agent, and the two ways to add one, in the middle of the window. A `nav` of a `WebFeature` says its `place`, "top" or "foot"; think twice before a third entry. An entry stays marked on every address below its own, such as `/settings/backups`.
+- **The frame** (`Shell.tsx`) is the same on a phone and a computer, with no menu: a bar above that stays in sight, with the name of the app (it leads home from anywhere) and the profile when several people share it, and at the foot the help at the left and the settings at the right. The home page is the menu: a tile for the chat with no agent, one for each agent, and the two ways to add one, in the middle of the window. A `nav` of a `WebFeature` says its `place` at the foot, "left" or "right"; think twice before a third entry. An entry stays marked on every address below its own, such as `/settings/backups`.
 - Every page has a way back in words at its top, because an app on a phone has no Back button: `HomeLink` (`src/web/app/HomeLink.tsx`) to the agents, or a `page__back` to the page above. `HomeNews` beside it counts what is new elsewhere.
-- Design for a phone first. A page with its own header line says so with `ownHeader` of its `WebFeature`: a phone then leaves the bar out, as on an agent page, and the help shows there only on a window with room beside the page.
+- Design for a phone first. A page with its own header line says so with `ownHeader` of its `WebFeature`: a phone then leaves the bar out, as on an agent page, and the foot goes away on every screen.
+- A conversation takes the whole width of the window, so a long answer needs less scrolling (the owner chose this). The other tabs of an agent end at `--content-width`.
 
 ### Add a web feature
 
@@ -328,7 +329,7 @@ The help pages (`src/web/features/help/`) each answer one question. `src/web/app
 
 ### The settings
 
-`/settings` is a short list, one line for each area: its icon or logo, its name, how it is in a few words, and an arrow (`Row` and `Rows` of the kit). The feature of the area gives its own line, such as `BackupsRow`, and its page holds the details. A line says only what is true now. While the setup is not finished, its card (`SetupUnfinished`) stands at the top. The settings own two small pages, `/settings/look` and `/settings/notifications`.
+`/settings` is a short list, one line for each area: its icon or logo, its name, how it is in a few words, and an arrow (`Row` and `Rows` of the kit). The feature of the area gives its own line, such as `BackupsRow`, and its page holds the details. `about` says in one short line what it is for: it must fit on one line of a phone, but for the profiles. `note` says only what is true now. The order is what a person uses most and sets up first, and the profiles stand high, because few people know that they exist. Below the list, `VersionLine` shows the version and looks for a new one in a dialog, where the person installs it or not: `POST /api/updates/check` with `install: false` only looks, whatever the switch says. `SetupRow` asks before it runs a finished setup again. While the setup is not finished, its card (`SetupUnfinished`) stands at the top. The settings own two small pages, `/settings/look` and `/settings/notifications`.
 
 ### Report what is broken
 

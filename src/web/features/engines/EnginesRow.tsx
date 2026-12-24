@@ -26,6 +26,7 @@ export function EnginesRow({
       to={enginePath()}
       icon={shown === null ? "brain" : { picture: <EngineLogo engine={shown} size={36} /> }}
       title={t("title")}
+      about={t("rowAbout")}
       note={
         list === null
           ? null

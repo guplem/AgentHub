@@ -2,6 +2,7 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    rowAbout: "Several people on this computer? Each one with their own agents and chats",
     title: "Profiles",
     settings: "Settings",
     back: "Back",
@@ -93,6 +94,7 @@ export const messages = defineMessages({
     "not-found": "This profile is not here any more.",
   },
   es: {
+    rowAbout: "¿Varias personas en este ordenador? Cada una con sus agentes y sus chats",
     title: "Perfiles",
     settings: "Ajustes",
     back: "Atrás",
@@ -184,6 +186,7 @@ export const messages = defineMessages({
     "not-found": "Este perfil ya no está aquí.",
   },
   ca: {
+    rowAbout: "Diverses persones en aquest ordinador? Cadascuna amb els seus agents i xats",
     title: "Perfils",
     settings: "Configuració",
     back: "Enrere",

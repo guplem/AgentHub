@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { checkOutcome, updateLine } from "../../../../../src/web/features/desktop/update-text.ts";
+import { checkOutcome, updateLine, updateStep } from "../../../../../src/web/features/desktop/update-text.ts";
 import type { UpdatesStatus } from "../../../../../src/shared/updates.ts";
 
 const now = Date.parse("2026-12-21T10:00:00.000Z");
@@ -52,4 +52,36 @@ test("with automatic updates off, a version that can be installed is offered, al
   const old = { ...base, latest: "1.2.4", available: true, failingSince: "2026-12-01T00:00:00.000Z" };
   expect(updateLine({ ...old, auto: false }, now)).toBe("available");
   expect(updateLine(old, now)).toBe("failing");
+});
+
+test("the dialog looks, offers a version, installs it and says when it is there", () => {
+  const ask = { before: null, current: "1.0.0", installs: false };
+  const at = "2026-12-24T10:00:00.000Z";
+  const now = (change: Partial<UpdatesStatus>): UpdatesStatus => ({
+    current: "1.0.0",
+    unavailable: null,
+    auto: true,
+    phase: "idle",
+    latest: null,
+    available: false,
+    lastCheckAt: null,
+    failingSince: null,
+    failedAt: null,
+    ...change,
+  });
+  expect(updateStep(now({}), ask)).toBe("checking");
+  expect(updateStep(now({ phase: "checking" }), ask)).toBe("checking");
+  expect(updateStep(now({ lastCheckAt: at, latest: "1.0.0" }), ask)).toBe("checkNewest");
+  expect(updateStep(now({ lastCheckAt: at, failedAt: "check" }), ask)).toBe("checkFailed");
+  const found = { lastCheckAt: at, latest: "2.0.0", available: true };
+  expect(updateStep(now(found), ask)).toBe("available");
+  // An install that failed yesterday is no answer to a look.
+  expect(updateStep(now({ ...found, failedAt: "install" }), ask)).toBe("available");
+  expect(updateStep(now({ ...found, failedAt: "install" }), { ...ask, installs: true })).toBe(
+    "installFailed",
+  );
+  for (const phase of ["installing", "waiting", "restarting"] as const)
+    expect(updateStep(now({ ...found, phase }), ask)).toBe(phase);
+  expect(updateStep(now({ ...found, phase: "restart_needed" }), ask)).toBe("restartNeeded");
+  expect(updateStep(now({ current: "2.0.0" }), ask)).toBe("upToDate");
 });

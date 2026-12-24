@@ -52,3 +52,43 @@ export function checkOutcome(
   if (status.failedAt === "install") return installs ? "installFailed" : null;
   return status.available ? null : "newest";
 }
+
+// One press in the dialog that looks for a version: what stood before it, and whether it installs.
+export interface UpdateAsk {
+  readonly before: string | null;
+  readonly current: string;
+  readonly installs: boolean;
+}
+
+export type UpdateStep =
+  | "checking"
+  | "available"
+  | "checkNewest"
+  | "checkFailed"
+  | "installFailed"
+  | "installing"
+  | "waiting"
+  | "restarting"
+  | "restartNeeded"
+  | "upToDate";
+
+// What the dialog says after a press.
+export function updateStep(status: UpdatesStatus, ask: UpdateAsk): UpdateStep {
+  // Agent Hub started again with the new version.
+  if (status.current !== ask.current) return "upToDate";
+  if (status.phase === "installing" || status.phase === "waiting" || status.phase === "restarting")
+    return status.phase;
+  if (status.phase === "restart_needed") return "restartNeeded";
+  switch (checkOutcome(status, ask.before, ask.installs)) {
+    case "looking":
+      return "checking";
+    case "newest":
+      return "checkNewest";
+    case "failed":
+      return "checkFailed";
+    case "installFailed":
+      return "installFailed";
+    case null:
+      return "available";
+  }
+}

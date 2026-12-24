@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useConnected } from "../../app/events.tsx";
 import type { WebFeature } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { Link, useRouter } from "../../app/router.tsx";
-import { Icon, Row, useToast } from "../../app/ui/index.ts";
+import { Button, Dialog, Icon, Row, useToast } from "../../app/ui/index.ts";
 import { readSetup, useSetup } from "./data.ts";
 import { messages } from "./messages.ts";
 import "./setup.css";
@@ -65,12 +66,13 @@ export function SetupUnfinished(): ReactNode {
   );
 }
 
-// The line of the settings that runs a finished setup again.
+// The line of the settings that runs a finished setup again, after a question.
 export function SetupRow(): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const { navigate } = useRouter();
   const { state, act } = useSetup();
+  const [asking, setAsking] = useState(false);
   if (state?.finished !== true) return null;
   const open = async (): Promise<void> => {
     if ((await act({ do: "again" })) === null) {
@@ -80,13 +82,44 @@ export function SetupRow(): ReactNode {
     navigate(path);
   };
   return (
-    <Row
-      area="setup"
-      icon="refresh"
-      title={t("cardAgain")}
-      note={t("cardAgainText")}
-      onClick={() => void open()}
-    />
+    <>
+      <Row
+        area="setup"
+        icon="refresh"
+        title={t("cardAgain")}
+        about={t("cardAgainAbout")}
+        onClick={() => {
+          setAsking(true);
+        }}
+      />
+      {createPortal(
+        <Dialog
+          open={asking}
+          onClose={() => {
+            setAsking(false);
+          }}
+          title={t("againTitle")}
+          actions={
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setAsking(false);
+                }}
+              >
+                {t("againNo")}
+              </Button>
+              <Button variant="primary" onClick={open}>
+                {t("againYes")}
+              </Button>
+            </>
+          }
+        >
+          <p>{t("againText")}</p>
+        </Dialog>,
+        document.body,
+      )}
+    </>
   );
 }
 

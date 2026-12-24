@@ -121,15 +121,15 @@ interface PageFeature {
   readonly ownHeader?: (rest: string) => boolean;
   // Always shown above the page, such as a prompt that any page may need.
   readonly Overlay?: ComponentType;
-  // In the bar above every page on a wide screen, such as whose Agent Hub this is.
+  // In the bar above every page, such as whose Agent Hub this is.
   readonly Side?: ComponentType;
   // A hook that gives what is broken in this feature. It runs once for the whole app.
   readonly useHealth?: () => readonly HealthProblem[];
   readonly nav?: {
     readonly label: TextRef;
     readonly icon: IconName;
-    // "top": at the right of the bar above every page. "foot": at the bottom left.
-    readonly place: "top" | "foot";
+    // The corner at the foot of the window.
+    readonly place: "left" | "right";
     // A hook that says whether the item shows a red mark, because something needs attention.
     readonly useAlert?: () => boolean;
   };

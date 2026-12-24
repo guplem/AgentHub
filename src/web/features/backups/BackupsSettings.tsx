@@ -127,6 +127,7 @@ export function BackupsRow({ alert }: { readonly alert: boolean }): ReactNode {
       to="/settings/backups"
       icon="shield"
       title={t("title")}
+      about={t("rowAbout")}
       note={note}
       failed={failed}
       alert={alert}

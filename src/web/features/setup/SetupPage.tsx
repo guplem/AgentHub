@@ -87,7 +87,7 @@ export function SetupPage(): ReactNode {
         navigate("/");
       }}
     >
-      {t("leave")}
+      {t(state.finished ? "leaveDone" : "leave")}
     </Button>
   );
   if (!state.welcomed)

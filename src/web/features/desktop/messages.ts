@@ -2,6 +2,10 @@ import { defineMessages } from "../../app/i18n/index.ts";
 
 export const messages = defineMessages({
   en: {
+    cancel: "Cancel",
+    close: "Close",
+    tryAgain: "Try again",
+    rowAbout: "Start, sleep and updates",
     rowAsleep: "It may fall asleep",
     rowAwake: "Always awake",
     rowByHand: "Agent Hub does not start by itself",
@@ -55,6 +59,10 @@ export const messages = defineMessages({
     noKey: "Updates are not ready yet.",
   },
   es: {
+    cancel: "Cancelar",
+    close: "Cerrar",
+    tryAgain: "Volver a intentar",
+    rowAbout: "Arranque, reposo y actualizaciones",
     rowAsleep: "Puede dormirse",
     rowAwake: "Siempre despierto",
     rowByHand: "Agent Hub no arranca solo",
@@ -111,6 +119,10 @@ export const messages = defineMessages({
     noKey: "Las actualizaciones aún no están listas.",
   },
   ca: {
+    cancel: "Cancel·la",
+    close: "Tanca",
+    tryAgain: "Torna-ho a provar",
+    rowAbout: "Engegada, repòs i actualitzacions",
     rowAsleep: "Es pot adormir",
     rowAwake: "Sempre despert",
     rowByHand: "Agent Hub no s'engega sol",

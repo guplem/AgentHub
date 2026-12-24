@@ -11,6 +11,7 @@ import { messages } from "./messages.ts";
 // The settings of Agent Hub as a program on this computer. Settings embeds them; the page is a
 // direct address for them.
 export { ComputerRow } from "./ComputerRow.tsx";
+export { VersionLine } from "./VersionLine.tsx";
 export { ComputerSettings } from "./ComputerSettings.tsx";
 
 function ComputerPage(): ReactNode {

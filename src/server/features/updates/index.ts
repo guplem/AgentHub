@@ -13,7 +13,7 @@ import {
 import { isSupervised } from "../../platform/supervisor.ts";
 import type { ServerFeature, Services } from "../../services.ts";
 import type { JsonStore } from "../../state/store.ts";
-import { UpdatesSettings, UpdatesSettingsChange } from "../../../shared/updates.ts";
+import { UpdatesCheck, UpdatesSettings, UpdatesSettingsChange } from "../../../shared/updates.ts";
 import { z } from "zod";
 import { Updater, type UpdateChannel } from "./updater.ts";
 
@@ -128,9 +128,9 @@ export function createUpdatesFeature(options: UpdatesOptions = {}): ServerFeatur
         requireThisComputer(request);
         return updaterOf(services).startUpdateNow();
       }),
-      post("/api/updates/check", z.unknown(), ({ request }) => {
+      post("/api/updates/check", UpdatesCheck, ({ body, request }) => {
         requireThisComputer(request);
-        return updaterOf(services).startCheckNow();
+        return updaterOf(services).startCheckNow(body.install);
       }),
       patch("/api/updates/settings", UpdatesSettingsChange, async ({ body, request }) => {
         requireThisComputer(request);
