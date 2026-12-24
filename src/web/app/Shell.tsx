@@ -4,6 +4,7 @@ import { connectionWords, isLocalPage, openAgainText } from "./connection.ts";
 import { useConnected } from "./events.tsx";
 import type { WebFeature } from "./feature.ts";
 import { useT, useText } from "./i18n/index.ts";
+import { LanguagePicker } from "./LanguagePicker.tsx";
 import { messages } from "./messages.ts";
 import { Link, useRouter } from "./router.tsx";
 import { matchRoute } from "./routes.ts";
@@ -169,6 +170,7 @@ export function Shell({ features }: { readonly features: readonly WebFeature[] }
             {t("appName")}
           </p>
           <Connection />
+          {focus && <LanguagePicker />}
         </header>
         {!focus && (
           <nav className="shell__nav" aria-label={t("navigation")}>

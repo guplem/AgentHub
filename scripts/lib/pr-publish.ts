@@ -71,8 +71,10 @@ async function commitOnce(
   change: (old: readonly Picture[]) => Picture[],
 ): Promise<{ readonly commit: string; readonly pictures: Picture[] }> {
   const folder = `pr-${String(number)}`;
-  const tip = (await git(["ls-remote", remote, ref])).split(/\s/)[0] ?? "";
-  if (tip !== "") await git(["fetch", "--quiet", "--depth=1", "--no-tags", remote, ref]);
+  const there = (await git(["ls-remote", remote, ref])) !== "";
+  if (there) await git(["fetch", "--quiet", "--depth=1", "--no-tags", remote, ref]);
+  // The branch may have moved since the question: the commit that arrived is the one that is here.
+  const tip = there ? await git(["rev-parse", "FETCH_HEAD"]) : "";
   await git(["read-tree", tip === "" ? "--empty" : tip]);
   const list = `${folder}/pictures.json`;
   const known = tip !== "" && (await git(["ls-files", "--", list])) !== "";
