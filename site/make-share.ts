@@ -8,14 +8,15 @@ import { chromium } from "@playwright/test";
 import { languages } from "../src/web/app/i18n/define.ts";
 import { buildSite } from "./lib/build-site.ts";
 
-// Only the promise and the scene, large enough to read in a small preview.
-const onlyTheScene = `
-  .header, .hero__actions, .hero__note, .hero__lead, .scene__caption, main > :not(.hero) { display: none !important }
+// Only the promise and the start of the video, large enough to read in a small preview.
+const onlyTheVideo = `
+  .header, .hero__actions, .hero__note, .hero__lead, main > :not(.hero) { display: none !important }
   html, body { overflow: hidden }
-  .hero { grid-template-columns: 500px 1fr; gap: 36px; max-width: none; height: 630px; padding: 0 24px 0 60px }
-  .hero h1 { font-size: 66px }
-  .scene { height: 610px; min-height: 0 }
+  .hero { position: relative; max-width: none; height: 630px; padding: 0 }
+  .hero__words { position: absolute; left: 56px; top: 50%; width: 440px; transform: translateY(-50%); text-align: left }
+  .hero h1 { font-size: 56px }
   .hero__words::before { content: "Agent Hub"; display: block; margin-bottom: 22px; color: var(--muted); font-size: 30px; font-weight: 850 }
+  .video { position: absolute; left: 520px; top: 95px; width: 782px; max-width: none; margin: 0 }
 `;
 
 const preinstalled = "/opt/pw-browsers/chromium";
@@ -31,7 +32,7 @@ try {
         bypassCSP: true,
       });
       await page.goto(pathToFileURL(join(folder, language, "index.html")).href);
-      await page.addStyleTag({ content: onlyTheScene });
+      await page.addStyleTag({ content: onlyTheVideo });
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: join(import.meta.dir, "share", `share-${language}.png`) });
     }),

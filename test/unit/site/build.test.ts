@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { links, siteAddress } from "../../../site/config.ts";
@@ -74,6 +74,20 @@ for (const language of languages) {
     ];
     expect(loaded.length).toBeGreaterThan(0);
     for (const [, address] of loaded) expect(address).toStartWith("../");
+  });
+
+  test(`"${language}" shows its own video, which loads only when the visitor plays it`, () => {
+    const html = page(ready, `${language}/index.html`);
+    const [tag = ""] = /<video[^>]*>/.exec(html) ?? [];
+    expect(tag).toContain(`src="../assets/video-${language}-`);
+    expect(tag).toContain(`poster="../assets/video-${language}-`);
+    expect(tag).toContain('preload="none"');
+    // With no script, the controls of the browser play it.
+    expect(tag).toContain("controls");
+    expect(html).toContain("media-src &#x27;self&#x27;");
+    expect(html.indexOf("<video")).toBeLessThan(html.indexOf('id="examples"'));
+    const film = join(ready, language, /src="([^"]+)"/.exec(tag)?.[1] ?? "");
+    expect(statSync(film).size).toBeLessThan(6_000_000);
   });
 
   test(`"${language}" is small enough for a slow phone`, () => {

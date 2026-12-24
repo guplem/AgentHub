@@ -1,0 +1,56 @@
+/* The app in one minute. */
+.video {
+  position: relative;
+  /* Smaller in a low window, so its button shows as soon as the page opens. */
+  max-width: clamp(640px, 120vh, 1040px);
+  margin: clamp(24px, 3vw, 36px) auto 0;
+  overflow: hidden;
+  border-radius: clamp(14px, 2.4vw, 28px);
+  background: #dfeae7;
+  box-shadow: var(--shadow-raised);
+}
+
+.video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.video__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.video__play:focus-visible {
+  outline-offset: -6px;
+}
+
+.video__play span {
+  display: grid;
+  place-items: center;
+  width: clamp(68px, 10vw, 104px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #0f766e;
+  box-shadow: 0 10px 34px rgba(15, 60, 54, 0.4);
+  color: #fff;
+  transition: transform 0.2s var(--glide);
+}
+
+.video__play:hover span {
+  transform: scale(1.07);
+}
+
+.video__play svg {
+  width: 42%;
+  height: auto;
+  margin-left: 6%;
+}

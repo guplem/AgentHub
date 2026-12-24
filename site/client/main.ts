@@ -1,9 +1,9 @@
 import { startAsk } from "./ask.ts";
 import { startCopy, startSend } from "./copy.ts";
 import { startParts, startReveals } from "./reveal.ts";
-import { startScene } from "./scene.ts";
 import { detectSystem } from "./system.ts";
 import { makeTabs } from "./tabs.ts";
+import { startVideo } from "./video.ts";
 
 // Everything here only adds to a page that is already whole. Each part stands alone: when one
 // fails in an old browser, the others still start.
@@ -26,7 +26,7 @@ const parts = [
   startAsk,
   startReveals,
   startParts,
-  startScene,
+  startVideo,
 ];
 for (const start of parts) {
   try {

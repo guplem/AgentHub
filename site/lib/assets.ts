@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Language } from "../../src/web/app/i18n/define.ts";
 import { followSystemTheme } from "./theme-css.ts";
 
 const root = join(import.meta.dir, "../..");
@@ -11,7 +12,7 @@ const styleFiles = [
   "controls",
   "header",
   "hero",
-  "scene",
+  "video",
   "agent",
   "examples",
   "sheets",
@@ -32,6 +33,8 @@ export interface Assets {
   readonly css: string;
   readonly script: Asset;
   readonly font: Asset;
+  // The one-minute video of each language, and the picture that stands there before it plays.
+  readonly videos: Readonly<Record<Language, { readonly film: Asset; readonly poster: Asset }>>;
 }
 
 // The name changes with the content, so a browser never keeps an old file.
@@ -49,6 +52,12 @@ export function minifyCss(css: string): string {
     .trim();
 }
 
+function videoOf(language: Language): { readonly film: Asset; readonly poster: Asset } {
+  const file = (extension: string): Asset =>
+    named(`video-${language}`, extension, readFileSync(join(root, "site/video", `${language}.${extension}`)));
+  return { film: file("mp4"), poster: file("webp") };
+}
+
 export async function readAssets(): Promise<Assets> {
   const styles = styleFiles.map((file) => readFileSync(join(root, "site/styles", `${file}.css`), "utf8"));
   const tokens = followSystemTheme(readFileSync(join(app, "app/styles/tokens.css"), "utf8"));
@@ -64,5 +73,6 @@ export async function readAssets(): Promise<Assets> {
     css: minifyCss([tokens, ...styles].join("\n")),
     script: named("site", "js", new Uint8Array(await script.arrayBuffer())),
     font: named("nunito", "woff2", readFileSync(join(app, "assets/fonts/nunito-latin-wght-normal.woff2"))),
+    videos: { en: videoOf("en"), es: videoOf("es"), ca: videoOf("ca") },
   };
 }

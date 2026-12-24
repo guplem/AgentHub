@@ -3,7 +3,7 @@ export const story = {
   metaTitle: "Agent Hub: ajudants d'IA que et coneixen, al teu ordinador",
   metaDescription:
     "Fes-te un ajudant d'IA per a cada feina: les classes, les factures, les receptes. Se'n recorda i et dona la feina feta. Gratis: Windows i Linux. Mac, en proves.",
-  shareAlt: "Agent Hub: un xat amb un ajudant al mòbil, i a l'ordinador la fitxa que ha fet",
+  shareAlt: "Agent Hub: el principi d'un vídeo d'un minut, amb un ajudant per a cada cosa",
 
   skip: "Ves al contingut",
   menu: "En aquesta pàgina",
@@ -18,29 +18,14 @@ export const story = {
   heroLead:
     "Agent Hub és un programa gratuït per al teu ordinador. Et fas un ajudant per a cada feina i hi parles com en un xat. Ell et dona la feina feta: una fitxa, una factura, un pla.",
   heroInstall: "Instal·la'l, és gratis",
-  heroExamples: "Mira què fan",
+  heroVideo: "Mira el vídeo",
   heroNote:
     "Per a Windows i Linux. Mac, en proves. El programa és gratis. La IA va a part, i pots començar sense pagar.",
 
-  sceneLabel:
-    "Un exemple: una mestra demana un exercici des del mòbil, i l'ordinador de casa prepara la fitxa.",
-  sceneYou: "Tu demanes, des d'on sigui",
-  sceneComputer: "El teu ordinador fa la feina",
-  sceneAgent: "Ajudant de classe",
-  sceneAsk: "Prepara'm un exercici sobre Roma per a demà. Que sembli una aventura.",
-  sceneStep1: "Mira què recorda: la teva classe",
-  sceneStep2: "Escriu sis preguntes",
-  sceneStep3: "Desa la fitxa",
-  sceneAnswer: "Fet! Amb textos més curts per al grup que llegeix a poc a poc, com t'agrada.",
-  sceneFile: "Un dia a Roma",
-  scenePaperClass: "4t B",
-  scenePaperIntro: "Ets un mercader. Entres a la ciutat per la porta nord, amb un carro ple d'oli.",
-  scenePaperQ1: "Què és el primer que veus? Dibuixa-ho.",
-  scenePaperQ2: "Un soldat t'atura. Què et pregunta?",
-  sceneWrite: "Escriu al teu agent…",
-  scenePause: "Ves al final",
-  sceneAgain: "Torna-ho a veure",
+  videoLabel:
+    "Un vídeo d'un minut, sense so. Una mestra demana a un ajudant un exercici sobre Roma, obre la fitxa que ha fet, permet una còpia a l'Escriptori i llegeix al mòbil una factura d'un altre ajudant. Tots els noms i els números són inventats.",
 
+  agentName: "Ajudant de classe",
   agentTitle: "Cada ajudant viu en una carpeta",
   agentLead:
     "En un xat d'IA normal, sovint ho has de tornar a explicar tot. Els nostres ajudants s'ho apunten, en una carpeta del teu ordinador. En diem agents.",

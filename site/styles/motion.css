@@ -60,47 +60,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The scene. A part waits a little lower, and comes up into its place. */
-  .scene.is-ready [data-at] {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-
-  .scene.is-ready .scene__paper {
-    transform: translate(22%, -42%) rotate(5deg) scale(0.55);
-  }
-
-  .scene.is-ready [data-at].is-in {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.35s ease-out,
-      transform 0.6s var(--glide);
-  }
-
-  .scene.is-ready .scene__paper.is-in {
-    transform: rotate(-4deg);
-    transition:
-      opacity 0.25s ease-out,
-      transform 0.95s var(--glide);
-  }
-
-  .scene.is-playing .typing {
-    display: flex;
-  }
-
-  .typing.is-in i {
-    animation: dot 1s ease-in-out infinite;
-  }
-
-  .typing i:nth-child(2) {
-    animation-delay: 0.15s;
-  }
-
-  .typing i:nth-child(3) {
-    animation-delay: 0.3s;
-  }
-
   /* The open folder: the talk comes line by line, and then the paper and the note land. */
   .has-tabs .folder.is-shown .bubble {
     animation: rise 0.45s var(--glide) backwards;
@@ -234,13 +193,6 @@
     from {
       opacity: 0;
       transform: rotate(5deg) scale(1.25);
-    }
-  }
-
-  @keyframes dot {
-    40% {
-      opacity: 0.35;
-      transform: translateY(-4px);
     }
   }
 
