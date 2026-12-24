@@ -402,8 +402,11 @@ test("a message during a restore waits, and its turn starts after it", async () 
   expect((await hub.call("POST", `/api/chats/${id}/messages`, message)).status).toBeLessThan(300);
   const chat = async (): Promise<Chat> =>
     ChatSnapshot.parse(await (await hub.call("GET", `/api/chats/${id}`)).json()).chat;
-  while ((await status()).state === "running") {
-    expect((await chat()).turns.at(-1)?.blocks).toEqual([]);
+  for (;;) {
+    // The chat first: the restore may end between the two answers.
+    const { blocks } = (await chat()).turns.at(-1)!;
+    if ((await status()).state !== "running") break;
+    expect(blocks).toEqual([]);
     await Bun.sleep(5);
   }
   expect((await status()).state).toBe("done");

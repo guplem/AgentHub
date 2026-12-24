@@ -20,6 +20,11 @@ export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export const isEmptyDraft = (draft: Draft): boolean =>
   draft.text.trim() === "" && draft.files.length === 0 && draft.skill === null;
 
+// Cells of a spreadsheet are on the clipboard as words and as a picture: the person wants the words.
+// A copied file brings only its name.
+export const pastesFiles = (names: readonly string[], words: string): boolean =>
+  names.length > 0 && (words.trim() === "" || names.some((name) => words.includes(name)));
+
 type Addition = Omit<Draft, "prepared"> & Partial<Pick<Draft, "prepared">>;
 
 // A text that goes back to the box, such as a message that the person took back, goes after what they

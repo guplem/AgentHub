@@ -73,3 +73,37 @@ test("a quoted path with spaces inside the folder stays inside", () => {
 test("a home path is never inside", () => {
   expect(isInside("/home/ana", "~/x", "linux")).toBe(false);
 });
+
+test("a variable of the system that names a folder of the person is outside, in every shell", () => {
+  for (const command of [
+    'rm -rf "$USERPROFILE/Documents/School"',
+    'rm -rf "${APPDATA}/AgentHub"',
+    'del /q "%APPDATA%\\x\\a.txt"',
+    "del %LOCALAPPDATA%\\x",
+    "Remove-Item -Recurse $env:OneDrive\\Documents",
+    "Remove-Item ${env:USERPROFILE}\\Documents",
+    "rd %HOMEDRIVE%%HOMEPATH%\\x",
+    "ls $env:HOME",
+    "tool --out=%OneDriveConsumer%\\x",
+  ])
+    expect([command, commandStaysInside("C:\\agent", command, "win32")]).toEqual([command, false]);
+  expect(commandStaysInside("/a/agent", 'rm -rf "$XDG_DOCUMENTS_DIR/x"', "linux")).toBe(false);
+});
+
+test("cd with no folder goes home, so what follows is outside", () => {
+  for (const command of ["cd && rm -rf Documents", "cd; rm -rf Documents", "ls; cd", "(cd ; ls)"])
+    expect([command, commandStaysInside("/a/agent", command, "linux")]).toEqual([command, false]);
+});
+
+test("the own variables of a command, and cd to a folder of the agent, do not ask", () => {
+  for (const command of [
+    'for f in *.md; do cat "$f"; done',
+    "cd memory && ls",
+    "echo $HOMEWORK",
+    'grep "cd" notes.md',
+    'grep -E "mp3|cd|dvd" list.txt',
+    "sed 's|cd|CD|g' a.txt",
+    "echo 50% done",
+  ])
+    expect([command, commandStaysInside("/a/agent", command, "linux")]).toEqual([command, true]);
+});

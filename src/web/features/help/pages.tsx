@@ -35,6 +35,7 @@ const pages: Readonly<Record<HelpTopic, readonly Piece[]>> = {
     { p: "agent2" },
     { Picture: AgentPicture },
     { p: "agent3" },
+    { p: "agent4" },
     { links: [{ to: "/agents/new", label: "goodLink", icon: "plus" }] },
   ],
   folder: [{ p: "folder1" }, { Picture: FolderPicture }, { p: "folder2" }],

@@ -47,7 +47,13 @@ export function RouterProvider({ children }: { readonly children: ReactNode }): 
   }, []);
   const navigate = useCallback((to: string, options: Going = {}) => {
     const state = options.from === undefined ? null : { from: options.from };
-    if (options.replace === true) history.replaceState(state, "", to);
+    // A tap on the page that is open is no step, or Back would seem to do nothing.
+    const here = to === `${location.pathname}${location.search}${location.hash}`;
+    if (here && options.from === undefined) {
+      scrollTo({ top: 0 });
+      return;
+    }
+    if (here || options.replace === true) history.replaceState(state, "", to);
     else history.pushState(state, "", to);
     setPathname(location.pathname);
     setFrom(readFrom());

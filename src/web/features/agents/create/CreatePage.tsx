@@ -30,6 +30,8 @@ import "./create.css";
 import { messages } from "./messages.ts";
 import { SuggestedAgent } from "./Suggestion.tsx";
 
+const askAgainMs = 2000;
+
 // "Create an agent" in three short steps: what it is for, its name, where it lives. A later
 // feature may then open a chat that finishes the agent (`agent.afterCreate`).
 export function CreateAgent({
@@ -80,18 +82,24 @@ export function CreateAgent({
     onStep?.(step === "ideas");
   }, [step, onStep]);
 
+  // Asks again after a failure: without a place, nobody can create the agent.
+  const [asks, setAsks] = useState(0);
   useEffect(() => {
     let current = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     void api.get("/api/agents/defaults", AgentDefaults).then(
       (defaults) => {
         if (current) setUsualPlace(defaults.parent);
       },
-      () => undefined,
+      () => {
+        if (current) again = setTimeout(setAsks, askAgainMs, asks + 1);
+      },
     );
     return () => {
       current = false;
+      clearTimeout(again);
     };
-  }, []);
+  }, [asks]);
 
   const begin = (from: Omit<CreateForm, "wroteOwn" | "parent">): void => {
     change({ ...from, wroteOwn: false });

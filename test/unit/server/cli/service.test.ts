@@ -128,6 +128,8 @@ test("on Linux, a refused linger says what an administrator can do, and the inst
 test("on Windows, install saves the Run value and starts Agent Hub hidden", async () => {
   let saved = false;
   const { commands, system } = fakeSystem("win32", (command) => {
+    // The person never turned it off in the settings of Windows.
+    if (command.join(" ").includes("StartupApproved")) return 1;
     if (command.includes("add")) saved = true;
     if (command.includes("delete")) saved = false;
     return command.includes("query") && !saved ? 1 : 0;

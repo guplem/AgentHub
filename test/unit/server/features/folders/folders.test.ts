@@ -3,7 +3,12 @@ import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startApp, type RunningApp } from "../../../../../src/server/app.ts";
-import { goodFolderName, listFolder, placesOf } from "../../../../../src/server/features/folders/browse.ts";
+import {
+  goodFolderName,
+  hiddenOnWindows,
+  listFolder,
+  placesOf,
+} from "../../../../../src/server/features/folders/browse.ts";
 import { parseShellFolders, parseUserDirs } from "../../../../../src/server/features/folders/known.ts";
 import { FolderListing } from "../../../../../src/shared/folders.ts";
 
@@ -29,6 +34,17 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await rm(base, { recursive: true, force: true });
+});
+
+test("Windows hides its own folders only where it keeps them", () => {
+  const person = "C:\\Users\\Ana";
+  expect(hiddenOnWindows("C:\\", "Windows", person)).toBe(true);
+  expect(hiddenOnWindows("D:\\", "recovery", person)).toBe(true);
+  expect(hiddenOnWindows("c:\\users\\ana", "AppData", person)).toBe(true);
+  expect(hiddenOnWindows(person, "ntuser.dat", person)).toBe(true);
+  // The person made these.
+  expect(hiddenOnWindows(`${person}\\Documents`, "Templates", person)).toBe(false);
+  expect(hiddenOnWindows("D:\\School", "Windows", person)).toBe(false);
 });
 
 describe("listFolder", () => {

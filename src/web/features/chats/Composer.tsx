@@ -6,7 +6,7 @@ import { skillLabel } from "../../app/names.ts";
 import { Button, Icon, Spinner, useToast, type IconName, type Press } from "../../app/ui/index.ts";
 import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
-import { drafts, emptyDraft, isEmptyDraft, useDraft, type Draft } from "./drafts.ts";
+import { drafts, emptyDraft, isEmptyDraft, pastesFiles, useDraft, type Draft } from "./drafts.ts";
 import { messages } from "./messages.ts";
 import { useToastsAbove } from "./toasts-above.ts";
 import { fileName } from "./view.ts";
@@ -237,7 +237,14 @@ export function Composer({
             onKeyDown={onKey}
             onPaste={(event) => {
               const files = [...event.clipboardData.files];
-              if (files.length === 0) return;
+              const words = event.clipboardData.getData("text/plain");
+              if (
+                !pastesFiles(
+                  files.map((file) => file.name),
+                  words,
+                )
+              )
+                return;
               event.preventDefault();
               void attach(files);
             }}

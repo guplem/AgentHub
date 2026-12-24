@@ -2,7 +2,7 @@
 // the computer's own file dialog, because it may run on a phone.
 import { lstat, mkdir, readdir, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, win32 } from "node:path";
 import type { FolderItem, FolderListing, FolderPlace } from "../../../shared/folders.ts";
 import { HttpError } from "../../http/router.ts";
 import type { FolderError } from "../../../shared/folders.ts";
@@ -36,6 +36,8 @@ async function isFolder(path: string): Promise<boolean> {
   }
 }
 
+const onMac = process.platform === "darwin";
+
 // The system's own folders of Windows: old links kept for old programs, and the folders of the system
 // at the top of a drive. Opening them fails or confuses, so the picker leaves them out.
 const windowsSystemNames = new Set(
@@ -67,12 +69,18 @@ const windowsSystemNames = new Set(
   ].map((name) => name.toLowerCase()),
 );
 
-// A name the person does not need to see: hidden folders and the system's own folders of Windows.
-function hidden(name: string): boolean {
+// Only at the top of a drive and in the home folder. Elsewhere, "Templates" is a folder of the person.
+export function hiddenOnWindows(folder: string, name: string, home: string): boolean {
+  const at = win32.resolve(folder).toLowerCase();
+  if (at !== win32.parse(at).root && at !== win32.resolve(home).toLowerCase()) return false;
+  return windowsSystemNames.has(name.toLowerCase()) || /^ntuser/i.test(name);
+}
+
+// A name the person does not need to see: hidden folders and the system's own folders.
+function hidden(folder: string, name: string): boolean {
   if (name.startsWith(".") || name.startsWith("$")) return true;
-  return (
-    process.platform === "win32" && (windowsSystemNames.has(name.toLowerCase()) || /^ntuser/i.test(name))
-  );
+  if (process.platform === "win32") return hiddenOnWindows(folder, name, homedir());
+  return onMac && hiddenOnMac(folder, name, homedir());
 }
 
 // On Windows, the old folders kept for old programs are links (junctions) that cannot be opened.
@@ -103,8 +111,6 @@ async function answersInTime(path: string, ms: number): Promise<boolean> {
   clearTimeout(timer);
   return found;
 }
-
-const onMac = process.platform === "darwin";
 
 let driveCache: { at: number; drives: Promise<FolderPlace[]> } | null = null;
 
@@ -185,7 +191,7 @@ export async function listFolder(roots: FolderRoots, path: string | null): Promi
   }
   const checked = await Promise.all(
     names
-      .filter((name) => !hidden(name) && !(onMac && hiddenOnMac(folder, name, homedir())))
+      .filter((name) => !hidden(folder, name))
       .map(async (name): Promise<FolderItem | null> => {
         const full = join(folder, name);
         return (await isFolder(full)) && !(await windowsLink(full)) ? { name, path: full } : null;

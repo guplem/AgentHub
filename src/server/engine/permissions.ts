@@ -12,8 +12,14 @@ function pathsOf(platform: Platform): typeof posix {
   return platform === "win32" ? win32 : posix;
 }
 
-// The home folder in any shell: `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`.
-const homeStart = /^(?:~|\$\{?HOME\b|\$env:USERPROFILE|%USERPROFILE%|%HOMEPATH%)/i;
+// The home folder, and the other folders of the person that a system names with a variable, in any
+// shell: `~`, `$HOME`, `${HOME}`, `$env:APPDATA`, `%USERPROFILE%`.
+const personal =
+  "HOME|HOMEPATH|HOMEDRIVE|USERPROFILE|APPDATA|LOCALAPPDATA|OneDrive(?:Consumer|Commercial)?|XDG_[A-Z_]+";
+const homeStart = new RegExp(`^(?:~|\\$\\{?(?:env:)?(?:${personal})\\b|%(?:${personal})%)`, "i");
+
+// `cd` with no folder goes to the home folder.
+const goesHome = /(?:^|[;&|(\n])\s*cd\s*(?:$|[;&|)\n])/;
 
 // True when `target` is the folder or inside it. A relative target counts from the folder.
 // Windows and a Mac compare without case, and Windows takes either slash.
@@ -59,6 +65,8 @@ export function commandStaysInside(
   command: string,
   platform: Platform = process.platform,
 ): boolean {
+  // Between quotes, "cd" is a word like any other.
+  if (goesHome.test(command.replace(/"[^"]*"|'[^']*'/g, "_"))) return false;
   for (const word of wordsOf(command)) {
     // `--out=/x` and `name=/x` name a path after the sign.
     for (const part of [word, ...word.split("=").slice(1)]) {
