@@ -324,3 +324,16 @@ test("an AI that is not ready can be set up from the agent settings", async ({ p
   await expect(page.getByRole("heading", { name: "Install Pi" })).toBeVisible();
   await setEngine(page, "pi", ready);
 });
+
+test("a form that missed the usual place asks for it again", async ({ page }) => {
+  let missed = false;
+  await page.route("**/api/agents/defaults", (route) => {
+    if (missed) return route.continue();
+    missed = true;
+    return route.abort();
+  });
+  await page.goto("/agents/new");
+  await page.getByRole("button", { name: "Gym routines" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByRole("button", { name: "Create the agent" })).toBeEnabled();
+});
