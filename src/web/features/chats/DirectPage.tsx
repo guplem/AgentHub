@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { directId, type Agent, type AgentDetail } from "../../../shared/agents.ts";
 import type { PageProps } from "../../app/feature.ts";
+import { HomeNews, WithHome } from "../../app/HomeLink.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { Link, useRouter } from "../../app/router.tsx";
@@ -64,6 +65,11 @@ function Direct({ detail, rest }: PageProps & { readonly detail: AgentDetail }):
     <div className="agent-page" style={agentAccent(agent.color)}>
       <aside className="agent-page__side">
         <div className="agent-page__who">
+          <Link to="/" className="agent-page__back">
+            <Icon name="chevron-left" size={18} />
+            <span className="agent-page__back-text">{t("directToHome")}</span>
+            <HomeNews open={directId} />
+          </Link>
           <h1 className="agent-page__name chats-direct__title">{t("tab")}</h1>
           <Link
             to={agentPath(directId, "settings")}
@@ -91,17 +97,24 @@ export function DirectPage({ rest }: PageProps): ReactNode {
   const noAnswer = useNoAnswer();
   const { detail, error, reload } = useAgentDetail(directId);
   if (detail !== undefined) return <Direct detail={detail} rest={rest} />;
-  if (error === null) return <Loading what="chats" />;
+  if (error === null)
+    return (
+      <WithHome>
+        <Loading what="chats" />
+      </WithHome>
+    );
   return (
-    <EmptyState
-      icon="wifi-off"
-      title={t("listError")}
-      text={noAnswer}
-      actions={
-        <Button variant="secondary" icon="refresh" onClick={reload}>
-          {t("tryAgain")}
-        </Button>
-      }
-    />
+    <WithHome>
+      <EmptyState
+        icon="wifi-off"
+        title={t("listError")}
+        text={noAnswer}
+        actions={
+          <Button variant="secondary" icon="refresh" onClick={reload}>
+            {t("tryAgain")}
+          </Button>
+        }
+      />
+    </WithHome>
   );
 }

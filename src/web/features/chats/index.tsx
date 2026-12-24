@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { directId, type Agent } from "../../../shared/agents.ts";
-import { useAgentBadge } from "../../app/agents-context.tsx";
+import type { Agent } from "../../../shared/agents.ts";
 import type { AgentBadge, WebFeature } from "../../app/feature.ts";
 import { translate, languages, type Language } from "../../app/i18n/define.ts";
 import { text } from "../../app/i18n/index.ts";
@@ -57,12 +56,8 @@ export const feature: WebFeature = {
   id: "chats",
   path: directPath,
   Page: DirectPage,
-  nav: {
-    label: text(messages, "tab"),
-    icon: "message",
-    order: 10,
-    useCount: () => useAgentBadge(directId).unread,
-  },
+  // The settings and a file have a page of their own.
+  ownHeader: (rest) => !/^\/(?:settings|files)(?:\/|$)/.test(rest),
   agent: {
     tabs: [
       { id: chatTabId, label: text(messages, "tab"), icon: "message", order: 10, resume, Panel: ChatTab },

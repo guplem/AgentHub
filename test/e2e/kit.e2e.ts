@@ -35,7 +35,7 @@ test("an error shown from an open dialog can be read and closed", async ({ page 
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("on a phone, a message covers neither the tab bar nor the box to write", async ({ browser }) => {
+test("on a phone, a message stays in the window and does not cover the box to write", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto("/kit");
   await page.getByRole("button", { name: "Show error" }).click();
@@ -44,9 +44,8 @@ test("on a phone, a message covers neither the tab bar nor the box to write", as
     const box = await toast.boundingBox();
     return box === null ? Infinity : box.y + box.height;
   };
-  const tabs = await page.getByRole("navigation").boundingBox();
   // It slides in from below.
-  await expect.poll(bottom).toBeLessThanOrEqual(tabs?.y ?? 0);
+  await expect.poll(bottom).toBeLessThanOrEqual(844);
   // In a chat, the place of the messages is above the box to write.
   await page.goto("/");
   await page.getByRole("button", { name: /^(New messages )?Knot bracelets/ }).click();

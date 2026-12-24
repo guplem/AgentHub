@@ -13,8 +13,10 @@ test("adds the unread counts, keeps working from any feature, and the latest act
     c: { unread: 0, needsYou: false, working: false, lastActivityAt: null },
   });
   expect(totalUnread(merged)).toBe(3);
-  // The chats with no agent have their own entry in the menu.
-  expect(totalUnread(mergeBadges([merged, { [directId]: { unread: 5 } }]))).toBe(3);
+  const all = mergeBadges([merged, { [directId]: { unread: 5 } }]);
+  expect(totalUnread(all)).toBe(8);
+  // The agent on the screen shows its own news.
+  expect(totalUnread(all, "a")).toBe(5);
 });
 
 test("no feature gives no badges", () => {

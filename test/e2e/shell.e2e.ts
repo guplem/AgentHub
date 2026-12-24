@@ -45,7 +45,7 @@ test("the language follows the device, and a chosen one wins", async ({ browser 
 
 test("a tap on the page that is open adds no step to go back", async ({ page }) => {
   await page.goto("/");
-  const help = page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Help" });
+  const help = page.getByRole("link", { name: "Help", exact: true });
   await help.click();
   await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
   await help.click();

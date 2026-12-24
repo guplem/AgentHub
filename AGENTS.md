@@ -160,7 +160,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Say the truth about it: a profile hides no files, because everybody uses the same account of the computer.
 - New agents of a profile go to a folder of its own, such as `Documents/Agents - Ana` (`services.profile.agentsFolder`). `agentsOfOthers(services)` gives the agents of the other people: never offer those as agents to add or to restore.
 - `forget` of a `ServerFeature` runs when a profile is removed. Put there what a feature keeps outside its data home, such as a token or an address. The daily copies of the backups move beside the agents (`backups/leave.ts`), because the data home goes.
-- `SharedNote` and `OwnNote` (`src/web/features/profiles/index.tsx`) say on a page whether it counts for everybody. `Side` of a `WebFeature` draws below the menu.
+- `SharedNote` and `OwnNote` (`src/web/features/profiles/index.tsx`) say on a page whether it counts for everybody. `Side` of a `WebFeature` draws in the bar above, on a wide screen.
 - `test/e2e/profiles-demo.ts` adds people to the demo and takes them away again.
 
 ## Panels
@@ -194,7 +194,7 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - The chats of a removed agent stay on disk and come back when the same folder is added again.
 - The screens (`src/web/features/chats/`) only add to the agent page: the chat tab, the list at the side, the badges and `afterCreate`. `data.ts` holds the hooks, `view.ts` what a turn shows, `synced.ts` how an answer and the events after it join, `outbox.ts` the messages that wait for the computer, `drafts.ts` what is not sent yet: the text, the files and the picked skill. Any part of the page may add to a draft with `drafts().add`, and nothing goes out before the person sends it. A text in the main box answers the question that waits, when there is only one (`answeredBy` in `view.ts`). `use-rest.ts` keeps the conversation at its end, or at the top of the card that waits. To open a new chat with a prepared text, call `prepareChat(agentId, text)` and go to the address that it gives.
 - Below 900 pixels a conversation covers the whole screen, and the chat tab shows the list. Above, the list stays at the side.
-- **The chats with no agent** (`/chat`, "Chat" in the menu) are chats of the id `directId`. `features/agents/direct.ts` gives it the shape of an agent whose folder is `<home>/direct-chat`, so the turns, the files and the questions work as they are. It is never in `agentsOf(services).list()`, so no backup, setup or count sees it. What the person allows there for good stays in their own profile (`ownApprovalGate`), because every profile has the same id. Use `mustGetPlace` where a request may be about it. `DirectPage.tsx` is the page of an agent with only its chats, and `agentPath(directId)` gives its addresses.
+- **The chats with no agent** (`/chat`, the first tile of the home page) are chats of the id `directId`. `features/agents/direct.ts` gives it the shape of an agent whose folder is `<home>/direct-chat`, so the turns, the files and the questions work as they are. It is never in `agentsOf(services).list()`, so no backup, setup or count sees it. What the person allows there for good stays in their own profile (`ownApprovalGate`), because every profile has the same id. Use `mustGetPlace` where a request may be about it. `DirectPage.tsx` is the page of an agent with only its chats, and `agentPath(directId)` gives its addresses.
 - In the demo, a message with "approval", "question", "tool", "login", "limit", "credit" or "fail" shows that state.
 
 ## Backups
@@ -294,11 +294,13 @@ The skills live in `.agents/skills/`. Each has a pointer file in `.claude/skills
 - Build screens from the kit (`src/web/app/ui/index.ts`) and the page classes (`page`, `page__title`, `stack` in `base.css`). Use `Icon` for every icon; never emoji. Use `Select` for a list that opens, never the `<select>` of the browser, whose list has the look of the system: eslint refuses it. The title of a page and its way back stand on one line (`page__top`), and the main buttons of a form stay in sight (`page__actions`).
 - **One rule for the colour:** inside the page of an agent (`.agent-page`), the colour of the agent takes the place of the accent, by `agentAccent` (`AgentPage.tsx`). Every kit part there takes it by itself, so use `--accent` and never name a colour. Everywhere else the accent is the app's.
 - Theme and language follow the device; the person's override stays in the browser (`preferences.tsx`).
-- Design for a phone first: the shell has a bottom tab bar below 900 pixels and a side bar above that stays in sight. A menu entry stays marked on every address below its own, such as `/settings/backups`. A page with its own header line says so with `ownHeader` of its `WebFeature`: a phone then leaves the logo out, as on an agent page.
+- **The frame** (`Shell.tsx`) is the same on a phone and a computer, with no menu: a bar above that stays in sight, with the name of the app (it leads home from anywhere) and the settings at the right, and the help at the bottom left. The home page is the menu: a tile for the chat with no agent, one for each agent, and the two ways to add one, in the middle of the window. A `nav` of a `WebFeature` says its `place`, "top" or "foot"; think twice before a third entry. An entry stays marked on every address below its own, such as `/settings/backups`.
+- Every page has a way back in words at its top, because an app on a phone has no Back button: `HomeLink` (`src/web/app/HomeLink.tsx`) to the agents, or a `page__back` to the page above. `HomeNews` beside it counts what is new elsewhere.
+- Design for a phone first. A page with its own header line says so with `ownHeader` of its `WebFeature`: a phone then leaves the bar out, as on an agent page, and the help shows there only on a window with room beside the page.
 
 ### Add a web feature
 
-1. Create `src/web/features/<name>/index.tsx` that exports `feature: WebFeature` with `id: "<name>"`, a `path` and a `Page`. Add `nav` (label, icon, order) to show it in the menu.
+1. Create `src/web/features/<name>/index.tsx` that exports `feature: WebFeature` with `id: "<name>"`, a `path` and a `Page`. Lead to it from the page where a person looks for it, such as a line in the settings.
 2. Add one line to `src/web/features/index.ts`, sorted by name.
 3. To offer a way back to the page before, such as from a file to its chat, open the address with `from` (`<Link from>` or `navigate(to, { from })`) and read it with `useRouter().from`. It stays with the address across a reload.
 4. Call the server with `api` or `useApi` (`src/web/app/api.ts`), and listen to events with `useEvent` (`src/web/app/events.tsx`).
@@ -345,7 +347,7 @@ The agents feature (`src/web/features/agents/`) owns `/` and `/agents/...`. Anot
 - `tabs`: a tab of the agent page, at `/agents/<id>/<tab id>`, sorted by `order` (the files tab has 30; the first tab opens with the agent). `shows(layout)` leaves the tab out for some agents. Its `Panel` gets the agent, the layout of its folder and the rest of the address.
 - `side`: a list at the side of the agent page, such as the chats.
 - A tab with `resume` goes back to where the person was in it, such as the chat that was open.
-- `useBadges`: a hook that gives `{ unread, needsYou, working, lastActivityAt }` by agent id. Return the same object while nothing changes, and null while you do not know yet: a tile then says nothing instead of "No chats yet". The tiles and the navigation show the sum of all features.
+- `useBadges`: a hook that gives `{ unread, needsYou, working, lastActivityAt }` by agent id. Return the same object while nothing changes, and null while you do not know yet: a tile then says nothing instead of "No chats yet". The tiles and `HomeNews` show the sum of all features.
 - `FolderNote` and `BackupNote`: what a feature says about a folder before an agent lives in it, and about the backup of one agent in its settings.
 - `openChat(agentId, text)`: prepares a new chat with a text that the person finishes, and gives its address.
 - `afterCreate(agent, purpose)`: the address to open after the person made an agent, such as a chat with a prepared prompt that finishes it.

@@ -1,7 +1,8 @@
 import { type ReactNode } from "react";
 import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
-import { Button, Card, Disclosure, EmptyState } from "../../app/ui/index.ts";
+import { Link } from "../../app/router.tsx";
+import { Button, Card, Disclosure, EmptyState, Icon } from "../../app/ui/index.ts";
 import { OwnNote } from "../profiles/index.tsx";
 import { connectMessages } from "./connect-messages.ts";
 import { DevicesPage } from "./Devices.tsx";
@@ -92,6 +93,10 @@ export function ConnectPage({ rest }: { readonly rest: string }): ReactNode {
   if (rest === "/devices") return <DevicesPage />;
   return (
     <section className="page">
+      <Link to="/settings" className="page__back">
+        <Icon name="chevron-left" size={18} />
+        {t("back")}
+      </Link>
       <h1 className="page__title">{t("title")}</h1>
       <OwnNote />
       <Connect />

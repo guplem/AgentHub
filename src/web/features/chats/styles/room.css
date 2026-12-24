@@ -56,15 +56,6 @@
   font-size: var(--text-sm);
 }
 
-/* Only for a screen reader. */
-.chats-spoken {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 .chats-scroll {
   position: relative;
   flex: 1;
@@ -125,7 +116,7 @@
   .shell__main:has(.chats-room) {
     display: flex;
     flex-direction: column;
-    height: max(100dvh, var(--window-least));
+    height: max(100dvh - var(--top-height), var(--window-least));
   }
 
   .shell__main:has(.chats-room) .agent-page {

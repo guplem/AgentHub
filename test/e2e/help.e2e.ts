@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("the help lists the questions, and each one has a page", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation").getByRole("link", { name: "Help" }).click();
+  await page.getByRole("link", { name: "Help", exact: true }).click();
   const questions = page.locator(".help-list__item");
   await expect(questions).toHaveCount(9);
   for (const title of await questions.allInnerTexts()) {

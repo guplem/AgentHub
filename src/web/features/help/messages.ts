@@ -20,7 +20,7 @@ export const messages = defineMessages({
       "An agent remembers. It lives in a folder on your computer. There it keeps who it is, what it knows about you, and what it has made for you.",
     agent3:
       "The AI is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
-    agent4: "For a quick question with no agent, use Chat, in the menu.",
+    agent4: "For a quick question with no agent, use “Chat with no agent”, beside your agents.",
     agentPicture: "The brain and the folder together make an agent",
     brain: "The brain",
     brainText: "the AI",
@@ -135,7 +135,7 @@ export const messages = defineMessages({
       "Un agente se acuerda. Vive en una carpeta de tu ordenador. Ahí guarda quién es, lo que sabe de ti y lo que ha hecho para ti.",
     agent3:
       "La IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
-    agent4: "Para una pregunta rápida sin ningún agente, usa Chat, en el menú.",
+    agent4: "Para una pregunta rápida sin ningún agente, usa «Chat sin agente», junto a tus agentes.",
     agentPicture: "El cerebro y la carpeta juntos forman un agente",
     brain: "El cerebro",
     brainText: "la IA",
@@ -250,7 +250,8 @@ export const messages = defineMessages({
       "Un agent se'n recorda. Viu en una carpeta del teu ordinador. Allà guarda qui és, el que sap de tu i el que ha fet per a tu.",
     agent3:
       "La IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
-    agent4: "Per a una pregunta ràpida sense cap agent, fes servir Xat, al menú.",
+    agent4:
+      "Per a una pregunta ràpida sense cap agent, fes servir «Xat sense agent», al costat dels teus agents.",
     agentPicture: "El cervell i la carpeta junts fan un agent",
     brain: "El cervell",
     brainText: "la IA",

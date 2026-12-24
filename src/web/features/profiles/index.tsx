@@ -28,7 +28,7 @@ function Named(): ReactNode {
   return null;
 }
 
-// At the foot of the menu, on the computer itself.
+// In the bar above every page, on the computer itself.
 function Side(): ReactNode {
   const { data } = useProfiles();
   return data === undefined || !data.several || data.others === null ? null : <ProfileChip view={data} />;
