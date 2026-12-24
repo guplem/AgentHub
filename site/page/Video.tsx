@@ -15,7 +15,6 @@ export function Video(): ReactNode {
         height={1080}
         preload="none"
         aria-label={t("videoLabel")}
-        tabIndex={-1}
         controls
         playsInline
       />

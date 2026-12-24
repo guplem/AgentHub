@@ -79,6 +79,7 @@ test("the button of the first screen plays the video of the page's language", as
     await page.getByRole("link", { name: texts[language].heroVideo }).click();
     await expect.poll(() => video.evaluate((film: HTMLVideoElement) => film.currentTime)).toBeGreaterThan(0);
     await expect(video).toBeInViewport({ ratio: 0.5 });
+    await expect(video).toBeFocused();
     await expect(page.locator(".video__play")).toBeHidden();
     await expect(video).toHaveJSProperty("controls", true);
     expect(problems).toEqual([]);
@@ -244,6 +245,9 @@ for (const [name, options] of Object.entries({
     await expect(page.locator("#windows code").first()).toBeVisible();
     if (!("javaScriptEnabled" in options)) return page.close();
     await expect(page.locator("video")).toHaveAttribute("controls", "");
+    await page.getByRole("link", { name: texts.en.heroVideo }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("video")).toBeFocused();
     await expect(page.locator("#example-invoices")).toBeVisible();
     await expect(page.locator("#linux code").first()).toBeVisible();
     // A button that needs the script does not show.
