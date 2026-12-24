@@ -11,7 +11,8 @@ export const messages = defineMessages({
     nav: "Agents",
     title: "My agents",
     emptyTitle: "You have no agents yet",
-    emptyText: "An agent is a folder on your computer that knows how to help you with one job.",
+    emptyText:
+      "An agent is a folder on your computer that knows how to help you with one topic, such as your classes or your invoices.",
     create: "Create an agent",
     add: "Add a folder I already have",
     loadError: "Your agents did not load.",
@@ -68,7 +69,8 @@ export const messages = defineMessages({
     nav: "Agentes",
     title: "Mis agentes",
     emptyTitle: "Todavía no tienes agentes",
-    emptyText: "Un agente es una carpeta de tu ordenador que sabe ayudarte con una tarea.",
+    emptyText:
+      "Un agente es una carpeta de tu ordenador que sabe ayudarte con un tema, como tus clases o tus facturas.",
     create: "Crear un agente",
     add: "Añadir una carpeta que ya tengo",
     loadError: "Tus agentes no se han cargado.",
@@ -126,7 +128,8 @@ export const messages = defineMessages({
     nav: "Agents",
     title: "Els meus agents",
     emptyTitle: "Encara no tens cap agent",
-    emptyText: "Un agent és una carpeta del teu ordinador que sap ajudar-te amb una feina.",
+    emptyText:
+      "Un agent és una carpeta del teu ordinador que sap ajudar-te amb un tema, com les teves classes o les teves factures.",
     create: "Crea un agent",
     add: "Afegeix una carpeta que ja tinc",
     loadError: "Els teus agents no s'han carregat.",
