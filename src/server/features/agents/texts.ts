@@ -19,7 +19,7 @@ interface AgentTexts {
 export const agentTexts: Readonly<Record<AgentLanguage, AgentTexts>> = {
   en: {
     whoTitle: "Who I am",
-    who: "I am {name}, an agent that lives in this folder and helps one person with one job.",
+    who: "I am {name}, an agent that lives in this folder and helps one person with one topic and all that belongs to it.",
     goalTitle: "My goal",
     noGoal: "To be decided with the person in our first chat.",
     behaveTitle: "How I behave",
@@ -45,7 +45,7 @@ export const agentTexts: Readonly<Record<AgentLanguage, AgentTexts>> = {
   },
   es: {
     whoTitle: "Quién soy",
-    who: "Soy {name}, un agente que vive en esta carpeta y ayuda a una persona con una tarea.",
+    who: "Soy {name}, un agente que vive en esta carpeta y ayuda a una persona con un tema y todo lo que incluye.",
     goalTitle: "Mi objetivo",
     noGoal: "Por decidir con la persona en nuestro primer chat.",
     behaveTitle: "Cómo me comporto",
@@ -71,7 +71,7 @@ export const agentTexts: Readonly<Record<AgentLanguage, AgentTexts>> = {
   },
   ca: {
     whoTitle: "Qui soc",
-    who: "Soc {name}, un agent que viu en aquesta carpeta i ajuda una persona amb una feina.",
+    who: "Soc {name}, un agent que viu en aquesta carpeta i ajuda una persona amb un tema i tot el que inclou.",
     goalTitle: "El meu objectiu",
     noGoal: "Per decidir amb la persona en el nostre primer xat.",
     behaveTitle: "Com em comporto",

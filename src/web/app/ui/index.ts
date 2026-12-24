@@ -19,6 +19,7 @@ export { Loading, type LoadingProps } from "./Loading.tsx";
 export { Markdown, type MarkdownProps } from "./Markdown.tsx";
 export { Progress, type ProgressProps } from "./Progress.tsx";
 export { Row, Rows, type RowProps } from "./Row.tsx";
+export { Select, type SelectItem, type SelectProps } from "./Select.tsx";
 export { Spinner, type SpinnerProps } from "./Spinner.tsx";
 export {
   Meanwhile,

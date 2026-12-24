@@ -37,7 +37,8 @@ export const messages = defineMessages({
     rowPanel: "A page of its own. Not every agent has one.",
     folder2: "You do not need to touch any of this. Ask the agent, and it changes its own files.",
 
-    good1: "Give it one job. “Class 4B” works better than “everything”.",
+    good1:
+      "Give it one topic, with all that belongs to it. “My 4th grade classes” works better than “everything”.",
     good2: "Tell it who you are and what you want, as you would tell a new helper on the first day.",
     good3: "Give it real examples: an exam that you like, or an old invoice.",
     good4: "When it does something wrong, say how you want it, and add: “remember this”.",
@@ -137,7 +138,7 @@ export const messages = defineMessages({
     rowPanel: "Una página propia. No todos los agentes la tienen.",
     folder2: "No hace falta que toques nada de esto. Pídeselo al agente y él cambia sus propios archivos.",
 
-    good1: "Dale una sola tarea. «La clase de 4.º B» funciona mejor que «todo».",
+    good1: "Dale un tema, con todo lo que incluya. «Mis clases de cuarto» funciona mejor que «todo».",
     good2: "Dile quién eres y qué quieres, como se lo dirías a un ayudante nuevo el primer día.",
     good3: "Dale ejemplos de verdad: un examen que te guste o una factura antigua.",
     good4: "Cuando haga algo mal, dile cómo lo quieres y añade: «acuérdate de esto».",
@@ -238,7 +239,8 @@ export const messages = defineMessages({
     rowPanel: "Una pàgina pròpia. No tots els agents en tenen.",
     folder2: "No cal que toquis res de tot això. Demana-ho a l'agent i ell mateix canvia els seus fitxers.",
 
-    good1: "Dona-li una sola feina. «La classe 4B» funciona millor que «tot».",
+    good1:
+      "Dona-li un tema, amb tot el que inclogui. «Les meves classes de quart» funciona millor que «tot».",
     good2: "Digues-li qui ets i què vols, com ho faries amb un ajudant nou el primer dia.",
     good3: "Dona-li exemples de veritat: un examen que t'agradi o una factura antiga.",
     good4: "Quan faci alguna cosa malament, digues-li com ho vols i afegeix: «recorda això».",

@@ -3,28 +3,27 @@ import { useT } from "./i18n/index.ts";
 import { isLanguage } from "./i18n/language.ts";
 import { messages } from "./messages.ts";
 import { usePreferences } from "./preferences.tsx";
-import { Icon } from "./ui/Icon.tsx";
+import { Select } from "./ui/Select.tsx";
 
-// The language, on a page with no menu and so no way to the settings. The list is the one of the system,
-// which every phone and computer shows in its own way.
+// The language, on a page with no menu and so no way to the settings.
 export function LanguagePicker(): ReactNode {
   const t = useT(messages);
   const { language, setLanguage } = usePreferences();
   return (
-    <label className="language-picker press">
-      <Icon name="languages" size={18} />
-      <select
-        aria-label={t("language")}
-        value={language}
-        onChange={(event) => {
-          if (isLanguage(event.target.value)) setLanguage(event.target.value);
-        }}
-      >
-        <option value="en">{t("english")}</option>
-        <option value="es">{t("spanish")}</option>
-        <option value="ca">{t("catalan")}</option>
-      </select>
-      <Icon name="chevron-down" size={16} />
-    </label>
+    <Select
+      className="language-picker"
+      icon="languages"
+      align="end"
+      label={t("language")}
+      items={[
+        { id: "en", label: t("english") },
+        { id: "es", label: t("spanish") },
+        { id: "ca", label: t("catalan") },
+      ]}
+      value={language}
+      onChange={(id) => {
+        if (isLanguage(id)) setLanguage(id);
+      }}
+    />
   );
 }

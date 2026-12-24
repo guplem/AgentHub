@@ -61,7 +61,7 @@ export const facts = {
   q1: "¿Tengo que saber de informática?",
   a1: "No. Pegas una línea, una sola vez, y esta página te enseña cómo. Después solo hay botones y chats, en tu idioma.",
   q2: "¿En qué se diferencia de ChatGPT?",
-  a2: "Allí tienes un chat general. Aquí tienes un ayudante para cada tarea, y cada uno tiene su carpeta, con su memoria y sus archivos. ChatGPT puede ser su cerebro.",
+  a2: "Allí tienes un chat general. Aquí tienes un ayudante para cada cosa, y cada uno tiene su carpeta, con su memoria y sus archivos. ChatGPT puede ser su cerebro.",
   q3: "¿Dónde están mis cosas?",
   a3: "En carpetas normales de tu ordenador. Puedes abrirlas, copiarlas e imprimirlas sin Agent Hub.",
   q4: "¿Puedo usarlo con datos de alumnos o pacientes?",

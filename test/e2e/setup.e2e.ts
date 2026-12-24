@@ -563,14 +563,16 @@ test("the person picks another language at any step, and it stays", async ({ pag
   await startSetup(page, true);
   await page.goto("/setup");
   const languages = page.getByRole("combobox", { name: "Language" });
-  await expect(languages).toHaveValue("en");
-  await languages.selectOption({ label: "Español" });
+  await expect(languages).toHaveText("English");
+  await languages.click();
+  await page.getByRole("option", { name: "Español" }).click();
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await press(page, "Empezar");
   await title(page, "¿Qué IA usas ya?");
   // The step stays open.
-  await page.getByRole("combobox", { name: "Idioma" }).selectOption({ label: "Català" });
+  await page.getByRole("combobox", { name: "Idioma" }).click();
+  await page.getByRole("option", { name: "Català" }).click();
   await title(page, "Quina IA fas servir ara?");
   await page.reload();
   await title(page, "Quina IA fas servir ara?");

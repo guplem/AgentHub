@@ -219,38 +219,7 @@
 
 /* Taller than the logo beside it: the margin keeps the header as low as before. */
 .language-picker {
-  position: relative;
-  display: flex;
-  align-items: center;
   margin: -6px 0;
-  border-radius: var(--radius-pill);
-  color: var(--muted);
-}
-
-.language-picker > svg {
-  position: absolute;
-  left: var(--space-3);
-  pointer-events: none;
-}
-
-.language-picker > svg:last-child {
-  right: var(--space-3);
-  left: auto;
-}
-
-/* The words of the list keep the colours of the page, also where the system draws it. */
-.language-picker select {
-  min-height: var(--target);
-  padding: 0 calc(var(--space-3) + 22px) 0 calc(var(--space-3) + 26px);
-  border: 1px solid var(--border-strong);
-  border-radius: inherit;
-  appearance: none;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  cursor: pointer;
 }
 
 @media (min-width: 900px) {
