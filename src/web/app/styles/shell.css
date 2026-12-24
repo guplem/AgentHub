@@ -19,18 +19,31 @@
   gap: var(--space-2);
   box-sizing: border-box;
   min-height: calc(var(--top-height) + env(safe-area-inset-top));
-  padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-3) var(--space-2);
+  padding: env(safe-area-inset-top) var(--space-3) 0;
   background: var(--bg);
+}
+
+/* What stands in the bar has the same room on every side of its picture, so the veil never touches it. */
+.shell__brand,
+.shell__top > .press {
+  --bar-room: 6px;
+  box-sizing: border-box;
+  min-height: var(--bar-item);
+  padding: 0 var(--space-3) 0 var(--bar-room);
+  border-radius: var(--radius);
+}
+
+.shell__brand img,
+.shell__top > .press .ui-avatar {
+  width: calc(var(--bar-item) - 2 * var(--bar-room));
+  height: calc(var(--bar-item) - 2 * var(--bar-room));
 }
 
 .shell__brand {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--target);
   margin-right: auto;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
   color: var(--text);
   font-weight: 800;
   font-size: var(--text-lg);
@@ -217,6 +230,7 @@
 
 .shell--focus .shell__brand {
   min-height: 0;
+  padding: 0 var(--space-2);
 }
 
 .shell--focus .shell__main {

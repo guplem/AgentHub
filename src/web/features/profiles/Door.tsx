@@ -249,10 +249,7 @@ export function ProfileChip({ view }: { readonly view: ProfilesView }): ReactNod
       }}
     >
       <ProfileAvatar profile={view.current} size={32} />
-      <span className="profile-chip__text">
-        <span className="profile-chip__name">{view.current.name}</span>
-        <span className="page__note">{t("changeShort")}</span>
-      </span>
+      <span className="profile-chip__name">{view.current.name}</span>
       <Icon name="chevron-right" size={18} />
     </a>
   );

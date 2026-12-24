@@ -88,6 +88,8 @@
   --switch-height: 28px;
 
   --top-height: 64px;
+  /* The name of the app and the profile, in the bar above. */
+  --bar-item: 44px;
   --side-width: 250px;
   --side-picture: 44px;
   --content-width: 1080px;
@@ -131,6 +133,7 @@
 
     /* A larger text of the browser gets a wider column. */
     --top-height: 52px;
+    --bar-item: 40px;
     --side-width: max(232px, 12rem);
     --side-picture: 40px;
     --page-pad: 20px;

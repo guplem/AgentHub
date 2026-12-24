@@ -71,7 +71,6 @@ export const messages = defineMessages({
 
     whoTitle: "Who are you?",
     change: "Change profile",
-    changeShort: "Change",
     yourProfile: "Your profile",
     enter: "Enter",
     anotherProfile: "Another profile",
@@ -163,7 +162,6 @@ export const messages = defineMessages({
 
     whoTitle: "¿Quién eres?",
     change: "Cambiar de perfil",
-    changeShort: "Cambiar",
     yourProfile: "Tu perfil",
     enter: "Entrar",
     anotherProfile: "Otro perfil",
@@ -257,7 +255,6 @@ export const messages = defineMessages({
 
     whoTitle: "Qui ets?",
     change: "Canvia de perfil",
-    changeShort: "Canvia",
     yourProfile: "El teu perfil",
     enter: "Entra",
     anotherProfile: "Un altre perfil",
