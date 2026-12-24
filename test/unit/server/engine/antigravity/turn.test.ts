@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { TurnLevel } from "../../../../../src/shared/levels.ts";
 import type { TurnHistory } from "../../../../../src/shared/engine-port.ts";
 import { engineContract } from "../contract.ts";
 import { engine, lastText, newFolder, request, run } from "./fixture.ts";
@@ -178,4 +179,35 @@ test("a stop cancels the turn in the program", async () => {
   );
   expect(events.at(-1)).toMatchObject({ kind: "turn_failed", stopped: true });
   while (!readFileSync(log, "utf8").includes("session/cancel")) await Bun.sleep(20);
+});
+
+const chosen = async (level: TurnLevel, history: TurnHistory, options = ""): Promise<unknown[]> => {
+  const log = join(newFolder(), "log");
+  const events = await run(
+    engine(options),
+    request("Hello", { environment: { FAKE_AGY_LOG: log }, level, history }),
+  );
+  expect(lastText(events)).toBe("You said: Hello");
+  return readFileSync(log, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line) as { method?: string; params?: Record<string, unknown> })
+    .filter((message) => message.method === "session/set_config_option")
+    .map((message) => [message.params?.["configId"], message.params?.["value"]]);
+};
+const fresh: TurnHistory = { kind: "new" };
+const old: TurnHistory = { kind: "continue", engineSessionId: "s-old" };
+
+test("each level picks how long the model thinks", async () => {
+  expect(await chosen({ level: "normal", changed: false }, fresh)).toEqual([]);
+  expect(await chosen({ level: "basic", changed: false }, fresh)).toEqual([["thought_level", "low"]]);
+  expect(await chosen({ level: "maximum", changed: false }, fresh)).toEqual([["thought_level", "xhigh"]]);
+  // The session kept the low one. A new session tells the usual one.
+  expect(await chosen({ level: "normal", changed: true }, old)).toEqual([["thought_level", "high"]]);
+  expect(await chosen({ level: "basic", changed: false }, old)).toEqual([]);
+});
+
+test("an Antigravity that offers no level, or refuses it, still answers", async () => {
+  expect(await chosen({ level: "basic", changed: false }, fresh, "no-options")).toEqual([]);
+  expect(await chosen({ level: "basic", changed: false }, fresh, "refuses-options")).toHaveLength(1);
 });

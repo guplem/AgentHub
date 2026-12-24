@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
 import { ChatSkill } from "../../../shared/chats.ts";
+import { Level } from "../../../shared/levels.ts";
 import { skillLabel } from "../../app/names.ts";
 
 // What the person has not sent yet: the text, the files and the skill. Kept in the browser across a
@@ -9,6 +10,8 @@ export const Draft = z.object({
   text: z.string(),
   files: z.array(z.string()),
   skill: ChatSkill.nullable().default(null),
+  // Absent: that of the last message of the chat.
+  level: Level.optional(),
   // Agent Hub or a panel wrote the text for the person: "first" for the one that finishes a new agent.
   prepared: z.enum(["first", "ready"]).nullable().default(null),
 });
@@ -41,6 +44,9 @@ export function joinDrafts(before: Draft, added: Addition): Draft {
     text: known ? before.text : before.text.trim() === "" ? added.text : `${before.text}\n\n${added.text}`,
     files: [...new Set([...before.files, ...added.files])],
     skill: before.skill ?? added.skill,
+    ...(before.level === undefined && added.level === undefined
+      ? {}
+      : { level: before.level ?? added.level }),
     // Only a text that stands alone is ready to go out as it is.
     prepared: isEmptyDraft(before) ? (added.prepared ?? null) : known ? before.prepared : null,
   };

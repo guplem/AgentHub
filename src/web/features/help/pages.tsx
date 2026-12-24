@@ -26,6 +26,7 @@ export const helpIcons: Readonly<Record<HelpTopic, IconName>> = {
   backups: "drive",
   red: "warning",
   ai: "brain",
+  level: "gauge",
   privacy: "shield",
 };
 
@@ -77,6 +78,13 @@ const pages: Readonly<Record<HelpTopic, readonly Piece[]>> = {
     { p: "ai2" },
     { p: "ai3" },
     { links: [{ to: "/settings/engines", label: "aiLink", icon: "brain" }] },
+  ],
+  level: [
+    { p: "level1" },
+    { question: "levelBasic", answer: "levelBasicText" },
+    { question: "levelNormal", answer: "levelNormalText" },
+    { question: "levelMaximum", answer: "levelMaximumText" },
+    { p: "level2" },
   ],
   privacy: [{ p: "privacy1" }, { p: "privacy2" }, { p: "privacy3" }, { p: "privacy4" }, { p: "privacy5" }],
 };

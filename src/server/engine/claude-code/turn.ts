@@ -12,6 +12,7 @@ import type { EngineEvent } from "../../../shared/engine-events.ts";
 import type { TurnRequest } from "../../../shared/engine-port.ts";
 import { createChannel } from "../channel.ts";
 import { answersFor, questionsOf } from "../questions.ts";
+import { levelOptions } from "./level.ts";
 import { mapSdkMessages } from "./map.ts";
 import { describeTool } from "./tools.ts";
 
@@ -128,6 +129,7 @@ export async function* runClaudeTurn(
     allowDangerouslySkipPermissions: request.fullTrust,
     abortController,
     canUseTool,
+    ...levelOptions(request.level),
     ...(request.history.kind === "continue" ? { resume: request.history.engineSessionId } : {}),
   };
 

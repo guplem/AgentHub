@@ -230,3 +230,16 @@ test.each([
   expect(last).toMatchObject({ kind: "turn_failed", limit: { kind } });
   expect(last?.kind === "turn_failed" && last.loginExpired).toBeUndefined();
 });
+
+test("each level tells pi how long to think", async () => {
+  const chosen = async (level: "basic" | "normal" | "maximum", changed: boolean): Promise<unknown> => {
+    const started: Started = { commands: [], sent: [] };
+    await run(engine({}, started), request("Hello", { level: { level, changed } }));
+    const command = started.commands[0] ?? [];
+    return command.includes("--thinking") ? command[command.indexOf("--thinking") + 1] : null;
+  };
+  expect(await chosen("normal", false)).toBeNull();
+  expect(await chosen("basic", false)).toBe("low");
+  expect(await chosen("maximum", false)).toBe("xhigh");
+  expect(await chosen("normal", true)).toBe("medium");
+});

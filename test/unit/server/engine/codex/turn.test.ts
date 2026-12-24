@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { failureOf, resetOf } from "../../../../../src/server/engine/codex/map.ts";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { chooseModel } from "../../../../../src/server/engine/codex/level.ts";
+import type { TurnLevel } from "../../../../../src/shared/levels.ts";
 import type { ApprovalRequest } from "../../../../../src/shared/engine-port.ts";
 import { engineContract } from "../contract.ts";
 import { engine, newFolder, request, run, sent } from "./fixture.ts";
@@ -291,4 +293,54 @@ test("a used-up plan says when it opens again, from the program's own numbers or
   const spent = failureOf({ message: "no", codexErrorInfo: "organizationSpendLimitExceeded" }, null, now);
   expect(spent.limit).toEqual({ kind: "credit" });
   expect(failureOf({ message: "Hi", codexErrorInfo: "other" }, null, now).limit).toBeUndefined();
+});
+
+const started = async (level: TurnLevel, options = ""): Promise<Record<string, unknown>> => {
+  const log = join(newFolder(), "log");
+  const events = await run(
+    engine(options),
+    request("Hello", { environment: { FAKE_CODEX_LOG: log }, level }),
+  );
+  expect(events.at(-1)?.kind).toBe("turn_finished");
+  const { model, effort } = sent(log, "turn/start") ?? {};
+  return { model, effort };
+};
+
+test("each level picks a model and an effort that the account has", async () => {
+  expect(await started({ level: "normal", changed: false })).toEqual({});
+  expect(await started({ level: "basic", changed: false })).toEqual({ model: "gpt-6-luna", effort: "low" });
+  expect(await started({ level: "maximum", changed: false })).toEqual({ effort: "xhigh" });
+  // The thread remembers the small model.
+  expect(await started({ level: "maximum", changed: true })).toEqual({
+    model: "gpt-6.3-astra",
+    effort: "xhigh",
+  });
+  expect(await started({ level: "normal", changed: true })).toEqual({
+    model: "gpt-6.3-astra",
+    effort: "low",
+  });
+});
+
+test("a Codex that lists no models still answers", async () => {
+  expect(await started({ level: "basic", changed: false }, "no-models")).toEqual({});
+});
+
+test("the model of the person's own settings counts as normal", () => {
+  const models = [
+    { model: "a", isDefault: true, defaultReasoningEffort: "low", supportedReasoningEfforts: [] },
+    {
+      model: "b",
+      isDefault: false,
+      defaultReasoningEffort: "medium",
+      supportedReasoningEfforts: [{ reasoningEffort: "high" }],
+    },
+  ];
+  const config = { model: "b", model_reasoning_effort: "high" };
+  expect(chooseModel(models, config, { level: "normal", changed: true })).toEqual({
+    model: "b",
+    effort: "high",
+  });
+  expect(chooseModel(models, config, { level: "maximum", changed: false })).toEqual({ effort: "high" });
+  // With no small model, the usual one.
+  expect(chooseModel(models, config, { level: "basic", changed: false })).toEqual({ model: "b" });
 });

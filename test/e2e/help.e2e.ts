@@ -4,7 +4,7 @@ test("the help lists the questions, and each one has a page", async ({ page }) =
   await page.goto("/");
   await page.getByRole("navigation").getByRole("link", { name: "Help" }).click();
   const questions = page.locator(".help-list__item");
-  await expect(questions).toHaveCount(8);
+  await expect(questions).toHaveCount(9);
   for (const title of await questions.allInnerTexts()) {
     await page.locator(".help-list__item", { hasText: title.trim() }).click();
     await expect(page.getByRole("heading", { level: 1, name: title.trim() })).toBeVisible();
@@ -22,5 +22,5 @@ test("a screen where a person may be lost leads to its page", async ({ page }) =
   await page.getByRole("link", { name: "How do I use it from my phone?" }).click();
   await expect(page).toHaveURL(/\/help\/phone$/);
   await page.goto("/help/nothing");
-  await expect(page.locator(".help-list__item")).toHaveCount(8);
+  await expect(page.locator(".help-list__item")).toHaveCount(9);
 });

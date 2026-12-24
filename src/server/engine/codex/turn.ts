@@ -10,6 +10,7 @@ import { pushTurn, type PushTurn } from "../push-turn.ts";
 import { short, type FolderView } from "../words.ts";
 import { answerRequest } from "./approvals.ts";
 import { answerTimeoutMs, openAppServer } from "./client.ts";
+import { levelParams } from "./level.ts";
 import {
   answerText,
   asyncQuestions,
@@ -97,10 +98,11 @@ async function work(
   }
   turn.signal.addEventListener("abort", stop, { once: true });
 
+  let chosen: RpcRecord = {};
   const say = (text: string): RpcRecord => ({ input: [{ type: "text", text, text_elements: [] }] });
   const startTurn = async (text: string): Promise<void> => {
     completed = false;
-    await peer.request("turn/start", { threadId, ...say(text) }, answerTimeoutMs);
+    await peer.request("turn/start", { threadId, ...say(text), ...chosen }, answerTimeoutMs);
   };
   const finishWhenDone = (): void => {
     if (!completed || asking > 0) return;
@@ -218,6 +220,7 @@ async function work(
         );
   threadId = textOf(recordOf(opened["thread"])["id"]);
   turn.emit({ kind: "session_started", engineSessionId: threadId });
+  chosen = await levelParams(peer, request.level);
   await startTurn(request.prompt);
   await Promise.race([ended, peer.closed]);
   turn.fail("ChatGPT stopped before it finished. Try again.");

@@ -11,6 +11,7 @@ import type {
   QuestionsOutcome,
   TurnHistory,
 } from "../../../shared/engine-port.ts";
+import type { TurnLevel } from "../../../shared/levels.ts";
 import { isTurnEnd } from "../../../shared/engine-events.ts";
 import { runGuardedTurn } from "../../engine/turn.ts";
 import { HttpError } from "../../http/router.ts";
@@ -44,6 +45,7 @@ export interface TurnPlan {
   readonly engine: EnginePort;
   readonly history: TurnHistory;
   readonly prompt: string;
+  readonly level: TurnLevel;
   readonly environment: Readonly<Record<string, string>>;
 }
 
@@ -65,9 +67,9 @@ export interface TurnResult {
 }
 
 // A turn that ended before the engine did anything.
-export const failed = (kind: TurnFailure["kind"]): TurnResult => ({
+export const failed = (kind: TurnFailure["kind"], detail = ""): TurnResult => ({
   state: "failed",
-  failure: { kind, detail: "" },
+  failure: { kind, detail },
   files: [],
 });
 
@@ -182,6 +184,7 @@ export class RunningTurn {
           agentFolder: plan.agent.folder,
           history: plan.history,
           prompt: plan.prompt,
+          level: plan.level,
           fullTrust: plan.agent.trust === "full",
           environment: plan.environment,
           requestApproval: (request) =>

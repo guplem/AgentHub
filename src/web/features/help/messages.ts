@@ -94,6 +94,20 @@ export const messages = defineMessages({
     ai3: "If it says that you reached your limit, wait until later. In an account that you pay by use, you can also add credit.",
     aiLink: "Choose or change the AI",
 
+    level1:
+      "In the box where you write, you choose how much the AI thinks before it answers. More intelligence takes longer and uses more of your plan or your credit.",
+    levelBasic: "Basic",
+    levelBasicText:
+      "Fast, and uses the least. To translate, say something in other words, or check the grammar of a sentence.",
+    levelNormal: "Normal",
+    levelNormalText:
+      "Good for almost everything: to prepare activities, correct exercises or write an email. It is what every new chat uses.",
+    levelMaximum: "Maximum",
+    levelMaximumText:
+      "Slow, and uses much more. For a hard problem, or a plan with many parts, such as a whole term.",
+    level2:
+      "You can change it at any time, also in the middle of a chat. If an answer falls short, ask again with more.",
+
     privacy1:
       "Your agents, their files and your chats are on your computer. Agent Hub has no place of its own on the internet, and nobody at Agent Hub sees them.",
     privacy2:
@@ -194,6 +208,20 @@ export const messages = defineMessages({
     ai2: "Puedes cambiarla cuando quieras. Tus agentes siguen igual.",
     ai3: "Si te dice que has llegado al límite, espera un tiempo. Si en esa cuenta pagas por lo que usas, también puedes añadir saldo.",
     aiLink: "Elegir o cambiar la IA",
+
+    level1:
+      "En la caja donde escribes eliges cuánto piensa la IA antes de responder. Con más inteligencia tarda más y gasta más de tu plan o de tu saldo.",
+    levelBasic: "Básica",
+    levelBasicText:
+      "Rápida, y la que menos gasta. Para traducir, decir algo con otras palabras o revisar la gramática de una frase.",
+    levelNormal: "Normal",
+    levelNormalText:
+      "Va bien para casi todo: preparar actividades, corregir ejercicios o escribir un correo. Es la que usa cada chat nuevo.",
+    levelMaximum: "Máxima",
+    levelMaximumText:
+      "Lenta, y gasta mucho más. Para un problema difícil o un plan con muchas partes, como un trimestre entero.",
+    level2:
+      "Puedes cambiarla cuando quieras, también a mitad de un chat. Si una respuesta se queda corta, vuelve a preguntar con más.",
 
     privacy1:
       "Tus agentes, sus archivos y tus chats están en tu ordenador. Agent Hub no tiene un sitio propio en internet y nadie de Agent Hub los ve.",
@@ -297,6 +325,20 @@ export const messages = defineMessages({
     ai2: "La pots canviar quan vulguis. Els teus agents continuen igual.",
     ai3: "Si et diu que has arribat al límit, espera una estona. Si en aquell compte pagues pel que fas servir, també hi pots afegir saldo.",
     aiLink: "Tria o canvia la IA",
+
+    level1:
+      "A la caixa on escrius tries quant pensa la IA abans de respondre. Amb més intel·ligència triga més i gasta més del teu pla o del teu saldo.",
+    levelBasic: "Bàsica",
+    levelBasicText:
+      "Ràpida, i la que menys gasta. Per traduir, dir una cosa amb altres paraules o revisar la gramàtica d'una frase.",
+    levelNormal: "Normal",
+    levelNormalText:
+      "Va bé per a gairebé tot: preparar activitats, corregir exercicis o escriure un correu. És la que fa servir cada xat nou.",
+    levelMaximum: "Màxima",
+    levelMaximumText:
+      "Lenta, i gasta molt més. Per a un problema difícil o un pla amb moltes parts, com un trimestre sencer.",
+    level2:
+      "La pots canviar quan vulguis, també a mig xat. Si una resposta es queda curta, torna a preguntar amb més.",
 
     privacy1:
       "Els teus agents, els seus fitxers i els teus xats són al teu ordinador. Agent Hub no té cap lloc propi a internet i ningú d'Agent Hub els veu.",

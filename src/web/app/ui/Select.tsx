@@ -6,15 +6,22 @@ import { selectKey } from "./select-keys.ts";
 export interface SelectItem {
   readonly id: string;
   readonly label: string;
+  // What it means, in a line or two below its name.
+  readonly text?: string;
 }
 
 export interface SelectProps {
-  // Names the list for a screen reader. It is not shown.
+  // Names the list for a screen reader. `showLabel` also writes it at the top of the open list.
   readonly label: string;
   readonly items: readonly SelectItem[];
   readonly value: string;
   readonly onChange: (id: string) => void;
   readonly icon?: IconName;
+  readonly showLabel?: boolean;
+  // The list opens above the button, for a button at the foot of the screen.
+  readonly up?: boolean;
+  // No border, for a button inside a box.
+  readonly quiet?: boolean;
   // The side of the button where a list that is wider starts.
   readonly align?: "start" | "end";
   readonly className?: string;
@@ -24,7 +31,7 @@ export interface SelectProps {
 // the look of the system. With room for all of them in sight, use Choice. The focus stays on the button,
 // and `aria-activedescendant` tells a screen reader which option is marked.
 export function Select(props: SelectProps): ReactNode {
-  const { label, items, value, onChange, icon, align = "start", className } = props;
+  const { label, items, value, onChange, icon, align = "start", className, showLabel, up, quiet } = props;
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLDivElement>(null);
@@ -81,7 +88,7 @@ export function Select(props: SelectProps): ReactNode {
         ref={button}
         role="combobox"
         tabIndex={0}
-        className="ui-select__button press"
+        className={cx("ui-select__button press", quiet && "ui-select__button--quiet")}
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -102,19 +109,30 @@ export function Select(props: SelectProps): ReactNode {
         id={`${id}list`}
         role="listbox"
         aria-label={label}
-        className={cx("ui-select__list", align === "end" && "ui-select__list--end")}
+        className={cx(
+          "ui-select__list",
+          align === "end" && "ui-select__list--end",
+          up && "ui-select__list--up",
+        )}
         hidden={!open}
         // A press here keeps the focus on the button.
         onMouseDown={(event) => {
           event.preventDefault();
         }}
       >
+        {showLabel === true && (
+          <p className="ui-select__title" aria-hidden="true">
+            {label}
+          </p>
+        )}
         {items.map((item, index) => (
           <div
             key={item.id}
             id={`${id}${String(index)}`}
             role="option"
             aria-selected={index === chosen}
+            aria-label={item.label}
+            aria-describedby={item.text === undefined ? undefined : `${id}${String(index)}text`}
             className={cx("ui-select__option", index === active && "ui-select__option--active")}
             onMouseMove={() => {
               if (index !== active) setActive(index);
@@ -124,7 +142,14 @@ export function Select(props: SelectProps): ReactNode {
             }}
           >
             <span className="ui-select__mark">{index === chosen && <Icon name="check" size={16} />}</span>
-            {item.label}
+            <span>
+              {item.label}
+              {item.text !== undefined && (
+                <span id={`${id}${String(index)}text`} className="ui-select__text">
+                  {item.text}
+                </span>
+              )}
+            </span>
           </div>
         ))}
       </div>

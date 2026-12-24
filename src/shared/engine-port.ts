@@ -3,6 +3,7 @@
 // (`codex app-server`), Antigravity (`agy acp`) and Pi (`pi --mode rpc`). Shape from Eva.
 import type { ActionKind, EngineEvent, EngineQuestion, QuestionAnswer } from "./engine-events.ts";
 import type { EngineName } from "./engine-names.ts";
+import type { TurnLevel } from "./levels.ts";
 import type { EngineSetup } from "./engine-setup.ts";
 
 export { engineNames, type EngineName } from "./engine-names.ts";
@@ -33,6 +34,8 @@ export interface TurnRequest {
   readonly agentFolder: string;
   readonly history: TurnHistory;
   readonly prompt: string;
+  // How much intelligence the person wants. Absent: what the program does by itself.
+  readonly level?: TurnLevel;
   // The agent's "full trust" switch: the engine asks nothing, also outside the folder.
   readonly fullTrust: boolean;
   // The whole environment of the engine process.

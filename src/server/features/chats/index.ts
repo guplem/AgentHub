@@ -277,7 +277,9 @@ export const feature: ServerFeature = {
       // What waits after a stop goes out now, or one message comes back to the person.
       post("/api/chats/:id/queue", z.unknown(), ({ params }) => chats.sendWaiting(params.id)),
       del("/api/chats/:id/queue/:message", ({ params }) => chats.takeBack(params.id, params.message)),
-      post("/api/chats/:id/retry", RetryBody, ({ params, body }) => chats.retry(params.id, body.turnId)),
+      post("/api/chats/:id/retry", RetryBody, ({ params, body }) =>
+        chats.retry(params.id, body.turnId, body.level),
+      ),
       post("/api/chats/:id/asks/:askId", AskAnswerBody, ({ params, body }) =>
         chats.answer(params.id, params.askId, body),
       ),

@@ -8,6 +8,7 @@ import { pushTurn, type PushTurn } from "../push-turn.ts";
 import { short, type FolderView } from "../words.ts";
 import { authenticationRequired, type AcpTurnEnd } from "./acp.ts";
 import { limitOf } from "../limits.ts";
+import { setLevel } from "./level.ts";
 import { createMapper, describeCall, failureOf, formContent, formFields, loginFailed } from "./map.ts";
 import { openAntigravity } from "./program.ts";
 
@@ -98,6 +99,7 @@ async function work(
     turn.emit({ kind: "session_started", engineSessionId: session });
     // The person's own setting can be a mode that decides by itself about actions outside the folder.
     if (!request.fullTrust) await client.setMode(session, "default");
+    await setLevel(client, session, request.agentFolder, request.level);
     const end = await client.prompt(session, request.prompt);
     // Antigravity ends the turn after a no, with no word: say why.
     if (no.silent && end.stopReason === "end_turn")

@@ -29,6 +29,24 @@ export interface AcpTurnEnd {
   readonly usage: RpcRecord;
 }
 
+export interface AcpOption {
+  readonly id: string;
+  // What it is about, such as "model" or "thought_level".
+  readonly category: string;
+  readonly current: string;
+  readonly values: readonly { readonly value: string; readonly name: string }[];
+}
+
+// The values can come in groups.
+const optionOf = (option: RpcRecord): AcpOption => ({
+  id: textOf(option["id"]),
+  category: textOf(option["category"]) || textOf(option["id"]),
+  current: textOf(option["currentValue"]),
+  values: listOf(option["options"])
+    .flatMap((one) => (Array.isArray(one["options"]) ? listOf(one["options"]) : [one]))
+    .map((one) => ({ value: textOf(one["value"]), name: textOf(one["name"]) })),
+});
+
 export interface AcpClient {
   // Throws an `RpcError` with `authenticationRequired` when the program has no login.
   newSession(cwd: string): Promise<string>;
@@ -36,6 +54,10 @@ export interface AcpClient {
   resumeSession(sessionId: string, cwd: string): Promise<void>;
   // Picks how the agent asks for permission, such as "default".
   setMode(sessionId: string, modeId: string): Promise<void>;
+  // What the client may choose for a session, such as the model, as the program told it last.
+  options(sessionId: string): readonly AcpOption[];
+  setOption(sessionId: string, optionId: string, value: string): Promise<void>;
+  closeSession(sessionId: string): Promise<void>;
   // Asks for the saved sessions: a quick way to learn whether the login works.
   listSessions(): Promise<void>;
   prompt(sessionId: string, text: string): Promise<AcpTurnEnd>;
@@ -99,14 +121,36 @@ export async function connectAcp(
     void peer.close(0);
     throw error;
   }
+  const options = new Map<string, readonly AcpOption[]>();
+  const learn = (sessionId: string, answer: RpcRecord): void => {
+    if (Array.isArray(answer["configOptions"]))
+      options.set(sessionId, listOf(answer["configOptions"]).map(optionOf));
+  };
   return {
-    newSession: async (cwd) =>
-      textOf((await peer.request("session/new", { cwd, mcpServers: [] }, answerTimeoutMs))["sessionId"]),
+    newSession: async (cwd) => {
+      const answer = await peer.request("session/new", { cwd, mcpServers: [] }, answerTimeoutMs);
+      const sessionId = textOf(answer["sessionId"]);
+      learn(sessionId, answer);
+      return sessionId;
+    },
     resumeSession: async (sessionId, cwd) => {
-      await peer.request("session/resume", { sessionId, cwd, mcpServers: [] }, answerTimeoutMs);
+      learn(
+        sessionId,
+        await peer.request("session/resume", { sessionId, cwd, mcpServers: [] }, answerTimeoutMs),
+      );
     },
     setMode: async (sessionId, modeId) => {
       await peer.request("session/set_mode", { sessionId, modeId }, answerTimeoutMs);
+    },
+    options: (sessionId) => options.get(sessionId) ?? [],
+    setOption: async (sessionId, configId, value) => {
+      learn(
+        sessionId,
+        await peer.request("session/set_config_option", { sessionId, configId, value }, answerTimeoutMs),
+      );
+    },
+    closeSession: async (sessionId) => {
+      await peer.request("session/close", { sessionId }, answerTimeoutMs);
     },
     listSessions: async () => {
       await peer.request("session/list", {}, answerTimeoutMs);

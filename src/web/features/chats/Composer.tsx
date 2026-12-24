@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { directId, type Agent, type AgentLayout, type Skill } from "../../../shared/agents.ts";
 import { maxMessageFiles, maxUploadBytes } from "../../../shared/chats.ts";
+import type { Level } from "../../../shared/levels.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { skillLabel } from "../../app/names.ts";
 import { Button, Icon, Spinner, useToast, type IconName, type Press } from "../../app/ui/index.ts";
 import { fileIcon } from "../agents/index.tsx";
 import { attachFile } from "./data.ts";
 import { drafts, emptyDraft, isEmptyDraft, pastesFiles, useDraft, type Draft } from "./drafts.ts";
+import { LevelPicker } from "./LevelPicker.tsx";
 import { messages } from "./messages.ts";
 import { useToastsAbove } from "./toasts-above.ts";
 import { fileName } from "./view.ts";
@@ -71,6 +73,7 @@ export function Composer({
   agent,
   layout,
   draftKey,
+  level,
   running,
   answers,
   showSkills,
@@ -82,6 +85,8 @@ export function Composer({
   readonly layout: AgentLayout | null;
   // Where the unsent text is kept.
   readonly draftKey: string;
+  // How much intelligence the last message of the chat used.
+  readonly level: Level;
   readonly running: boolean;
   // The text answers the question that waits in the chat.
   readonly answers: boolean;
@@ -119,7 +124,7 @@ export function Composer({
   const send = (): void => {
     if (empty || coming.length > 0) return;
     change(() => emptyDraft);
-    onSend(draft);
+    onSend({ ...draft, level: draft.level ?? level });
   };
   // With a skill or a file it is a message, which waits.
   const answering = answers && draft.skill === null && draft.files.length === 0;
@@ -249,6 +254,14 @@ export function Composer({
               void attach(files);
             }}
           />
+          {!answers && (
+            <LevelPicker
+              value={draft.level ?? level}
+              onChange={(picked) => {
+                change((before) => ({ ...before, level: picked }));
+              }}
+            />
+          )}
           {running && (
             <Button variant="secondary" icon="stop" className="chats-stop" onClick={onStop}>
               {t("stop")}

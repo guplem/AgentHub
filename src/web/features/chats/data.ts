@@ -16,6 +16,7 @@ import {
   type Chat,
   type ChatSummary,
 } from "../../../shared/chats.ts";
+import type { Level } from "../../../shared/levels.ts";
 import { readEvent, streamHello, streamReset } from "../../../shared/events.ts";
 import { api, ApiRequestError } from "../../app/api.ts";
 import { useEventStream } from "../../app/events.tsx";
@@ -152,10 +153,10 @@ const mayPass = new Set([401, 403, 408, 429, 502, 503, 504]);
 let shared: Outbox | null = null;
 function outbox(): Outbox {
   shared ??= new Outbox({
-    send: ({ chatId, id, newChatFor, text, files, skill }: OutMessage) =>
+    send: ({ chatId, id, newChatFor, text, files, skill, level }: OutMessage) =>
       api.post(
         `/api/chats/${encodeURIComponent(chatId)}/messages`,
-        { id, text, files, skill, newChatFor },
+        { id, text, files, skill, level, newChatFor },
         nothing,
       ),
     isRefusal: (error) => error instanceof ApiRequestError && !mayPass.has(error.status),
@@ -227,7 +228,8 @@ export const chatActions = {
   sendWaiting: (id: string): Done => api.post(at(id, "/queue"), {}, nothing),
   takeBack: (id: string, messageId: string): Done =>
     api.delete(at(id, `/queue/${encodeURIComponent(messageId)}`), nothing),
-  retry: (id: string, turnId: string): Done => api.post(at(id, "/retry"), { turnId }, nothing),
+  retry: (id: string, turnId: string, level?: Level): Done =>
+    api.post(at(id, "/retry"), { turnId, level }, nothing),
   answer: (id: string, askId: string, body: AskAnswerBody): Done =>
     api.post(at(id, `/asks/${encodeURIComponent(askId)}`), body, nothing),
   rename: (id: string, title: string): Done => api.patch(at(id, ""), { title }, nothing),

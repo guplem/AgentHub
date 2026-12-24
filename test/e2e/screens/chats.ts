@@ -37,6 +37,11 @@ const deleteChat = async (page: Page): Promise<void> => {
   await page.getByRole("dialog").waitFor({ state: "hidden" });
 };
 
+const pickLevel = async (page: Page): Promise<void> => {
+  await page.locator(".chats-level [role=combobox]").click();
+  await page.locator(".chats-level [role=option]").first().waitFor();
+};
+
 const firstNames = [
   "My plants",
   "My books",
@@ -64,6 +69,14 @@ export const screens: readonly Screen[] = [
       const t = await openClassHelper(page);
       await page.getByRole("button", { name: t("newChat") }).click();
       await page.getByRole("heading", { name: t("helloTitle") }).waitFor();
+    },
+  },
+  {
+    name: "chat-level",
+    path: "/",
+    prepare: async (page: Page): Promise<void> => {
+      await openChat(page, /^A Roman adventure/);
+      await pickLevel(page);
     },
   },
   {
