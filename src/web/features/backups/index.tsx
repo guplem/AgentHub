@@ -39,6 +39,7 @@ function BackupsPage({ rest }: PageProps): ReactNode {
         <h1 className="page__title">{tSafe("homeTitle")}</h1>
         {view !== undefined && <HomeNow view={view} />}
         <SafePlace
+          about="home"
           hasAgents={(view?.agents.length ?? 0) > 0}
           onDone={() => {
             navigate("/settings/backups");

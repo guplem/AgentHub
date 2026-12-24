@@ -182,6 +182,11 @@ export const screens: readonly Screen[] = [
   step("phone-failed", "phone", phone("refused", ".remote-command")),
   step("phone-ready", "phone", phone("ready", ".remote-qr")),
   step("backups", "backups", (page) => page.locator(".backups-option").nth(2).waitFor()),
+  step("backups-alone", "backups", async (page) => {
+    await page.route("**/api/backups/choices", (route) => route.fulfill({ json: [] }));
+    await page.reload();
+    await page.locator(".backups-option").waitFor();
+  }),
   step("backups-online", "backups", cloud(1)),
   step("backups-found", "backups", async (page) => {
     await cloud(0)(page);

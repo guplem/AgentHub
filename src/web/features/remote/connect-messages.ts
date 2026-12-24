@@ -53,7 +53,7 @@ export const connectMessages = defineMessages({
       "Agent Hub uses Tailscale, a free app that links your phone and your computer privately. Only your own devices can open Agent Hub.",
     installTitle: "Install Tailscale",
     installText:
-      "Tailscale is a free app that links your phone and this computer in private. Download it and install it.",
+      "Tailscale is a free app that links your phone and this computer in private. Install it on this computer first. The phone comes later.",
     installOpen: "Open the download page",
     installDone: "I installed it",
     startTitle: "Open Tailscale",
@@ -137,7 +137,7 @@ export const connectMessages = defineMessages({
       "Agent Hub usa Tailscale, una app gratuita que une tu móvil y tu ordenador de forma privada. Solo tus propios dispositivos podrán abrir Agent Hub.",
     installTitle: "Instala Tailscale",
     installText:
-      "Tailscale es una app gratuita que une tu móvil con este ordenador de forma privada. Descárgala e instálala.",
+      "Tailscale es una app gratuita que une tu móvil con este ordenador de forma privada. Instálala primero en este ordenador. El móvil viene después.",
     installOpen: "Ir a la descarga",
     installDone: "Ya lo he instalado",
     startTitle: "Abre Tailscale",
@@ -222,7 +222,7 @@ export const connectMessages = defineMessages({
       "Agent Hub fa servir Tailscale, una app gratuïta que uneix el teu mòbil i el teu ordinador de manera privada. Només els teus propis dispositius podran obrir Agent Hub.",
     installTitle: "Instal·la Tailscale",
     installText:
-      "Tailscale és una app gratuïta que uneix el teu mòbil amb aquest ordinador de manera privada. Baixa-la i instal·la-la.",
+      "Tailscale és una app gratuïta que uneix el teu mòbil amb aquest ordinador de manera privada. Instal·la-la primer en aquest ordinador. El mòbil ve després.",
     installOpen: "Obre la pàgina de baixada",
     installDone: "Ja l'he instal·lat",
     startTitle: "Obre Tailscale",
