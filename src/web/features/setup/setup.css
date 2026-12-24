@@ -164,7 +164,7 @@
   font-size: var(--text-sm);
 }
 
-.setup-foot .ui-button {
+.setup-foot > .ui-button {
   margin-left: auto;
   padding-inline: 0;
 }

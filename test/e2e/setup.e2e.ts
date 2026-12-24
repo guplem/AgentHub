@@ -593,3 +593,34 @@ test("with no cloud folder, the one answer about the backups stands on its own",
   await page.goto("/settings/backups/home");
   await expect(page.getByRole("heading", { name: "Choose another folder" })).toBeVisible();
 });
+
+test("a help question opens over the step, and nothing in it leads out of the setup", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await title(page, "Where should your backups go?");
+  const ask = page.getByRole("button", { name: "What do backups do?" });
+  await ask.click();
+  const help = page.getByRole("dialog", { name: "What do backups do?" });
+  await expect(help).toBeVisible();
+  await expect(help.locator("p").first()).toBeVisible();
+  await expect(help.getByRole("link")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/setup$/);
+  await help.getByRole("button", { name: "Close" }).click();
+  await expect(help).toBeHidden();
+  await expect(ask).toBeFocused();
+  await title(page, "Where should your backups go?");
+});
+
+test("the settings show a setup that is not finished at the top, and it goes on there", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await press(page, "Leave and finish later");
+  await page.goto("/settings");
+  await expect(page.getByText("Run the setup again")).toHaveCount(0);
+  await page.getByRole("link", { name: /^The setup is not finished/ }).click();
+  await title(page, "Where should your backups go?");
+  await endSetup(page);
+  await page.goto("/settings");
+  await expect(page.getByText("Run the setup again")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^The setup is not finished/ })).toHaveCount(0);
+});

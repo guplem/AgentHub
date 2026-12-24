@@ -2,11 +2,12 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useConnected } from "../../app/events.tsx";
 import type { WebFeature } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
-import { useRouter } from "../../app/router.tsx";
-import { Row, useToast } from "../../app/ui/index.ts";
+import { Link, useRouter } from "../../app/router.tsx";
+import { Icon, Row, useToast } from "../../app/ui/index.ts";
 import { readSetup, useSetup } from "./data.ts";
 import { messages } from "./messages.ts";
 import "./setup.css";
+import "./unfinished.css";
 import { SetupPage } from "./SetupPage.tsx";
 
 const path = "/setup";
@@ -45,16 +46,34 @@ function SetupStarter(): ReactNode {
   return null;
 }
 
-// The line of the settings: go on with the setup, or run it again.
+// At the top of the settings while the setup is not finished: the way back to it.
+export function SetupUnfinished(): ReactNode {
+  const t = useT(messages);
+  const { state } = useSetup();
+  if (state === undefined || state.finished) return null;
+  return (
+    <Link to={path} className="setup-unfinished press">
+      <span className="setup-unfinished__icon">
+        <Icon name="sparkles" size={22} />
+      </span>
+      <span className="setup-unfinished__text">
+        <span className="setup-unfinished__title">{t("cardOn")}</span>
+        <span>{t("cardOnText")}</span>
+      </span>
+      <Icon name="chevron-right" size={20} />
+    </Link>
+  );
+}
+
+// The line of the settings that runs a finished setup again.
 export function SetupRow(): ReactNode {
   const t = useT(messages);
   const toast = useToast();
   const { navigate } = useRouter();
   const { state, act } = useSetup();
-  if (state === undefined) return null;
-  const again = state.finished;
+  if (state?.finished !== true) return null;
   const open = async (): Promise<void> => {
-    if (again && (await act({ do: "again" })) === null) {
+    if ((await act({ do: "again" })) === null) {
       toast.show("error", t("saveFailed"));
       return;
     }
@@ -64,8 +83,8 @@ export function SetupRow(): ReactNode {
     <Row
       area="setup"
       icon="refresh"
-      title={t(again ? "cardAgain" : "cardOn")}
-      note={t(again ? "cardAgainText" : "cardOnText")}
+      title={t("cardAgain")}
+      note={t("cardAgainText")}
       onClick={() => void open()}
     />
   );

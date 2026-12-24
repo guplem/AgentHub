@@ -78,8 +78,8 @@ export const messages = defineMessages({
     readyAgents: "See my agents",
     readyLater: "You left this for later: {parts}. You find it in Settings.",
     cardAgain: "Run the setup again",
-    cardOn: "Go on with the setup",
-    cardOnText: "It is not finished yet.",
+    cardOn: "The setup is not finished",
+    cardOnText: "Go on where you left it.",
   },
   es: {
     cardAgainText: "No se pierde nada",
@@ -158,8 +158,8 @@ export const messages = defineMessages({
     readyAgents: "Ver mis agentes",
     readyLater: "Has dejado para más tarde: {parts}. Lo encontrarás en Ajustes.",
     cardAgain: "Repetir la preparación",
-    cardOn: "Seguir con la preparación",
-    cardOnText: "Todavía no está terminada.",
+    cardOn: "La preparación no está terminada",
+    cardOnText: "Sigue donde la dejaste.",
   },
   ca: {
     cardAgainText: "No es perd res",
@@ -238,7 +238,7 @@ export const messages = defineMessages({
     readyAgents: "Mostra els meus agents",
     readyLater: "Has deixat per a més tard: {parts}. Ho trobaràs a Configuració.",
     cardAgain: "Repeteix la preparació",
-    cardOn: "Continua la preparació",
-    cardOnText: "Encara no està acabada.",
+    cardOn: "La preparació no està acabada",
+    cardOnText: "Continua on la vas deixar.",
   },
 });

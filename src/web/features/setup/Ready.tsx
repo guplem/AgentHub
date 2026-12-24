@@ -1,11 +1,11 @@
 import { useEffect, type ReactNode } from "react";
 import { setupParts, type SetupState } from "../../../shared/setup.ts";
 import { useFeatures } from "../../app/agents-context.tsx";
-import { HelpLink } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useRouter } from "../../app/router.tsx";
 import { AgentAvatar, Button, Icon, Loading } from "../../app/ui/index.ts";
 import { agentPath, useAgents } from "../agents/index.tsx";
+import { HelpInPlace } from "../help/index.tsx";
 import { messages } from "./messages.ts";
 import { LoadFailed, type PartProps } from "./parts.tsx";
 
@@ -62,7 +62,7 @@ export function Ready({ state, act }: Pick<PartProps, "act"> & { readonly state:
           {t("readyAgents")}
         </Button>
       </div>
-      <HelpLink topic="privacy" />
+      <HelpInPlace topic="privacy" />
       {later.length > 0 && <p className="page__note">{t("readyLater", { parts: later.join(", ") })}</p>}
     </section>
   );

@@ -319,11 +319,11 @@ The logos are in `src/web/features/engines/logos/`, with their sources and rules
 
 ### Help
 
-The help pages (`src/web/features/help/`) each answer one question. `src/web/app/help.tsx` holds the topics (their titles are in `help-messages.ts`), and `<HelpLink topic="phone" />` links to one from a screen where a person may be lost. Keep a page to a few lines in the words of the owner's tutorial: the brain, the folder, memory, skills, results.
+The help pages (`src/web/features/help/`) each answer one question. `src/web/app/help.tsx` holds the topics (their titles are in `help-messages.ts`), and `<HelpLink topic="phone" />` links to one from a screen where a person may be lost. In the setup, `HelpInPlace` of the help feature shows the page in a dialog instead, with no link to another page: nothing but its end and "Leave and finish later" may lead out of the setup. Keep a page to a few lines in the words of the owner's tutorial: the brain, the folder, memory, skills, results.
 
 ### The settings
 
-`/settings` is a short list, one line for each area: its icon or logo, its name, how it is in a few words, and an arrow (`Row` and `Rows` of the kit). The feature of the area gives its own line, such as `BackupsRow`, and its page holds the details. A line says only what is true now. The settings own two small pages, `/settings/look` and `/settings/notifications`.
+`/settings` is a short list, one line for each area: its icon or logo, its name, how it is in a few words, and an arrow (`Row` and `Rows` of the kit). The feature of the area gives its own line, such as `BackupsRow`, and its page holds the details. A line says only what is true now. While the setup is not finished, its card (`SetupUnfinished`) stands at the top. The settings own two small pages, `/settings/look` and `/settings/notifications`.
 
 ### Report what is broken
 

@@ -1,0 +1,32 @@
+/* The way back from the settings. Its colours set it apart from the list below. */
+.setup-unfinished {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-height-lg);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+  text-decoration: none;
+}
+
+.setup-unfinished > svg,
+.setup-unfinished__icon {
+  flex: none;
+}
+
+.setup-unfinished__icon {
+  display: inline-flex;
+}
+
+.setup-unfinished__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.setup-unfinished__title {
+  font-weight: 800;
+}

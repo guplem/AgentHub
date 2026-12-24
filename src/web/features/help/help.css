@@ -46,6 +46,10 @@
   font-size: calc(var(--text-base) * 1.06);
 }
 
+.help-in-place {
+  color: var(--text);
+}
+
 .help-steps {
   display: flex;
   flex-direction: column;
