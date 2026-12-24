@@ -1,11 +1,16 @@
 // The words that a chat gives to an engine.
 import type { Chat, ChatMessage, ChatTurn } from "../../../shared/chats.ts";
 
+const procedureNote =
+  "(Note from Agent Hub: when the person speaks of one of your procedures, they mean a skill. To make one, write `skills/<short-name>/SKILL.md` in this folder, with `name` and `description` at the top and the steps below, in the person's language. To change one, edit the skill that you have.)";
+
 function messageText(message: ChatMessage): string {
   const parts: string[] = [];
   if (message.skill !== null)
     parts.push(`Use the skill "${message.skill.name}": follow ${message.skill.path}.`);
   if (message.text.trim() !== "") parts.push(message.text.trim());
+  // The app says "procedure" to the person. An agent whose folder came from elsewhere may not know the word.
+  if (/\bproced(?:ures?|imientos?|iments?)\b/i.test(message.text)) parts.push(procedureNote);
   if (message.files.length > 0)
     parts.push(["Attached files, in this folder:", ...message.files.map((file) => `- ${file}`)].join("\n"));
   return parts.join("\n\n");

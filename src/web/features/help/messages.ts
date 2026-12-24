@@ -7,7 +7,7 @@ export const messages = defineMessages({
     inFolder: "In its folder: {name}",
     namePanel: "Its panel",
     nameExports: "Its results",
-    nameSkills: "Its skills",
+    nameSkills: "Its procedures",
     nameMemory: "Its memory",
     nameInfo: "Its description",
     nav: "Help",
@@ -43,7 +43,7 @@ export const messages = defineMessages({
     good3: "Give it real examples: an exam that you like, or an old invoice.",
     good4: "When it does something wrong, say how you want it, and add: “remember this”.",
     good5:
-      "When you ask for the same thing often, say: “make this a skill”. Next time, you only tap its name and send.",
+      "When you ask for the same thing often, say: “make this a procedure”. Next time, you only tap its name and send.",
     goodLink: "Create an agent",
 
     phone1:
@@ -122,7 +122,7 @@ export const messages = defineMessages({
     inFolder: "En su carpeta: {name}",
     namePanel: "Su panel",
     nameExports: "Sus resultados",
-    nameSkills: "Sus habilidades",
+    nameSkills: "Sus procedimientos",
     nameMemory: "Su memoria",
     nameInfo: "Su descripción",
     nav: "Ayuda",
@@ -157,7 +157,7 @@ export const messages = defineMessages({
     good3: "Dale ejemplos de verdad: un examen que te guste o una factura antigua.",
     good4: "Cuando haga algo mal, dile cómo lo quieres y añade: «acuérdate de esto».",
     good5:
-      "Cuando pidas lo mismo muchas veces, dile: «convierte esto en una habilidad». La próxima vez solo tendrás que tocar su nombre y enviarlo.",
+      "Cuando pidas lo mismo muchas veces, dile: «convierte esto en un procedimiento». La próxima vez solo tendrás que tocar su nombre y enviarlo.",
     goodLink: "Crear un agente",
 
     phone1:
@@ -237,7 +237,7 @@ export const messages = defineMessages({
     inFolder: "A la seva carpeta: {name}",
     namePanel: "El seu panell",
     nameExports: "Els seus resultats",
-    nameSkills: "Les seves habilitats",
+    nameSkills: "Els seus procediments",
     nameMemory: "La seva memòria",
     nameInfo: "La seva descripció",
     nav: "Ajuda",
@@ -273,7 +273,7 @@ export const messages = defineMessages({
     good3: "Dona-li exemples de veritat: un examen que t'agradi o una factura antiga.",
     good4: "Quan faci alguna cosa malament, digues-li com ho vols i afegeix: «recorda això».",
     good5:
-      "Quan demanis el mateix sovint, digues-li: «converteix això en una habilitat». La pròxima vegada només hauràs de tocar el seu nom i enviar-ho.",
+      "Quan demanis el mateix sovint, digues-li: «converteix això en un procediment». La pròxima vegada només hauràs de tocar el seu nom i enviar-ho.",
     goodLink: "Crea un agent",
 
     phone1:

@@ -28,6 +28,12 @@ export function prepareChat(agentId: string, text: string): string {
   return chatPath(agentId, "new");
 }
 
+// The same with a text whose last sentence the person finishes.
+function openChat(agentId: string, text: string): string {
+  drafts().add(newChatDraft(agentId), { ...emptyDraft, text, prepared: "open" });
+  return chatPath(agentId, "new");
+}
+
 // A new agent opens a new chat with a message that asks the agent to finish itself. The person may
 // change it before they send it.
 function afterCreate(agent: Agent, purpose: string): string {
@@ -64,5 +70,6 @@ export const feature: WebFeature = {
     side: [{ id: "chats", order: 10, Panel: ChatSide }],
     useBadges,
     afterCreate,
+    openChat,
   },
 };

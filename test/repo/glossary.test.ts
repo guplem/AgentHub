@@ -14,9 +14,11 @@ const never: Readonly<Record<Language, readonly RegExp[]>> = {
     /^your devices$/i,
     /\bbring(?:s|ing)? (?:\S+ ){0,3}back\b/i,
     /\buse a folder\b/i,
+    /\bskills?\b/i,
   ],
   es: [
     /\bprogramas? de IA\b/i,
+    /\bhabilidad/i,
     /\bcopias? seguras?\b/i,
     /^tus dispositivos$/i,
     /\brestaura/i,
@@ -25,6 +27,7 @@ const never: Readonly<Record<Language, readonly RegExp[]>> = {
   ],
   ca: [
     /\bprogram(?:a|es) d'IA\b/i,
+    /\bhabilitat/i,
     /\bcòpi(?:a|es) segur/i,
     /^els teus dispositius$/i,
     /\brestaura/i,

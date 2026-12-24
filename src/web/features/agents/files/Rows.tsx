@@ -26,14 +26,17 @@ export function Row({
   icon,
   title,
   line,
+  action,
 }: {
   readonly to: string;
   readonly icon: IconName;
   readonly title: string;
   readonly line: string;
+  // A button beside the arrow, which does not open the row.
+  readonly action?: ReactNode;
 }): ReactNode {
   return (
-    <li>
+    <li className={action === undefined ? undefined : "agent-files__item"}>
       <Link to={to} className="agent-files__row press">
         <span className="agent-files__icon">
           <Icon name={icon} />
@@ -44,6 +47,7 @@ export function Row({
         </span>
         <Icon name="chevron-right" size={18} className="agent-files__chevron" />
       </Link>
+      {action !== undefined && <span className="agent-files__action">{action}</span>}
     </li>
   );
 }

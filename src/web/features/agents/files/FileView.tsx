@@ -4,6 +4,7 @@ import type { Agent, AgentLayout } from "../../../../shared/agents.ts";
 import { useT } from "../../../app/i18n/index.ts";
 import { useNoAnswer } from "../../../app/no-answer.ts";
 import { Button, Icon, Loading, Markdown } from "../../../app/ui/index.ts";
+import { ChangeButton } from "./change.tsx";
 import { fileKind, filesPath, kindIcons, linkedPath, shownName } from "./logic.ts";
 import { messages } from "./messages.ts";
 
@@ -114,6 +115,7 @@ export function FileView({
       <header className="agent-files__view-head">
         <h3 className="agent-files__view-name">{"t" in shown ? t(shown.t) : shown.name}</h3>
         <div className="agent-files__view-actions">
+          <ChangeButton agent={agent} layout={layout} path={path} />
           {type === "pdf" && (
             <a
               className="ui-button ui-button--secondary ui-button--md"

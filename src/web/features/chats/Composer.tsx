@@ -104,7 +104,11 @@ export function Composer({
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (autoFocus && hasKeyboard()) box.current?.focus();
+    const element = box.current;
+    if (!autoFocus || !hasKeyboard() || element === null) return;
+    element.focus();
+    // After a prepared text, where the person goes on.
+    element.setSelectionRange(element.value.length, element.value.length);
   }, [autoFocus]);
   const place = useRef<HTMLDivElement>(null);
   useToastsAbove(place);
@@ -273,7 +277,9 @@ export function Composer({
               variant="primary"
               agentColor={agent.color}
               icon="arrow-up"
-              {...(draft.prepared === null ? {} : { className: "chats-send--ready" })}
+              {...(draft.prepared === null || draft.prepared === "open"
+                ? {}
+                : { className: "chats-send--ready" })}
               label={t("send")}
               disabled={empty || coming.length > 0}
               onClick={() => {

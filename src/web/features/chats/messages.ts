@@ -6,6 +6,7 @@ export const messages = defineMessages({
     firstTitle: "{name} is ready",
     firstText: "Your first message is written. Press the arrow to send it.",
     preparedText: "Your message is written. Press the arrow to send it.",
+    openText: "Finish the sentence below, and press the arrow to send it.",
     otherAi: "Choose another AI",
     takeBack: "Do not send",
     sendNow: "Send now",
@@ -125,13 +126,14 @@ export const messages = defineMessages({
     toEnd: "Go to the newest message",
     made: "Open {name}",
     finishAgent:
-      "Help me finish setting you up. Ask me a few short questions, one at a time. Then write down who you are and what you do, make your first skills, and make a simple panel for me if it helps.",
+      "Help me finish setting you up. Ask me a few short questions, one at a time. Then write down who you are and what you do, make your first procedures, and make a simple panel for me if it helps.",
     finishAgentPurpose: "This is what I want you to help me with: {purpose}",
   },
   es: {
     firstTitle: "Ya puedes usar {name}",
     firstText: "Tu primer mensaje ya está escrito. Pulsa la flecha para enviarlo.",
     preparedText: "Tu mensaje ya está escrito. Pulsa la flecha para enviarlo.",
+    openText: "Termina la frase de abajo y pulsa la flecha para enviarla.",
     otherAi: "Elegir otra IA",
     takeBack: "No enviar",
     sendNow: "Enviar ahora",
@@ -254,13 +256,14 @@ export const messages = defineMessages({
     toEnd: "Ir al último mensaje",
     made: "Abrir {name}",
     finishAgent:
-      "Ayúdame a terminar de prepararte. Hazme unas pocas preguntas cortas, de una en una. Después escribe quién eres y qué haces, crea tus primeras habilidades y, si ayuda, hazme un panel sencillo.",
+      "Ayúdame a terminar de prepararte. Hazme unas pocas preguntas cortas, de una en una. Después escribe quién eres y qué haces, crea tus primeros procedimientos y, si ayuda, hazme un panel sencillo.",
     finishAgentPurpose: "Quiero que me ayudes con esto: {purpose}",
   },
   ca: {
     firstTitle: "{name} ja està a punt",
     firstText: "El teu primer missatge ja està escrit. Prem la fletxa per enviar-lo.",
     preparedText: "El teu missatge ja està escrit. Prem la fletxa per enviar-lo.",
+    openText: "Acaba la frase de sota i prem la fletxa per enviar-la.",
     otherAi: "Tria una altra IA",
     takeBack: "No l'enviïs",
     sendNow: "Envia'l ara",
@@ -383,7 +386,7 @@ export const messages = defineMessages({
     toEnd: "Ves a l'últim missatge",
     made: "Obre {name}",
     finishAgent:
-      "Ajuda'm a acabar de preparar-te. Fes-me unes quantes preguntes curtes, d'una en una. Després escriu qui ets i què fas, crea les teves primeres habilitats i, si va bé, fes-me un panell senzill.",
+      "Ajuda'm a acabar de preparar-te. Fes-me unes quantes preguntes curtes, d'una en una. Després escriu qui ets i què fas, crea els teus primers procediments i, si va bé, fes-me un panell senzill.",
     finishAgentPurpose: "Vull que m'ajudis amb això: {purpose}",
   },
 });

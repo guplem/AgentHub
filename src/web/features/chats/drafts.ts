@@ -12,8 +12,9 @@ export const Draft = z.object({
   skill: ChatSkill.nullable().default(null),
   // Absent: that of the last message of the chat.
   level: Level.optional(),
-  // Agent Hub or a panel wrote the text for the person: "first" for the one that finishes a new agent.
-  prepared: z.enum(["first", "ready"]).nullable().default(null),
+  // Agent Hub or a panel wrote the text for the person: "first" for the one that finishes a new agent, and
+  // "open" for one whose last sentence the person finishes.
+  prepared: z.enum(["first", "ready", "open"]).nullable().default(null),
 });
 export type Draft = z.infer<typeof Draft>;
 
@@ -33,6 +34,10 @@ type Addition = Omit<Draft, "prepared"> & Partial<Pick<Draft, "prepared">>;
 // A text that goes back to the box, such as a message that the person took back, goes after what they
 // wrote there meanwhile.
 export function joinDrafts(before: Draft, added: Addition): Draft {
+  // The person pressed another button before they finished the sentence of the last one.
+  if (added.prepared === "open" && before.prepared === "open" && before.text.trimEnd().endsWith(":")) {
+    return { ...before, text: added.text };
+  }
   // The box holds one skill. A second one stays as words.
   if (before.skill !== null && added.skill !== null && before.skill.path !== added.skill.path) {
     const words = [skillLabel(added.skill.name), added.text].filter((each) => each !== "").join("\n\n");

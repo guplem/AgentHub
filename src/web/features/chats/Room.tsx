@@ -238,7 +238,7 @@ export function NewRoom({ agent, layout }: RoomProps): ReactNode {
           <p>
             {prepared === null
               ? t(hasSkills && skill === null ? "helloText" : "helloPlain", { name: agent.name })
-              : t(prepared === "first" ? "firstText" : "preparedText")}
+              : t(({ first: "firstText", ready: "preparedText", open: "openText" } as const)[prepared])}
           </p>
         )}
       </div>

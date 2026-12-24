@@ -133,3 +133,16 @@ test("a change in a memory with a Spanish name is not a file for the person, a r
   await Bun.write(join(spanish, "exportaciones", "resumen.md"), "x");
   expect(madeFiles(before, await folderState(spanish))).toEqual(["exportaciones/resumen.md"]);
 });
+
+test("the AI hears what a procedure is, in the three languages, and only when the person says it", () => {
+  const heard = (text: string): string => promptOf(chat([]), [{ ...message("m1", "x"), text }], true);
+  for (const text of [
+    "Make a procedure for my exams",
+    "Convierte esto en un procedimiento",
+    "Vull canviar el procediment «Menú»",
+  ]) {
+    expect(heard(text)).toStartWith(`${text}\n\n(Note from Agent Hub:`);
+    expect(heard(text)).toContain("skills/<short-name>/SKILL.md");
+  }
+  expect(heard("How do I proceed?")).toBe("How do I proceed?");
+});

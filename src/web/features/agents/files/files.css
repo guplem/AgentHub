@@ -76,6 +76,22 @@
   color: var(--muted);
 }
 
+/* The button lies over the row, left of its arrow. */
+.agent-files__item {
+  position: relative;
+}
+
+.agent-files__item .agent-files__text {
+  margin-right: var(--control-height);
+}
+
+.agent-files__action {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--space-3) + 18px + var(--space-1));
+  transform: translateY(-50%);
+}
+
 .agent-files__crumbs {
   display: flex;
   flex-wrap: wrap;
