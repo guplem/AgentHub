@@ -20,6 +20,7 @@ export const messages = defineMessages({
       "An agent remembers. It lives in a folder on your computer. There it keeps who it is, what it knows about you, and what it has made for you.",
     agent3:
       "The AI is its brain. The folder is its home. You can change the brain, and the agent is still yours.",
+    agent4: "For a quick question with no agent, use Chat, in the menu.",
     agentPicture: "The brain and the folder together make an agent",
     brain: "The brain",
     brainText: "the AI",
@@ -64,7 +65,7 @@ export const messages = defineMessages({
     backupsOr: "or",
     backupsCloud: "The internet",
     backups2:
-      "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks.",
+      "First you choose a place. From then on, Agent Hub copies each change by itself, after a few seconds. It also keeps daily copies of the last two weeks. The chats in Chat, with no agent, are not copied.",
     backups3:
       "The best place is a folder of Google Drive, OneDrive, Dropbox or, on a Mac, iCloud Drive. Your agents can live there: the program keeps them online, and Agent Hub keeps their daily copies on this computer.",
     backups4:
@@ -119,6 +120,7 @@ export const messages = defineMessages({
       "Un agente se acuerda. Vive en una carpeta de tu ordenador. Ahí guarda quién es, lo que sabe de ti y lo que ha hecho para ti.",
     agent3:
       "La IA es su cerebro. La carpeta es su casa. Puedes cambiar el cerebro y el agente sigue siendo tuyo.",
+    agent4: "Para una pregunta rápida sin ningún agente, usa Chat, en el menú.",
     agentPicture: "El cerebro y la carpeta juntos forman un agente",
     brain: "El cerebro",
     brainText: "la IA",
@@ -164,7 +166,7 @@ export const messages = defineMessages({
     backupsOr: "o",
     backupsCloud: "Internet",
     backups2:
-      "Primero eliges un lugar. A partir de ahí, Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda las copias diarias de las últimas dos semanas.",
+      "Primero eliges un lugar. A partir de ahí, Agent Hub copia cada cambio a los pocos segundos, sin que hagas nada. Además, guarda las copias diarias de las últimas dos semanas. Los chats de Chat, sin agente, no se copian.",
     backups3:
       "El mejor lugar es una carpeta de Google Drive, OneDrive, Dropbox o, en un Mac, iCloud Drive. Tus agentes pueden vivir ahí: el programa los guarda en internet y Agent Hub guarda sus copias diarias en este ordenador.",
     backups4:
@@ -219,6 +221,7 @@ export const messages = defineMessages({
       "Un agent se'n recorda. Viu en una carpeta del teu ordinador. Allà guarda qui és, el que sap de tu i el que ha fet per a tu.",
     agent3:
       "La IA és el seu cervell. La carpeta és casa seva. Pots canviar el cervell i l'agent continua sent teu.",
+    agent4: "Per a una pregunta ràpida sense cap agent, fes servir Xat, al menú.",
     agentPicture: "El cervell i la carpeta junts fan un agent",
     brain: "El cervell",
     brainText: "la IA",
@@ -264,7 +267,7 @@ export const messages = defineMessages({
     backupsOr: "o",
     backupsCloud: "Internet",
     backups2:
-      "Primer tries un lloc. A partir d'aquí, Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva les còpies diàries de les últimes dues setmanes.",
+      "Primer tries un lloc. A partir d'aquí, Agent Hub copia cada canvi al cap d'uns segons, sense que facis res. A més, conserva les còpies diàries de les últimes dues setmanes. Els xats de Xat, sense agent, no es copien.",
     backups3:
       "El millor lloc és una carpeta de Google Drive, OneDrive, Dropbox o, en un Mac, iCloud Drive. Els teus agents hi poden viure: el programa els desa a internet i Agent Hub en desa les còpies diàries en aquest ordinador.",
     backups4:

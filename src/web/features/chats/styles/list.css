@@ -188,3 +188,10 @@
     display: none;
   }
 }
+
+/* On a phone, "Chat" is the title of its page, as on the other pages. */
+@media (max-width: 899px) {
+  .agent-page__name.chats-direct__title {
+    font-size: var(--text-title);
+  }
+}

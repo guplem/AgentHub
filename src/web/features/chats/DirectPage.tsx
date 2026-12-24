@@ -4,7 +4,7 @@ import type { PageProps } from "../../app/feature.ts";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { Link, useRouter } from "../../app/router.tsx";
-import { Button, Card, EmptyState, Icon, Loading, Row, Rows } from "../../app/ui/index.ts";
+import { Button, Card, EmptyState, Icon, Loading, Rows } from "../../app/ui/index.ts";
 import {
   agentAccent,
   agentPath,
@@ -14,7 +14,7 @@ import {
   readFilesRoute,
   useAgentDetail,
 } from "../agents/index.tsx";
-import { enginePath } from "../engines/index.tsx";
+import { EnginesRow } from "../engines/index.tsx";
 import { ChatSide } from "./ChatList.tsx";
 import { messages } from "./messages.ts";
 import { ChatTab } from "./ChatTab.tsx";
@@ -36,7 +36,7 @@ function DirectSettings({ agent }: { readonly agent: Agent }): ReactNode {
       <Back to={directPath}>{t("tab")}</Back>
       <h1 className="page__title">{t("directSettings")}</h1>
       <Rows>
-        <Row icon="sparkles" title={t("directAi")} to={enginePath()} />
+        <EnginesRow alert={false} broken={null} />
       </Rows>
       <Card>
         <Permissions agent={agent} />
@@ -64,7 +64,7 @@ function Direct({ detail, rest }: PageProps & { readonly detail: AgentDetail }):
     <div className="agent-page" style={agentAccent(agent.color)}>
       <aside className="agent-page__side">
         <div className="agent-page__who">
-          <h1 className="agent-page__name">{t("tab")}</h1>
+          <h1 className="agent-page__name chats-direct__title">{t("tab")}</h1>
           <Link
             to={agentPath(directId, "settings")}
             className="agent-page__settings press"
