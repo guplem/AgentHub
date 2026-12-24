@@ -15,7 +15,8 @@ test("the person keeps the computer awake from the settings, and the choice stay
 
 test("the person sees the version, and checks for a new one with one tap", async ({ page }) => {
   await page.goto("/settings/computer");
-  await expect(page.getByText(/^Version /)).toBeVisible();
+  // "Up to date · Version …" once the server has looked by itself, a minute after its start.
+  await expect(page.getByText(/^(Up to date · )?Version /)).toBeVisible();
   await expect(page.getByRole("switch", { name: "Update automatically" })).toHaveAttribute(
     "aria-checked",
     "true",
