@@ -4,6 +4,7 @@
 *.webp binary
 *.ico binary
 *.woff2 binary
+*.mp4 binary
 
 # The registries list one feature per line. When two branches add a line at the same place,
 # keep both lines instead of a conflict.

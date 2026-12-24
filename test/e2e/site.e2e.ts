@@ -71,6 +71,29 @@ test("the language switch leads to the same page in another language, and stays 
   await expect(page.getByRole("heading", { level: 1 })).toContainText(texts.ca.heroTitle);
 });
 
+test("the button of the first screen plays the video of the page's language", async ({ browser }) => {
+  for (const language of languages) {
+    const { page, problems } = await open(browser, `${site}${language}/`, devices.computer);
+    const video = page.locator("video");
+    await expect(video).toHaveJSProperty("paused", true);
+    await page.getByRole("link", { name: texts[language].heroVideo }).click();
+    await expect.poll(() => video.evaluate((film: HTMLVideoElement) => film.currentTime)).toBeGreaterThan(0);
+    await expect(video).toBeInViewport({ ratio: 0.5 });
+    await expect(page.locator(".video__play")).toBeHidden();
+    await expect(video).toHaveJSProperty("controls", true);
+    expect(problems).toEqual([]);
+    await page.close();
+  }
+});
+
+test("the large button on the video plays it too", async ({ page }) => {
+  await page.goto(`${site}en/`);
+  await page.getByRole("button", { name: texts.en.heroVideo }).click();
+  const video = page.locator("video");
+  await expect.poll(() => video.evaluate((film: HTMLVideoElement) => film.currentTime)).toBeGreaterThan(0);
+  await expect(video).toBeFocused();
+});
+
 test("a visitor picks an example, with the mouse and with the keys", async ({ page }) => {
   await page.goto(`${site}en/`);
   await expect(page.locator("#example-teacher")).toBeVisible();
@@ -152,39 +175,18 @@ test("the question of the app can be tried", async ({ page }) => {
   await expect(page.getByRole("button", { name: texts.en.askNo })).toBeVisible();
 });
 
-test("the first scene plays to its end, and plays again", async ({ page }) => {
-  await page.goto(`${site}en/`);
-  await page.getByRole("button", { name: texts.en.scenePause }).click();
-  await expect(page.locator(".scene__paper")).toHaveCSS("opacity", "1");
-  await page.getByRole("button", { name: texts.en.sceneAgain }).click();
-  await expect(page.getByRole("button", { name: texts.en.scenePause })).toBeVisible();
-  await expect(page.locator(".scene .file")).toHaveCSS("opacity", "1", { timeout: 15_000 });
-});
-
 for (const language of languages)
-  test(`the control of the first scene in "${language}" stays clear of the paper sheet`, async ({ page }) => {
+  test(`the video in "${language}" shows on the first screen of a laptop, and with no wait on a phone`, async ({
+    page,
+  }) => {
     await page.goto(`${site}${language}/`);
-    await page.getByRole("button", { name: texts[language].scenePause }).click();
-    const control = page.getByRole("button", { name: texts[language].sceneAgain });
-    const sheet = page.locator(".scene__paper");
-    // The sheet rises into its place: measure it once it rests.
-    await expect(sheet).toHaveCSS("transform", /^matrix\(0\.99\d*, -0\.06\d*, 0\.06\d*, 0\.99\d*, 0, 0\)$/);
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    for (const width of [320, 360, 390, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      const paper = (await sheet.boundingBox())!;
-      const button = (await control.boundingBox())!;
-      expect({ width, clear: button.y >= paper.y + paper.height }).toEqual({ width, clear: true });
-      expect(button.height).toBeGreaterThanOrEqual(44);
-      // The file that the agent made shows whole in the drawn phone.
-      const cut = await page
-        .locator(".handset__screen")
-        .evaluate((element) => element.scrollHeight - element.clientHeight);
-      expect({ width, cut }).toEqual({ width, cut: 0 });
-      // Nothing of the next part of the page covers the control.
-      const next = (await page.locator(".hero + *").boundingBox())!;
-      expect({ width, inside: button.y + button.height <= next.y }).toEqual({ width, inside: true });
-    }
+    await page.setViewportSize({ width: 1366, height: 700 });
+    await expect(page.locator(".video__play span")).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Right after the words: nothing stands between them and the video.
+    const words = (await page.locator(".hero__words").boundingBox())!;
+    const film = (await page.locator("video").boundingBox())!;
+    expect(film.y - (words.y + words.height)).toBeLessThan(40);
   });
 
 test("the drawing of an agent lights each part of the list, and its folder is one clean shape", async ({
@@ -237,12 +239,11 @@ for (const [name, options] of Object.entries({
 }))
   test(`the page is whole and still ${name}`, async ({ browser }) => {
     const { page } = await open(browser, `${site}en/`, { ...devices.computer, ...options });
-    await expect(page.locator(".scene__paper")).toHaveCSS("opacity", "1");
-    await expect(page.locator(".scene .bubble").last()).toHaveCSS("opacity", "1");
+    await expect(page.locator("video")).toHaveJSProperty("paused", true);
     await expect(page.locator(".away__notice")).toHaveCSS("opacity", "1");
     await expect(page.locator("#windows code").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: texts.en.scenePause })).toBeHidden();
     if (!("javaScriptEnabled" in options)) return page.close();
+    await expect(page.locator("video")).toHaveAttribute("controls", "");
     await expect(page.locator("#example-invoices")).toBeVisible();
     await expect(page.locator("#linux code").first()).toBeVisible();
     // A button that needs the script does not show.

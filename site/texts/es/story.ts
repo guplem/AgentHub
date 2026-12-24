@@ -3,7 +3,7 @@ export const story = {
   metaTitle: "Agent Hub: ayudantes de IA que te conocen, en tu ordenador",
   metaDescription:
     "Crea un ayudante de IA para cada cosa: tus clases, tus facturas, tus recetas. Se acuerda y te entrega el trabajo hecho. Gratis: Windows y Linux. Mac, en pruebas.",
-  shareAlt: "Agent Hub: un chat con un ayudante en el móvil, y la ficha que ha hecho en un ordenador",
+  shareAlt: "Agent Hub: el principio de un vídeo de un minuto, con un ayudante para cada cosa",
 
   skip: "Ir al contenido",
   menu: "En esta página",
@@ -18,29 +18,14 @@ export const story = {
   heroLead:
     "Agent Hub es un programa gratis para tu ordenador. Creas un ayudante para cada cosa y hablas con él como en un chat. Él te entrega el trabajo hecho: una ficha, una factura, un plan.",
   heroInstall: "Instalar gratis",
-  heroExamples: "Ver lo que hacen",
+  heroVideo: "Ver el vídeo",
   heroNote:
     "Para Windows y Linux. Mac, en pruebas. El programa es gratis. La IA va aparte, y puedes empezar sin pagar.",
 
-  sceneLabel:
-    "Un ejemplo: una profesora pide un ejercicio desde el móvil, y el ordenador de casa prepara la ficha.",
-  sceneYou: "Tú pides, estés donde estés",
-  sceneComputer: "Tu ordenador hace el trabajo",
-  sceneAgent: "Ayudante de clase",
-  sceneAsk: "Prepara para mañana un ejercicio sobre Roma. Que parezca una aventura.",
-  sceneStep1: "Lee su memoria: tu clase",
-  sceneStep2: "Escribe seis preguntas",
-  sceneStep3: "Guarda la ficha",
-  sceneAnswer: "¡Hecho! Con textos más cortos para el grupo que lee despacio, como te gusta.",
-  sceneFile: "Un día en Roma",
-  scenePaperClass: "4.º B",
-  scenePaperIntro: "Eres comerciante. Entras en la ciudad por la puerta norte, con un carro lleno de aceite.",
-  scenePaperQ1: "¿Qué es lo primero que ves? Dibújalo.",
-  scenePaperQ2: "Un soldado te para. ¿Qué te pregunta?",
-  sceneWrite: "Escribe a tu agente…",
-  scenePause: "Ir al final",
-  sceneAgain: "Ver otra vez",
+  videoLabel:
+    "Un vídeo de un minuto, sin sonido. Una profesora pide a un ayudante un ejercicio sobre Roma, abre la ficha que ha hecho, permite una copia en el Escritorio y lee en el móvil una factura de otro ayudante. Todos los nombres y los números son inventados.",
 
+  agentName: "Ayudante de clase",
   agentTitle: "Cada ayudante vive en una carpeta",
   agentLead:
     "En un chat de IA normal, muchas veces tienes que explicarlo todo otra vez. Nuestros ayudantes lo apuntan en una carpeta de tu ordenador. Los llamamos agentes.",

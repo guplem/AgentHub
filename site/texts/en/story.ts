@@ -3,7 +3,7 @@ export const story = {
   metaTitle: "Agent Hub: AI helpers that know you, on your computer",
   metaDescription:
     "Make an AI helper for each job: your classes, your invoices, your recipes. It remembers, and it hands you the work done. Free: Windows and Linux. Mac, in testing.",
-  shareAlt: "Agent Hub: a chat with a helper on a phone, and the worksheet that it made on a computer",
+  shareAlt: "Agent Hub: the start of a one-minute video, with a helper for each job",
 
   skip: "Go to the content",
   menu: "On this page",
@@ -18,29 +18,14 @@ export const story = {
   heroLead:
     "Agent Hub is a free program for your computer. You make one helper for each job, and talk to it as in a chat. It hands you the work done: a worksheet, an invoice, a plan.",
   heroInstall: "Install it, free",
-  heroExamples: "See what they do",
+  heroVideo: "Watch the video",
   heroNote:
     "For Windows and Linux. Mac, in testing. The program is free. The AI is separate, and you can start without paying.",
 
-  sceneLabel:
-    "An example: a teacher asks for an exercise from the phone, and the computer at home makes the worksheet.",
-  sceneYou: "You ask, from anywhere",
-  sceneComputer: "Your computer does the work",
-  sceneAgent: "Class helper",
-  sceneAsk: "Prepare an exercise about Rome for tomorrow. Make it feel like an adventure.",
-  sceneStep1: "Reads its memory: your class",
-  sceneStep2: "Writes six questions",
-  sceneStep3: "Saves the worksheet",
-  sceneAnswer: "Done! With shorter texts for the group that reads slowly, as you like it.",
-  sceneFile: "A day in Rome",
-  scenePaperClass: "Class 4B",
-  scenePaperIntro: "You are a merchant. You enter the city through the north gate, with a cart full of oil.",
-  scenePaperQ1: "What do you see first? Draw it.",
-  scenePaperQ2: "A soldier stops you. What does he ask?",
-  sceneWrite: "Write to your agent…",
-  scenePause: "Skip to the end",
-  sceneAgain: "Play again",
+  videoLabel:
+    "A video of one minute, with no sound. A teacher asks a helper for an exercise about Rome, opens the worksheet that it made, allows a copy on the Desktop, and reads an invoice of another helper on the phone. All names and numbers are invented.",
 
+  agentName: "Class helper",
   agentTitle: "Each helper lives in a folder",
   agentLead:
     "In a normal AI chat, you often have to explain it all again. Our helpers write things down, in a folder on your computer. We call them agents.",

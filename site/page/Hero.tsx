@@ -1,7 +1,7 @@
-import { ArrowDown } from "lucide-react";
+import { Play } from "lucide-react";
 import type { ReactNode } from "react";
-import { Scene } from "./Scene.tsx";
 import { useSite } from "./site.tsx";
+import { Video } from "./Video.tsx";
 
 export function Hero(): ReactNode {
   const { t } = useSite();
@@ -19,14 +19,14 @@ export function Hero(): ReactNode {
           <a className="button" href="#install">
             {t("heroInstall")}
           </a>
-          <a className="button button--quiet" href="#examples">
-            {t("heroExamples")}
-            <ArrowDown size={18} aria-hidden="true" />
+          <a className="button button--quiet" href="#video" data-video-play="">
+            <Play size={18} fill="currentColor" aria-hidden="true" />
+            {t("heroVideo")}
           </a>
         </p>
-        <p className="hero__note">{t("heroNote")}</p>
       </div>
-      <Scene />
+      <Video />
+      <p className="hero__note">{t("heroNote")}</p>
     </section>
   );
 }

@@ -57,7 +57,7 @@ export function Agent(): ReactNode {
             </span>
           </div>
           <div className="anatomy__front">
-            <span>{t("sceneAgent")}</span>
+            <span>{t("agentName")}</span>
           </div>
         </div>
       </div>

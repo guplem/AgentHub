@@ -18,7 +18,8 @@ export async function buildSite({ out, release }: BuildOptions): Promise<void> {
   const assets = await readAssets();
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, "assets"), { recursive: true });
-  for (const asset of [assets.script, assets.font])
+  const videos = languages.flatMap((language) => Object.values(assets.videos[language]));
+  for (const asset of [assets.script, assets.font, ...videos])
     writeFileSync(join(out, "assets", asset.name), asset.bytes);
   for (const icon of icons) cpSync(join(root, "src/web/assets/icons", icon), join(out, "assets", icon));
   for (const language of languages) {

@@ -21,6 +21,7 @@ function policy(inlineScript: string | undefined): string {
     "default-src 'none'",
     "img-src 'self' data:",
     "font-src 'self'",
+    "media-src 'self'",
     "style-src 'unsafe-inline'",
     `script-src 'self'${inlineScript === undefined ? "" : ` ${hashOf(inlineScript)}`}`,
     "base-uri 'none'",
@@ -109,6 +110,8 @@ export interface LanguagePage {
 }
 
 export function renderLanguagePage({ language, release, assets }: LanguagePage): string {
+  const { film, poster } = assets.videos[language];
+  const video = { film: `../assets/${film.name}`, poster: `../assets/${poster.name}` };
   return html(
     <html lang={language}>
       <Head
@@ -119,7 +122,7 @@ export function renderLanguagePage({ language, release, assets }: LanguagePage):
         assets={assets}
       />
       <body>
-        <SiteProvider site={{ language, release }}>
+        <SiteProvider site={{ language, release, video }}>
           <Page />
         </SiteProvider>
         <script src={`../assets/${assets.script.name}`} defer />

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const attribute = /\s(?:href|src)="([^"]*)"/g;
+const attribute = /\s(?:href|src|poster)="([^"]*)"/g;
 
 const pagesOf = (site: string): string[] => [...new Bun.Glob("**/*.html").scanSync({ cwd: site })].sort();
 

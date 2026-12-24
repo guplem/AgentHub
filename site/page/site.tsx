@@ -8,6 +8,8 @@ export interface Site {
   readonly language: Language;
   // The version of the latest release.
   readonly release: string;
+  // The addresses of the video in this language, and of its first picture.
+  readonly video: { readonly film: string; readonly poster: string };
 }
 
 // The names of the languages, each in its own language.
