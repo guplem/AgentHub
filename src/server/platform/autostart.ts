@@ -25,6 +25,21 @@ export function windowsRunKeyCommands(
   };
 }
 
+// Windows keeps here what the person turned off in its settings or in the Task Manager. An odd first
+// byte means off, and the Run value stays.
+const approvedKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+
+// `query` ends with 0 when the entry is off. No word holds a space or a quote, which `cmd` reads its own way.
+export const windowsBlockedCommands = (
+  key: string = approvedKey,
+): { readonly query: string[]; readonly remove: string[] } => ({
+  query: [
+    ...["cmd", "/d", "/c", "reg", "query", key, "/v", windowsRunValue],
+    ...["|", "findstr", "/r", "REG_BINARY....0[13579]"],
+  ],
+  remove: ["reg", "delete", key, "/v", windowsRunValue, "/f"],
+});
+
 // Always under ~/.config: the user systemd reads its own environment, not the shell's
 // XDG_CONFIG_HOME, and would not find the unit elsewhere.
 export function systemdUnitPath(userHome: string): string {

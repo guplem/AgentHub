@@ -7,6 +7,7 @@ import {
   systemdUnit,
   systemdUnitName,
   systemdUnitPath,
+  windowsBlockedCommands,
   windowsRunKeyCommands,
 } from "./autostart.ts";
 import { hasLaunchAgent, launchAgent, launchAgentPath, launchctlCommands } from "./launchd.ts";
@@ -50,9 +51,16 @@ export function autostartControl(system: System, env: Env): Autostart {
 
   if (system.platform === "win32") {
     const commands = windowsRunKeyCommands(system.self, env);
+    const blocked = windowsBlockedCommands();
     return {
-      isOn: async () => (await run(commands.query)) === 0,
-      turnOn: async () => ({ saved: (await run(commands.add)) === 0, lingers: true }),
+      // The person can also switch it off in the settings of Windows.
+      isOn: async () => (await run(commands.query)) === 0 && (await run(blocked.query)) !== 0,
+      turnOn: async () => {
+        const saved = (await run(commands.add)) === 0;
+        // Ends with an error when there is nothing to take away.
+        await run(blocked.remove);
+        return { saved, lingers: true };
+      },
       turnOff: async () => {
         const found = await run(commands.query);
         return found === 0 ? (await run(commands.remove)) === 0 : found === regValueMissing;
