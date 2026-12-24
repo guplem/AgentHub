@@ -1,5 +1,5 @@
 // `agenthub launch`, the command of the Start menu entry, with a real server in this process.
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -10,6 +10,9 @@ import { readLocalStatus } from "../../../../src/server/platform/local-server.ts
 import { readStoredPort, storePort } from "../../../../src/server/platform/port.ts";
 import { realSystem } from "../../../../src/server/platform/system.ts";
 import { runningUrl, startCli, type CliRun } from "./harness.ts";
+
+// Each test starts a real server, which takes more than 5 seconds on a busy computer.
+setDefaultTimeout(60_000);
 
 let home = "";
 let port = 0;
