@@ -1,13 +1,14 @@
 // `bun run capture [--out folder] [--only name]... [--lang en|es|ca]
 // [--size phone|laptop|desktop] [--theme light|dark] [--width 1920]`: starts the demo and writes
 // a picture of each named screen (test/e2e/screens/*.ts) at phone, laptop and desktop width,
-// light and dark. make-change step 9 uses it for the "Before and after" table.
+// light and dark. It also fails on a button whose veil under the mouse would look broken. make-change step 9 uses it for the "Before and after" table.
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { chromium, type Browser } from "@playwright/test";
 import type { Screen } from "../test/e2e/screen.ts";
+import { tightPresses } from "./lib/tight-press.ts";
 import { locales, plan, schemes, viewports, type ViewportName } from "./lib/capture-plan.ts";
 
 const { values } = parseArgs({
@@ -90,6 +91,7 @@ async function waitForDemo(): Promise<void> {
 
 const preinstalled = "/opt/pw-browsers/chromium";
 let browser: Browser | null = null;
+const tight = new Set<string>();
 try {
   await waitForDemo();
   const out = resolve(values.out);
@@ -119,6 +121,7 @@ try {
     }
     // The last press left the mouse there, and a button under it looks darker.
     await page.mouse.move(0, 0);
+    for (const line of await tightPresses(page)) tight.add(`${screen.name}, ${shot.viewport}: ${line}`);
     const shoot = (): Promise<unknown> =>
       page.screenshot({ path: join(out, shot.file), fullPage: screen.fullPage === true });
     // On a busy machine Chromium itself sometimes cannot take one picture. Any other error counts.
@@ -136,4 +139,8 @@ try {
   demo.kill();
   await demo.exited;
   rmSync(home, { recursive: true, force: true });
+}
+if (tight.size > 0) {
+  console.error(`Buttons with no room for the veil under the mouse:\n${[...tight].join("\n")}`);
+  process.exit(1);
 }

@@ -182,6 +182,11 @@ export const screens: readonly Screen[] = [
   step("phone-failed", "phone", phone("refused", ".remote-command")),
   step("phone-ready", "phone", phone("ready", ".remote-qr")),
   step("backups", "backups", (page) => page.locator(".backups-option").nth(2).waitFor()),
+  step("backups-alone", "backups", async (page) => {
+    await page.route("**/api/backups/choices", (route) => route.fulfill({ json: [] }));
+    await page.reload();
+    await page.locator(".backups-option").waitFor();
+  }),
   step("backups-online", "backups", cloud(1)),
   step("backups-found", "backups", async (page) => {
     await cloud(0)(page);
@@ -209,6 +214,19 @@ export const screens: readonly Screen[] = [
   step("backups-github", "backups", async (page) => {
     await page.locator(".setup-quiet").first().click();
     await page.locator(".backups-github-start").waitFor();
+  }),
+  {
+    ...step("help", "backups", async (page) => {
+      await page.locator(".setup-foot .help-link").first().click();
+      await page.locator("dialog[open]").waitFor();
+    }),
+    // The dialog covers the window, not the page.
+    fullPage: false,
+  },
+  step("unfinished", "backups", async (page) => {
+    await page.goto(new URL("/settings", page.url()).toString());
+    await page.locator(".setup-unfinished").waitFor();
+    await page.locator('[data-area="backups"] .ui-row__note').waitFor();
   }),
   step("computer", "computer", (page) => page.locator('[role="switch"]').first().waitFor()),
   step("ready", "ready", (page) => page.locator(".setup-ready .ui-button--primary").waitFor()),

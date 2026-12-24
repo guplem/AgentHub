@@ -9,6 +9,8 @@ import "./help.css";
 import { messages } from "./messages.ts";
 import { helpIcons, HelpPage } from "./pages.tsx";
 
+export { HelpInPlace } from "./HelpInPlace.tsx";
+
 function Topics(): ReactNode {
   const title = useT(helpTitles);
   return (

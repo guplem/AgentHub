@@ -25,13 +25,16 @@ export interface SafePlaceProps {
   readonly onDone: () => void;
   // True when the person has agents already.
   readonly hasAgents: boolean;
+  // What the page is about. The setup asks about the backups, and the settings about the folder of the
+  // agents: the answers are the same.
+  readonly about: "backups" | "home";
   // The way out of the first question, such as "Not now".
   readonly later?: ReactNode;
 }
 
-// "Where should your agents live?": a cloud folder, another disk or any folder, one question at a
+// Where the backups go, and with a cloud folder also the agents: a cloud folder, another disk or any folder, one question at a
 // time. What waits in the chosen folder, such as the agents of an old computer, comes last.
-export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePlaceProps): ReactNode {
+export function SafePlace({ onAgent, onSaved, onDone, hasAgents, about, later }: SafePlaceProps): ReactNode {
   const t = useT(safeMessages);
   const tBackups = useT(messages);
   const way = useFolderWay();
@@ -335,10 +338,12 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
   // Two folders of one program differ only by their place.
   const twice = (program: string): boolean =>
     (clouds.data ?? []).filter((cloud) => cloud.program === program).length > 1;
+  // With no cloud folder, this is the only answer, and no "other" one.
+  const alone = (clouds.data ?? []).length === 0;
   return (
     <div className="stack">
-      <StepTitle>{t("question")}</StepTitle>
-      <p>{t("text")}</p>
+      <StepTitle>{t(about === "home" ? "homeQuestion" : "question")}</StepTitle>
+      <p>{t(about === "home" ? "homeText" : "text")}</p>
       <div className="backups-options">
         {(clouds.data ?? []).map((cloud) => {
           const program = programName(cloud.program, tBackups("otherProgram"));
@@ -358,8 +363,8 @@ export function SafePlace({ onAgent, onSaved, onDone, hasAgents, later }: SafePl
         })}
         <Option
           icon={mark("folder-open")}
-          title={t("other")}
-          note={t("otherText")}
+          title={t(alone ? "alone" : "other")}
+          note={t(alone ? "aloneText" : "otherText")}
           onClick={() => {
             setPicking(true);
           }}

@@ -98,7 +98,14 @@ function InstallLink(): ReactNode {
   );
 }
 
-export function HelpPage({ topic }: { readonly topic: HelpTopic }): ReactNode {
+// `inPlace` leaves out the links to other pages of the app, for a dialog over something unfinished.
+export function HelpPage({
+  topic,
+  inPlace = false,
+}: {
+  readonly topic: HelpTopic;
+  readonly inPlace?: boolean;
+}): ReactNode {
   const t = useT(messages);
   return pages[topic].map((piece, index) => {
     const key = `${topic}-${String(index)}`;
@@ -121,6 +128,7 @@ export function HelpPage({ topic }: { readonly topic: HelpTopic }): ReactNode {
           <p>{t(piece.answer)}</p>
         </div>
       );
+    if (inPlace) return null;
     return (
       <div key={key} className="actions">
         {piece.links.map((link) => (

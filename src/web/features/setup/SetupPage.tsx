@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { setupParts, type SetupChange, type SetupPart, type SetupState } from "../../../shared/setup.ts";
-import { HelpLink, type HelpTopic } from "../../app/help.tsx";
+import type { HelpTopic } from "../../app/help.tsx";
 import { useT } from "../../app/i18n/index.ts";
 import { useNoAnswer } from "../../app/no-answer.ts";
 import { useRouter } from "../../app/router.tsx";
@@ -10,6 +10,7 @@ import { AiPart } from "./AiPart.tsx";
 import { ComputerPart } from "./ComputerPart.tsx";
 import { useSetup } from "./data.ts";
 import { SceneTurns } from "./LiveScene.tsx";
+import { HelpInPlace } from "../help/index.tsx";
 import { messages } from "./messages.ts";
 import type { PartProps } from "./parts.tsx";
 import { PhonePart } from "./PhonePart.tsx";
@@ -131,7 +132,7 @@ export function SetupPage(): ReactNode {
         </section>
         <footer className="setup-foot">
           {help[part].map((topic) => (
-            <HelpLink key={topic} topic={topic} />
+            <HelpInPlace key={topic} topic={topic} />
           ))}
           {leave}
         </footer>

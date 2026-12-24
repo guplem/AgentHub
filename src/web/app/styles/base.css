@@ -232,9 +232,19 @@ button,
   align-self: flex-start;
   gap: var(--space-2);
   min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--accent);
   font-weight: 700;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
+}
+
+/* It opens a help page in a dialog, and looks like the links to the others: words, with no box. */
+button.help-link:is(:hover, :active):not(:disabled) {
+  background-image: none;
 }
 
 .help-link:hover {

@@ -11,7 +11,7 @@ import { ComputerRow } from "../desktop/index.tsx";
 import { EnginesRow } from "../engines/index.tsx";
 import { ProfilesRow } from "../profiles/index.tsx";
 import { DevicesRow, NotificationsRow, NotificationsSwitch } from "../remote/index.tsx";
-import { SetupRow } from "../setup/index.tsx";
+import { SetupRow, SetupUnfinished } from "../setup/index.tsx";
 import { LookRow, LookSettings } from "./Look.tsx";
 import { messages } from "./messages.ts";
 import { Problems } from "./Problems.tsx";
@@ -28,6 +28,7 @@ function List(): ReactNode {
   return (
     <section className="page">
       <h1 className="page__title">{t("title")}</h1>
+      <SetupUnfinished />
       <Problems problems={problems} />
       {problems.length > 0 && <HelpLink topic="red" />}
       <Rows>

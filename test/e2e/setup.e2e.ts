@@ -93,11 +93,11 @@ test("a person goes from the install to the first chat", async ({ page }) => {
   await title(page, "Claude works");
   await press(page, "Continue");
 
-  await title(page, "Where should your agents live?");
+  await title(page, "Where should your backups go?");
   await page.getByRole("button", { name: /^In OneDrive/ }).click();
   await title(page, "Keep new agents in “OneDrive”?");
   await press(page, "Keep new agents here");
-  await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
+  await expect(page.getByText("From now on, Agent Hub makes them by itself.")).toBeVisible();
   await press(page, "Continue");
   await title(page, "Do you want a copy on GitHub?");
   await press(page, "Not now");
@@ -198,7 +198,7 @@ test("one AI that is ready is one tap away", async ({ page }) => {
   await press(page, "Use Claude");
   await title(page, "Claude works");
   await press(page, "Continue");
-  await title(page, "Where should your agents live?");
+  await title(page, "Where should your backups go?");
 });
 
 test("with two ready, the choice is between only those", async ({ page }) => {
@@ -345,7 +345,7 @@ test("a check that ends after the person left does not choose that AI", async ({
   await pickEngine(page, "codex");
   await title(page, "ChatGPT works");
   await press(page, "Continue");
-  await title(page, "Where should your agents live?");
+  await title(page, "Where should your backups go?");
   expect(chosen).toEqual([{ engine: "codex" }]);
 });
 
@@ -376,7 +376,7 @@ test("a saved folder never looks unsafe, also when the news of the server is lat
   await page.goto("/setup");
   await page.getByRole("button", { name: /^In OneDrive/ }).click();
   await press(page, "Keep new agents here");
-  await title(page, "Your agents have a safe place");
+  await title(page, "Your backups are on");
 });
 
 test("a question about GitHub that fails is no failed sign-in", async ({ page }) => {
@@ -384,9 +384,9 @@ test("a question about GitHub that fails is no failed sign-in", async ({ page })
   await page.request.post("/api/backups/demo", { data: { scene: "real" } });
   await page.route("**/api/backups/github", (route) => route.abort(), { times: 1 });
   await page.goto("/setup");
-  await title(page, "Your agents have a safe place");
+  await title(page, "Your backups are on");
   await press(page, "Continue");
-  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Your agents have a safe place");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Your backups are on");
   await expect(page.getByText("GitHub is not connected")).toHaveCount(0);
 });
 
@@ -403,7 +403,7 @@ test("the way back from GitHub leads to the folder", async ({ page }) => {
   await expect(before).toBeHidden();
   await press(page, "Go back");
   await press(page, "Back");
-  await title(page, "Where should your agents live?");
+  await title(page, "Where should your backups go?");
   await expect(before).toBeVisible();
 });
 
@@ -415,7 +415,7 @@ test("a place that is there leads with the way on, and more places wait behind a
   await page.goto("/setup");
   await expect(page.getByRole("button", { name: "Continue" })).toBeInViewport();
   await press(page, "Add another place");
-  await title(page, "Where should your agents live?");
+  await title(page, "Where should your backups go?");
   // The way back does not turn a backup that works into "for later".
   await press(page, "Back");
   await press(page, "Continue");
@@ -460,7 +460,7 @@ test("the backup of an old computer leads to its restore, and the setup goes on 
   await page.request.post("/api/backups/demo", { data: { scene: "real" } });
   await page.goto("/setup");
   await press(page, "Add another place");
-  await page.getByRole("button", { name: /^In another place/ }).click();
+  await page.getByRole("button", { name: /^On another disk/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Open Backup disk", exact: true }).click();
   await expect(dialog.getByRole("navigation").getByText("Backup disk")).toBeVisible();
@@ -474,7 +474,7 @@ test("the backup of an old computer leads to its restore, and the setup goes on 
   await page.getByRole("button", { name: "As a new agent" }).click();
   await dialog.getByRole("button", { name: "Restore" }).click();
   await press(page, "Continue");
-  await expect(page.getByText("From now on, Agent Hub makes the backups by itself.")).toBeVisible();
+  await expect(page.getByText("From now on, Agent Hub makes them by itself.")).toBeVisible();
   await press(page, "Continue");
   await press(page, "Not now");
   await expect(page.getByText("Knot bracelets is here")).toBeVisible();
@@ -494,7 +494,7 @@ test("a folder on the same disk says so, and another disk warns before it holds 
   await page.goto("/setup");
   const dialog = page.getByRole("dialog");
   const pick = async (name: string): Promise<void> => {
-    await page.getByRole("button", { name: /^In another place/ }).click();
+    await page.getByRole("button", { name: /^On another disk/ }).click();
     await dialog.getByRole("button", { name: `Open ${name}`, exact: true }).click();
     await expect(dialog.getByRole("navigation").getByText(name)).toBeVisible();
     await dialog.getByRole("button", { name: "Choose this folder" }).click();
@@ -508,7 +508,7 @@ test("a folder on the same disk says so, and another disk warns before it holds 
   await press(page, "Keep new agents there");
   await expect(page.getByRole("heading", { name: "A disk alone does not keep them safe" })).toBeVisible();
   await press(page, "Back");
-  await expect(page.getByRole("heading", { name: "Where should your agents live?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where should your backups go?" })).toBeVisible();
 });
 
 test("settings run the setup again", async ({ page }) => {
@@ -578,4 +578,49 @@ test("the person picks another language at any step, and it stays", async ({ pag
   // With the menu there, the settings have it.
   await page.goto("/help");
   await expect(page.getByRole("combobox")).toHaveCount(0);
+});
+
+test("with no cloud folder, the one answer about the backups stands on its own", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await title(page, "Where should your backups go?");
+  await expect(page.locator(".backups-option").last()).toContainText("On another disk or folder");
+  await page.route("**/api/backups/choices", (route) => route.fulfill({ json: [] }));
+  await page.reload();
+  await expect(page.locator(".backups-option")).toHaveCount(1);
+  await expect(page.locator(".backups-option")).toContainText("Choose a disk or folder");
+  // The settings ask about the folder of the agents, not about the backups.
+  await page.goto("/settings/backups/home");
+  await expect(page.getByRole("heading", { name: "Choose another folder" })).toBeVisible();
+});
+
+test("a help question opens over the step, and nothing in it leads out of the setup", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await title(page, "Where should your backups go?");
+  const ask = page.getByRole("button", { name: "What do backups do?" });
+  await ask.click();
+  const help = page.getByRole("dialog", { name: "What do backups do?" });
+  await expect(help).toBeVisible();
+  await expect(help.locator("p").first()).toBeVisible();
+  await expect(help.getByRole("link")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/setup$/);
+  await help.getByRole("button", { name: "Close" }).click();
+  await expect(help).toBeHidden();
+  await expect(ask).toBeFocused();
+  await title(page, "Where should your backups go?");
+});
+
+test("the settings show a setup that is not finished at the top, and it goes on there", async ({ page }) => {
+  await changeSetup(page, { do: "open", part: "backups" });
+  await page.goto("/setup");
+  await press(page, "Leave and finish later");
+  await page.goto("/settings");
+  await expect(page.getByText("Run the setup again")).toHaveCount(0);
+  await page.getByRole("link", { name: /^The setup is not finished/ }).click();
+  await title(page, "Where should your backups go?");
+  await endSetup(page);
+  await page.goto("/settings");
+  await expect(page.getByText("Run the setup again")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^The setup is not finished/ })).toHaveCount(0);
 });

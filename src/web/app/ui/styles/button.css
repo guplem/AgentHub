@@ -105,6 +105,13 @@ a.ui-button {
   min-width: 0;
 }
 
+/* A quiet button moves out by its room, so that its words line up. On a phone that stays in the window. */
+@media (max-width: 599px) {
+  .ui-button--ghost.ui-button--md:not(.ui-button--icon-only) {
+    --ui-button-pad: var(--space-4);
+  }
+}
+
 /* The narrowest phones: the words need the room more than the edges do. */
 @media (max-width: 379px) {
   .ui-button--md:not(.ui-button--icon-only) {

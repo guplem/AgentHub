@@ -61,6 +61,7 @@ export function SafePart({ settle, act }: PartProps): ReactNode {
     };
     return (
       <SafePlace
+        about="backups"
         hasAgents={view.agents.length > 0}
         onAgent={(id, how) => {
           act({ do: "agent", agent: { id, how, purpose: "" } });
