@@ -101,6 +101,8 @@ test("the own variables of a command, and cd to a folder of the agent, do not as
     "cd memory && ls",
     "echo $HOMEWORK",
     'grep "cd" notes.md',
+    'grep -E "mp3|cd|dvd" list.txt',
+    "sed 's|cd|CD|g' a.txt",
     "echo 50% done",
   ])
     expect([command, commandStaysInside("/a/agent", command, "linux")]).toEqual([command, true]);

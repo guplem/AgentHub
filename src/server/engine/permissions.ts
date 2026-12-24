@@ -65,7 +65,8 @@ export function commandStaysInside(
   command: string,
   platform: Platform = process.platform,
 ): boolean {
-  if (goesHome.test(command)) return false;
+  // Between quotes, "cd" is a word like any other.
+  if (goesHome.test(command.replace(/"[^"]*"|'[^']*'/g, "_"))) return false;
   for (const word of wordsOf(command)) {
     // `--out=/x` and `name=/x` name a path after the sign.
     for (const part of [word, ...word.split("=").slice(1)]) {
